@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 import { createApp } from './dist/app.js';
 
-const ui = JSON.parse(readFileSync(new URL('./portal-web.json', import.meta.url), 'utf8'));
+const ui = JSON.parse(readFileSync(new URL('./dist/portal-web.json', import.meta.url), 'utf8'));
 function read(name, root) {
   if (root) return readFileSync(new URL(name, root), 'utf8');
   if (!Object.hasOwn(ui.files, name)) throw new Error('Missing frontend asset: ' + name);

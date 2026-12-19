@@ -12,7 +12,7 @@
     "db:migrate": "prisma migrate deploy",
     "db:dev": "prisma migrate dev",
     "db:seed": "node scripts/seed.mjs",
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.json && node build-portal.mjs --latest",
     "bundle:ui": "node build-portal.mjs",
     "start": "node portal.mjs",
     "dev": "tsc -w -p tsconfig.json",
