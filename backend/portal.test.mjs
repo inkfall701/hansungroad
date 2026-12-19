@@ -32,7 +32,9 @@ test('웹 화면, 정적 파일과 API는 같은 주소로 동작한다', async 
   assert.doesNotMatch(login,/readonly|디자인 시안/);
   assert.equal(home.status, 200);
   const html = await home.text();
-  assert.match(html,/한성로드/);
+  assert.match(start,/<title>HSU HEXA<\/title>/);
+  assert.match(html,/<title>HSU HEXA<\/title>/);
+  assert.doesNotMatch(html,/한성로드/);
   assert.match(html,/portal-ui\.js/);
   const workspace = await (await get('/src/workspace.js')).text();
   assert.doesNotMatch(workspace,/openSetup\(\)/);

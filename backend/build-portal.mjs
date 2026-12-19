@@ -3,6 +3,7 @@ import { lstatSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from '
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Script } from 'node:vm';
+import {cohort,policies} from './academics.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 // Teammates publish both -source and -frontend releases. Keep both on the same numeric version path.
@@ -28,23 +29,52 @@ const read = path => {
   return readFileSync(file, 'utf8');
 };
 const sourceHtml = read('index.html');
-const titleVersion = sourceHtml.match(/<title>한성로드 v(\d+(?:\.\d+){1,2})(?=\s|<)/)?.[1];
-if (!titleVersion || !sourceHtml.includes('class="profile"')) throw new Error('Unexpected UI format');
+const titleVersion = sourceHtml.match(/<title>(?:한성로드|HSU HEXA) v(\d+(?:\.\d+){1,2})(?=\s|<)/)?.[1];
+if (!/<title>(?:한성로드|HSU HEXA)[^<]*<\/title>/.test(sourceHtml) || !sourceHtml.includes('class="profile"')) throw new Error('Unexpected UI format');
 // The numeric release folder selects the assets. A stale display label is not a build error.
-const version = automatic ? latest.version : titleVersion;
+const version = automatic ? latest.version : (titleVersion||dir.match(pattern)?.[1]||'local');
 if (version !== titleVersion) console.warn('Normalizing UI label from '+titleVersion+' to '+version);
-const html = sourceHtml.replace('<title>한성로드 v'+titleVersion,'<title>한성로드 v'+version)
-  .replace('<strong>v'+titleVersion+' ·','<strong>v'+version+' ·');
+const html = sourceHtml.replace(/<title>[^<]*<\/title>/,'<title>HSU HEXA</title><meta name="application-version" content="'+version+'">')
+  .replace('<strong>한성로드</strong><span>HSU HEXA</span>','<strong>HSU HEXA</strong><span>진로 로드맵</span>')
+  .replaceAll('한성로드','HSU HEXA');
 const files = { 'index.html': html };
 // Keep the team's standalone downloads unchanged. On the hosted site the login
 // page is the entry point. Both a guest and an empty account can open Home.
 function hosted(path, text) {
+  if (path==='src/program-data.js') return '// Served from the official program feed at runtime.';
+  if (path==='src/datasets.js'){
+    const data=JSON.parse(text.trim().replace(/^const\s+dataset\s*=\s*/,'').replace(/;$/,''));
+    const removed=new Set(data.courses.filter(c=>!c.cr).map(c=>c.id));
+    data.courses=data.courses.filter(c=>!removed.has(c.id));
+    for(const t of data.templates)t.codes=t.codes.filter(([code])=>!removed.has(code));
+    const r=cohort(data.ruleYear);
+    Object.assign(data.demoRules,{general:r.minGeneralCredits,total:r.minTotalCredits,points:r.minPoints});
+    data.cohortTargets=Object.fromEntries(policies.cohorts.filter(c=>c.majorSplit).map(c=>[c.entry,
+      {general:c.minGeneralCredits,total:c.minTotalCredits,points:c.minPoints}]));
+    return 'const dataset='+JSON.stringify(data)+';';
+  }
+  if(path==='src/program-ui.js')return text
+    .replace(/^const programStatus=.*$/m,'const programStatus=x=>!x.listed||x.status==="CLOSED"||Date.now()>Date.parse(x.end)?"closed":Date.now()<Date.parse(x.start)?"upcoming":["OPEN","APPROACH_CLOSING"].includes(x.status)?"snapshot-open":"check";')
+    .replace(/^function statusProgramLabel.*$/m,'function statusProgramLabel(x){return ({"snapshot-open":"신청 기간 중 · "+x.end.slice(5,10)+" "+x.end.slice(11,16)+" 마감",closed:"마감",upcoming:"접수 예정",check:"접수 상태 확인"})[programStatus(x)]}')
+    .replace("programStatus(x)!=='closed'","['snapshot-open','upcoming'].includes(programStatus(x))")
+    .replace('let list=PROGRAMS.map','let list=PROGRAMS.filter(x=>programStatus(x)!=="closed").map')
+    .replace('공고 확인 2026.12.17 · 모집/자격은 원문 확인 · 가상 프로그램은 실제 신청 불가','학교 공개 공고 · 신청 자격과 포인트 지급 조건은 각 공고 원문에서 확인하세요.')
+    .replace('공식 공고 확인일 2026.12.17.','학교 공개 공고입니다.')
+    .replaceAll('시연용 가상','확인 필요').replaceAll('가상 프로그램으로 실제 신청 불가.','공고 원문을 확인하세요.')
+    .replaceAll('+${x.points}pt','${x.points==null?"포인트 확인":"+"+x.points+"pt"}')
+    .replaceAll('${x.points}pt','${x.points==null?"포인트 확인":x.points+"pt"}');
+  if(path==='src/career.js')return text
+    .replace('x.applyStart<=now&&now<=x.applyEnd',"programStatus(x)==='snapshot-open'")
+    .replace('저장한 공식 공고의 날짜를 기준으로 표시해요. 새 공고와 실제 신청 가능 여부는 공식 포털에서 확인해 주세요.','학교 공개 공고의 한국 시간 기준입니다. 실제 신청 가능 여부는 원문을 확인하세요.');
   if (path === 'src/workspace.js') return text
     .replace('migrateStability();if(state.setupDone)render();','migrateStability();render();')
     .replace(/if\s*\(\s*!state\.setupDone\s*\)\s*openSetup\(\);\s*else\s*render\(\);/, 'render();')
     .replace("btn('초기 설정 가이드','setupstart','sm')", "go('진로 목표 설정','goal','sm')")
     .replace('const currentLine=()=>', 'const currentLine=()=>!state.setupDone?\x60<div class="context-strip"><div><b>나의 첫 로드맵</b><small>입학 연도와 두 트랙을 설정하면 학업 현황을 확인할 수 있어요.</small></div>\x24{go("학생 정보 설정","settings","sm")}</div>\x60:');
   if (path === 'src/core.js') return text
+    .replace('function render(){','function render(){if(typeof campusStore==="undefined"&&dataset.cohortTargets[state.profile.entry]){dataset.ruleYear=+state.profile.entry;Object.assign(demoRules,dataset.cohortTargets[state.profile.entry]);}')
+    .replace('...PROGRAMS.map(x=>','...NOTICE_ROWS.map(x=>')
+    .replace("x.source==='official'?'공식 공고 참고 · 신청 별도':'가상 비교과 시연'","'공식 공고 참고 · 신청 별도'")
     // v2.39 ships with an empty bootstrap. Only the signed-in adapter reads saved server state.
     .replace(/const saved\s*=\s*null;\s*isFresh=!saved;/, "const saved=typeof campusStore==='undefined'?null:campusStore.load();isFresh=!saved;")
     .replace('if(!state.setupDone){renderEmpty();return}', "if(!state.setupDone&&page==='home'){renderEmpty();return}")
@@ -63,7 +93,7 @@ function hosted(path, text) {
 }
 for (const [, path] of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
   if (!/^src\/[\w.-]+\.(?:css|js)$/.test(path)) throw new Error('Review new asset: ' + path);
-  files[path] = hosted(path,read(path));
+  files[path] = hosted(path,read(path)).replaceAll('한성로드 / ','HSU HEXA / ').replaceAll('HANSUNG ROAD','HSU HEXA');
   if (path.endsWith('.js')) new Script(files[path], {filename:path});
   if (path==='src/core.js' && !/localStorage\.getItem\(storageKey\)|campusStore\.load\(\)/.test(files[path]))
     throw new Error('Review server state loader for '+version);
@@ -75,12 +105,11 @@ for (const path of ['src/core.js','src/workspace.js','src/datasets.js']) {
 const shared = readdirSync(join(dir,'data')).includes('catalog.json');
 for (const key of shared ? ['catalog'] : ['computing','mechanical','returning']) {
   const path = 'data/' + key + '.json';
-  const courses = JSON.parse(read(path)).courses.map(({id,cr,pt}) => ({id,cr,pt}));
+  const courses = JSON.parse(read(path)).courses.filter(x=>x.cr>0).map(({id,cr,pt}) => ({id,cr,pt}));
   files[path] = JSON.stringify({courses});
 }
 if (shared && readdirSync(dir).includes('login.html')) files['login.html'] = read('login.html');
-const programs = JSON.parse(read('data/programs.json')).map(({id,points}) => ({id,points}));
-files['data/programs.json'] = JSON.stringify(programs);
+files['data/programs.json'] = '[]';
 mkdirSync(new URL('./dist/', import.meta.url), {recursive:true});
 writeFileSync(new URL('./dist/portal-web.json', import.meta.url), JSON.stringify({ version, files },null,2) + '\n');
 console.log('Bundled HansungRoad v' + version + ' (' + Object.keys(files).length + ' files)');

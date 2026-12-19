@@ -42,10 +42,10 @@ export function recommend(goal,selected,skip,items,study=1) {
   const score=(word?6:0)+(related?3:0)+(relevant?2:0)-(c.level>Math.ceil(study/2)+1?3:0);
   return {code:c.code,score,level:c.level,why:[word&&word+' 관련',related&&related+' 트랙',!related&&'전공 인정 별도 확인'].filter(Boolean).join(' · ')};
  }).filter(x=>x.score>=5).sort((a,b)=>b.score-a.score||a.level-b.level||a.code.localeCompare(b.code));
- const activities=items.filter(x=>x.kind==='PROGRAM'&&!x.demo&&!skip.has(x.code)&&!/종료|마감/.test(x.name))
- .map(x=>({code:x.code,score:(x.code==='HSU-HSP3'?3:0)+(selected.includes('지능시스템')&&x.code.startsWith('HSU-IS')?2:0)+(/소모임|튜터링/.test(x.name)?1:0)}))
- .filter(x=>x.score>0).sort((a,b)=>b.score-a.score);
- return {job,tracks,certificate,project,courses:ranked.slice(0,8),activity:activities.filter(x=>!x.code.startsWith('HSU-IS')||selected.includes('지능시스템')).slice(0,2)};
+ const activities=items.filter(x=>x.kind==='PROGRAM'&&x.notice&&x.open&&Date.parse(x.ends)>=Date.now()&&!x.demo&&!skip.has(x.code))
+ .map(x=>({code:x.code,score:terms.filter(k=>x.name.includes(k)).length,ends:x.ends}))
+ .sort((a,b)=>b.score-a.score||a.ends.localeCompare(b.ends));
+ return {job,tracks,certificate,project,courses:ranked.slice(0,8),activity:activities.slice(0,2)};
 }
 
 import {resolveCourse,termOf} from './curriculum.mjs';
@@ -79,7 +79,13 @@ export function progress(state,items,rules){
   if(['선필교','일교','교필','교양'].includes(c.baseCategory)){
     general+=c.credits;
     if(c.area){areas.add(c.area);distribution+=c.credits;}
-    if(c.baseCategory==='교필'&&!(state.profile.entry<2024&&c.code==='GEN0924')){required.add(k);basic+=c.credits;}
+    if(c.baseCategory==='교필'&&!(state.profile.entry<2024&&c.code==='GEN0924')){
+      const old=state.profile.entry>=2019&&state.profile.entry<=2023;
+      const name=c.name.replaceAll(' ','');
+      const group=old&&/^사고와표현/.test(name)?'GEN0925':old&&/코딩첫걸음/.test(name)?'GEN0926':k;
+      if(!required.has(group))basic+=c.credits;
+      required.add(group);
+    }
     continue;
   }
   const eligible=selected.filter(t=>c.tracks.includes(t));
@@ -96,7 +102,10 @@ export function progress(state,items,rules){
    const value=r.n+(last===slot-1?carry:0);
    points+=Math.min(value,max);carry=Math.min(200,Math.max(0,r.n-Math.max(0,max-(last===slot-1?carry:0))));last=slot;
  }
- const missing=[['GEN0925','사고와 표현'],['REQ031','영어 독해·작문'],['REQ042','영어 청취·회화'],['GEN0926','AI와 SW 기초']];
+ const old=state.profile.entry<2024;
+ const missing=[['GEN0925',old?'사고와 표현(구과목 포함)':'사고와 표현'],['REQ031','영어 독해·작문'],['REQ042','영어 청취·회화'],['GEN0926',old?'코딩 첫걸음 또는 AI와 SW 기초':'AI와 SW 기초']];
+ if(state.profile.entry<2019)missing.splice(0,missing.length,...(rules?.required||[]).map(label=>['legacy',label]));
+ const sharedBasic=rules?.sharedFoundation?.some(pair=>pair.every(t=>selected.includes(t)))||false;
  if(state.profile.entry>=2024)missing.push(['GEN0924','한성 이마기난스']);
  let projected=total;const past=new Set(groups.keys());
  const offered=new Set();
@@ -107,7 +116,7 @@ export function progress(state,items,rules){
   if(c.inactive||c.legacy||(c.offeredTerms.length&&!c.offeredTerms.includes(termOf(row.term)))){offered.add(c.code);continue;}
   projected+=c.credits;past.add(g);
  }
- return {total,projected,general,areas:[...areas],distribution,basic,points,unassigned,credit,req,foundation,
+ return {total,projected,general,areas:[...areas],distribution,basic,points,unassigned,credit,req,foundation,sharedBasic,
   gpa:gradeCr?(gradeSum/gradeCr).toFixed(2):null,unknown:unknown.size,checkOffering:offered.size,
   missing:missing.filter(([k])=>!required.has(k)).map(x=>x[1]),targets:rules||null};
 }

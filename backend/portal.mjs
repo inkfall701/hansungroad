@@ -25,10 +25,11 @@ const catalogs = new Map((shared?['catalog','computing','mechanical','returning'
 
 // Anonymous preview only. No student identity, transcript, grades, or DB writes.
 const plain = x => x && typeof x === 'object' && !Array.isArray(x);
-export function checkPlan(body) {
+export function checkPlan(body,notices=[]) {
   if (!plain(body) || Object.keys(body).some(k => !['dataset', 'items'].includes(k)) ||
       !catalogs.has(body.dataset) || !Array.isArray(body.items) || body.items.length > 500) return null;
   const courses = catalogs.get(body.dataset);
+  const activities=new Map(notices.map(p=>[p.id,{credits:0,points:p.points??0}]));
   const byTerm = new Map();
   for (const entry of body.items) {
     if (!plain(entry) || Object.keys(entry).some(k => !['code','year','term'].includes(k))) return null;
@@ -40,7 +41,7 @@ export function checkPlan(body) {
     const row = byTerm.get(slot);
     if (row.codes.has(code)) { row.duplicates++; continue; }
     row.codes.add(code);
-    const course = courses.get(code);
+    const course = courses.get(code)??activities.get(code);
     if (!course) { row.missing++; continue; }
     row.credits += course.credits;
     row.points += course.points;
@@ -60,19 +61,20 @@ export async function createPortal() {
     assets.set('/' + path, read(path));
   }
   if (!assets.has('/src/workspace.js')) throw new Error('Missing roadmap UI');
-  for (const path of ['portal-ui.js', 'portal.css', 'frontend/api-client.js', 'frontend/ui-adapter.js']) {
+  for (const path of ['portal-ui.js', 'portal.css', 'academic-ui.js','academic.css','frontend/api-client.js', 'frontend/ui-adapter.js']) {
     assets.set('/' + path, read(path, import.meta.url));
   }
-  const index = html.replace('</head>', '<link rel="stylesheet" href="/portal.css"></head>')
+  const index = html.replace('</head>', '<link rel="stylesheet" href="/portal.css"><link rel="stylesheet" href="/academic.css"></head>')
+    .replace('</body>','<script src="/academic-ui.js"></script></body>')
     .replace('</body>', '<script type="module" src="/portal-ui.js"></script></body>');
   function serve(path, type, body) {
     web.get(path, (_req, res) => res.set('Cache-Control', 'no-cache').type(type).send(body));
   }
   serve('/preview', 'html', index);
-  mountCampus(app,ui,index,assets);
+  const notices=mountCampus(app,ui,index,assets);
   for (const [path, contents] of assets) serve(path, path.endsWith('.css') ? 'css' : 'js', contents);
   web.post('/api/v1/public/plan-check', (req, res) => {
-    const result = checkPlan(req.body);
+    const result = checkPlan(req.body,notices());
     res.set('Cache-Control', 'no-store');
     if (!result) return res.status(400).json({error: '계획 항목을 확인해 주세요.'});
     res.json(result);

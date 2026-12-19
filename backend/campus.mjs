@@ -2,6 +2,8 @@ import {readFileSync} from 'node:fs';
 import {DbService} from './dist/db.service.js';
 import {current,issue,signIn,readSpace,writeSpace} from './spaces.mjs';
 import {sources,tracks,years,describe,categories,makeRules} from './school.mjs';
+import {mountAcademic} from './academics.mjs';
+import {mountPrograms,asActivity} from './programs.mjs';
 import {progress,recommend} from './guide.mjs';
 
 const read=name=>readFileSync(new URL(name,import.meta.url),'utf8');
@@ -56,8 +58,9 @@ function loginPage(ui){
  '<label for="pass">시연용 비밀번호</label><input id="pass" name="password" type="password" autocomplete="current-password" placeholder="발급받은 비밀번호" maxlength="128" required>'+
  '<button class="primary" type="submit">로그인</button></form><div class="links"><a href="/preview">로그인 없이 화면 둘러보기</a></div>'+
  '<aside role="status">학교 계정과 연결되지 않습니다. 실제 학번이나 학교 비밀번호를 입력하지 마세요.</aside></section>';
- return shell.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace(/<title>.*?<\/title>/,'<title>한성로드 v'+ui.version+' · 로그인</title>')
- .replace(/<section>[\s\S]*?<\/section>/,form).replace(/<footer>[\s\S]*?<\/footer>/,'<footer>한성로드 v'+ui.version+' · HSU e-Advisor</footer>')
+ return shell.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace(/<title>.*?<\/title>/,'<title>HSU HEXA</title><meta name="application-version" content="'+ui.version+'">')
+ .replace(/<section>[\s\S]*?<\/section>/,form).replace(/<footer>[\s\S]*?<\/footer>/,'<footer>HSU HEXA · 진로 로드맵</footer>')
+ .replaceAll('한성로드','HSU HEXA').replaceAll('HANSUNG ROAD','HSU e-Advisor')
  .replace('</body>','<script src="/campus-login.js"></script></body>');
 }
 
@@ -89,13 +92,17 @@ export function mountCampus(app,ui,index,assets){
   try{await fn(req,res)}catch(e){console.error('CAMPUS',e.code||e.name);res.status(500).json({error:'저장소를 확인하지 못했어요. 잠시 후 다시 시도하세요.'})}
  };
  let cache=null;
+ mountAcademic(api,db);
+ const notices=mountPrograms(api,db,assets,()=>{cache=null;});
  async function common(){
   if(cache&&cache.until>Date.now())return cache;
   const [rows,versions]=await Promise.all([db.catalogItem.findMany({where:{demo:false},orderBy:{code:'asc'}}),db.ruleSet.findMany({where:{entryYear:{in:years}},orderBy:{version:'asc'}})]);
   const rules={};
   for(const v of versions){const {tracks:unused,...rest}=v.rules;rules[v.entryYear]={...rest,version:v.version,updatedSource:v.sources?.update};}
   const retired=new Set((await db.$queryRaw`SELECT code FROM "RetiredListing"`).map(v=>v.code));
-  cache={until:Date.now()+30000,items:rows.map(c=>({...describe(c),retired:retired.has(c.code)})),rules,tracks,sources,categories};
+  const official=notices().map(asActivity),ids=new Set(official.map(x=>x.code));
+  const saved=rows.filter(c=>!ids.has(c.code)).map(c=>({...describe(c),retired:c.kind==='PROGRAM'||retired.has(c.code)}));
+  cache={until:Date.now()+30000,items:[...saved,...official],rules,tracks,sources,categories};
   return cache;
  }
  const home=run(async(req,res)=>{
@@ -104,7 +111,7 @@ export function mountCampus(app,ui,index,assets){
   const [space,reference]=await Promise.all([readSpace(db,u),common()]);
   const kept=new Set([...(space.body?.history||[]),...(space.body?.plans||[]).flatMap(p=>p.entries)].map(x=>x.code));
   const data={account:u.name,manager:u.manager,rev:space.rev,body:space.body,...reference,
-    items:reference.items.filter(c=>!c.retired||u.manager||kept.has(c.code))};
+    items:reference.items.filter(c=>!c.retired||(u.manager&&c.kind==='COURSE')||kept.has(c.code))};
   res.type('html').send(html.replace('<body>',()=>'<body><script type="application/json" id="campusData">'+safe(data)+'</script>'));
  });
  api.get(['/', '/index.html','/login','/login.html'],home);
@@ -145,4 +152,5 @@ export function mountCampus(app,ui,index,assets){
    const skip=new Set([...s.history.filter(h=>['done','doing'].includes(h.status)),...p.entries.filter(e=>!s.history.some(h=>h.code===e.code&&h.term===e.term&&['cancelled','failed'].includes(h.status)))].map(e=>e.code));
    return {stats:progress(s,ref.items,ref.rules[s.profile.entry]),advice:recommend(String(goal||''),p.tracks,skip,ref.items.filter(c=>!c.retired),s.profile.studyTerm)};
  });
+ return notices;
 }

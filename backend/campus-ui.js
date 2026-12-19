@@ -129,19 +129,19 @@
  async function auditPage(){
    if(needSetup())return;start('학사 점검');await store.flush();
    const {stats:s}=await store.request('analysis'),r=s.targets;
-   if(!r){box.append(el('p','이 입학 연도는 학교 기준 확인이 필요해요. 현재 2019~2026학번 융합전공 I을 지원해요.'));return}
+   if(!r){box.append(el('p','개인별 추정은 2017~2026학번 융합전공 I 기준입니다. 학사 기준 메뉴에서 다른 입학 연도도 확인하세요.'));return}
    const grid=el('div','','hr-grid');
    function tile(label,n,goal,unit='학점'){
     const a=el('article');a.append(el('span',label),el('b',n+' / '+goal+unit),el('small','남은 기준 '+Math.max(0,goal-n)+unit));grid.append(a);
    }
-   tile('총 취득',s.total,r.minTotalCredits);tile('교양',s.general,r.minGeneralCredits);tile('배분이수 영역',s.areas.length,r.minAreas,'개');tile('비교과 인정 추정',s.points,r.minPoints,'P');
+   tile('총 취득',s.total,r.minTotalCredits);tile('교양',s.general,r.minGeneralCredits);if(r.minAreas)tile('배분이수 영역',s.areas.length,r.minAreas,'개');tile('비교과 인정 추정',s.points,r.minPoints,'P');
    tile('기초교양',s.basic,r.minBasic);if(r.distribution)tile('배분이수 학점',s.distribution,r.distribution);
    plan().tracks.forEach((t,i)=>{tile(t+' 전공',s.credit[i],r.trackMin);tile(t+' 전필',s.req[i],r.majorRequired)});
    box.append(el('p',state.profile.entry+'학번 · 융합전공 I 기준 · 학교 공통 목록에서 입력한 기록에 대한 추정치','hr-note'),grid,
     el('p','현재 계획을 모두 이수하면 약 '+s.projected+'학점입니다. 평점 입력분 단순 평균 '+(s.gpa??'미입력')+' · 졸업 기준 '+r.minGpa.toFixed(1)+' 이상'),
     el('p','교필 확인 대상  '+(s.missing.join(', ')||'없음')+' · 인정 영역  '+(s.areas.join(', ')||'없음')),
     el('p','트랙 배정 대기 '+s.unassigned+'학점 · 시연·미분류 '+s.unknown+'건 · 개설학기 확인 '+s.checkOffering+'건'),
-    el('p','전공기초는 트랙별 '+r.majorBasic+'학점 기준이며 현재 '+s.foundation.join(' / ')+'학점이에요. 공통 기초 예외, 대체·재수강, 이월, 학부별 논문·캡스톤 요건은 별도 확인이 필요해요.'),
+    el('p',(s.sharedBasic?'두 트랙의 공통 기초는 한쪽에서 3학점을 이수할 수 있어요. 각 전공 39학점과 전필 15학점은 유지됩니다.':'전공기초는 트랙별 '+r.majorBasic+'학점 기준입니다.')+' 현재 '+s.foundation.join(' / ')+'학점입니다. 전공별 심사 조건은 학사 기준에서 확인하세요.'),
     el('p','교양 구과목 인정과 비교과 인정일은 자동 판정하지 않아요. 시연용 종합현황과 계산 기준이 달라질 수 있어요.'));
    for(const [key,name] of Object.entries({graduation:'졸업',liberal:'교양',major:'전공',cse:'컴퓨터공학부',points:'비교과'}))box.append(source(sources[key],name),'　');
    if(r.updatedSource)box.append(source(r.updatedSource,'추가 근거'));
@@ -154,7 +154,7 @@
   box.append(el('h3',a.job+' · 추천 트랙'),el('p',a.tracks.join(' / '),'hr-note'),el('h3','1. 전공 역량 쌓기'));
   if(!a.courses.length)box.append(el('p','현재 목록에 추가할 과목이 없어요.'));
   for(const c of a.courses)box.append(item(store.real.get(c.code),false,c.why));
-  box.append(el('h3','2. 비교과로 연습하기'));
+  box.append(el('h3','2. 신청 기간 중인 학교 공고'),el('p','대상과 인정 조건은 공고 원문을 확인하세요.'));
   for(const c of a.activity)box.append(item(store.real.get(c.code)));
   box.append(el('h3','3. 자격증과 포트폴리오'),el('p',a.certificate+' · 응시 자격은 주관기관 확인'),el('p',a.project,'hr-note'));
  }

@@ -11,9 +11,10 @@ const campusStore=(()=>{
  for(const name of names)dataset.trackNames[name]+=' (예시)';
  dataset.courses=dataset.courses.filter(c=>!real.has(c.id));
  for(const row of data.items){
+   if(row.kind==='PROGRAM'&&Object.hasOwn(PROGRAM_BY_ID,row.code))continue;
    dataset.courses.push({id:row.code,name:row.name,cr:row.credits,base:row.baseCategory,tracks:row.tracks,byTrack:row.perTrack,
    season:row.offeredTerms.length===1?({SPRING:1,FALL:2}[row.offeredTerms[0]]||0):0,pre:row.prerequisites,
-   why:(row.kind==='PROGRAM'?'활동 예시 · 대상과 신청 기간은 학과 공지 확인':'과거 개설 이력 · 향후 개설과 학점 인정은 별도 확인'),pt:row.points});
+   why:(row.kind==='PROGRAM'?'과거 활동 기록 · 신규 모집 제외':'과거 개설 이력 · 향후 개설과 학점 인정은 별도 확인'),pt:row.points});
  }
  let rev=data.rev,last=JSON.stringify(data.body),pending=null,timer=null,running=null,failed=null;
  const label=s=>{const el=document.getElementById('campus-status');if(el)el.textContent=s};

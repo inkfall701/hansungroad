@@ -4,20 +4,21 @@ import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { DbService } from './dist/db.service.js';
 import { initSpaces } from './spaces.mjs';
+import {cohort,syncPolicy,evidence,sharedFoundation} from './academics.mjs';
+import {initNotices} from './programs.mjs';
 import { mergeCourses,extraInfo,specialLabels,syncCurriculum } from './curriculum.mjs';
 
 // Registrar listings are evidence of a past offering, not a guarantee of future availability.
 const {sources,courses:legacy,programs}=JSON.parse(readFileSync(new URL('./hsu-data.json',import.meta.url),'utf8'));
 export {sources,programs};
+Object.assign(sources,evidence);
 export const courses=mergeCourses(legacy);
 const info = new Map(courses.map(c => [c.c,c]));
 export const tracks = [...new Set(courses.flatMap(c=>Object.keys(c.t)))].sort((a,b)=>a.localeCompare(b,'ko'));
 export const categories = ['전기','전필','전선','교필','선필교','일교','일선',...specialLabels,'비교과'];
-export const years = Array.from({length:8},(_,i)=>2019+i);
+export const years = Array.from({length:10},(_,i)=>2017+i);
 export function makeRules(entryYear) {
-  const old = entryYear < 2024;
-  return { minTotalCredits:130, minGeneralCredits:old?28:31, minPoints:800,
-    minAreas:old?3:4, distribution:old?null:15, minBasic:old?8:13,
+  return { ...cohort(entryYear),sharedFoundation,
     regularLimit:null, seasonalLimit:null, minGpa:2, trackMin:39, majorRequired:15, majorBasic:3,
     tracks:Object.fromEntries(tracks.map(name=>[name,{minCredits:39,required:[]}])) };
 }
@@ -48,14 +49,18 @@ export async function seed(db) {
     let inserted=0;
     for(let i=0;i<rows.length;i+=120) inserted+=(await tx.catalogItem.createMany({data:rows.slice(i,i+120),skipDuplicates:true})).count;
     const verified=await syncCurriculum(tx,rows,legacy,sources);
+    const reference=await syncPolicy(tx);
+    await initNotices(tx);
     for(const entryYear of years) {
       const latest=await tx.ruleSet.findFirst({where:{entryYear},orderBy:{version:'desc'}});
-      const id='HSU-2026-A-'+entryYear;
-      if(latest&&!latest.id.startsWith('DEMO-')) continue;
+      const id='HSU-2026-B-'+entryYear;
+      if(latest&&!latest.id.startsWith('DEMO-')&&latest.id!=='HSU-2026-A-'+entryYear) continue;
       await tx.ruleSet.create({data:{id,entryYear,version:(latest?.version??0)+1,verified:false,rules:makeRules(entryYear),sources}});
     }
     console.log('HSU 2026 verified '+JSON.stringify(verified));
-    return {inserted,courseCount:courses.length,programCount:programs.length};
+    console.log('HSU academic references '+JSON.stringify(reference));
+    const [feed]=await tx.$queryRaw`SELECT count(*)::int AS notices FROM "ProgramNotice"`;
+    return {inserted,courseCount:courses.length,notices:feed.notices};
   },{timeout:60000});
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href) {
