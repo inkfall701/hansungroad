@@ -9,14 +9,15 @@
   "scripts": {
     "generate": "prisma generate",
     "db:validate": "prisma validate",
-    "db:migrate": "prisma migrate deploy",
+    "db:migrate": "prisma migrate deploy && node school.mjs",
+    "db:school": "node school.mjs",
     "db:dev": "prisma migrate dev",
     "db:seed": "node scripts/seed.mjs",
     "build": "tsc -p tsconfig.json && node build-portal.mjs --latest",
     "bundle:ui": "node build-portal.mjs",
     "start": "node portal.mjs",
     "dev": "tsc -w -p tsconfig.json",
-    "test": "npm run build && node --test test/*.test.mjs portal.test.mjs",
+    "test": "npm run build && node --test test/*.test.mjs portal.test.mjs campus.test.mjs",
     "test:integration": "node --test test/postgres.integration.mjs"
   },
   "dependencies": {

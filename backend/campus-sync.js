@@ -1,0 +1,59 @@
+'use strict';
+const campusStore=(()=>{
+ const holder=document.getElementById('campusData');
+ const data=JSON.parse(holder.textContent);holder.remove();
+ const names=new Set(Object.keys(dataset.trackNames));
+ for(const t of data.tracks){
+  dataset.trackNames[t]=t;
+  dataset.trackRules[t]={credits:39,required:[],note:'학년별 개설 이력 · 학점 기준은 학사 점검 참고'};
+ }
+ const real=new Map(data.items.map(c=>[c.code,c]));
+ for(const name of names)dataset.trackNames[name]+=' (예시)';
+ dataset.courses=dataset.courses.filter(c=>!real.has(c.id));
+ for(const row of data.items){
+   dataset.courses.push({id:row.code,name:row.name,cr:row.credits,base:row.baseCategory,tracks:row.tracks,byTrack:row.perTrack,
+   season:row.offeredTerms.length===1?({SPRING:1,FALL:2}[row.offeredTerms[0]]||0):0,pre:row.prerequisites,
+   why:(row.kind==='PROGRAM'?'활동 예시 · 대상과 신청 기간은 학과 공지 확인':'과거 개설 이력 · 향후 개설과 학점 인정은 별도 확인'),pt:row.points});
+ }
+ let rev=data.rev,last=JSON.stringify(data.body),pending=null,timer=null,running=null,failed=null;
+ const label=s=>{const el=document.getElementById('campus-status');if(el)el.textContent=s};
+ const request=async(name,body={})=>{
+   const r=await fetch('/session/'+name,{method:'POST',headers:{'Content-Type':'application/json','X-HR':'1','X-HR-Account':data.account},body:JSON.stringify(body)});
+   if(r.status===401){document.body.replaceChildren();location.replace('/');throw Error('세션이 만료됐어요.');}
+   if(r.status===413)throw Error('저장 용량을 초과했어요. 계획 사본 수를 줄여 주세요.');
+   const v=await r.json();if(!r.ok)throw Error(v.error||'요청이 실패했어요.');
+   return v;
+ };
+ function save(body){
+  const raw=JSON.stringify(body);
+  if(raw===last&&!pending&&!running)return;
+  pending=raw;clearTimeout(timer);label('저장 중…');timer=setTimeout(()=>flush().catch(()=>{}),300);
+ }
+ async function flush(){
+  clearTimeout(timer);
+  if(running)await running;
+  if(pending===null){if(failed)throw failed;return}
+  running=(async()=>{
+   while(pending!==null){
+    const raw=pending;pending=null;
+    if(last===raw&&!failed)continue;
+    try{const r=await request('save',{account:data.account,rev,body:JSON.parse(raw)});rev=r.rev;last=raw;failed=null;}
+    catch(err){pending??=raw;failed=err;label('저장 실패 · 다시 시도');const msg=document.getElementById('campus-error');if(msg)msg.textContent=err.message;throw err;}
+   }
+   label('저장됨');const msg=document.getElementById('campus-error');if(msg)msg.textContent='';
+  })().finally(()=>{running=null});
+  return running;
+ }
+ function rules(year){
+   const r=data.rules[year];if(!r)return;
+   dataset.ruleYear=Number(year);
+   Object.assign(dataset.demoRules,{total:r.minTotalCredits,points:r.minPoints,general:r.minGeneralCredits,major:r.trackMin*2});
+   for(const t of data.tracks)dataset.trackRules[t].credits=r.trackMin;
+ }
+ if(data.body?.profile)rules(data.body.profile.entry);
+ async function reset(){try{save(null);await flush();location.replace('/')}catch(e){alert(e.message)}}
+ window.addEventListener('beforeunload',ev=>{if(pending!==null||running){ev.preventDefault();ev.returnValue=true;}});
+ window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)flush().catch(()=>{});else request('check').catch(()=>{})});
+ return {load:()=>last,save,reset,flush,rules,request,data,real,label};
+})();

@@ -1,0 +1,60 @@
+import 'reflect-metadata';
+import 'dotenv/config';
+import { readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+import { DbService } from './dist/db.service.js';
+import { initSpaces } from './spaces.mjs';
+
+// Registrar listings are evidence of a past offering, not a guarantee of future availability.
+export const { sources, courses, programs } = JSON.parse(readFileSync(new URL('./hsu-data.json',import.meta.url),'utf8'));
+const info = new Map(courses.map(c => [c.c,c]));
+export const tracks = [...new Set(courses.flatMap(c=>Object.keys(c.t)))].sort((a,b)=>a.localeCompare(b,'ko'));
+export const categories = ['전기','전필','전선','교필','선필교','일교','일선','비교과'];
+export const years = Array.from({length:8},(_,i)=>2019+i);
+export function makeRules(entryYear) {
+  const old = entryYear < 2024;
+  return { minTotalCredits:130, minGeneralCredits:old?28:31, minPoints:800,
+    minAreas:old?3:4, distribution:old?null:15, minBasic:old?8:13,
+    regularLimit:null, seasonalLimit:null, minGpa:2, trackMin:39, majorRequired:15, majorBasic:3,
+    tracks:Object.fromEntries(tracks.map(name=>[name,{minCredits:39,required:[]}])) };
+}
+export function material() {
+  const items = courses.map(c=>({
+    code:c.c, name:c.n, credits:c.cr, points:0, kind:'COURSE', baseCategory:c.b,
+    tracks:Object.keys(c.t), prerequisites:[], offeredTerms:c.s,
+    equivalenceGroup:/^REQ0(31|42)[123]$/.test(c.c)?c.c.slice(0,-1):null,
+    verified:false, demo:false, sourceUrl:sources[c.s[0]]
+  }));
+  for(const [code,name,points,src] of programs) items.push({code,name,kind:'PROGRAM',credits:0,points,baseCategory:'비교과',tracks:[],prerequisites:[],offeredTerms:[],equivalenceGroup:code.startsWith('HSU-IS0')&&['HSU-IS05','HSU-IS06'].includes(code)?'IS-GROUP':null,sourceUrl:sources[src],verified:false,demo:false});
+  return items;
+}
+export function describe(c) {
+  const m=info.get(c.code);
+  const original=m && c.baseCategory===m.b && JSON.stringify(c.tracks)===JSON.stringify(Object.keys(m.t));
+  const perTrack=Object.fromEntries(c.tracks.map(t=>[t,original?m.t[t]:c.baseCategory]));
+  return {...c,perTrack,area:c.baseCategory==='선필교'?m?.a||'':'',level:m?.y||0};
+}
+export async function seed(db) {
+  const rows=material();
+  if(rows.length!==new Set(rows.map(c=>c.code)).size || rows.some(c=> !categories.includes(c.baseCategory)||!c.name || c.name.length>100 || !c.sourceUrl)) throw Error('Invalid source listing');
+  return db.$transaction(async tx=>{
+    // Retire listings without losing references from existing roadmaps or grades.
+    await tx.$executeRaw`CREATE TABLE IF NOT EXISTS "RetiredListing" (
+      code text PRIMARY KEY REFERENCES "CatalogItem"(code) ON DELETE CASCADE)`;
+    let inserted=0;
+    for(let i=0;i<rows.length;i+=120) inserted+=(await tx.catalogItem.createMany({data:rows.slice(i,i+120),skipDuplicates:true})).count;
+    for(const entryYear of years) {
+      const latest=await tx.ruleSet.findFirst({where:{entryYear},orderBy:{version:'desc'}});
+      const id='HSU-2026-A-'+entryYear;
+      if(latest&&!latest.id.startsWith('DEMO-')) continue;
+      await tx.ruleSet.create({data:{id,entryYear,version:(latest?.version??0)+1,verified:false,rules:makeRules(entryYear),sources}});
+    }
+    return {inserted,courseCount:courses.length,programCount:programs.length};
+  },{timeout:60000});
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href) {
+  const db=new DbService();
+  try {console.log('HSU catalog import',await seed(db));await initSpaces(db);}
+  catch(e) {console.error('HSU import failed',e.code||e.name);process.exitCode=1;}
+  finally {await db.$disconnect();}
+}

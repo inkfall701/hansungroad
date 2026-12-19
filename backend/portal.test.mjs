@@ -19,7 +19,11 @@ test('웹 화면, 정적 파일과 API는 같은 주소로 동작한다', async 
   await app.listen(0, '127.0.0.1');
   t.after(() => app.close());
   const get = async (path, options) => fetch((await app.getUrl()) + path, options);
-  const home = await get('/');
+  const home = await get('/preview');
+  assert.match(await (await get('/')).text(),/portal-ui\.js/);
+  const login = await (await get('/login')).text();
+  assert.match(login,/가상 계정/);
+  assert.doesNotMatch(login,/readonly|디자인 시안/);
   assert.equal(home.status, 200);
   const html = await home.text();
   assert.match(html,/한성로드/);

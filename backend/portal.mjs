@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 import { createApp } from './dist/app.js';
+import { mountCampus } from './campus.mjs';
 
 const ui = JSON.parse(readFileSync(new URL('./dist/portal-web.json', import.meta.url), 'utf8'));
 function read(name, root) {
@@ -49,6 +50,7 @@ export function checkPlan(body) {
 }
 
 export async function createPortal() {
+  process.env.ALLOW_REGISTRATION='false';
   const app = await createApp();
   const web = app.getHttpAdapter();
   const html = read('index.html');
@@ -66,8 +68,8 @@ export async function createPortal() {
   function serve(path, type, body) {
     web.get(path, (_req, res) => res.set('Cache-Control', 'no-cache').type(type).send(body));
   }
-  serve('/', 'html', index);
-  serve('/index.html', 'html', index);
+  serve('/preview', 'html', index);
+  mountCampus(app,ui,index,assets);
   for (const [path, contents] of assets) serve(path, path.endsWith('.css') ? 'css' : 'js', contents);
   web.post('/api/v1/public/plan-check', (req, res) => {
     const result = checkPlan(req.body);

@@ -1,0 +1,112 @@
+// Local k-nearest-neighbours over character and word TF-IDF. Prototype labels, not outcome predictions.
+const jobs=[
+ ['백엔드 개발','백엔드 backend API 서버 NestJS 스프링 자바|데이터베이스 PostgreSQL 클라우드 서버 개발자|소프트웨어 엔지니어 백엔드 웹서버 웹개발','웹공학 빅데이터 모바일소프트웨어','자료구조 데이터베이스 네트워크 운영체제 웹서버 알고리즘 소프트웨어 시스템프로그래밍','SQL 개발자(SQLD)','수강신청 대기열 API를 만들고 동시 요청을 테스트하기'],
+ ['AI·데이터','AI 인공지능 머신러닝 딥러닝 모델|빅데이터 데이터분석 분석가 통계 파이썬|데이터 사이언티스트 데이터엔지니어 추천시스템','빅데이터 비즈니스애널리틱스 응용산업데이터공학','통계 분석 데이터 인공지능 선형대수 머신러닝 비전','데이터분석 준전문가(ADsP)','공공데이터를 분석하고 근거를 표시하는 추천기 만들기'],
+ ['정보보안','사이버보안 정보보호 보안관제|정보보안 보안 엔지니어 침해대응|시스템보안 보안분석가 네트워크보안','사이버보안 사물인터넷','보안 네트워크 리눅스 운영체제 데이터통신','정보보안기사','가상 서비스의 로그인 이상 징후를 시각화하기'],
+ ['프론트엔드·앱','프론트엔드 frontend 웹 개발 React 자바스크립트|앱 개발 안드로이드 iOS 모바일 개발자|웹사이트 인터페이스 모바일소프트웨어','웹공학 모바일소프트웨어 UX/UI디자인','모바일 웹 안드로이드 ios 인터페이스 프로그래밍','정보처리기사','모바일 시간표와 접근성 좋은 강의 검색 화면 만들기'],
+ ['UX·디자인','디자인 UX UI 디자이너 시각디자인|디지털콘텐츠 영상 애니메이션 디자인|게임 그래픽 콘텐츠 브랜딩','UX/UI디자인 시각디자인 게임그래픽디자인','디자인 그래픽 영상 사용자 콘텐츠 타이포','시각디자인기사','교내 시스템 사용성 조사와 개선 전후 비교'],
+ ['서비스 기획·경영','서비스 기획 PM 기획자 창업|경영 재무 사업기획 회계|마케팅 브랜드 광고 전략','기업경영 비즈니스애널리틱스 회계·재무경영','서비스 경영 소비자 창업 마케팅 회계','사회조사분석사 2급','학생 인터뷰를 기반으로 캠퍼스 서비스 실험 설계하기'],
+ ['로봇·기계','로봇 자동화 제어 공학|기계 설계 제조 기계공학|임베디드 전자 반도체 사물인터넷','AI로봇융합 기계시스템디자인 전자','설계 기계 회로 로봇 공학수학 제어 임베디드','일반기계기사','센서값을 수집해 동작을 제어하는 모형 만들기']
+];
+const features=s=>{
+ const m=new Map();
+ for(const word of s.toLowerCase().split(/[^a-z0-9가-힣]+/).filter(Boolean)){
+  for(const n of [2,3,4])for(let i=0;i+n<=word.length;i++){
+   const k=word.slice(i,i+n);m.set(k,(m.get(k)||0)+1);
+  }
+ }
+ return m;
+};
+const corpus=jobs.flatMap((j,i)=>j[1].split('|').map(s=>({i,m:features(s)})));
+const df=new Map();
+for(const {m} of corpus)for(const k of m.keys())df.set(k,(df.get(k)||0)+1);
+function vector(m){
+ const out=new Map();let sq=0;
+ for(const [k,n] of m)if(df.has(k)){
+  const v=(1+Math.log(n))*(1+Math.log((corpus.length+1)/(1+df.get(k))));out.set(k,v);sq+=v*v;
+ }
+ for(const [k,v] of out)out.set(k,v/Math.sqrt(sq));
+ return out;
+}
+for(const item of corpus)item.v=vector(item.m);
+export function recommend(goal,selected,skip,items,study=1) {
+ const q=vector(features(goal.replace(/개발자|개발직|취업|희망|목표/g,' ').replace(/\bai\b/ig,' 인공지능 ai ').replace(/앱/g,' 모바일 앱 ')));const votes=jobs.map(()=>0);
+ for(const {i,score} of corpus.map(({i,v})=>({i,score:[...v].reduce((n,[k,w])=>n+w*(q.get(k)||0),0)})).sort((a,b)=>b.score-a.score).slice(0,4))votes[i]+=score**2;
+ if(Math.max(...votes)<0.015)return {message:'목표를 구체적으로 입력해 주세요. 예를 들어 백엔드 개발, 데이터 분석, 보안, 디자인, 기획, 로봇 제어를 지원해요.'};
+ const [job,,names,keywords,certificate,project]=jobs[votes.indexOf(Math.max(...votes))];
+ const tracks=names.split(' '), terms=keywords.split(' ');
+ const ranked=items.filter(c=>c.kind==='COURSE'&&!skip.has(c.code)&&!c.demo).map(c=>{
+  const word=terms.find(k=>c.name.toLowerCase().replaceAll(' ','').includes(k));
+  const related=c.tracks.find(t=>selected.includes(t));
+  const relevant=c.tracks.some(t=>tracks.includes(t));
+  const score=(word?6:0)+(related?3:0)+(relevant?2:0)-(c.level>Math.ceil(study/2)+1?3:0);
+  return {code:c.code,score,level:c.level,why:[word&&word+' 관련',related&&related+' 트랙',!related&&'전공 인정 별도 확인'].filter(Boolean).join(' · ')};
+ }).filter(x=>x.score>=5).sort((a,b)=>b.score-a.score||a.level-b.level||a.code.localeCompare(b.code));
+ const activities=items.filter(x=>x.kind==='PROGRAM'&&!x.demo&&!skip.has(x.code)&&!/종료|마감/.test(x.name))
+ .map(x=>({code:x.code,score:(x.code==='HSU-HSP3'?3:0)+(selected.includes('지능시스템')&&x.code.startsWith('HSU-IS')?2:0)+(/소모임|튜터링/.test(x.name)?1:0)}))
+ .filter(x=>x.score>0).sort((a,b)=>b.score-a.score);
+ return {job,tracks,certificate,project,courses:ranked.slice(0,8),activity:activities.filter(x=>!x.code.startsWith('HSU-IS')||selected.includes('지능시스템')).slice(0,2)};
+}
+
+const grades={'A+':4.5,A0:4,'B+':3.5,B0:3,'C+':2.5,C0:2,'D+':1.5,D0:1,F:0};
+export function progress(state,items,rules){
+ const plan=state.plans.find(x=>x.id===state.active), selected=plan.tracks;
+ const catalog=new Map(items.map(x=>[x.code,x])), groups=new Map(), unknown=new Set();
+ let gradeSum=0,gradeCr=0;
+ const credit=[0,0],req=[0,0],foundation=[0,0],areas=new Set(), required=new Set(),pointsByTerm=new Map();
+ let total=0,general=0,distribution=0,basic=0,unassigned=0;
+ const used=new Set();
+ for(const row of [...state.history].sort((a,b)=>a.term-b.term)){
+  const c=catalog.get(row.code);
+  if(!c||c.demo){if(row.status==='done')unknown.add(row.code);continue;}
+  if(row.term>state.profile.current)continue;
+  if(row.status==='failed'||row.status==='done'){
+   const grade=row.status==='failed'?'F':row.grade;
+   if(c.credits&&Object.hasOwn(grades,grade)){gradeSum+=grades[grade]*c.credits;gradeCr+=c.credits;}
+  }
+  if(row.status!=='done'||row.grade==='F')continue;
+  const k=c.equivalenceGroup||c.code;
+  if(groups.has(k))continue;
+  groups.set(k,row);used.add(c.code);
+  if(c.kind!=='COURSE'){
+   if(row.recognitionVerified===true){
+    const t=Math.floor(row.term);const r=pointsByTerm.get(t)||{n:0,study:row.studyTerm};
+    r.n+=c.points;pointsByTerm.set(t,r);
+   }continue;
+  }
+  total+=c.credits;
+  if(['선필교','일교','교필','교양'].includes(c.baseCategory)){
+    general+=c.credits;
+    if(c.area){areas.add(c.area);distribution+=c.credits;}
+    if(c.baseCategory==='교필'&&!(state.profile.entry<2024&&c.code==='GEN0924')){required.add(k);basic+=c.credits;}
+    continue;
+  }
+  const eligible=selected.filter(t=>c.tracks.includes(t));
+  const t=eligible.length===1?eligible[0]:eligible.find(n=>n===row.assignedTrack);
+  if(!t){if(eligible.length)unassigned+=c.credits;continue;}
+  const j=selected.indexOf(t);
+  credit[j]+=c.credits;
+  if(c.perTrack[t]==='전필')req[j]+=c.credits;
+  if(c.perTrack[t]==='전기')foundation[j]+=c.credits;
+ }
+ let points=0,carry=0,last=-1;
+ for(const [slot,r] of [...pointsByTerm].sort(([a],[b])=>a-b)){
+   const max=r.study===8?400:200;
+   const value=r.n+(last===slot-1?carry:0);
+   points+=Math.min(value,max);carry=Math.min(200,Math.max(0,r.n-Math.max(0,max-(last===slot-1?carry:0))));last=slot;
+ }
+ const missing=[['GEN0925','사고와 표현'],['REQ031','영어 독해·작문'],['REQ042','영어 청취·회화'],['GEN0926','AI와 SW 기초']];
+ if(state.profile.entry>=2024)missing.push(['GEN0924','한성 이마기난스']);
+ let projected=total;const past=new Set(groups.keys());
+ const offered=new Set();
+ for(const row of [...state.history.filter(r=>r.status==='doing'),...plan.entries].sort((a,b)=>a.term-b.term)){
+  const c=catalog.get(row.code);if(!c||!c.credits||c.demo||row.term<state.profile.current||plan.leave.includes(row.term))continue;
+  if(state.history.some(h=>h.code===row.code&&h.term===row.term&&['failed','cancelled'].includes(h.status)))continue;
+  const g=c.equivalenceGroup||row.code;if(past.has(g))continue;
+  if(c.offeredTerms.length&&(!Number.isInteger(row.term)||!c.offeredTerms.includes(row.term%2?'SPRING':'FALL'))){offered.add(c.code);continue;}
+  projected+=c.credits;past.add(g);
+ }
+ return {total,projected,general,areas:[...areas],distribution,basic,points,unassigned,credit,req,foundation,
+  gpa:gradeCr?(gradeSum/gradeCr).toFixed(2):null,unknown:unknown.size,checkOffering:offered.size,
+  missing:missing.filter(([k])=>!required.has(k)).map(x=>x[1]),targets:rules||null};
+}
