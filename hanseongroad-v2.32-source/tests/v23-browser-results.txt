@@ -1,0 +1,15 @@
+PASS computing track groups / status filters / actual-only general history / unique credit allocation
+PASS computing targeted recommendations / program category / sort / eligibility / official snapshot
+PASS mechanical track groups / status filters / actual-only general history / unique credit allocation
+PASS mechanical targeted recommendations / program category / sort / eligibility / official snapshot
+PASS returning track groups / status filters / actual-only general history / unique credit allocation
+PASS returning targeted recommendations / program category / sort / eligibility / official snapshot
+PASS favorite / official detail / add once / planned points only
+PASS explicit recognition gate / one-time credit / HEXA / completed exclusion
+PASS cancel future program / preserve earned points
+PASS profile storage isolation / mock reload
+PASS actual track change refreshes recommendation rank
+PASS fixed-date program is held, not rescheduled, in hypothetical leave
+PASS 768px tablet layout
+PASS 360px layout, both screens no page overflow
+PASS no uncaught JS errors
