@@ -35,7 +35,7 @@ export function recommend(goal,selected,skip,items,study=1) {
  if(Math.max(...votes)<0.015)return {message:'목표를 구체적으로 입력해 주세요. 예를 들어 백엔드 개발, 데이터 분석, 보안, 디자인, 기획, 로봇 제어를 지원해요.'};
  const [job,,names,keywords,certificate,project]=jobs[votes.indexOf(Math.max(...votes))];
  const tracks=names.split(' '), terms=keywords.split(' ');
- const ranked=items.filter(c=>c.kind==='COURSE'&&!skip.has(c.code)&&!c.demo).map(c=>{
+ const ranked=items.filter(c=>c.kind==='COURSE'&&!skip.has(c.code)&&!c.demo&&!c.inactive&&!c.legacy).map(c=>{
   const word=terms.find(k=>c.name.toLowerCase().replaceAll(' ','').includes(k));
   const related=c.tracks.find(t=>selected.includes(t));
   const relevant=c.tracks.some(t=>tracks.includes(t));
@@ -48,6 +48,7 @@ export function recommend(goal,selected,skip,items,study=1) {
  return {job,tracks,certificate,project,courses:ranked.slice(0,8),activity:activities.filter(x=>!x.code.startsWith('HSU-IS')||selected.includes('지능시스템')).slice(0,2)};
 }
 
+import {resolveCourse,termOf} from './curriculum.mjs';
 const grades={'A+':4.5,A0:4,'B+':3.5,B0:3,'C+':2.5,C0:2,'D+':1.5,D0:1,F:0};
 export function progress(state,items,rules){
  const plan=state.plans.find(x=>x.id===state.active), selected=plan.tracks;
@@ -57,7 +58,7 @@ export function progress(state,items,rules){
  let total=0,general=0,distribution=0,basic=0,unassigned=0;
  const used=new Set();
  for(const row of [...state.history].sort((a,b)=>a.term-b.term)){
-  const c=catalog.get(row.code);
+  const c=resolveCourse(catalog.get(row.code),row.term,selected,row.assignedTrack);
   if(!c||c.demo){if(row.status==='done')unknown.add(row.code);continue;}
   if(row.term>state.profile.current)continue;
   if(row.status==='failed'||row.status==='done'){
@@ -100,10 +101,10 @@ export function progress(state,items,rules){
  let projected=total;const past=new Set(groups.keys());
  const offered=new Set();
  for(const row of [...state.history.filter(r=>r.status==='doing'),...plan.entries].sort((a,b)=>a.term-b.term)){
-  const c=catalog.get(row.code);if(!c||!c.credits||c.demo||row.term<state.profile.current||plan.leave.includes(row.term))continue;
+  const c=resolveCourse(catalog.get(row.code),row.term,selected,row.assignedTrack);if(!c||!c.credits||c.demo||row.term<state.profile.current||plan.leave.includes(row.term))continue;
   if(state.history.some(h=>h.code===row.code&&h.term===row.term&&['failed','cancelled'].includes(h.status)))continue;
   const g=c.equivalenceGroup||row.code;if(past.has(g))continue;
-  if(c.offeredTerms.length&&(!Number.isInteger(row.term)||!c.offeredTerms.includes(row.term%2?'SPRING':'FALL'))){offered.add(c.code);continue;}
+  if(c.inactive||c.legacy||(c.offeredTerms.length&&!c.offeredTerms.includes(termOf(row.term)))){offered.add(c.code);continue;}
   projected+=c.credits;past.add(g);
  }
  return {total,projected,general,areas:[...areas],distribution,basic,points,unassigned,credit,req,foundation,

@@ -24,6 +24,18 @@
  function start(name){title.textContent=name;message.textContent='';box.replaceChildren();if(!dialog.open)dialog.showModal();dialog.scrollTop=0}
  function needSetup(){if(!state.setupDone){toast('학생 정보 설정을 먼저 완료하세요.');return true}return false}
  const grades=['A+','A0','B+','B0','C+','C0','D+','D0','P','F'];
+ const termLabels={SPRING:'1학기',SUMMER:'여름',FALL:'2학기',WINTER:'겨울'};
+ const termKey=n=>Number.isInteger(n)?n%2?'SPRING':'FALL':Math.floor(n)%2?'SUMMER':'WINTER';
+ function details(c){
+   const d=el('details'),list=c.assignments||[];
+   d.append(el('summary','2026년 학기·소속별 이수구분'));
+   for(const t of Object.keys(termLabels)){
+     for(const a of list.filter(a=>a.term===t)){
+       d.append(el('small',[termLabels[t],a.department,a.category,a.credits+'학점',a.level?a.level+'학년':'',a.active?'':'운영 표시 없음'].filter(Boolean).join(' · ')));
+     }
+   }
+   return d;
+ }
  function gradeInput(c,prev){
    if(needSetup())return;
    const program=c.kind==='PROGRAM';start(program?'활동 인정 기록':'과목 성적 기록');
@@ -34,9 +46,11 @@
    const assignment=select([['','배정 확인 필요'],...options.map(t=>[t,t+' · '+c.perTrack[t]])],prev?.assignedTrack??(options.length===1?options[0]:''));
    const form=el('div','','hr-grid');form.append(field('학기',time),field(program?'활동 상태':'성적 또는 상태',result));
    if(options.length)form.append(field('전공 배정',assignment));
+   if(c.assignments)box.append(details(c));
    box.append(form,button('내 계정에 저장',async()=>{
      const term=Number(time.value),v=result.value;
      if(!term||!v)throw Error('학기와 결과를 선택하세요.');
+     if(c.creditOptions?.length>1&&v!=='cancelled'&&!c.assignments.some(a=>a.active&&a.term===termKey(term)&&a.track===assignment.value))throw Error('소속에 따라 학점이 달라요. 해당 학기의 전공 배정을 확인하세요.');
      const st=v==='F'?'failed':v==='doing'||v==='cancelled'?v:'done';
      const old=actual(c.code,term);
      if(old&&old!==prev&&!confirm('기존 학기 기록을 수정할까요?'))return;
@@ -72,7 +86,10 @@
    const block=el('div');block.append(el('strong',c.name));
    const t=plan().tracks.filter(t=>c.perTrack[t]).map(t=>t+' '+c.perTrack[t]);
    const category=t.length?t.join(' / '):c.tracks.length?'타 트랙 · 인정 확인':(c.baseCategory==='교필'&&c.code==='GEN0924'&&state.profile.entry<2024?'교양 · 인정 확인':c.baseCategory);
-   block.append(el('small',[c.code,category,c.area,c.credits?c.credits+'학점':c.points+'P',reason].filter(Boolean).join(' · ')));
+   const unit=c.creditOptions?.length>1?c.creditOptions.join(' 또는 ')+'학점 (소속별)':c.credits?c.credits+'학점':c.points+'P';
+   const status=c.legacy?'이전 편람만 확인':c.inactive?'운영 표시 없음':c.offeredTerms.map(t=>termLabels[t]).join('·');
+   block.append(el('small',[c.code,category,c.area,unit,status,reason].filter(Boolean).join(' · ')));
+   if(c.assignments)block.append(details(c));
    if(c.sourceUrl)block.append(source(c.sourceUrl));
    const r=row('',block);
    if(admin)r.append(button('편집',()=>edit(c)),button(c.retired?'복원':'목록에서 숨기기',async()=>{
@@ -89,15 +106,25 @@
    if(admin)box.append(button('새 항목',()=>edit()),button('졸업 기준',ruleEditor),button('가상 ID 발급',issueAccount));
    const search=input('','search'),kind=select([['','전체'],['mine','내 트랙'],['COURSE','과목'],['PROGRAM','비교과'],...categories.filter(c=>c!=='비교과')]);
    search.placeholder='과목명, 코드 또는 트랙';const grid=el('div','','hr-grid'),out=el('div');
-   grid.append(field('검색',search),field('이수 구분',kind));box.append(el('p','2025년 2학기·2026년 1학기 편람 일부와 학교 공지 기준이에요. 현재 개설·모집 여부와 대상은 학교 출처에서 확인하세요.'),grid,out);
+   const term=select([['','전체 학기'],...Object.entries(termLabels),['INACTIVE','운영 표시 없음'],['PAST','이전 편람']]);
+   grid.append(field('검색',search),field('이수 구분',kind),field('2026년 학기',term));box.append(el('p','종정시 2026학년도 교육과정과 계절학기 시간표 기준이에요. 실제 개설과 개인별 인정 여부는 학교에서 확인하세요.'),grid,out);
    let pageSize=20;
    function fill(){
     const query=search.value.trim().toLowerCase().replaceAll(' ','');
-    const rows=items.filter(c=>(admin||!c.retired)&&(!kind.value||c.kind===kind.value||(kind.value==='mine'?c.tracks.some(t=>plan().tracks.includes(t)):c.tracks.length?plan().tracks.some(t=>c.perTrack[t]===kind.value):c.baseCategory===kind.value))&&(c.name+c.code+c.tracks.join(' ')).toLowerCase().replaceAll(' ','').includes(query));
+    const rows=items.filter(c=>{
+     if(c.retired&&!admin)return false;
+     const key=term.value;
+     if(key==='PAST'&&!c.legacy||key==='INACTIVE'&&!c.inactive)return false;
+     if(termLabels[key]&&(!c.catalogYear||!c.offeredTerms.includes(key)))return false;
+     const assignments=(c.assignments||[]).filter(a=>!termLabels[key]||a.term===key&&a.active);
+     if(kind.value==='mine'&&!(assignments.length?assignments.some(a=>plan().tracks.includes(a.track)):c.tracks.some(t=>plan().tracks.includes(t))))return false;
+     if(kind.value&&kind.value!=='mine'&&c.kind!==kind.value&&!(assignments.length?assignments.some(a=>a.category===kind.value):c.baseCategory===kind.value))return false;
+     return (c.name+c.code+(assignments.length?assignments.map(a=>a.department):c.tracks).join(' ')).toLowerCase().replaceAll(' ','').includes(query);
+    });
     out.replaceChildren(el('p',rows.length+'개 항목'),...rows.slice(0,pageSize).map(c=>item(c,admin)));
     if(rows.length>pageSize)out.append(button('더 보기',()=>{pageSize+=20;fill()}));
    }
-   search.oninput=kind.onchange=()=>{pageSize=20;fill()};fill();
+   search.oninput=kind.onchange=term.onchange=()=>{pageSize=20;fill()};fill();
  }
  async function auditPage(){
    if(needSetup())return;start('학사 점검');await store.flush();

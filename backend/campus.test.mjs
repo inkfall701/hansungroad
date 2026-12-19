@@ -6,8 +6,28 @@ import {progress,recommend} from './guide.mjs';
 import {writeSpace,validState,signIn} from './spaces.mjs';
 import {adminChange} from './campus.mjs';
 import {createPortal} from './portal.mjs';
+import {resolveCourse,termOf} from './curriculum.mjs';
 const items=material().map(describe);
 const s={profile:{entry:2022,current:6},active:'m',history:[],plans:[{id:'m',entries:[],leave:[],tracks:['빅데이터','모바일소프트웨어']}]};
+test('2026 교과목 원본의 학기별 행 수와 과목코드 중복 제거',()=>{
+ const current=items.filter(c=>c.catalogYear===2026);
+ assert.equal(current.length,1846);
+ const rows=current.flatMap(c=>c.assignments);
+ assert.deepEqual([1,1.5,2,2.5].map(t=>rows.filter(x=>x.term===termOf(t)).length),[2081,41,2120,28]);
+ assert.equal(items.filter(c=>c.legacy).length,71);
+ assert.equal(current.filter(c=>c.inactive).length,50);
+ assert.equal(items.find(c=>c.code==='T020038').credits,2);
+});
+test('전공별 학점과 계절학기별 배정을 분리하고 모호한 학점은 보류',()=>{
+ const design=items.find(c=>c.code==='V070075');
+ assert.equal(resolveCourse(design,2,['생산물류시스템']).credits,2);
+ assert.equal(resolveCourse(design,2,['산업공학']).credits,3);
+ assert.equal(resolveCourse(design,2,['생산물류시스템','산업공학']),null);
+ const course=items.find(c=>c.code==='V020010');
+ assert.equal(resolveCourse(course,2.5,['빅데이터']).perTrack.빅데이터,'전선');
+ assert.deepEqual(resolveCourse(course,1.5,['빅데이터']).tracks,[]);
+ assert.ok(items.find(c=>c.code==='GEN0951').offeredTerms.includes('WINTER'));
+});
 test('학교 목록과 학번별 교양 조건',()=>{
  assert.equal(new Set(items.map(c=>c.code)).size,items.length);
  assert.ok(items.length>800&&tracks.length>45);
