@@ -1,0 +1,18 @@
+PASS computing semester audit and status parity
+PASS mechanical semester audit and status parity
+PASS returning semester audit and status parity
+PASS compact and fold are non-mutating
+PASS year navigation and current label
+PASS batch add, history preservation, undo
+PASS invalid numeric term cannot commit
+PASS move and undo
+PASS delete and undo
+PASS keyboard modal focus return
+PASS past move blocked
+PASS actual drag and drop, undo
+PASS atomic batch rejects combined conflict (temporary credit-cap fixture)
+PASS current semester shortcut
+PASS leave block and no add control
+PASS 1440 / 768 / 375 responsive widths
+PASS reduced motion
+PASS no JavaScript page errors

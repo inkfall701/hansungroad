@@ -1,0 +1,18 @@
+PASS computing: six gauges, audit totals, track composite rule, held split
+PASS six metric links and targeted keyboard focus
+PASS term filters, tooltip, numeric table; gauges preserved
+PASS action links
+PASS simulation isolation and leave visualization
+PASS profile track change recalculates and preserves previous plan
+PASS unsupported admission year: no invented target or percentage
+PASS mechanical: six gauges, audit totals, track composite rule, held split
+PASS returning: six gauges, audit totals, track composite rule, held split
+PASS result updates credits without fabricating ratio
+PASS potential retake equivalence withheld, original records preserved
+PASS source transcript not erased by plan editing
+PASS actual leave updates calendar gap, preserves history
+PASS leave cancellation restores unresolved gap
+PASS v2.0 saved-plan and draft migration, stale preview invalidation
+PASS 1280px desktop layout
+PASS 360px layout, local table scroll, mobile nav, reduced motion
+PASS no uncaught JavaScript page errors

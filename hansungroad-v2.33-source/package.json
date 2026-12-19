@@ -1,0 +1,15 @@
+{
+  "name": "hansungroad",
+  "version": "2.33.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/serve.mjs",
+    "build": "node scripts/build.mjs",
+    "test": "node --check src/decision.js && node --check src/datasets.js && node --check src/core.js && node --check src/analytics.js && node --check src/course-ui.js && node --check src/program-data.js && node --check src/program-ui.js && node --check src/road-ui.js && node --check src/workspace.js && node tests/data.test.mjs && node tests/analytics.test.mjs && node tests/program-data.test.mjs",
+    "data:export": "node scripts/export-data.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

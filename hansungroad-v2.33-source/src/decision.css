@@ -1,0 +1,21 @@
+.dx{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid #e2e8f0}.dx>div{flex:1;min-width:145px;overflow-wrap:anywhere}.dx small,.hint32{display:block;color:#52647c;font-size:14px;line-height:1.6}.dx strong,.changed32{color:#154fa6}.changed32{background:#eff6ff;font-weight:700;padding:3px 6px}.dx input,.dx select,#lookup32{min-width:0;max-width:100%;border:1px solid #bbcbe0;border-radius:7px;background:white;padding:8px;color:#172d4e}.dx label{display:grid;gap:5px;font-size:14px}.dx input[type=checkbox]{width:18px;height:18px}.dx progress{display:block;accent-color:#205dc4;width:110px}.compare32 td{white-space:normal;min-width:154px;max-width:300px;overflow-wrap:anywhere}.compare32 td:first-child{position:sticky;left:0;background:#f4f7fc;min-width:106px;font-weight:600}.quick32{padding:6px 10px;font-size:14px}.quick32 button{display:block;color:inherit;background:none;border:0;padding:6px;text-align:left}.quick32 button:hover{text-decoration:underline}#lookup32{width:100%;margin-bottom:6px}.dx summary,.quick32 summary{cursor:pointer}.dx button:focus-visible,.quick32 button:focus-visible,#lookup32:focus-visible{outline:3px solid #ec910a}.dx .btn{white-space:normal}.dx:last-child{border:0}
+
+/* Match explanatory copy and actions to the panel heading inset. */
+.work-panel{--inset:16px}
+.work-panel>.panel-head{padding:14px var(--inset);flex-wrap:wrap}
+.work-panel>.panel-head h2{font-size:16px;line-height:1.5}
+.work-panel>div.hint32,.work-panel>.dx{padding:13px var(--inset);margin:0}
+.work-panel>div.hint32+.dx{padding-top:0}
+.work-panel>.dx:last-child{padding-bottom:16px}
+.work-panel>.dx .btn{min-height:36px;padding:7px 12px;font-size:14px;line-height:1.5}
+.work-panel>.dx{gap:10px}
+.work-panel>.dx small{margin-top:4px}
+.work-panel>.dx>div>b{line-height:1.65}
+.hint32,.heading p,.work-panel p,.analysis-caption,.chart-foot,.modal p,.source-note p,.dx small,.action-label small{line-height:1.7;word-break:keep-all;overflow-wrap:anywhere;text-wrap:pretty}
+.hint32,.heading p{font-size:15px;color:#435571}
+.work-panel>.dx+details summary,.next-panel>details summary{padding:8px 0;cursor:pointer}
+.next-panel>details{margin:0;padding:6px var(--inset) 10px}
+.work-panel>.compare32 td{padding:12px 16px;line-height:1.6}
+@media(max-width:600px){.work-panel{--inset:13px}.work-panel>.dx{gap:8px}.work-panel>.dx .btn{padding:8px 10px}.hint32{font-size:14px}}
+.rule32{display:block;margin-top:4px;color:#52647c;font-size:14px}
+@media(min-width:1300px){.work-panel>.dx:has([data-dx=pick]){gap:8px}.work-panel>.dx [data-dx=pick]{padding-inline:8px}}

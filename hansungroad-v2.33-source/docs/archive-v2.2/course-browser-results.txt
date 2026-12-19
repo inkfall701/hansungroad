@@ -1,0 +1,9 @@
+PASS computing track tables, unique allocation, status and scope filters
+PASS computing grouped road, category cells and merged recommendations
+PASS mechanical track tables, unique allocation, status and scope filters
+PASS mechanical grouped road, category cells and merged recommendations
+PASS returning track tables, unique allocation, status and scope filters
+PASS returning grouped road, category cells and merged recommendations
+PASS safe plan addition preserves actual history
+PASS mobile no page overflow
+PASS no uncaught JavaScript errors

@@ -1,0 +1,12 @@
+
+> hanseongroad@2.31.0 test
+> node --check src/datasets.js && node --check src/core.js && node --check src/analytics.js && node --check src/course-ui.js && node --check src/program-data.js && node --check src/program-ui.js && node --check src/road-ui.js && node --check src/workspace.js && node tests/data.test.mjs && node tests/analytics.test.mjs && node tests/program-data.test.mjs
+
+PASS computing cohort consistency
+PASS mechanical cohort consistency
+PASS returning cohort consistency
+PASS source counts and unknown returning credits
+PASS JSON exports match canonical datasets; review pair codes exist
+PASS safe percentage, bounds, missing denominator and no premature 100%
+PASS official snapshot / demo separation, unique program IDs, date bounds and JSON parity
+PASS program eligibility, track/goal score, snapshot deadline boundaries

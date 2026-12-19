@@ -1,0 +1,17 @@
+DATA computing {'earned': 56, 'pending': 0, 'tracks': '개발/경영'}
+PASS 23 routes computing
+sim fields 5 true
+PASS sim copy
+PASS preview/import
+DATA mechanical {'earned': 52, 'pending': 0, 'tracks': '기계공학/전자공학'}
+PASS 23 routes mechanical
+PASS mechanical no unsupported track data
+DATA returning {'earned': 0, 'pending': 20, 'tracks': '개발/데이터'}
+PASS 23 routes returning
+PASS unknown result confirmation
+PASS simulated localStorage reload
+PASS returning leave simulation beyond original calendar horizon
+PASS leave registration/cancellation and actual records preserved
+PASS profile storage isolation
+PASS integrated recovery preview, actual history preserved
+PASS mobile navigation / no page overflow / no JS errors
