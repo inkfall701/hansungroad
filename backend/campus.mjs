@@ -100,7 +100,7 @@ export function mountCampus(app,ui,index,assets){
  }
  const home=run(async(req,res)=>{
   const u=await current(db,token(req));
-  if(!u)return res.type('html').send(req.path.startsWith('/login')?login:index);
+  if(!u)return res.type('html').send(login);
   const [space,reference]=await Promise.all([readSpace(db,u),common()]);
   const kept=new Set([...(space.body?.history||[]),...(space.body?.plans||[]).flatMap(p=>p.entries)].map(x=>x.code));
   const data={account:u.name,manager:u.manager,rev:space.rev,body:space.body,...reference,

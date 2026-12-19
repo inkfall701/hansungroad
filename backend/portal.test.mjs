@@ -20,14 +20,26 @@ test('웹 화면, 정적 파일과 API는 같은 주소로 동작한다', async 
   t.after(() => app.close());
   const get = async (path, options) => fetch((await app.getUrl()) + path, options);
   const home = await get('/preview');
-  assert.match(await (await get('/')).text(),/portal-ui\.js/);
+  const entry = await get('/');
+  assert.match(entry.headers.get('cache-control'),/no-store/);
+  const start = await entry.text();
+  assert.match(start,/id="signin"/);
+  assert.match(start,/href="\/preview">로그인 없이 화면 둘러보기/);
+  assert.doesNotMatch(start,/portal-ui\.js|한성로드 시작하기/);
   const login = await (await get('/login')).text();
+  assert.equal(start,login);
   assert.match(login,/가상 계정/);
   assert.doesNotMatch(login,/readonly|디자인 시안/);
   assert.equal(home.status, 200);
   const html = await home.text();
   assert.match(html,/한성로드/);
   assert.match(html,/portal-ui\.js/);
+  const workspace = await (await get('/src/workspace.js')).text();
+  assert.doesNotMatch(workspace,/openSetup\(\)/);
+  assert.match(workspace,/migrateStability\(\);render\(\);/);
+  const core = await (await get('/src/core.js')).text();
+  assert.doesNotMatch(core,/한성로드 시작하기/);
+  assert.match(core,/state.setupDone=true;delete state.drafts.setup/);
   const list = [...html.matchAll(/(?:src|href)="([^"]+)"/g)].map(m=>m[1]);
   list.push('/frontend/api-client.js','/frontend/ui-adapter.js');
   for (const path of list) {

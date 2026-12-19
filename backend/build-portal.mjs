@@ -12,10 +12,11 @@ const automatic = !process.argv[2] || process.argv[2] === '--latest';
 const candidates = readdirSync(root, {withFileTypes: true})
   .filter(d => d.isDirectory() && pattern.test(d.name))
   .map(d => ({name:d.name, version:d.name.match(pattern)[1]}))
-  .sort((a,b) => byVersion.compare(b.version, a.version) || a.name.localeCompare(b.name));
+  .sort((a,b) => byVersion.compare(b.version, a.version) ||
+    Number(b.name.endsWith('-source'))-Number(a.name.endsWith('-source')) || a.name.localeCompare(b.name));
 const latest = candidates[0];
 if (automatic && !latest) throw new Error('Missing hansungroad-vX.Y-source/ or hansungroad-vX.Y-frontend/ in repository root');
-if (automatic && candidates[1]?.version === latest.version) throw new Error('Duplicate UI release ' + latest.version);
+if (automatic && candidates[1]?.version === latest.version) console.log('Same UI version in two folders. Using ' + latest.name);
 const dir = automatic ? join(root, latest.name) : resolve(process.argv[2]);
 const read = path => {
   let file = dir;
@@ -31,9 +32,30 @@ const version = html.match(/<title>한성로드 v([\d.]+)/)?.[1];
 if (!version || !html.includes('class="profile"')) throw new Error('Unexpected UI format');
 if (automatic && version !== latest.version) throw new Error('UI title and release directory version must match');
 const files = { 'index.html': html };
+// Keep the team's standalone downloads unchanged. On the hosted site the login
+// page is the entry point. Both a guest and an empty account can open Home.
+function hosted(path, text) {
+  if (path === 'src/workspace.js') return text
+    .replace(/if\s*\(\s*!state\.setupDone\s*\)\s*openSetup\(\);\s*else\s*render\(\);/, 'render();')
+    .replace("btn('초기 설정 가이드','setupstart','sm')", "go('진로 목표 설정','goal','sm')")
+    .replace('const currentLine=()=>', 'const currentLine=()=>!state.setupDone?\x60<div class="context-strip"><div><b>나의 첫 로드맵</b><small>입학 연도와 두 트랙을 설정하면 학업 현황을 확인할 수 있어요.</small></div>\x24{go("학생 정보 설정","settings","sm")}</div>\x60:');
+  if (path === 'src/core.js') return text
+    .replace("if(!state.setupDone&&$('setupform'))return;",'')
+    .replaceAll('한성로드 시작하기','학생 정보 설정')
+    .replace("case 'setupstart':openSetup();break;", "case 'setupstart':navigate('settings');break;")
+    .replace("applyProfile(next);save(", `if(!state.setupDone){
+       for(const candidate of state.plans)if(candidate.tracks.every(t=>!t))candidate.tracks=[next.track1,next.track2];
+       state.profile.track1=next.track1;state.profile.track2=next.track2;
+       state.setupDone=true;delete state.drafts.setup;
+     }applyProfile(next);save(`)
+    .replace("$('profilelabel').textContent=calendarLabel(", "$('profilelabel').textContent=!state.setupDone?'학생 정보 미설정':calendarLabel(")
+    .replace("if(!basisAvailable(p)&&!['home'", "if(state.setupDone&&!basisAvailable(p)&&!['home'");
+  if (path === 'src/analytics.js') return text.replace('function basisNotice(model){', 'function basisNotice(model){if(!state.setupDone)return "";');
+  return text;
+}
 for (const [, path] of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
   if (!/^src\/[\w.-]+\.(?:css|js)$/.test(path)) throw new Error('Review new asset: ' + path);
-  files[path] = read(path);
+  files[path] = hosted(path,read(path));
   if (path.endsWith('.js')) new Script(files[path], {filename:path});
 }
 for (const path of ['src/core.js','src/workspace.js','src/datasets.js']) {
