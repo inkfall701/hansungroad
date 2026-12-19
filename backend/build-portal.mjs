@@ -27,19 +27,27 @@ const read = path => {
   if (!lstatSync(file).isFile()) throw new Error('Missing static file ' + path);
   return readFileSync(file, 'utf8');
 };
-const html = read('index.html');
-const version = html.match(/<title>한성로드 v([\d.]+)/)?.[1];
-if (!version || !html.includes('class="profile"')) throw new Error('Unexpected UI format');
-if (automatic && version !== latest.version) throw new Error('UI title and release directory version must match');
+const sourceHtml = read('index.html');
+const titleVersion = sourceHtml.match(/<title>한성로드 v(\d+(?:\.\d+){1,2})(?=\s|<)/)?.[1];
+if (!titleVersion || !sourceHtml.includes('class="profile"')) throw new Error('Unexpected UI format');
+// The numeric release folder selects the assets. A stale display label is not a build error.
+const version = automatic ? latest.version : titleVersion;
+if (version !== titleVersion) console.warn('Normalizing UI label from '+titleVersion+' to '+version);
+const html = sourceHtml.replace('<title>한성로드 v'+titleVersion,'<title>한성로드 v'+version)
+  .replace('<strong>v'+titleVersion+' ·','<strong>v'+version+' ·');
 const files = { 'index.html': html };
 // Keep the team's standalone downloads unchanged. On the hosted site the login
 // page is the entry point. Both a guest and an empty account can open Home.
 function hosted(path, text) {
   if (path === 'src/workspace.js') return text
+    .replace('migrateStability();if(state.setupDone)render();','migrateStability();render();')
     .replace(/if\s*\(\s*!state\.setupDone\s*\)\s*openSetup\(\);\s*else\s*render\(\);/, 'render();')
     .replace("btn('초기 설정 가이드','setupstart','sm')", "go('진로 목표 설정','goal','sm')")
     .replace('const currentLine=()=>', 'const currentLine=()=>!state.setupDone?\x60<div class="context-strip"><div><b>나의 첫 로드맵</b><small>입학 연도와 두 트랙을 설정하면 학업 현황을 확인할 수 있어요.</small></div>\x24{go("학생 정보 설정","settings","sm")}</div>\x60:');
   if (path === 'src/core.js') return text
+    // v2.39 ships with an empty bootstrap. Only the signed-in adapter reads saved server state.
+    .replace(/const saved\s*=\s*null;\s*isFresh=!saved;/, "const saved=typeof campusStore==='undefined'?null:campusStore.load();isFresh=!saved;")
+    .replace('if(!state.setupDone){renderEmpty();return}', "if(!state.setupDone&&page==='home'){renderEmpty();return}")
     .replace("if(!state.setupDone&&$('setupform'))return;",'')
     .replaceAll('한성로드 시작하기','학생 정보 설정')
     .replace("case 'setupstart':openSetup();break;", "case 'setupstart':navigate('settings');break;")
@@ -57,6 +65,8 @@ for (const [, path] of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
   if (!/^src\/[\w.-]+\.(?:css|js)$/.test(path)) throw new Error('Review new asset: ' + path);
   files[path] = hosted(path,read(path));
   if (path.endsWith('.js')) new Script(files[path], {filename:path});
+  if (path==='src/core.js' && !/localStorage\.getItem\(storageKey\)|campusStore\.load\(\)/.test(files[path]))
+    throw new Error('Review server state loader for '+version);
 }
 for (const path of ['src/core.js','src/workspace.js','src/datasets.js']) {
   if (!files[path]) throw new Error('Missing required UI script: ' + path);
