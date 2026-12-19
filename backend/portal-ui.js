@@ -82,7 +82,7 @@ check.onclick = async () => {
     const items = plan().entries.filter(e => e.term >= state.profile.current && !actual(e.code, e.term))
       .map(e => ({code:e.code, ...slotFromLegacy(e.term, state.timelineBase)}));
     if (!items.length) { result.textContent = '현재 학기 이후에 점검할 계획 항목이 없어요.'; return; }
-    const data = await api.request('/public/plan-check', {method:'POST', body:{dataset:datasetId, items}});
+    const data = await api.request('/public/plan-check', {method:'POST', body:{dataset:typeof datasetId === 'undefined' ? 'catalog' : datasetId, items}});
     const rows = data.semesters;
     const sum = field => rows.reduce((n, row) => n + row[field], 0);
     result.replaceChildren(text('h3', rows.length + '개 학기 · 계획 ' + sum('credits') + '학점 · 비교과 ' + sum('points') + 'P'));

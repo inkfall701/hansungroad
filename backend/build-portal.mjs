@@ -39,11 +39,13 @@ for (const path of ['src/core.js','src/workspace.js','src/datasets.js']) {
   if (!files[path]) throw new Error('Missing required UI script: ' + path);
 }
 // Only take public demo catalog fields for the anonymous API.
-for (const key of ['computing','mechanical','returning']) {
+const shared = readdirSync(join(dir,'data')).includes('catalog.json');
+for (const key of shared ? ['catalog'] : ['computing','mechanical','returning']) {
   const path = 'data/' + key + '.json';
   const courses = JSON.parse(read(path)).courses.map(({id,cr,pt}) => ({id,cr,pt}));
   files[path] = JSON.stringify({courses});
 }
+if (shared && readdirSync(dir).includes('login.html')) files['login.html'] = read('login.html');
 const programs = JSON.parse(read('data/programs.json')).map(({id,points}) => ({id,points}));
 files['data/programs.json'] = JSON.stringify(programs);
 mkdirSync(new URL('./dist/', import.meta.url), {recursive:true});

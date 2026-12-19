@@ -14,8 +14,9 @@ function read(name, root) {
 }
 const terms = ['SPRING', 'SUMMER', 'FALL', 'WINTER'];
 const programs = JSON.parse(read('data/programs.json'));
-const catalogs = new Map(['computing', 'mechanical', 'returning'].map(id => {
-  const { courses } = JSON.parse(read('data/' + id + '.json'));
+const shared = Object.hasOwn(ui.files,'data/catalog.json');
+const catalogs = new Map((shared?['catalog','computing','mechanical','returning']:['computing','mechanical','returning']).map(id => {
+  const { courses } = JSON.parse(read(shared?'data/catalog.json':'data/' + id + '.json'));
   const items = new Map(courses.map(c => [c.id, { credits: c.cr, points: c.pt || 0 }]));
   for (const p of programs) items.set(p.id, { credits: 0, points: p.points || 0 });
   return [id, items];
