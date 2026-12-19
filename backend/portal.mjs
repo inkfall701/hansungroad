@@ -23,7 +23,7 @@ const catalogs = new Map((shared?['catalog','computing','mechanical','returning'
   return [id, items];
 }));
 
-// Anonymous preview only. No student identity, transcript, grades, or DB writes.
+// Stateless credit totals only. No student identity, transcript, grades, or DB writes.
 const plain = x => x && typeof x === 'object' && !Array.isArray(x);
 export function checkPlan(body,notices=[]) {
   if (!plain(body) || Object.keys(body).some(k => !['dataset', 'items'].includes(k)) ||
@@ -70,7 +70,8 @@ export async function createPortal() {
   function serve(path, type, body) {
     web.get(path, (_req, res) => res.set('Cache-Control', 'no-cache').type(type).send(body));
   }
-  serve('/preview', 'html', index);
+  // Route old preview bookmarks through the same session check as the home page.
+  web.get('/preview', (_req, res) => res.set('Cache-Control', 'no-store').redirect(302, '/'));
   const notices=mountCampus(app,ui,index,assets);
   for (const [path, contents] of assets) serve(path, path.endsWith('.css') ? 'css' : 'js', contents);
   web.post('/api/v1/public/plan-check', (req, res) => {

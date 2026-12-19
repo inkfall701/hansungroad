@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { checkPlan, createPortal } from './portal.mjs';
 
 test('검사 API는 성적, 개인정보, 잘못된 학기를 거절하고 중복 과목을 제외한다', () => {
@@ -19,23 +20,26 @@ test('웹 화면, 정적 파일과 API는 같은 주소로 동작한다', async 
   await app.listen(0, '127.0.0.1');
   t.after(() => app.close());
   const get = async (path, options) => fetch((await app.getUrl()) + path, options);
-  const home = await get('/preview');
+  const oldPreview = await get('/preview', {redirect:'manual'});
+  assert.equal(oldPreview.status,302);
+  assert.equal(oldPreview.headers.get('location'),'/');
   const entry = await get('/');
   assert.match(entry.headers.get('cache-control'),/no-store/);
   const start = await entry.text();
   assert.match(start,/id="signin"/);
-  assert.match(start,/href="\/preview">로그인 없이 화면 둘러보기/);
+  assert.match(start,/<label for="student">학번<\/label>/);
+  assert.match(start,/<label for="pass">비밀번호<\/label>/);
+  assert.doesNotMatch(start,/\/preview|둘러보기|campusData/);
+  assert.equal(await (await get('/preview/?old=1')).text(),start);
   assert.doesNotMatch(start,/portal-ui\.js|한성로드 시작하기/);
   const login = await (await get('/login')).text();
   assert.equal(start,login);
   assert.match(login,/가상 계정/);
   assert.doesNotMatch(login,/readonly|디자인 시안/);
-  assert.equal(home.status, 200);
-  const html = await home.text();
+  const html = JSON.parse(readFileSync(new URL('./dist/portal-web.json', import.meta.url),'utf8')).files['index.html'];
   assert.match(start,/<title>HSU HEXA<\/title>/);
   assert.match(html,/<title>HSU HEXA<\/title>/);
   assert.doesNotMatch(html,/한성로드/);
-  assert.match(html,/portal-ui\.js/);
   const workspace = await (await get('/src/workspace.js')).text();
   assert.doesNotMatch(workspace,/openSetup\(\)/);
   assert.match(workspace,/migrateStability\(\);render\(\);/);
@@ -43,7 +47,7 @@ test('웹 화면, 정적 파일과 API는 같은 주소로 동작한다', async 
   assert.doesNotMatch(core,/한성로드 시작하기/);
   assert.match(core,/state.setupDone=true;delete state.drafts.setup/);
   const list = [...html.matchAll(/(?:src|href)="([^"]+)"/g)].map(m=>m[1]);
-  list.push('/frontend/api-client.js','/frontend/ui-adapter.js');
+  list.push('/frontend/api-client.js','/frontend/ui-adapter.js','/campus-login.js','/campus-ui.js','/campus-sync.js','/campus-core.js','/campus.css','/academic-ui.js','/academic.css','/portal.css');
   for (const path of list) {
     const res = await get('/' + path.replace(/^\//,''));
     assert.equal(res.status, 200, path);

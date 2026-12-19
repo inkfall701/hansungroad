@@ -58,7 +58,7 @@ const html = sourceHtml.replace(/<title>[^<]*<\/title>/,'<title>HSU HEXA</title>
   .replaceAll('한성로드','HSU HEXA');
 const files = { 'index.html': html };
 // Keep the team's standalone downloads unchanged. On the hosted site the login
-// page is the entry point. Both a guest and an empty account can open Home.
+// page is the entry point. Only an authenticated account can open Home.
 function hosted(path, text) {
   if (path==='src/program-data.js') return '// Served from the official program feed at runtime.';
   if (path==='src/datasets.js'){

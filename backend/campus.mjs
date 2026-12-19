@@ -56,7 +56,7 @@ function loginPage(ui){
  const form='<section><h1>로그인</h1><p>한성로드에서 발급한 가상 계정으로 시작하세요.</p>'+
  '<form id="signin" method="post" action="/session/login"><label for="student">학번</label><input id="student" name="id" autocomplete="username" placeholder="학번을 입력하세요" maxlength="23" required>'+
  '<label for="pass">비밀번호</label><input id="pass" name="password" type="password" autocomplete="current-password" placeholder="비밀번호를 입력하세요" maxlength="128" required>'+
- '<button class="primary" type="submit">로그인</button></form><div class="links"><a href="/preview">로그인 없이 화면 둘러보기</a></div>'+
+ '<button class="primary" type="submit">로그인</button></form>'+
  '<aside role="status">학교 계정과 연결되지 않습니다. 실제 학번이나 학교 비밀번호를 입력하지 마세요.</aside></section>';
  return shell.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace(/<title>.*?<\/title>/,'<title>HSU HEXA</title><meta name="application-version" content="'+ui.version+'">')
  .replace(/<section>[\s\S]*?<\/section>/,form).replace(/<footer>[\s\S]*?<\/footer>/,'<footer>HSU HEXA · 진로 로드맵</footer>')
@@ -127,7 +127,7 @@ export function mountCampus(app,ui,index,assets){
    if(!slot||slot.until<=now){slot={n:0,until:now+60000};attempts.set(key,slot);}
    if(++slot.n>25)return res.status(429).json({error:'잠시 후 다시 시도하세요.'});
    const signed=await signIn(db,req.body);
-   if(!signed)return res.status(401).json({error:'가상 ID와 비밀번호를 다시 확인하세요.'});
+   if(!signed)return res.status(401).json({error:'학번과 비밀번호를 다시 확인하세요.'});
    res.cookie(cookie,signed,{...options,maxAge:28800000}).json({ok:true});
  }));
  function action(route,fn,manager=false){
