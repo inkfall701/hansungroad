@@ -5,7 +5,8 @@ import { fileURLToPath } from 'node:url';
 import { Script } from 'node:vm';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const pattern = /^(?:hansungroad|hanseongroad)-v(\d+(?:\.\d+){1,2})-source$/;
+// Teammates publish both -source and -frontend releases. Keep both on the same numeric version path.
+const pattern = /^(?:hansungroad|hanseongroad)-v(\d+(?:\.\d+){1,2})-(?:source|frontend)$/;
 const byVersion = new Intl.Collator('en', {numeric: true});
 const automatic = !process.argv[2] || process.argv[2] === '--latest';
 const candidates = readdirSync(root, {withFileTypes: true})
@@ -13,7 +14,7 @@ const candidates = readdirSync(root, {withFileTypes: true})
   .map(d => ({name:d.name, version:d.name.match(pattern)[1]}))
   .sort((a,b) => byVersion.compare(b.version, a.version) || a.name.localeCompare(b.name));
 const latest = candidates[0];
-if (automatic && !latest) throw new Error('Missing hansungroad-vX.Y-source/ in repository root');
+if (automatic && !latest) throw new Error('Missing hansungroad-vX.Y-source/ or hansungroad-vX.Y-frontend/ in repository root');
 if (automatic && candidates[1]?.version === latest.version) throw new Error('Duplicate UI release ' + latest.version);
 const dir = automatic ? join(root, latest.name) : resolve(process.argv[2]);
 const read = path => {
