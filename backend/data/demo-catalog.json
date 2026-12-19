@@ -1,0 +1,1076 @@
+{
+  "items": [
+    {
+      "code": "G101",
+      "name": "대학 글쓰기",
+      "kind": "COURSE",
+      "credits": 3,
+      "points": 0,
+      "baseCategory": "교필",
+      "tracks": [],
+      "prerequisites": [],
+      "offeredTerms": [],
+      "equivalenceGroup": null,
+      "sourceUrl": null,
+      "verified": false,
+      "demo": true
+    },
+    {
+      "code": "G102",
+      "name": "기초영어",
+      "kind": "COURSE",
+      "credits": 3,
+      "points": 0,
+      "baseCategory": "교필",
+      "tracks": [],
+      "prerequisites": [],
+      "offeredTerms": [],
+      "equivalenceGroup": null,
+      "sourceUrl": null,
+      "verified": false,
+      "demo": true
+    },
+    {
+      "code": "G104",
+      "name": "사회와 기술",
+      "kind": "COURSE",
+      "credits": 3,
+      "points": 0,
+      "baseCategory": "교양",
+      "tracks": [],
+      "prerequisites": [],
+      "offeredTerms": [],
+      "equivalenceGroup": null,
+      "sourceUrl": null,
+      "verified": false,
+      "demo": true
+    },
+    {
+      "code": "CS101",
+      "name": "프로그래밍 기초",
+      "kind": "COURSE",
+      "credits": 3,
+      "points": 0,
+      "baseCategory": "전필",
+      "tracks": [
+        "개발",
+        "데이터"
+      ],
+      "prerequisites": [],
+      "offeredTerms": [
+        "SPRING"
+      ],
+      "equivalenceGroup": null,
+      "sourceUrl": null,
+      "verified": false,
+      "demo": true
+    },
+    {
+      "code": "CS202",
+      "name": "알고리즘",
+      "kind": "COURSE",
+      "credits": 3,
+      "points": 0,
+      "baseCategory": "전선",
+      "tracks": [
+        "개발",
+        "데이터"
+      ],
+      "prerequisites": [
+        "V020002"
+      ],
+      "offeredTerms": [
+        "FALL"
+      ],
+      "equivalenceGroup": null,
+      "sourceUrl": null,
+      "verified": false,
+      "demo": true
+    },
+    {
+      "code": "CS203",
+      "name": "데이터베이스",
+      "kind": "COURSE",
+      "credits": 3,
+      "points": 0,
+      "baseCategory": "전필",
+      "tracks": [
+        "개발",
+        "데이터"
+      ],
+      "prerequisites": [
+        "V020002"
+      ],
+      "offeredTerms": [
+        "FALL"
+      ],
+      "equivalenceGroup": null,
+      "sourceUrl": null,
+      "verified": false,
+      "demo": true
+    },
+    {
+      "code": "CS301",
+      "name": "웹프로그래밍",
+      "kind": "COURSE",
+      "credits": 3,
+      "points": 0,
+      "baseCategory": "전선",
+      "tracks": [
+        "개발"
+      ],
+      "prerequisites": [
+        "V020001"
+      ],
+      "offeredTerms": [
+        "SPRING"
+      ],
+      "equivalenceGroup": null,
+      "sourceUrl": null,
+      "verified": false,
+      "demo": true
+    },
+    {
+      "code": "CS302",
+      "name": "소프트웨어 설계",
+      "kind": "COURSE",
+      "credits": 3,
+      "points": 0,
+      "baseCategory": "전선",
+      "tracks": [
+        "개발"
+      ],
+      "prerequisites": [
+        "CS202"
+      ],
+      "offeredTerms": [
+        "FALL"
+      ],
+      "equivalenceGroup": null,
+      "sourceUrl": null,
+      "verified": false,
+      "demo": true
+    },
+    {
+      "code": "CS401",
+      "name": "캡스톤디자인",
+      "kind": "COURSE",
+      "credits": 3,
+      "points": 0,
+      "baseCategory": "전필",
+      "tracks": [
+        "개발",
+        "데이터"
+      ],
+      "prerequisites": [
+        "CS202"
+      ],
+      "offeredTerms": [
+        "FALL"
+      ],
+      "equivalenceGroup": null,
+      "sourceUrl": null,
+      "verified": false,
+      "demo": true
+    },
+    {
+      "code": "DA101",
+      "name": "기초통계",
+      "kind": "COURSE",
+      "credits": 3,
+      "points": 0,
+      "baseCategory": "전필",
+      "tracks": [
+        "데이터"
+      ],
+      "prerequisites": [],
+      "offeredTerms": [
+        "SPRING"
+      ],
+      "equivalenceGroup": null,
+      "sourceUrl": null,
+      "verified": false,
+      "demo": true
+    },
+    {
+      "code": "DA201",
+      "name": "데이터 분석",
+      "kind": "COURSE",
+      "credits": 3,
+      "points": 0,
+      "baseCategory": "전선",
+      "tracks": [
+        "데이터"
+      ],
+      "prerequisites": [
+        "DA101"
+      ],
+      "offeredTerms": [
+        "FALL"
+      ],
+      "equivalenceGroup": null,
+      "sourceUrl": null,
+      "verified": false,
+      "demo": true
+    },
+    {
+      "code": "DA301",
+      "name": "데이터 시각화",
+      "kind": "COURSE",
+      "credits": 3,
+      "points": 0,
+      "baseCategory": "전선",
+      "tracks": [
+        "데이터"
+      ],
+      "prerequisites": [
+        "DA201"
+      ],
+      "offeredTerms": [
+        "SPRING"
+      ],
+      "equivalenceGroup": null,
+      "sourceUrl": null,
+      "verified": false,
+      "demo": true
+    },
+    {
+      "code": "CS303",
+      "name": "서버 프로그래밍",
+      "kind": "COURSE",
+      "credits": 3,
+      "points": 0,
+      "baseCategory": "전선",
+      "tracks": [
+        "개발"
+      ],
+      "prerequisites": [
+        "CS203"
+      ],
+      "offeredTerms": [
+        "SPRING"
+      ],
+      "equivalenceGroup": null,
+      "sourceUrl": null,
+      "verified": false,
+      "demo": true
+    },
+    {
+      "code": "MG201",
+      "name": "서비스 기획",
+      "kind": "COURSE",
+      "credits": 3,
+      "points": 0,
+      "baseCategory": "전선",
+      "tracks": [
+        "경영"
+      ],
+      "prerequisites": [
+        "CTS0009"
+      ],
+      "offeredTerms": [
+        "FALL"
+      ],
+      "equivalenceGroup": null,
+      "sourceUrl": null,
+      "verified": false,
+      "demo": true
+    },
+    {
+      "code": "EX01",
+      "name": "진로 상담",
+      "kind": "PROGRAM",
+      "credits": 0,
+      "points": 20,
+      "baseCategory": "비교과",
+      "tracks": [],
+      "prerequisites": [],
+      "offeredTerms": [],
+      "equivalenceGroup": null,
+      "sourceUrl": null,
+      "verified": false,
+      "demo": true
+    },
+    {
+      "code": "EX02",
+      "name": "취업 역량 워크숍",
+      "kind": "PROGRAM",
+      "credits": 0,
+      "points": 30,
+      "baseCategory": "비교과",
+      "tracks": [],
+      "prerequisites": [],
+      "offeredTerms": [],
+      "equivalenceGroup": null,
+      "sourceUrl": null,
+      "verified": false,
+      "demo": true
+    },
+    {
+      "code": "EX03",
+      "name": "개발 스터디",
+      "kind": "PROGRAM",
+      "credits": 0,
+      "points": 40,
+      "baseCategory": "비교과",
+      "tracks": [],
+      "prerequisites": [],
+      "offeredTerms": [],
+      "equivalenceGroup": null,
+      "sourceUrl": null,
+      "verified": false,
+      "demo": true
+    },
+    {
+      "code": "EX04",
+      "name": "포트폴리오 특강",
+      "kind": "PROGRAM",
+      "credits": 0,
+      "points": 20,
+      "baseCategory": "비교과",
+      "tracks": [],
+      "prerequisites": [],
+      "offeredTerms": [],
+      "equivalenceGroup": null,
+      "sourceUrl": null,
+      "verified": false,
+      "demo": true
+    },
+    {
+      "code": "OUT01",
+      "name": "개인 개발 프로젝트",
+      "kind": "PROGRAM",
+      "credits": 0,
+      "points": 0,
+      "baseCategory": "교외활동",
+      "tracks": [],
+      "prerequisites": [],
+      "offeredTerms": [],
+      "equivalenceGroup": null,
+      "sourceUrl": null,
+      "verified": false,
+      "demo": true
+    },
+    {
+      "code": "OUT02",
+      "name": "팀 프로젝트",
+      "kind": "PROGRAM",
+      "credits": 0,
+      "points": 0,
+      "baseCategory": "교외활동",
+      "tracks": [],
+      "prerequisites": [],
+      "offeredTerms": [],
+      "equivalenceGroup": null,
+      "sourceUrl": null,
+      "verified": false,
+      "demo": true
+    },
+    {
+      "code": "OUT03",
+      "name": "인턴십 준비",
+      "kind": "PROGRAM",
+      "credits": 0,
+      "points": 0,
+      "baseCategory": "교외활동",
+      "tracks": [],
+      "prerequisites": [],
+      "offeredTerms": [],
+      "equivalenceGroup": null,
+      "sourceUrl": null,
+      "verified": false,
+      "demo": true
+    },
+    {
+      "code": "POL01",
+      "name": "마이크로디그리 탐색",
+      "kind": "PROGRAM",
+      "credits": 0,
+      "points": 0,
+      "baseCategory": "학사제도",
+      "tracks": [],
+      "prerequisites": [],
+      "offeredTerms": [],
+      "equivalenceGroup": null,
+      "sourceUrl": null,
+      "verified": false,
+      "demo": true
+    },
+    {
+      "code": "GEN0926",
+      "name": "AI와 SW 기초",
+      "kind": "COURSE",
+      "credits": 3,
+      "points": 0,
+      "baseCategory": "교필",
+      "tracks": [],
+      "prerequisites": [],
+      "offeredTerms": [],
+      "equivalenceGroup": null,
+      "sourceUrl": null,
+      "verified": false,
+      "demo": true
+    },
+    {
+      "code": "REQ0313",
+      "name": "영어커뮤니케이션 독해/작문 III",
+      "kind": "COURSE",
+      "credits": 2,
+      "points": 0,
+      "baseCategory": "교필",
+      "tracks": [],
+      "prerequisites": [],
+      "offeredTerms": [],
+      "equivalenceGroup": null,
+      "sourceUrl": null,
+      "verified": false,
+      "demo": true
+    },
+    {
+      "code": "GEN0691",
+      "name": "북미 사회와 문화의 이해",
+      "kind": "COURSE",
+      "credits": 3,
+      "points": 0,
+      "baseCategory": "선필교",
+      "tracks": [],
+      "prerequisites": [],
+      "offeredTerms": [],
+      "equivalenceGroup": null,
+      "sourceUrl": null,
+      "verified": false,
+      "demo": true
+    },
+    {
+      "code": "GEN0923",
+      "name": "사회봉사 I",
+      "kind": "COURSE",
+      "credits": 1,
+      "points": 0,
+      "baseCategory": "선필교",
+      "tracks": [],
+      "prerequisites": [],
+      "offeredTerms": [],
+      "equivalenceGroup": null,
+      "sourceUrl": null,
+      "verified": false,
+      "demo": true
+    },
+    {
+      "code": "GEN0986",
+      "name": "디지털마케팅의 이해와 활용 (캡스톤디자인)",
+      "kind": "COURSE",
+      "credits": 3,
+      "points": 0,
+      "baseCategory": "선필교",
+      "tracks": [],
+      "prerequisites": [],
+      "offeredTerms": [],
+      "equivalenceGroup": null,
+      "sourceUrl": null,
+      "verified": false,
+      "demo": true
+    },
+    {
+      "code": "CTA0012",
+      "name": "게임그래픽기초",
+      "kind": "COURSE",
+      "credits": 3,
+      "points": 0,
+      "baseCategory": "일선",
+      "tracks": [],
+      "prerequisites": [],
+      "offeredTerms": [],
+      "equivalenceGroup": null,
+      "sourceUrl": null,
+      "verified": false,
+      "demo": true
+    },
+    {
+      "code": "M033013",
+      "name": "SAP 구매 프로세스",
+      "kind": "COURSE",
+      "credits": 3,
+      "points": 0,
+      "baseCategory": "일선",
+      "tracks": [],
+      "prerequisites": [],
+      "offeredTerms": [],
+      "equivalenceGroup": null,
+      "sourceUrl": null,
+      "verified": false,
+      "demo": true
+    },
+    {
+      "code": "GEN0924",
+      "name": "한성 이마기난스",
+      "kind": "COURSE",
+      "credits": 3,
+      "points": 0,
+      "baseCategory": "교필",
+      "tracks": [],
+      "prerequisites": [],
+      "offeredTerms": [],
+      "equivalenceGroup": null,
+      "sourceUrl": null,
+      "verified": false,
+      "demo": true
+    },
+    {
+      "code": "GEN0925",
+      "name": "사고와 표현",
+      "kind": "COURSE",
+      "credits": 3,
+      "points": 0,
+      "baseCategory": "교필",
+      "tracks": [],
+      "prerequisites": [],
+      "offeredTerms": [],
+      "equivalenceGroup": null,
+      "sourceUrl": null,
+      "verified": false,
+      "demo": true
+    },
+    {
+      "code": "REQ0423",
+      "name": "영어커뮤니케이션 청취/회화 III",
+      "kind": "COURSE",
+      "credits": 2,
+      "points": 0,
+      "baseCategory": "교필",
+      "tracks": [],
+      "prerequisites": [],
+      "offeredTerms": [],
+      "equivalenceGroup": null,
+      "sourceUrl": null,
+      "verified": false,
+      "demo": true
+    },
+    {
+      "code": "GEN0969",
+      "name": "대학생을 위한 인터뷰하기",
+      "kind": "COURSE",
+      "credits": 3,
+      "points": 0,
+      "baseCategory": "선필교",
+      "tracks": [],
+      "prerequisites": [],
+      "offeredTerms": [],
+      "equivalenceGroup": null,
+      "sourceUrl": null,
+      "verified": false,
+      "demo": true
+    },
+    {
+      "code": "CTE0002",
+      "name": "웹프로그래밍기초",
+      "kind": "COURSE",
+      "credits": 3,
+      "points": 0,
+      "baseCategory": "전기",
+      "tracks": [
+        "개발"
+      ],
+      "prerequisites": [],
+      "offeredTerms": [],
+      "equivalenceGroup": null,
+      "sourceUrl": null,
+      "verified": false,
+      "demo": true
+    },
+    {
+      "code": "CTS0009",
+      "name": "경영학의 이해",
+      "kind": "COURSE",
+      "credits": 3,
+      "points": 0,
+      "baseCategory": "전기",
+      "tracks": [
+        "경영"
+      ],
+      "prerequisites": [],
+      "offeredTerms": [],
+      "equivalenceGroup": null,
+      "sourceUrl": null,
+      "verified": false,
+      "demo": true
+    },
+    {
+      "code": "GEN0677",
+      "name": "성찰을 위한 자기서사",
+      "kind": "COURSE",
+      "credits": 3,
+      "points": 0,
+      "baseCategory": "선필교",
+      "tracks": [],
+      "prerequisites": [],
+      "offeredTerms": [],
+      "equivalenceGroup": null,
+      "sourceUrl": null,
+      "verified": false,
+      "demo": true
+    },
+    {
+      "code": "R010018",
+      "name": "기업윤리",
+      "kind": "COURSE",
+      "credits": 3,
+      "points": 0,
+      "baseCategory": "전선",
+      "tracks": [
+        "경영"
+      ],
+      "prerequisites": [],
+      "offeredTerms": [],
+      "equivalenceGroup": null,
+      "sourceUrl": null,
+      "verified": false,
+      "demo": true
+    },
+    {
+      "code": "R010056",
+      "name": "조직행동론",
+      "kind": "COURSE",
+      "credits": 3,
+      "points": 0,
+      "baseCategory": "전선",
+      "tracks": [
+        "경영"
+      ],
+      "prerequisites": [],
+      "offeredTerms": [],
+      "equivalenceGroup": null,
+      "sourceUrl": null,
+      "verified": false,
+      "demo": true
+    },
+    {
+      "code": "V020001",
+      "name": "객체지향언어1",
+      "kind": "COURSE",
+      "credits": 3,
+      "points": 0,
+      "baseCategory": "전선",
+      "tracks": [
+        "개발"
+      ],
+      "prerequisites": [],
+      "offeredTerms": [],
+      "equivalenceGroup": null,
+      "sourceUrl": null,
+      "verified": false,
+      "demo": true
+    },
+    {
+      "code": "V020002",
+      "name": "자료구조",
+      "kind": "COURSE",
+      "credits": 3,
+      "points": 0,
+      "baseCategory": "전선",
+      "tracks": [
+        "개발"
+      ],
+      "prerequisites": [],
+      "offeredTerms": [],
+      "equivalenceGroup": null,
+      "sourceUrl": null,
+      "verified": false,
+      "demo": true
+    },
+    {
+      "code": "V020004",
+      "name": "프로그래밍랩",
+      "kind": "COURSE",
+      "credits": 3,
+      "points": 0,
+      "baseCategory": "전선",
+      "tracks": [
+        "개발"
+      ],
+      "prerequisites": [],
+      "offeredTerms": [],
+      "equivalenceGroup": null,
+      "sourceUrl": null,
+      "verified": false,
+      "demo": true
+    },
+    {
+      "code": "V020005",
+      "name": "프로그래밍언어론",
+      "kind": "COURSE",
+      "credits": 3,
+      "points": 0,
+      "baseCategory": "전선",
+      "tracks": [
+        "개발"
+      ],
+      "prerequisites": [],
+      "offeredTerms": [],
+      "equivalenceGroup": null,
+      "sourceUrl": null,
+      "verified": false,
+      "demo": true
+    },
+    {
+      "code": "BIZ-F01",
+      "name": "마케팅원론",
+      "kind": "COURSE",
+      "credits": 3,
+      "points": 0,
+      "baseCategory": "전선",
+      "tracks": [
+        "경영"
+      ],
+      "prerequisites": [],
+      "offeredTerms": [
+        "FALL"
+      ],
+      "equivalenceGroup": null,
+      "sourceUrl": null,
+      "verified": false,
+      "demo": true
+    },
+    {
+      "code": "BIZ-F02",
+      "name": "회계원리",
+      "kind": "COURSE",
+      "credits": 3,
+      "points": 0,
+      "baseCategory": "전선",
+      "tracks": [
+        "경영"
+      ],
+      "prerequisites": [],
+      "offeredTerms": [
+        "FALL"
+      ],
+      "equivalenceGroup": null,
+      "sourceUrl": null,
+      "verified": false,
+      "demo": true
+    },
+    {
+      "code": "DEV-F01",
+      "name": "운영체제",
+      "kind": "COURSE",
+      "credits": 3,
+      "points": 0,
+      "baseCategory": "전선",
+      "tracks": [
+        "개발"
+      ],
+      "prerequisites": [
+        "V020002"
+      ],
+      "offeredTerms": [
+        "SPRING"
+      ],
+      "equivalenceGroup": null,
+      "sourceUrl": null,
+      "verified": false,
+      "demo": true
+    },
+    {
+      "code": "BIZ-F03",
+      "name": "소비자행동론",
+      "kind": "COURSE",
+      "credits": 3,
+      "points": 0,
+      "baseCategory": "전선",
+      "tracks": [
+        "경영"
+      ],
+      "prerequisites": [
+        "BIZ-F01"
+      ],
+      "offeredTerms": [
+        "SPRING"
+      ],
+      "equivalenceGroup": null,
+      "sourceUrl": null,
+      "verified": false,
+      "demo": true
+    },
+    {
+      "code": "DEV-F02",
+      "name": "컴퓨터네트워크",
+      "kind": "COURSE",
+      "credits": 3,
+      "points": 0,
+      "baseCategory": "전선",
+      "tracks": [
+        "개발"
+      ],
+      "prerequisites": [],
+      "offeredTerms": [
+        "FALL"
+      ],
+      "equivalenceGroup": null,
+      "sourceUrl": null,
+      "verified": false,
+      "demo": true
+    },
+    {
+      "code": "BIZ-F04",
+      "name": "재무관리",
+      "kind": "COURSE",
+      "credits": 3,
+      "points": 0,
+      "baseCategory": "전선",
+      "tracks": [
+        "경영"
+      ],
+      "prerequisites": [
+        "BIZ-F02"
+      ],
+      "offeredTerms": [
+        "FALL"
+      ],
+      "equivalenceGroup": null,
+      "sourceUrl": null,
+      "verified": false,
+      "demo": true
+    },
+    {
+      "code": "BIZ-F05",
+      "name": "경영정보시스템",
+      "kind": "COURSE",
+      "credits": 3,
+      "points": 0,
+      "baseCategory": "전선",
+      "tracks": [
+        "경영"
+      ],
+      "prerequisites": [],
+      "offeredTerms": [
+        "FALL"
+      ],
+      "equivalenceGroup": null,
+      "sourceUrl": null,
+      "verified": false,
+      "demo": true
+    },
+    {
+      "code": "BIZ-F06",
+      "name": "시장조사론",
+      "kind": "COURSE",
+      "credits": 3,
+      "points": 0,
+      "baseCategory": "전선",
+      "tracks": [
+        "경영"
+      ],
+      "prerequisites": [
+        "BIZ-F01"
+      ],
+      "offeredTerms": [
+        "FALL"
+      ],
+      "equivalenceGroup": null,
+      "sourceUrl": null,
+      "verified": false,
+      "demo": true
+    },
+    {
+      "code": "DEV-F03",
+      "name": "모바일서비스개발",
+      "kind": "COURSE",
+      "credits": 3,
+      "points": 0,
+      "baseCategory": "전선",
+      "tracks": [
+        "개발"
+      ],
+      "prerequisites": [
+        "CS301"
+      ],
+      "offeredTerms": [
+        "SPRING"
+      ],
+      "equivalenceGroup": null,
+      "sourceUrl": null,
+      "verified": false,
+      "demo": true
+    },
+    {
+      "code": "DEV-F04",
+      "name": "인공지능기초",
+      "kind": "COURSE",
+      "credits": 3,
+      "points": 0,
+      "baseCategory": "전선",
+      "tracks": [
+        "개발"
+      ],
+      "prerequisites": [
+        "CS202"
+      ],
+      "offeredTerms": [
+        "SPRING"
+      ],
+      "equivalenceGroup": null,
+      "sourceUrl": null,
+      "verified": false,
+      "demo": true
+    },
+    {
+      "code": "BIZ-F07",
+      "name": "디지털비즈니스",
+      "kind": "COURSE",
+      "credits": 3,
+      "points": 0,
+      "baseCategory": "전선",
+      "tracks": [
+        "경영"
+      ],
+      "prerequisites": [],
+      "offeredTerms": [
+        "SPRING"
+      ],
+      "equivalenceGroup": null,
+      "sourceUrl": null,
+      "verified": false,
+      "demo": true
+    },
+    {
+      "code": "BIZ-F08",
+      "name": "전략경영",
+      "kind": "COURSE",
+      "credits": 3,
+      "points": 0,
+      "baseCategory": "전선",
+      "tracks": [
+        "경영"
+      ],
+      "prerequisites": [],
+      "offeredTerms": [
+        "SPRING"
+      ],
+      "equivalenceGroup": null,
+      "sourceUrl": null,
+      "verified": false,
+      "demo": true
+    },
+    {
+      "code": "DEV-F05",
+      "name": "소프트웨어테스트",
+      "kind": "COURSE",
+      "credits": 3,
+      "points": 0,
+      "baseCategory": "전선",
+      "tracks": [
+        "개발"
+      ],
+      "prerequisites": [
+        "CS302"
+      ],
+      "offeredTerms": [
+        "FALL"
+      ],
+      "equivalenceGroup": null,
+      "sourceUrl": null,
+      "verified": false,
+      "demo": true
+    },
+    {
+      "code": "BIZ-F09",
+      "name": "창업과 사업계획",
+      "kind": "COURSE",
+      "credits": 3,
+      "points": 0,
+      "baseCategory": "전선",
+      "tracks": [
+        "경영"
+      ],
+      "prerequisites": [],
+      "offeredTerms": [
+        "FALL"
+      ],
+      "equivalenceGroup": null,
+      "sourceUrl": null,
+      "verified": false,
+      "demo": true
+    },
+    {
+      "code": "BIZ-F10",
+      "name": "비즈니스 캡스톤",
+      "kind": "COURSE",
+      "credits": 3,
+      "points": 0,
+      "baseCategory": "전선",
+      "tracks": [
+        "경영"
+      ],
+      "prerequisites": [
+        "BIZ-F08"
+      ],
+      "offeredTerms": [
+        "FALL"
+      ],
+      "equivalenceGroup": null,
+      "sourceUrl": null,
+      "verified": false,
+      "demo": true
+    },
+    {
+      "code": "BIZ-F11",
+      "name": "제품관리 실무",
+      "kind": "COURSE",
+      "credits": 3,
+      "points": 0,
+      "baseCategory": "전선",
+      "tracks": [
+        "경영"
+      ],
+      "prerequisites": [],
+      "offeredTerms": [
+        "FALL"
+      ],
+      "equivalenceGroup": null,
+      "sourceUrl": null,
+      "verified": false,
+      "demo": true
+    }
+  ],
+  "rules": {
+    "minTotalCredits": 130,
+    "minGeneralCredits": 30,
+    "minPoints": 800,
+    "regularLimit": 21,
+    "seasonalLimit": null,
+    "tracks": {
+      "개발": {
+        "minCredits": 39,
+        "required": [
+          "V020001",
+          "V020002",
+          "CS401"
+        ]
+      },
+      "데이터": {
+        "minCredits": 39,
+        "required": [
+          "DA101",
+          "DA201",
+          "DA301"
+        ]
+      },
+      "경영": {
+        "minCredits": 39,
+        "required": [
+          "CTS0009",
+          "R010018",
+          "BIZ-F10"
+        ]
+      }
+    }
+  },
+  "sources": [
+    {
+      "type": "DEMO",
+      "name": "hanseongroad-v2.31-source.zip / data/computing.json",
+      "notice": "User-supplied prototype fixture. Not verified Hansung academic regulations. No real student records included."
+    }
+  ]
+}
