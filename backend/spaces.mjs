@@ -1,7 +1,8 @@
 import { randomBytes, createHash } from 'node:crypto';
 import { passwordHash,passwordMatches } from './dist/auth.js';
 const domain='@demo.invalid';
-const allowed=/^demo-[a-z0-9]{4,18}$/;
+// Numeric IDs are still isolated in the virtual-only domain. They cannot be registered publicly.
+const allowed=/^(?:demo-[a-z0-9]{4,18}|[0-9]{7})$/;
 export const emailFor=id=>id+domain;
 export const digest=x=>createHash('sha256').update(x).digest('hex');
 export async function initSpaces(db){

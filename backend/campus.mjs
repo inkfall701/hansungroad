@@ -54,8 +54,8 @@ export async function adminChange(db,b){
 function loginPage(ui){
  const shell=ui.files['login.html']||'<!doctype html><html lang="ko"><head><title>한성로드</title></head><body><main><section></section><footer></footer></main></body></html>';
  const form='<section><h1>로그인</h1><p>한성로드에서 발급한 가상 계정으로 시작하세요.</p>'+
- '<form id="signin" method="post" action="/session/login"><label for="student">가상 계정 ID</label><input id="student" name="id" autocomplete="username" placeholder="demo-…" maxlength="23" required>'+
- '<label for="pass">시연용 비밀번호</label><input id="pass" name="password" type="password" autocomplete="current-password" placeholder="발급받은 비밀번호" maxlength="128" required>'+
+ '<form id="signin" method="post" action="/session/login"><label for="student">학번</label><input id="student" name="id" autocomplete="username" placeholder="학번을 입력하세요" maxlength="23" required>'+
+ '<label for="pass">비밀번호</label><input id="pass" name="password" type="password" autocomplete="current-password" placeholder="비밀번호를 입력하세요" maxlength="128" required>'+
  '<button class="primary" type="submit">로그인</button></form><div class="links"><a href="/preview">로그인 없이 화면 둘러보기</a></div>'+
  '<aside role="status">학교 계정과 연결되지 않습니다. 실제 학번이나 학교 비밀번호를 입력하지 마세요.</aside></section>';
  return shell.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace(/<title>.*?<\/title>/,'<title>HSU HEXA</title><meta name="application-version" content="'+ui.version+'">')
@@ -73,6 +73,7 @@ export function mountCampus(app,ui,index,assets){
  for(const asset of ['campus-login.js','campus-sync.js','campus-ui.js','campus.css'])assets.set('/'+asset,read(asset));
  const raw=assets.get('/src/core.js');
  let core=raw.replaceAll('localStorage.getItem(storageKey)','campusStore.load()')
+  .replace('const r=rows.filter(r=>c.tracks.includes(r.t)).sort(', 'const chosen=state.history.find(h=>h.code===code&&["doing","done"].includes(h.status))?.assignedTrack;const r=rows.find(r=>r.t===chosen&&c.tracks.includes(r.t))||rows.filter(r=>c.tracks.includes(r.t)).sort(')
   .replaceAll('localStorage.setItem(storageKey,JSON.stringify(state))','campusStore.save(state)')
   .replaceAll('localStorage.removeItem(storageKey);location.reload()','campusStore.reset()')
   .replaceAll('브라우저 저장됨','가상 계정').replaceAll('이 브라우저에 저장한','이 가상 계정에 저장한')

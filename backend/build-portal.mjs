@@ -19,7 +19,9 @@ const latest = candidates[0];
 if (automatic && !latest) throw new Error('Missing hansungroad-vX.Y-source/ or hansungroad-vX.Y-frontend/ in repository root');
 if (automatic && candidates[1]?.version === latest.version) console.log('Same UI version in two folders. Using ' + latest.name);
 const dir = automatic ? join(root, latest.name) : resolve(process.argv[2]);
+const unpacked=new Map();
 const read = path => {
+  if(unpacked.has(path))return unpacked.get(path);
   let file = dir;
   for (const part of path.split('/')) {
     file = join(file, part);
@@ -28,7 +30,24 @@ const read = path => {
   if (!lstatSync(file).isFile()) throw new Error('Missing static file ' + path);
   return readFileSync(file, 'utf8');
 };
-const sourceHtml = read('index.html');
+// A standalone release embeds the same ordered modules into index.html.
+// Split them into external assets so the server adapters and CSP still apply.
+let sourceHtml = read('index.html');
+if(!sourceHtml.includes('src="src/core.js"')&&sourceHtml.includes('<script>')){
+  const css=['base','workspace','analytics','course-ui','program-ui','road-ui','decision','home'];
+  const js=['datasets','program-data','core','analytics','course-ui','program-ui','road-ui','workspace','decision','career','home'];
+  const markers=['const dataset','const PROGRAMS','const seed=','function requirementModel','course','programActivityView','road31Action','const workspaceViews','decision','function schedule35','workspaceViews.home'];
+  let ci=0,ji=0;
+  sourceHtml=sourceHtml.replace(/<style>([\s\S]*?)<\/style>/g,(_,s)=>{
+    const path='src/'+css[ci++]+'.css';unpacked.set(path,s.trim());return '<link rel="stylesheet" href="'+path+'">';
+  }).replace(/<script>([\s\S]*?)<\/script>/g,(_,s)=>{
+    if(!s.toLowerCase().includes(markers[ji]?.toLowerCase()))throw Error('Review inline module '+ji);
+    const path='src/'+js[ji++]+'.js';unpacked.set(path,s.trim());return '<script src="'+path+'"></script>';
+  });
+  if(ci!==css.length||ji!==js.length||/<script(?! src="src\/)|<style\b/.test(sourceHtml))throw Error('Review single-file UI layout');
+  const json=unpacked.get('src/datasets.js').replace(/^const\s+dataset\s*=\s*/,'').replace(/;$/,'');
+  unpacked.set('data/catalog.json',json);
+}
 const titleVersion = sourceHtml.match(/<title>(?:한성로드|HSU HEXA) v(\d+(?:\.\d+){1,2})(?=\s|<)/)?.[1];
 if (!/<title>(?:한성로드|HSU HEXA)[^<]*<\/title>/.test(sourceHtml) || !sourceHtml.includes('class="profile"')) throw new Error('Unexpected UI format');
 // The numeric release folder selects the assets. A stale display label is not a build error.
@@ -102,7 +121,7 @@ for (const path of ['src/core.js','src/workspace.js','src/datasets.js']) {
   if (!files[path]) throw new Error('Missing required UI script: ' + path);
 }
 // Only take public demo catalog fields for the anonymous API.
-const shared = readdirSync(join(dir,'data')).includes('catalog.json');
+const shared = unpacked.has('data/catalog.json')||readdirSync(join(dir,'data')).includes('catalog.json');
 for (const key of shared ? ['catalog'] : ['computing','mechanical','returning']) {
   const path = 'data/' + key + '.json';
   const courses = JSON.parse(read(path)).courses.filter(x=>x.cr>0).map(({id,cr,pt}) => ({id,cr,pt}));

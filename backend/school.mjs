@@ -6,6 +6,7 @@ import { DbService } from './dist/db.service.js';
 import { initSpaces } from './spaces.mjs';
 import {cohort,syncPolicy,evidence,sharedFoundation} from './academics.mjs';
 import {initNotices} from './programs.mjs';
+import {provisionShowcase} from './showcase.mjs';
 import { mergeCourses,extraInfo,specialLabels,syncCurriculum } from './curriculum.mjs';
 
 // Registrar listings are evidence of a past offering, not a guarantee of future availability.
@@ -65,7 +66,11 @@ export async function seed(db) {
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href) {
   const db=new DbService();
-  try {console.log('HSU catalog import',await seed(db));await initSpaces(db);}
+  try {
+    console.log('HSU catalog import',await seed(db));
+    await initSpaces(db);
+    await provisionShowcase(db,material().map(describe));
+  }
   catch(e) {console.error('HSU import failed',e.code||e.name);process.exitCode=1;}
   finally {await db.$disconnect();}
 }
