@@ -14,13 +14,13 @@ function deadline11(x){
  return d===0?'오늘 마감':'D-'+d
 }
 function programList(){
- const job=job35(plan()),missing=Math.max(0,demoRules.points-metrics(plan()).points),today=day11(Date.now())
+ const job=job35(plan()),missing=Math.max(0,demoRules.points-metrics(plan()).points)
  return PROGRAMS.filter(x=>{
   const s=programStatus(x),open=s==='snapshot-open'
-  if(programTab==='recommend'&&(!programEligible(x)||programDone(x)||programPlanned(x)||s==='closed'))return false
+  if(programTab==='recommend'&&(!open||!programCanPlan(x)))return false
   if(programTab==='favorite'&&!favorites().includes(x.id))return false
   if(status11==='open'&&!open||status11==='soon'&&!(open&&Date.parse(x.end)-Date.now()<=604800000)||
-    status11==='running'&&!(x.operationStart<=today&&today<=x.operationEnd)||status11==='closed'&&s!=='closed')return false
+    status11==='running'&&!(Date.parse(x.first)<=Date.now()&&Date.now()<=Date.parse(x.last))||status11==='closed'&&s!=='closed')return false
   return (programCategory==='all'||x.category===programCategory)&&(programPoints==='all'||x.points>=Number(programPoints))&&
     [x.name,x.department,x.category,...x.tags].join(' ').toLowerCase().includes(programSearch.toLowerCase())
  }).map(x=>{
