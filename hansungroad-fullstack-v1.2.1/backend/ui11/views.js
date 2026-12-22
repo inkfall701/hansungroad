@@ -1,0 +1,125 @@
+(()=>{
+const side=sidebarHTML,road=workspaceViews.road,all=workspaceViews.all,home=workspaceViews.home,empty=renderEmpty
+const svg=path=>'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="'+path+'"/></svg>'
+let last,expanded=false
+sidebarHTML=function(){
+ if(last!==page){
+  last=page
+  GROUPS.forEach((g,i)=>closedGroups[g[2].some(([k])=>k===(page==='all'?'road':page))?'delete':'add'](i))
+ }
+ const d=part(side())
+ d.querySelector('.nav-child[data-action="nav:all"]')?.remove()
+ if(page==='all'){
+  const b=d.querySelector('[data-action="nav:road"]')
+  b?.classList.add('active');b?.setAttribute('aria-current','page')
+ }
+ d.querySelectorAll('.group-title').forEach(b=>{
+  if(GROUPS[b.dataset.index][0]==='졸업 관리')b.querySelector('svg')?.replaceWith(part(svg('M2 9l10-5 10 5-10 5z M6 12v5q6 5 12 0v-5 M22 9v7')).firstElementChild)
+  b.querySelector('.chev').innerHTML=svg('M6 9l6 6 6-6')
+ })
+ return d.innerHTML
+}
+const navigate11=navigate
+navigate=function(id){
+ if(id==='activity'&&programTab==='external')programTab='recommend'
+ navigate11(id)
+}
+function roadmap(full){
+ const d=part(full?all():road()),h=d.querySelector('.heading')
+ h.querySelector('h1').textContent='나의 진로로드맵'
+ d.querySelector('[data-action="nav:all"]')?.remove()
+ if(full){
+  h.querySelector('[data-action="nav:road"]')?.remove()
+  d.querySelectorAll('[data-action="openyear"]').forEach(b=>{
+   const row=b.closest('tr')
+   if(row)row.cells[0].innerHTML=btn(row.cells[0].textContent,'openyear','sm','data-term="'+Number(b.dataset.term)+'"')
+  })
+ }
+ const ex=executionModel(plan(),metrics(plan()))
+ h.insertAdjacentHTML('afterend','<div class="tabs11"><button data-action="nav:road" aria-pressed="'+!full+'">학기별 보기</button><button data-action="nav:all" aria-pressed="'+full+'">전체 보기</button><span>로드맵 실행률 '+(ex.actualRatio==null?'—':ex.actualRatio+'%')+'</span></div>')
+ return d.innerHTML
+}
+workspaceViews.road=()=>roadmap(false)
+workspaceViews.all=()=>roadmap(true)
+const activity=workspaceViews.activity
+workspaceViews.activity=()=>{
+ const d=part(activity()),summary=d.querySelector('.program-summary')
+ if(summary){
+  const row=requirementModel().rows.find(r=>r.id==='points')
+  if(row?.short!=null&&!metrics(plan()).heldPoints)summary.lastElementChild.querySelector('span').textContent='취득 + 참여 예정'
+  summary.insertAdjacentHTML('beforeend','<div><small>계획 반영 후 부족</small><strong>'+(row?.short==null?'—':row.short+' <em>pt</em>')+'</strong></div>')
+ }
+ return d.innerHTML
+}
+workspaceViews.outside=()=>{
+ const before=programTab
+ try{
+  programTab='external'
+  const d=part(programActivityView())
+  d.querySelector('.program-tabs')?.remove()
+  d.querySelector('.program-summary')?.remove()
+  d.querySelector('.heading').outerHTML=heading('교외활동','활동 유형별 인정 조건과 제출할 증빙을 확인하세요.')
+  return d.innerHTML
+ }finally{programTab=before}
+}
+const labels=['교양필수','선필교','제1트랙','제2트랙','일선·일교','비교과 포인트']
+function values(model){
+ if(!model)return labels.map(()=>({}))
+ const {m,rows,basis,detail12:d}=model,r=rules12()
+ const get=id=>rows.find(x=>x.id===id)||{}
+ const group=(key,target,types)=>({earned:d.now[key],expected:d.after[key],target:basis?target:null,
+  unknown:model.gap||model.retake||hasUnknownResults(m,c=>!c||types.includes(c.base))})
+ return [group('basic',r.minBasic,['교필']),group('dist',r.distribution,['선필교']),get('track1'),get('track2'),group('free',Number(state.profile.freeGoal11)||null,['일선','일교','일반선택','일반교양']),get('points')]
+}
+function radar(model){
+ const rows=values(model)
+ const xy=(i,v)=>[210+128*v*Math.sin(i*Math.PI/3),190-128*v*Math.cos(i*Math.PI/3)]
+ const point=(i,v)=>xy(i,v).join(',')
+ const shape=v=>labels.map((_,i)=>point(i,v)).join(' ')
+ const pct=(r,key)=>!r.unknown&&r.target>0&&Number.isFinite(r[key])?(r[key]>=r.target?100:Math.min(99.9,Math.round(1000*r[key]/r.target)/10)):null
+ const fmt=v=>v==null?'—':v+'%'
+ const grid=[.2,.4,.6,.8,1].map(v=>'<polygon points="'+shape(v)+'"/>').join('')+labels.map((_,i)=>'<path d="M210 190L'+point(i,1)+'"/>').join('')
+ function series(key){
+  const a=rows.map(r=>pct(r,key))
+  const pts=a.map((v,i)=>v==null?null:point(i,v/100))
+  const lines=pts.every(Boolean)?'<polygon points="'+pts.join(' ')+'"/>':pts.map((p,i)=>p&&pts[(i+1)%6]?'<line x1="'+p.split(',')[0]+'" y1="'+p.split(',')[1]+'" x2="'+pts[(i+1)%6].split(',')[0]+'" y2="'+pts[(i+1)%6].split(',')[1]+'"/>':'').join('')
+  return '<g class="'+key+'">'+lines+pts.map((p,i)=>p?'<circle cx="'+p.split(',')[0]+'" cy="'+p.split(',')[1]+'" r="4"><title>'+labels[i]+' '+fmt(a[i])+' · '+rows[i][key]+' / '+rows[i].target+' · 남은 양 '+Math.max(0,rows[i].target-rows[i][key])+'</title></circle>':'').join('')+'</g>'
+ }
+ const names=labels.map((l,i)=>{const [x,y]=xy(i,1.36);return '<text x="'+x+'" y="'+(y-1)+'">'+l+'<tspan x="'+x+'" dy="18">'+fmt(pct(rows[i],'earned'))+'</tspan></text>'}).join('')
+ const detail=rows.map((r,i)=>{
+  const v=pct(r,'earned'),w=pct(r,'expected'),unit=i===5?'pt':'학점'
+  const info=r.unknown?'이력 확인 필요':r.earned==null?'—':r.earned+' / '+(r.target||'—')+unit+' · 예상 '+r.expected+unit
+  return `<button data-action="nav:${['grad','grad','track','track','grad','activity'][i]}" ${model?'':'disabled'}><b>${['교양필수','선택필수교양','제1트랙','제2트랙','일반선택·일반교양','비교과 포인트'][i]}</b><span>${info}${model&&i===1&&rules12().minAreas?' · '+model.detail12.now.areas.size+'/'+rules12().minAreas+'영역':''}${i===4?' · 개인 목표':''}${model&&i>=2&&i<=3&&(r.detailPending||r.actualRatio!==100)?' · 세부 요건 확인':''}</span><strong>${fmt(v)}</strong><i><u style="width:${w??0}%"></u><u style="width:${v??0}%"></u></i></button>`
+ }).join('')
+ return `<div class="panel-head"><h2>HSU HEXA</h2><span class="key11">━ 취득　┄ 계획 포함</span></div>
+ <div class="radar11"><svg viewBox="0 0 420 396" role="img" aria-label="항목별 학점과 포인트 달성률. 상세 수치는 목록에서 확인하세요."><g fill="none" stroke="#cedbeb">${grid}</g>${series('expected')}${series('earned')}${names}</svg><div>${detail}</div></div>
+ ${model?`<details><summary>계산 기준과 개인 목표 설정</summary><p>눈금 한 칸은 20%예요. 계획에는 유효한 수강·예정 내역이 포함돼요. 목표나 이력이 불확실하면 해당 축은 비워 둬요. 선필교는 배분이수 학점 기준이며 영역 수와 전공 필수과목은 졸업요건에서 따로 확인하세요.</p><form id="goal11"><label>일반선택·일반교양 개인 목표 <input type="number" min="1" max="300" value="${Number(state.profile.freeGoal11)||''}" placeholder="미설정"> 학점</label> <button class="btn sm">저장</button> <small>졸업 판정에는 영향을 주지 않아요.</small></form></details>`:''}`
+}
+document.addEventListener('submit',e=>{
+ if(e.target.id!=='goal11')return
+ e.preventDefault()
+ state.profile.freeGoal11=Number(e.target.querySelector('input').value)||null
+ persist();render()
+})
+workspaceViews.home=()=>{
+ const d=part(home())
+ d.querySelector('.hexa-panel').innerHTML=radar(requirementModel())
+ const more=d.querySelector('.hub-tasks details')
+ if(more){
+  const count=more.querySelectorAll('button').length
+  more.querySelector('summary').remove()
+  more.outerHTML='<div id="extra11" '+(expanded?'':'hidden')+'>'+more.innerHTML+'</div><button id="more11" aria-controls="extra11" aria-expanded="'+expanded+'" data-count="'+count+'">'+(expanded?'▴ 접기':'▾ 더 보기 · '+count+'개')+'</button>'
+ }
+ return d.innerHTML
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('#more11')
+ if(!b)return
+ expanded=!expanded
+ $('extra11').hidden=!expanded
+ b.setAttribute('aria-expanded',expanded)
+ b.textContent=expanded?'▴ 접기':'▾ 더 보기 · '+b.dataset.count+'개'
+})
+renderEmpty=function(){empty();const el=document.querySelector('.hexa-panel');if(el)el.innerHTML=radar(null)}
+render()
+})()

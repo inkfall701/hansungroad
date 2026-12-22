@@ -1,0 +1,25 @@
+.portal-open,.portal-x{font:inherit;cursor:pointer}
+.portal-open{display:inline-flex;align-items:center;gap:6px;flex-shrink:0;color:#34506b;font-size:12px;font-weight:650;border:1px solid #cddae8;background:#fff;border-radius:18px;padding:7px 11px}
+.portal-open:hover{border-color:#7091b8;background:#f4f8ff}
+.portal-open i{background:#8999aa;border-radius:50%;width:7px;height:7px}
+.portal-open[data-state=ready] i{background:#11815e;box-shadow:0 0 0 3px #e5f6ef}
+.portal-open[data-state=offline] i{background:#bb6204}
+.portal-dialog{padding:0;max-height:85dvh;max-width:min(510px,94vw);width:100%;margin:auto;border:0;border-radius:17px;box-shadow:0 24px 80px #13263d40;color:#1a3455}
+.portal-dialog::backdrop{background:rgba(16,31,56,.46)}
+.portal-dialog header,.portal-line{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.portal-dialog header{border-bottom:1px solid #e1e8f2;padding:17px 22px;background:#f6f9fd}
+.portal-dialog h2{margin:0;font-size:19px}
+.portal-dialog h3{margin:18px 0 10px;font-size:15px}
+.portal-x{background:none;border:none;font-size:26px;line-height:1;color:#526785;padding:4px}
+.portal-body{padding:16px 22px 22px;font-size:14px;line-height:1.65}
+.portal-body p,.portal-body #portal-plans{font-size:13px;color:#4d6584;margin:10px 0 15px;overflow-wrap:anywhere}
+.portal-body .btn:disabled{opacity:.65}
+.portal-body .portal-line{padding:5px 0}
+.portal-body #portal-result:not(:empty){margin-top:14px}
+.portal-body .portal-line+.portal-line{border-top:1px solid #e3ebf1}
+.portal-body section{border-top:1px solid #dbe4ee;margin-top:18px}
+.portal-body summary{cursor:pointer;padding:6px 0;color:#194982}
+@media(max-width:1160px){.topbar .profile #profilelabel{display:none}}
+@media(max-width:840px){.topbar .profile .dataset-label,.topbar .profile #savestate{display:none}.topbar .profile #datasetselect{max-width:136px}.portal-open{font-size:11px;padding:6px 9px}}
+@media(max-width:620px){.topbar .crumb{display:none}.topbar .profile{gap:7px}.topbar .profile #datasetselect{max-width:36vw}.portal-body{padding:12px 16px 16px}}
+@media print{.portal-open,.portal-dialog{display:none!important}}
