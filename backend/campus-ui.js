@@ -136,9 +136,9 @@
    }
    tile('총 취득',s.total,r.minTotalCredits);tile('교양',s.general,r.minGeneralCredits);if(r.minAreas)tile('배분이수 영역',s.areas.length,r.minAreas,'개');tile('비교과 인정 추정',s.points,r.minPoints,'P');
    tile('기초교양',s.basic,r.minBasic);if(r.distribution)tile('배분이수 학점',s.distribution,r.distribution);
-   plan().tracks.forEach((t,i)=>{tile(t+' 전공',s.credit[i],r.trackMin);tile(t+' 전필',s.req[i],r.majorRequired)});
+   plan().tracks.forEach((t,i)=>{tile(t+' 전공',s.credit[i],r.trackMin);if(r.majorBasic)tile(t+' 전공기초',s.foundation[i],r.majorBasic);tile(t+' 전필',s.req[i],r.majorRequired)});
    box.append(el('p',state.profile.entry+'학번 · 융합전공 I 기준 · 학교 공통 목록에서 입력한 기록에 대한 추정치','hr-note'),grid,
-    el('p','현재 계획을 모두 이수하면 약 '+s.projected+'학점입니다. 평점 입력분 단순 평균 '+(s.gpa??'미입력')+' · 졸업 기준 '+r.minGpa.toFixed(1)+' 이상'),
+    el('p','검증된 수강·계획을 포함하면 '+metrics(plan()).expected+'학점입니다. 평점 입력분 단순 평균 '+(s.gpa??'미입력')+' · 졸업 기준 '+r.minGpa.toFixed(1)+' 이상'),
     el('p','교필 확인 대상  '+(s.missing.join(', ')||'없음')+' · 인정 영역  '+(s.areas.join(', ')||'없음')),
     el('p','트랙 배정 대기 '+s.unassigned+'학점 · 시연·미분류 '+s.unknown+'건 · 개설학기 확인 '+s.checkOffering+'건'),
     el('p',(s.sharedBasic?'두 트랙의 공통 기초는 한쪽에서 3학점을 이수할 수 있어요. 각 전공 39학점과 전필 15학점은 유지됩니다.':'전공기초는 트랙별 '+r.majorBasic+'학점 기준입니다.')+' 현재 '+s.foundation.join(' / ')+'학점입니다. 전공별 심사 조건은 학사 기준에서 확인하세요.'),

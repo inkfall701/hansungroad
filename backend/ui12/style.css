@@ -1,0 +1,13 @@
+.find12{padding:16px 20px;line-height:1.6;overflow-wrap:anywhere}
+.select12,.tags12{display:flex;gap:8px;flex-wrap:wrap}
+.select12 label{display:flex;align-items:center;gap:8px;white-space:nowrap;font-weight:650}
+.select12 select{width:auto}
+.find12 p,.note12{padding:12px 14px;background:#f1f6fc;color:#365271;border-radius:6px;margin:13px 0}
+.find12 .tags12 button[aria-pressed=true]{background:#164f92;color:white}
+.find12 details{margin:15px 0;color:#415d78}
+.find12 article{display:flex;align-items:center;justify-content:space-between;padding:15px 0;gap:14px;border-top:1px solid #dce4ed}
+.find12 article button{flex:none}
+.find12 h3{margin:2px 0;font-size:17px}
+.find12 small{color:#426383;font-size:14px}
+.find12 strong{color:#935008;font-size:14px}
+@media(max-width:530px){.find12{padding:12px}.find12 article{align-items:flex-start;flex-direction:column}.find12 article button{width:100%}}

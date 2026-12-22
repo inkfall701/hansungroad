@@ -3,6 +3,7 @@ import { lstatSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from '
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Script } from 'node:vm';
+import {apply12} from './ui12/build.mjs';
 import {enhance} from './ui11/build.mjs';
 import {cohort,policies} from './academics.mjs';
 
@@ -33,7 +34,7 @@ const read = path => {
 };
 // A standalone release embeds the same ordered modules into index.html.
 // Split them into external assets so the server adapters and CSP still apply.
-let sourceHtml = read('index.html');
+let sourceHtml = read('index.html').replace('<meta http-equiv="refresh" content="0;url=login.html" data-local-login>', '');
 if(!sourceHtml.includes('src="src/core.js"')&&sourceHtml.includes('<script>')){
   const css=['base','workspace','analytics','course-ui','program-ui','road-ui','decision','home'];
   const js=['datasets','program-data','core','analytics','course-ui','program-ui','road-ui','workspace','decision','career','home'];
@@ -70,7 +71,7 @@ function hosted(path, text) {
     const r=cohort(data.ruleYear);
     Object.assign(data.demoRules,{general:r.minGeneralCredits,total:r.minTotalCredits,points:r.minPoints});
     data.cohortTargets=Object.fromEntries(policies.cohorts.filter(c=>c.majorSplit).map(c=>[c.entry,
-      {basic:c.minBasic,distribution:c.distribution,general:c.minGeneralCredits,total:c.minTotalCredits,points:c.minPoints}]));
+      {areas:c.minAreas,basic:c.minBasic,distribution:c.distribution,general:c.minGeneralCredits,total:c.minTotalCredits,points:c.minPoints}]));
     return 'const dataset='+JSON.stringify(data)+';';
   }
   if(path==='src/program-ui.js')return text
@@ -113,7 +114,7 @@ function hosted(path, text) {
 }
 for (const [, path] of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
   if (!/^src\/[\w.-]+\.(?:css|js)$/.test(path)) throw new Error('Review new asset: ' + path);
-  files[path] = enhance(path,hosted(path,read(path))).replaceAll('한성로드 / ','HSU HEXA / ').replaceAll('HANSUNG ROAD','HSU HEXA');
+  files[path] = apply12(path,enhance(path,hosted(path,read(path)))).replaceAll('한성로드 / ','HSU HEXA / ').replaceAll('HANSUNG ROAD','HSU HEXA');
   if (path.endsWith('.js')) new Script(files[path], {filename:path});
   if (path==='src/core.js' && !/localStorage\.getItem\(storageKey\)|campusStore\.load\(\)/.test(files[path]))
     throw new Error('Review server state loader for '+version);

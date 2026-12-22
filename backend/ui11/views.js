@@ -65,22 +65,18 @@ workspaceViews.outside=()=>{
 const labels=['교양필수','선필교','제1트랙','제2트랙','일선·일교','비교과 포인트']
 function values(model){
  if(!model)return labels.map(()=>({}))
- const {m,rows,basis}=model,rule=dataset.cohortTargets[state.profile.entry]||{}
+ const {m,rows,basis,detail12:d}=model,r=rules12()
  const get=id=>rows.find(x=>x.id===id)||{}
- const majors=new Set(model.p.tracks.every(t=>trackRules[t])?trackAllocation(model.p,m).flatMap(x=>x.codes):[])
- function group(types,target){
-  const match=c=>c&&types.includes(c.base)&&!majors.has(c.id)
-  const sum=keys=>[...new Set(keys)].reduce((n,k)=>n+(match(catalog[k])?catalog[k].cr:0),0)
-  return {earned:sum(m.doneCodes),expected:sum(m.codes),target:basis?target:null,unknown:model.gap||hasUnknownResults(m,match)||model.retake}
- }
- return [group(['교필'],rule.basic),group(['선필교'],rule.distribution),get('track1'),get('track2'),group(['일선','일교','일반선택','일반교양'],Number(state.profile.freeGoal11)||null),get('points')]
+ const group=(key,target,types)=>({earned:d.now[key],expected:d.after[key],target:basis?target:null,
+  unknown:model.gap||model.retake||hasUnknownResults(m,c=>!c||types.includes(c.base))})
+ return [group('basic',r.minBasic,['교필']),group('dist',r.distribution,['선필교']),get('track1'),get('track2'),group('free',Number(state.profile.freeGoal11)||null,['일선','일교','일반선택','일반교양']),get('points')]
 }
 function radar(model){
  const rows=values(model)
  const xy=(i,v)=>[210+128*v*Math.sin(i*Math.PI/3),190-128*v*Math.cos(i*Math.PI/3)]
  const point=(i,v)=>xy(i,v).join(',')
  const shape=v=>labels.map((_,i)=>point(i,v)).join(' ')
- const pct=(r,key)=>!r.unknown&&r.target>0&&Number.isFinite(r[key])?Math.min(100,Math.floor(100*r[key]/r.target)):null
+ const pct=(r,key)=>!r.unknown&&r.target>0&&Number.isFinite(r[key])?(r[key]>=r.target?100:Math.min(99.9,Math.round(1000*r[key]/r.target)/10)):null
  const fmt=v=>v==null?'—':v+'%'
  const grid=[.2,.4,.6,.8,1].map(v=>'<polygon points="'+shape(v)+'"/>').join('')+labels.map((_,i)=>'<path d="M210 190L'+point(i,1)+'"/>').join('')
  function series(key){
@@ -93,7 +89,7 @@ function radar(model){
  const detail=rows.map((r,i)=>{
   const v=pct(r,'earned'),w=pct(r,'expected'),unit=i===5?'pt':'학점'
   const info=r.unknown?'이력 확인 필요':r.earned==null?'—':r.earned+' / '+(r.target||'—')+unit+' · 예상 '+r.expected+unit
-  return `<button data-action="nav:${['grad','grad','track','track','grad','activity'][i]}" ${model?'':'disabled'}><b>${['교양필수','선택필수교양','제1트랙','제2트랙','일반선택·일반교양','비교과 포인트'][i]}</b><span>${info}</span><strong>${fmt(v)}</strong><i><u style="width:${w??0}%"></u><u style="width:${v??0}%"></u></i></button>`
+  return `<button data-action="nav:${['grad','grad','track','track','grad','activity'][i]}" ${model?'':'disabled'}><b>${['교양필수','선택필수교양','제1트랙','제2트랙','일반선택·일반교양','비교과 포인트'][i]}</b><span>${info}${model&&i===1&&rules12().minAreas?' · '+model.detail12.now.areas.size+'/'+rules12().minAreas+'영역':''}${i===4?' · 개인 목표':''}${model&&i>=2&&i<=3&&(r.detailPending||r.actualRatio!==100)?' · 세부 요건 확인':''}</span><strong>${fmt(v)}</strong><i><u style="width:${w??0}%"></u><u style="width:${v??0}%"></u></i></button>`
  }).join('')
  return `<div class="panel-head"><h2>HSU HEXA</h2><span class="key11">━ 취득　┄ 계획 포함</span></div>
  <div class="radar11"><svg viewBox="0 0 420 396" role="img" aria-label="항목별 학점과 포인트 달성률. 상세 수치는 목록에서 확인하세요."><g fill="none" stroke="#cedbeb">${grid}</g>${series('expected')}${series('earned')}${names}</svg><div>${detail}</div></div>
