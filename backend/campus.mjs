@@ -5,6 +5,7 @@ import {sources,tracks,years,describe,categories,makeRules} from './school.mjs';
 import {mountAcademic} from './academics.mjs';
 import {mountPrograms,asActivity} from './programs.mjs';
 import {progress,recommend} from './guide.mjs';
+import {selectAdvice13} from './ui12/eligibility.mjs';
 
 const read=name=>readFileSync(new URL(name,import.meta.url),'utf8');
 const safe=v=>JSON.stringify(v).replaceAll('&','\\u0026').replaceAll('<','\\u003c').replaceAll('>','\\u003e');
@@ -151,7 +152,7 @@ export function mountCampus(app,ui,index,assets){
    const p=s.plans.find(p=>p.id===s.active);
    const goal=typeof b?.goal==='string'?b.goal.slice(0,140):s.profile.goal;
    const skip=new Set([...s.history.filter(h=>['done','doing'].includes(h.status)),...p.entries.filter(e=>!s.history.some(h=>h.code===e.code&&h.term===e.term&&['cancelled','failed'].includes(h.status)))].map(e=>e.code));
-   return {stats:progress(s,ref.items,ref.rules[s.profile.entry]),advice:recommend(String(goal||''),p.tracks,skip,ref.items.filter(c=>!c.retired),s.profile.studyTerm)};
+   return {stats:progress(s,ref.items,ref.rules[s.profile.entry]),advice:recommend(String(goal||''),p.tracks,skip,selectAdvice13(ref.items,s.profile,s.timelineBase,p.tracks,skip),s.profile.studyTerm)};
  });
  return notices;
 }

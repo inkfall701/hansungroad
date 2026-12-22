@@ -131,7 +131,8 @@
    Object.assign(NOTICE_META,meta);
   }catch{NOTICE_META.stale=true;}
   finally{busy=false;}
-  if(page==='activity'&&!document.querySelector('#modalroot > *')&&['recommend','favorite','catalog'].includes(programTab)&&!document.querySelector('#main :focus')&&!document.querySelector('#programsearch')?.value)render();
+  const listing=page==='missing'||(page==='activity'&&['recommend','favorite','catalog'].includes(programTab));
+  if(listing&&!document.querySelector('#modalroot > *')&&!document.querySelector('#main :focus')&&!document.querySelector('#programsearch')?.value)render();
  }
  setInterval(refresh,300000);document.addEventListener('visibilitychange',refresh);
 })();

@@ -41,8 +41,10 @@ export async function fetchHome(){
  return {syncedAt:new Date().toISOString(),rows};
 }
 export function statusOf(p,now=Date.now()){
- if(p.status==='CLOSED'||Date.parse(p.end)<now)return 'closed';
- if(Date.parse(p.start)>now)return 'upcoming';
+ const [start,end,first,last]=[p.start,p.end,p.first,p.last].map(v=>Date.parse(v));
+ if(p.listed===false||p.status==='CLOSED'||now>end||now>last)return 'closed';
+ if(![start,end,first,last].every(Number.isFinite)||start>end||first>last)return 'check';
+ if(now<start)return 'upcoming';
  return ['OPEN','APPROACH_CLOSING'].includes(p.status)?'snapshot-open':'check';
 }
 export function viewProgram(p,at,now=Date.now()){
@@ -78,7 +80,7 @@ export async function readNotices(db){
 }
 export const asActivity=p=>({code:p.id,name:p.name,kind:'PROGRAM',points:p.points??0,credits:0,baseCategory:'비교과',
  sourceUrl:p.url,tracks:[],offeredTerms:[],perTrack:{},prerequisites:[],verified:false,demo:false,
- retired:!p.listed||p.state==='closed',notice:true,open:p.listed&&statusOf(p)==='snapshot-open',ends:p.end});
+ retired:!p.listed||p.state==='closed',notice:true,open:p.listed&&statusOf(p)==='snapshot-open',ends:p.end,operationEnds:p.last});
 export function mountPrograms(api,db,assets,invalidate){
  let snapshot={syncedAt:null,all:[]},updating=false,failed=false;
  const load=async()=>{
