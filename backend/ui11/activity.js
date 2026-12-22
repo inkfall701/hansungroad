@@ -1,0 +1,32 @@
+let status11='any'
+const statusControls11=()=>'<label class="filter11">모집 상태 <select id="status11">'+programOptions([['any','전체'],['open','모집 중'],['soon','마감 임박 · 7일 이내'],['running','운영 중'],['closed','모집 종료']],status11)+'</select></label>'
+document.addEventListener('change',e=>{
+ if(e.target.id!=='status11')return
+ programSearch=$('programsearch').value.trim()
+ status11=e.target.value
+ render()
+ $('status11').focus()
+})
+function day11(time){return new Date(time+32400000).toISOString().slice(0,10)}
+function deadline11(x){
+ if(programStatus(x)!=='snapshot-open'||!Number.isFinite(Date.parse(x.end)))return ''
+ const d=(Date.parse(day11(Date.parse(x.end)))-Date.parse(day11(Date.now())))/86400000
+ return d===0?'오늘 마감':'D-'+d
+}
+function programList(){
+ const job=job35(plan()),missing=Math.max(0,demoRules.points-metrics(plan()).points),today=day11(Date.now())
+ return PROGRAMS.filter(x=>{
+  const s=programStatus(x),open=s==='snapshot-open'
+  if(programTab==='recommend'&&(!programEligible(x)||programDone(x)||programPlanned(x)||s==='closed'))return false
+  if(programTab==='favorite'&&!favorites().includes(x.id))return false
+  if(status11==='open'&&!open||status11==='soon'&&!(open&&Date.parse(x.end)-Date.now()<=604800000)||
+    status11==='running'&&!(x.operationStart<=today&&today<=x.operationEnd)||status11==='closed'&&s!=='closed')return false
+  return (programCategory==='all'||x.category===programCategory)&&(programPoints==='all'||x.points>=Number(programPoints))&&
+    [x.name,x.department,x.category,...x.tags].join(' ').toLowerCase().includes(programSearch.toLowerCase())
+ }).map(x=>{
+  const rank=programRank(x,state.profile,missing)
+  const hit=job?.job[2].test([x.name,...x.tags].join(' '))
+  return {...x,...rank,hit,score:rank.score+(hit?80:0)}
+ }).filter(x=>programTab!=='recommend'||x.hit||x.matches.length||x.hits.length||!x.tracks.length)
+ .sort((a,b)=>(programSort==='deadline'?String(a.end).localeCompare(String(b.end)):programSort==='points'?b.points-a.points:programSort==='latest'?String(b.start).localeCompare(String(a.start)):0)||b.score-a.score||a.id.localeCompare(b.id))
+}

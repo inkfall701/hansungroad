@@ -1,0 +1,35 @@
+.sidebar .nav{scrollbar-width:thin;scrollbar-color:#b8c7d8 transparent}
+.nav::-webkit-scrollbar{width:5px}.nav::-webkit-scrollbar-thumb{background:#bbc9db;border-radius:8px}
+.sidebar .quick32 button[data-dx=star]{color:#38526e;border:1px solid #d4deea;border-radius:6px;background:transparent;text-decoration:none;padding:6px 10px;margin:6px 0}
+.sidebar .quick32 button[data-dx=star]:hover{background:#eff5fc}
+.sidebar .nav-child{font-size:14px;color:#526780;padding:6px 8px 6px 18px;margin-left:19px;width:calc(100% - 19px);border-left:1px solid #d8e1ef}
+.sidebar .nav-child.active,.sidebar .nav-child:hover{color:#104da1;background:#edf4ff;border-left:3px solid #2460ae;padding-left:16px}
+.sidebar .group-title .chev{display:flex;transform:none}
+.group-title[aria-expanded=true] .chev svg{transform:rotate(180deg)}
+@media(prefers-reduced-motion:no-preference){.group-title[aria-expanded=true] .chev svg{animation:down11 .17s ease-out}@keyframes down11{from{transform:rotate(0)}}}
+.tabs11{display:flex;align-items:center;gap:6px;margin:0 0 16px;flex-wrap:wrap;border-bottom:1px solid #d9e1ec}
+.tabs11 button{padding:10px 15px;color:#475d76;background:none;font-weight:700;border:0;border-bottom:3px solid transparent}
+.tabs11 button[aria-pressed=true]{border-color:#195bad;color:#195bad}
+.tabs11 span{margin-left:auto;font-size:14px;color:#435a75}
+.hub .hub-tasks #more11{display:block;width:100%;text-align:left;background:none;border:none;color:#365d86;padding:9px 0;font-size:14px;animation:none;transition:none}
+#extra11[hidden]{display:none}
+.radar11{display:grid;grid-template-columns:minmax(310px,1fr) 1.2fr;align-items:center;gap:3%;padding:8px 24px 14px}
+.radar11 svg{width:100%;max-width:445px;margin:auto;display:block}
+.radar11 svg text{text-anchor:middle;fill:#243f62;font-size:15px;font-weight:650}
+.radar11 tspan,.key11{fill:#195bb5;color:#195bb5;font-size:14px}
+.radar11 .earned,.radar11 .expected{stroke:#1359b5;stroke-width:2.4;fill:#2275d52b}
+.radar11 .expected{stroke:#347f99;fill:#30a8ad12;stroke-dasharray:6 4}
+.radar11 circle{fill:white;stroke-dasharray:none}
+.radar11 button{background:none;border:0;display:grid;grid-template-columns:auto 1fr 46px;align-items:center;width:100%;text-align:left;padding:10px 5px;gap:5px;color:#173758;font-size:14px}
+.radar11 button:hover{background:#f2f7fc}
+.radar11 button span,.radar11 strong{text-align:right}
+.radar11 strong{color:#1556a5}
+.radar11 i{grid-column:1/-1;height:6px;border-radius:5px;overflow:hidden;position:relative;background:#edf2f8}
+.radar11 u{position:absolute;inset:0;background:#a2d5dc}.radar11 u+u{background:#205fb5}
+#goal11{padding:10px 0;line-height:2}#goal11 input{width:85px}
+.filter11{display:flex;gap:12px;align-items:center;font-weight:600;margin:0 0 12px}.filter11 select{width:auto}
+.program-grid .program-card{display:flex;flex-direction:column;min-height:0}.program-card .program-body{flex:1}
+@media(max-width:1030px){.radar11{display:block;padding:10px}.radar11 svg{max-width:360px}}
+@media(max-width:560px){.radar11 button{grid-template-columns:1fr auto}.radar11 button span{grid-row:2;text-align:left;grid-column:1/-1}.radar11 svg text{font-size:16px}.tabs11 span{width:100%;padding:5px}.key11{font-size:12px}}
+@media(min-width:960px){.main .program-summary{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:959px){.main .program-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.main .program-summary>div{border:0;padding:0}}
