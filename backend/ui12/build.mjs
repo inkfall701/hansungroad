@@ -1,9 +1,17 @@
 import {browserProgress} from '../guide.mjs'
+import {statusOf} from '../programs.mjs'
+import {offering13,enrollmentKey13,visibleTerm13} from './eligibility.mjs'
 import {readFileSync} from 'node:fs'
 const asset=name=>readFileSync(new URL(name,import.meta.url),'utf8')
 function edit(s,from,to){
- if(!s.includes(from))throw Error('V1.2 UI integration needs review: '+from)
+ if(!s.includes(from))throw Error('V1.3 UI integration needs review: '+from)
  return s.replace(from,()=>to)
+}
+// Delimit changes to the team's bundled frontend. Fail loudly on upstream layout changes.
+function replaceBlock(s,start,end,replacement){
+ const a=s.indexOf(start), b=end?s.indexOf(end,a+start.length):s.length
+ if(a<0||b<=a)throw Error('Review v1.3 adapter: '+start)
+ return s.slice(0,a)+replacement+s.slice(b)
 }
 export function apply12(path,s){
  switch(path){
@@ -12,7 +20,7 @@ export function apply12(path,s){
   s=edit(s,'function metrics(p){','function originalMetrics121(p){')
   s=edit(s,'const entries=[...p.entries].sort','normalizeDone121(p,done);const entries=[...p.entries].sort')
   s=edit(s,'return {done,current,proposed,accepted,held,pending,issues};','normalizePlans121(done,accepted,held,issues);return {done,current,proposed,accepted,held,pending,issues};')
-  return browserProgress()+'\n'+s+'\n'+asset('rules.js')+'\n'+asset('sync.js')
+  return [browserProgress(),offering13,enrollmentKey13,visibleTerm13].join('\n')+'\n'+s+'\n'+asset('rules.js')+'\n'+asset('sync.js')
  case 'src/analytics.js':
   s=edit(s,"row[key]+=c.cr;","row[key]+=key==='earned'?(m.audit.done.get(code)?.credit??c.cr):c.cr;")
   s=edit(s,'Math.floor(n)','(n>=100?100:Math.min(99.9,Math.round(n*10)/10))')
@@ -23,11 +31,24 @@ export function apply12(path,s){
  case 'src/road-ui.js':
   return edit(s,'after.issues.find(x=>x.id===id||!old.has(key(x)))',"after.issues.find(x=>x.type!=='unverified12'&&(x.id===id||!old.has(key(x))))")
  case 'src/course-ui.js':
-  s=edit(s,"남은 필수요건 ","지정 필수과목 중 미이수 ")
-  return edit(s,":'모두 취득 완료'"," :(req.length?'지정 과목 취득 완료':'세부 이수 기준에서 전공기초·전공지정 학점을 확인하세요.')")
+  return replaceBlock(s,'function progressMark(s){',null,asset('history.js'))
+ case 'src/workspace.js':
+  s='let records13=false;\n'+s
+  s=replaceBlock(s,'function missingView(){','function simView(){',"function missingView(){return heading('내게 맞는 과목 찾기','')}\n")
+  s=edit(s,"history:()=>historyView()","history:()=>records13?historyView():trackCourseView()")
+  return edit(s,"case 'trackfilter':trackCourseFilter=d.value;","case 'trackfilter':trackGroupFilter='all';")
+ case 'src/career.js':
+  return replaceBlock(s," for(const id of ['track','history','confirm'])"," for(const id of ['recommend','activity']",asset('tabs.js'))
+ case 'src/program-ui.js':
+  s=replaceBlock(s,'const programStatus=', 'function programCanPlan(', 'const programStatus='+statusOf.toString()+';\n')
+  s=edit(s,"['snapshot-open','upcoming'].includes(programStatus(x))","programStatus(x)==='snapshot-open'")
+  s=edit(s,"EXTERNAL_CATEGORIES.map(x=>[esc(x),'공식 포털에서 인정 조건 및 증빙 확인'])","EXTERNAL_CATEGORIES.map(x=>[esc(x),recognition13(x)])")
+  s=edit(s,'href="https://hsportal.hansung.ac.kr/" target="_blank" rel="noopener noreferrer">공식 인정 안내','href="https://hsportal.hansung.ac.kr/ko/certificate/national" target="_blank" rel="noopener noreferrer">공식 인정 안내')
+  return s+'\n'+asset('links.js')
  case 'src/decision.js':
   s=s.replaceAll('rows.every(r=>r.projectedRatio===100)',"rows.every(r=>['취득 충족','계획상 충족'].includes(r.status))").replaceAll("r.actualRatio===100?'충족 완료':r.projectedRatio===100?", "r.status==='취득 충족'?'충족 완료':r.status==='계획상 충족'?")
-  s=edit(s,"['grad','missing','recommend']","['recommend']")
+  s=replaceBlock(s,'function rank32(', 'const kinds32=', '')
+  s=replaceBlock(s," if(k==='pick'||k==='category')"," if(k==='put')",'')
   s=edit(s,"const missing32=r=>","const missing32=r=>r.subMissing||")
   return edit(s,"${B(fav?'★ 현재 메뉴 해제':'☆ 현재 메뉴 저장','star')}",'')
  case 'src/home.js':return s+'\n;'+asset('page.js')

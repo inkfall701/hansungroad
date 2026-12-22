@@ -11,3 +11,19 @@
 .find12 small{color:#426383;font-size:14px}
 .find12 strong{color:#935008;font-size:14px}
 @media(max-width:530px){.find12{padding:12px}.find12 article{align-items:flex-start;flex-direction:column}.find12 article button{width:100%}}
+.state13{display:inline-flex;align-items:center;white-space:nowrap;gap:5px;font-size:12px;font-weight:700;line-height:1.6;border-radius:6px;padding:3px 8px}
+.state13.done{background:#dcf6e7;color:#14633c}
+.state13.doing{background:#e0efff;color:#164d91}
+.state13.unearned{background:#eef1f5;color:#485768}
+.scope13 .seg{display:flex;flex-wrap:wrap;max-width:100%}
+.track23-grid.single13{grid-template-columns:minmax(0,1fr)}
+.scope13,.track23-panel,.general-history-group{min-width:0}
+.scope13 button{white-space:nowrap}
+.general-history-group summary{padding:12px 16px;cursor:pointer}
+@media(max-width:670px){
+ .scope13{align-items:flex-start;flex-direction:column}
+ .scope13 .seg button{min-height:36px}
+ .track23-grid{grid-template-columns:minmax(0,1fr)}
+ .track23-panel .tablewrap,.general-history-group .tablewrap{overflow-x:auto;max-width:100%}
+ .select12 select{min-width:0}
+}
