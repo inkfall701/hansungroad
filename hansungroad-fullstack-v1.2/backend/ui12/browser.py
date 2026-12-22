@@ -1,0 +1,62 @@
+# Run in backend after npm test. No database or outbound browser connections.
+from pathlib import Path
+import json,os,subprocess,tempfile
+from playwright.sync_api import sync_playwright
+files=json.load(open('dist/portal-web.json'))['files']
+def run(js):
+ return subprocess.check_output(['node','--input-type=module','-e',js],text=True)
+info=run("""import {material,describe,makeRules,tracks,categories} from './school.mjs'
+console.log(JSON.stringify({items:material().map(describe),tracks,categories,rules:{2025:makeRules(2025)},account:'fixture',rev:1,body:null}))""")
+feed=run("""import {viewProgram} from './programs.mjs';import data from './programs-live.json' with {type:'json'};console.log(JSON.stringify(data.rows.map(x=>viewProgram({...x,listed:true},data.syncedAt))))""")
+files['src/program-data.js']='const NOTICE_META={},NOTICE_ROWS='+feed+',PROGRAMS=NOTICE_ROWS,PROGRAM_BY_ID=Object.fromEntries(PROGRAMS.map(p=>[p.id,p])),PROGRAM_SNAPSHOT="2026-12-22";'
+files['src/core.js']=files['src/core.js'].replace('function render(){','function render(){campusStore.rules(state.profile.entry);')
+files['index.html']=files['index.html'].replace('<body>','<body><script type="application/json" id="campusData">'+info.replace('<','\\u003c')+'</script>').replace('<script src="src/core.js">','<script src="campus-sync.js"></script><script src="src/core.js">')
+files['campus-sync.js']=Path('campus-sync.js').read_text()
+with tempfile.TemporaryDirectory() as folder,sync_playwright() as w:
+ for k,v in files.items():
+  f=Path(folder)/k;f.parent.mkdir(exist_ok=True);f.write_text(v,encoding='utf8')
+ b=w.chromium.launch(executable_path=os.getenv('CHROME') or None,args=['--no-sandbox'])
+ p=b.new_page(viewport=dict(width=1440,height=970),offline=True)
+ p.set_default_timeout(3000)
+ errors=[]
+ p.on('pageerror',lambda e:(errors.append(str(e)[:110]),print(errors[-1])))
+ p.add_init_script("Date.now=()=>Date.parse('2026-12-22T12:00:00+09:00')")
+ p.goto((Path(folder)/'index.html').as_uri())
+ p.evaluate("""()=>{const s=seed();Object.assign(s.profile,{entry:2025,current:4,studyTerm:4,track1:'웹공학',track2:'기업경영',name:'테스트'});s.timelineBase=2025;s.setupDone=true;s.plans[0].tracks=['웹공학','기업경영'];window.loadAcademicState(s)}""")
+ assert not p.locator('[data-dx=star]').count()
+ p.evaluate("navigate('missing')")
+ assert p.locator('h2').all_text_contents()==['졸업요건별 추천']
+ print('PASS single section and sidebar')
+ p.select_option('#year12','2027')
+ p.select_option('#term12','5')
+ p.click('[data-filter12="교양필수"]')
+ assert p.locator('[data-add12]').count()
+ key=p.locator('[data-add12]').first.get_attribute('data-add12')
+ before=p.evaluate('metrics(plan()).expected')
+ p.locator('[data-add12]').first.click()
+ assert p.evaluate('k=>plan().entries.some(e=>e.code===k&&e.term===5)&&metrics(plan()).heldCodes.includes(k)',key)
+ assert p.evaluate('metrics(plan()).expected')==before
+ assert not p.locator('[data-add12="'+key+'"]').count()
+ print('PASS 2027 provisional plan, duplicate exclusion, projected credits unchanged')
+ p.select_option('#year12','2026')
+ p.click('[data-filter12="선필교"]')
+ assert p.locator('[data-add12]').count()
+ p.locator('[data-add12]').first.click()
+ assert p.evaluate('metrics(plan()).expected')>before
+ print('PASS 2026 catalog plan and credit update')
+ p.evaluate("navigate('grad')")
+ assert '세부 이수 기준' in p.inner_text('main')
+ p.evaluate("navigate('road')");p.click('.tabs11 [data-action="nav:all"]');p.click('[data-action=openyear]')
+ assert p.locator('.road31').count()
+ p.evaluate("navigate('activity')");p.click('[data-value=catalog]');p.select_option('#status11','soon')
+ assert p.locator('.program-card').count()
+ print('PASS graduation, roadmap tabs, activity filter')
+ for width in (1440,768,375):
+  p.set_viewport_size(dict(width=width,height=940))
+  for page in ['missing','home','track','grad']:
+   p.evaluate('id=>navigate(id)',page);p.wait_for_timeout(270)
+   size=p.evaluate('document.documentElement.scrollWidth')
+   assert size<=width,(page,size,width)
+   if os.getenv('SHOT') and width==1440 and page=='missing':p.screenshot(path=os.getenv('SHOT'))
+ assert not errors
+ print('PASS widths 1440/768/375, no JS errors')
