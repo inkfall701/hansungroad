@@ -1,0 +1,190 @@
+generator client {
+  provider = "prisma-client"
+  output = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum TermType {
+  SPRING
+  SUMMER
+  FALL
+  WINTER
+}
+
+enum AttemptStatus {
+  DONE
+  DOING
+  FAILED
+  CANCELLED
+  UNKNOWN
+}
+
+enum ItemKind {
+  COURSE
+  PROGRAM
+  EXTERNAL
+}
+
+enum ScenarioKind {
+  SIMULATION
+  RECOVERY
+}
+
+model User {
+  id String @id @default(uuid()) @db.Uuid
+  email String @unique
+  passwordHash String
+  revision Int @default(1)
+  createdAt DateTime @default(now())
+  profile Profile?
+  sessions Session[]
+  attempts Attempt[]
+  academicTerms AcademicTermRecord[]
+  plans Plan[]
+}
+
+model AcademicTermRecord {
+  userId String @db.Uuid
+  year Int
+  term TermType
+  status String
+  note String @default("")
+  updatedAt DateTime @updatedAt
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@id([userId, year, term])
+}
+
+model Profile {
+  userId String @id @db.Uuid
+  displayName String
+  entryYear Int
+  currentYear Int
+  currentTerm TermType
+  studyTerm Int
+  track1 String
+  track2 String
+  goal String @default("")
+  updatedAt DateTime @updatedAt
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Session {
+  id String @id @default(uuid()) @db.Uuid
+  tokenHash String @unique
+  userId String @db.Uuid
+  expiresAt DateTime
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+// UI 카드 하나를 표현하는 공통 항목. 과목과 비교과의 학점/포인트는 구분한다.
+model CatalogItem {
+  code String @id
+  name String
+  kind ItemKind @default(COURSE)
+  credits Float @default(0)
+  points Int @default(0)
+  baseCategory String
+  tracks String[]
+  prerequisites String[]
+  offeredTerms TermType[]
+  equivalenceGroup String?
+  sourceUrl String?
+  verified Boolean @default(false)
+  demo Boolean @default(true)
+  attempts Attempt[]
+  planItems PlanItem[]
+}
+
+// 규칙은 버전별로 새 행을 만들고 과거 버전은 보존한다. 학생용 수정 API는 없다.
+model RuleSet {
+  id String @id
+  entryYear Int
+  version Int
+  verified Boolean @default(false)
+  rules Json
+  sources Json
+  createdAt DateTime @default(now())
+  @@unique([entryYear, version])
+}
+
+model Attempt {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  code String
+  year Int
+  term TermType
+  status AttemptStatus
+  grade String?
+  recognitionVerified Boolean @default(false)
+  note String @default("")
+  updatedAt DateTime @updatedAt
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  item CatalogItem @relation(fields: [code], references: [code])
+  @@unique([userId, code, year, term])
+  @@index([userId, year, term])
+}
+
+model Plan {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  name String
+  track1 String
+  track2 String
+  goal String @default("")
+  isPublic Boolean @default(false)
+  version Int @default(1)
+  leaveTerms Json @default("[]")
+  futureGoals Json @default("[]")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items PlanItem[]
+  versions PlanVersion[]
+  scenarios Scenario[]
+  @@index([userId, updatedAt])
+  @@index([isPublic, updatedAt])
+}
+
+model PlanItem {
+  id String @id @default(uuid()) @db.Uuid
+  planId String @db.Uuid
+  code String
+  year Int
+  term TermType
+  plan Plan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  item CatalogItem @relation(fields: [code], references: [code])
+  @@unique([planId, code, year, term])
+  @@index([planId, year, term])
+}
+
+model PlanVersion {
+  id String @id @default(uuid()) @db.Uuid
+  planId String @db.Uuid
+  version Int
+  reason String
+  snapshot Json
+  createdAt DateTime @default(now())
+  plan Plan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  @@unique([planId, version])
+}
+
+model Scenario {
+  id String @id @default(uuid()) @db.Uuid
+  planId String @db.Uuid
+  kind ScenarioKind
+  planVersion Int
+  studentRevision Int
+  ruleSetId String?
+  input Json
+  result Json
+  createdAt DateTime @default(now())
+  appliedAt DateTime?
+  plan Plan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  @@index([planId, createdAt])
+}
