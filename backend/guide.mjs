@@ -48,7 +48,7 @@ export function recommend(goal,selected,skip,items,study=1) {
  return {job,tracks,certificate,project,courses:ranked.slice(0,8),activity:activities.slice(0,2)};
 }
 
-import {resolveCourse,termOf} from './curriculum.mjs';
+import {resolveCourse,termOf,majorLabels,terms} from './curriculum.mjs';
 const grades={'A+':4.5,A0:4,'B+':3.5,B0:3,'C+':2.5,C0:2,'D+':1.5,D0:1,F:0};
 export function progress(state,items,rules){
  const plan=state.plans.find(x=>x.id===state.active), selected=plan.tracks;
@@ -56,7 +56,7 @@ export function progress(state,items,rules){
  let gradeSum=0,gradeCr=0;
  const credit=[0,0],req=[0,0],foundation=[0,0],areas=new Set(), required=new Set(),pointsByTerm=new Map();
  let total=0,general=0,distribution=0,basic=0,unassigned=0;
- const used=new Set();
+ const used=new Set(),recognized=[];
  for(const row of [...state.history].sort((a,b)=>a.term-b.term)){
   const c=resolveCourse(catalog.get(row.code),row.term,selected,row.assignedTrack);
   if(!c||c.demo){if(row.status==='done')unknown.add(row.code);continue;}
@@ -69,6 +69,7 @@ export function progress(state,items,rules){
   const k=c.equivalenceGroup||c.code;
   if(groups.has(k))continue;
   groups.set(k,row);used.add(c.code);
+  if(c.kind==='COURSE'||row.recognitionVerified===true)recognized.push([c.code,row.term,c.credits]);
   if(c.kind!=='COURSE'){
    if(row.recognitionVerified===true){
     const t=Math.floor(row.term);const r=pointsByTerm.get(t)||{n:0,study:row.studyTerm};
@@ -113,10 +114,22 @@ export function progress(state,items,rules){
   const c=resolveCourse(catalog.get(row.code),row.term,selected,row.assignedTrack);if(!c||!c.credits||c.demo||row.term<state.profile.current||plan.leave.includes(row.term))continue;
   if(state.history.some(h=>h.code===row.code&&h.term===row.term&&['failed','cancelled'].includes(h.status)))continue;
   const g=c.equivalenceGroup||row.code;if(past.has(g))continue;
-  if(c.inactive||c.legacy||(c.offeredTerms.length&&!c.offeredTerms.includes(termOf(row.term)))){offered.add(c.code);continue;}
+  if((Number.isFinite(state.timelineBase)&&row.status!=='doing'&&c.catalogYear!==state.timelineBase+Math.floor((row.term-1)/2))||c.inactive||c.legacy||(c.offeredTerms.length&&!c.offeredTerms.includes(termOf(row.term)))){offered.add(c.code);continue;}
   projected+=c.credits;past.add(g);
  }
- return {total,projected,general,areas:[...areas],distribution,basic,points,unassigned,credit,req,foundation,sharedBasic,
+ return {recognized,total,projected,general,areas:[...areas],distribution,basic,points,unassigned,credit,req,foundation,sharedBasic,
   gpa:gradeCr?(gradeSum/gradeCr).toFixed(2):null,unknown:unknown.size,checkOffering:offered.size,
   missing:missing.filter(([k])=>!required.has(k)).map(x=>x[1]),targets:rules||null};
+}
+
+// Serialize only pure calculation functions. Never include account data in a static asset.
+export function browserProgress(){
+ return `const academic121=(()=>{
+   const grades=${JSON.stringify(grades)},terms=${JSON.stringify(terms)},majorLabels=${JSON.stringify(majorLabels)};
+   const distinct=values=>[...new Set(values)];
+   ${termOf.toString()}
+   ${resolveCourse.toString()}
+   ${progress.toString()}
+   return progress
+ })();`
 }
