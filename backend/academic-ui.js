@@ -195,6 +195,7 @@
   body.append(element('h3','2017~2026년 교과목 자료'),
    element('p','학수번호 '+s.codes.toLocaleString('ko-KR')+'개 · 학기와 소속별 편성 '+s.rows.toLocaleString('ko-KR')+'건'),
    summary('정규학기',stats(s.regular)),summary('계절학기',stats(s.seasonal)),
+   summary('과목명 확인 필요',(s.untitledCodes??0)+'개 학수번호 · '+(s.untitledRows??0)+'건의 편성은 학교 원본에 과목명이 없어요.'),
    summary('학번별 졸업요건',s.trackCodes+'개 트랙 코드 · 정규학기 편성표 '+s.trackTables+'개 · 연도와 트랙 조합별 심사 안내 '+s.reviewPairs+'개'),
    element('p','학과별 별도 심사와 개인별 학점 인정은 학교 확인이 필요해요. 결과가 비어 있거나 미확보인 경우 미인정으로 판정하지 않아요.','hx-note'));
   for(const [y,g] of Object.entries(s.byYear).reverse()){

@@ -28,9 +28,12 @@ for(const [key,rows] of [...Object.entries(data.courses),...Object.entries(suppl
  roster[semester].loaded.push(unit)
  const seen=new Set()
  for(const [code,name,category,credits,level,active,capstone] of rows){
+  // Preserve the registrar's explicit zero for this unit only. The same
+  // course has three credits under P011, which must never leak into P010.
+  const zero=key==='2022-SPRING:P010'&&code==='P010126'
   if(!/^[A-Z0-9]{7}$/.test(code)||seen.has(code)||!name||name.length>100||/[@<>]|https?:|010-\d{4}/i.test(name)||
     !categories.has(category)||
-    !Number.isInteger(credits)||credits<1||credits>12||!Number.isInteger(level)||level<0||level>5||
+    !Number.isInteger(credits)||credits<(zero?0:1)||credits>12||!Number.isInteger(level)||level<0||level>5||
     typeof active!=='boolean'||(typeof capstone!=='boolean'&&capstone!==null))throw Error('Invalid historical course '+key+' '+code)
   seen.add(code)
   const source=['SUMMER','WINTER'].includes(term)?links.season:links.regular
@@ -80,15 +83,18 @@ for(const [key,slot] of Object.entries(roster)){
   stats.missing+=slot.missing.length
  }
 }
-function countRow(y,term){
+const untitled=new Set()
+let untitledRows=0
+function countRow(y,term,code,name){
+ if(name==='null'){untitled.add(code);untitledRows++}
  roster[y+'-'+term].rows++
  byYear[y].rows++
  const group=['SPRING','FALL'].includes(term)?regular:seasonal
  group.rows++
 }
-for(const row of assignments){keys.add(row.code);countRow(row.year,row.term)}
-for(const rows of Object.values(official.courses))for(const [t] of rows)countRow(year,t)
-coverage.summary={regular,seasonal,byYear,rows:regular.rows+seasonal.rows,codes:keys.size,
+for(const row of assignments){keys.add(row.code);countRow(row.year,row.term,row.code,row.name)}
+for(const [code,rows] of Object.entries(official.courses))for(const [t,,name] of rows)countRow(year,t,code,name)
+coverage.summary={regular,seasonal,byYear,untitledCodes:untitled.size,untitledRows,rows:regular.rows+seasonal.rows,codes:keys.size,
  trackCodes:Object.keys(trackTimeline).length,trackTables:Object.values(trackTimeline).flat().length,
  reviewPairs:Object.values(trackTimeline).reduce((n,slots)=>n+new Set(slots.map(k=>k.slice(0,4))).size,0)}
 
@@ -103,7 +109,9 @@ export function archivedCatalog(known){
   // department must not change the identity of a previously saved catalog row.
   const baseline=rows.filter(r=>Object.hasOwn(data.courses,r.year+'-'+r.term+':'+r.unit))
   const group=firstImport.length?firstImport:baseline.length?baseline:rows
-  const row=group.findLast(r=>r.active)??group.at(-1)
+  const origin=supplement.catalogOrigins[code]
+  const row=origin?group.find(r=>r.year+'-'+r.term+':'+r.unit===origin):(group.findLast(r=>r.active)??group.at(-1))
+  if(!row)throw Error('Missing archived catalog reference '+code)
   result.push({code,name:row.name,credits:row.credits,points:0,kind:'COURSE',baseCategory:row.category,
     tracks:[],prerequisites:[],offeredTerms:[],equivalenceGroup:/^REQ0(31|42)[123]$/.test(code)?code.slice(0,-1):null,
     verified:false,demo:false,sourceUrl:row.source})
@@ -113,7 +121,7 @@ export function archivedCatalog(known){
 
 export function previousAssignments(code){
  return historical.get(code)?.map(({year,term,unit,track,category,credits,name,active,capstone})=>
-   ({year,term,unit,track,category,credits,name,active,capstone}))
+   ({year,term,unit,track,category,credits,name:name==='null'?'과목명 확인 필요':name,active,capstone}))
 }
 
 // History never participates in offering13 or future planning. A missing table does
@@ -141,7 +149,7 @@ export function resolveHistory(item,slot,tracks,assigned,base){
   if(new Set(rows.map(x=>x.credits)).size!==1)return null
   return {...item,tracks:[],perTrack:{},baseCategory:'확인 필요',credits:rows[0].credits}
  }
- if(new Set(pool.map(r=>r.credits)).size!==1)return null
+ if(new Set(pool.map(r=>r.credits)).size!==1||!pool[0].credits)return null
  const row=pool[0]
  return {...item,name:row.name,credits:row.credits,baseCategory:row.category,
   tracks:[...new Set(selected.map(r=>r.track))],perTrack:Object.fromEntries(selected.map(r=>[r.track,r.category])),

@@ -35,7 +35,7 @@ export function recommend(goal,selected,skip,items,study=1) {
  if(Math.max(...votes)<0.015)return {message:'목표를 구체적으로 입력해 주세요. 예를 들어 백엔드 개발, 데이터 분석, 보안, 디자인, 기획, 로봇 제어를 지원해요.'};
  const [job,,names,keywords,certificate,project]=jobs[votes.indexOf(Math.max(...votes))];
  const tracks=names.split(' '), terms=keywords.split(' ');
- const ranked=items.filter(c=>c.kind==='COURSE'&&!skip.has(c.code)&&!c.demo&&!c.inactive&&!c.legacy).map(c=>{
+ const ranked=items.filter(c=>c.kind==='COURSE'&&!skip.has(c.code)&&!c.demo&&!c.inactive&&!c.titleMissing&&!c.legacy).map(c=>{
   const word=terms.find(k=>c.name.toLowerCase().replaceAll(' ','').includes(k));
   const related=c.tracks.find(t=>selected.includes(t));
   const relevant=c.tracks.some(t=>tracks.includes(t));

@@ -57,6 +57,9 @@ export function transferCredits({state,items,stats,coverage,rules,targets,progra
      status:'review',reason:'이수구분 확인',options:[]}
    details.push(d)
    const mark=(status,reason)=>Object.assign(d,{status,reason})
+   if(d.name==='과목명 확인 필요'||d.name==='null'){
+     d.reason='학교 원본 과목명 확인 필요';continue
+   }
    if(!match.length){
      d.reason=!year?'실제 수강 연도 확인':!rows.length?
        (evidenceFor(targets)||'수강 학기 동일 학수번호 없음 · 대체 인정 확인'):'학점 또는 운영 표시 불일치'

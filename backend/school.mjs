@@ -44,7 +44,8 @@ export function describe(c) {
   const old=oldItems.get(c.code);
   const archived=old&&!c.verified&&c.name===old.name&&c.credits===old.credits&&c.sourceUrl===old.sourceUrl&&!c.offeredTerms.length;
   const past=!c.verified&&(archived||extras.catalogYear||extras.legacy)?previousAssignments(c.code):undefined;
-  return {...c,...extras,...(archived?{archived:true,inactive:true}:{}),...(past?{past}:{}),
+  const unnamed=!c.verified&&c.kind==='COURSE'&&c.name==='null'
+  return {...c,...extras,...(unnamed?{name:'과목명 확인 필요',titleMissing:true}:{}),...(archived?{archived:true,inactive:true}:{}),...(past?{past}:{}),
     perTrack,area:c.baseCategory==='선필교'?m?.a||'':'',level:m?.y||0};
 }
 export async function seed(db) {

@@ -41,7 +41,7 @@ export const changes=[
  ['컴퓨터공학부 공통 기초','모바일소프트웨어와 빅데이터, 웹공학과 디지털콘텐츠·가상현실 조합은 동일 전공기초를 한쪽에서 이수할 수 있습니다. 다른 쪽 기초가 0이어도 각 트랙 전공 39·전필 15와 전공 합계 78은 유지됩니다.','cse']
 ].map(([title,summary,...sourceKeys])=>({title,summary,sourceKeys}));
 export const sharedFoundation=[['모바일소프트웨어','빅데이터'],['웹공학','디지털콘텐츠·가상현실']];
-const revision=policyDate+'-coverage-1';
+const revision=policyDate+'-coverage-2';
 const byUnit=new Map(departments.map(d=>[d.unit,d]));
 export const policies={asOf:policyDate,courseYear:year,cohorts:admissionYears.map(cohort),departments,changes,evidence,sharedFoundation,coverage};
 export function reviewFor(entry,unit,month,order=1){
@@ -89,7 +89,8 @@ export async function syncPolicy(tx){
      a.category AS before,b.category AS after,a.source
    FROM "CourseCurriculum" a JOIN "CourseCurriculum" b
    ON (a.year,a.term,a.code,a.credits)=(b.year,b.term,b.code,b.credits)
-   WHERE a.unit<>b.unit AND a.active AND b.active
+   WHERE a.unit<>b.unit AND a.active AND b.active AND a.credits>0
+    AND a.name<>'null' AND b.name<>'null'
     AND a.category IN ('전기','전필','전선') AND b.category IN ('전기','전필','전선')`;
  const [stats]=await tx.$queryRaw`SELECT jsonb_array_length(data->'cohorts') AS cohorts,
    jsonb_array_length(data->'departments') AS units,jsonb_array_length(data->'changes') AS policies,
@@ -135,6 +136,7 @@ export function mountAcademic(api,db){
   try{
    const rows=loaded?await db.$queryRaw`SELECT code,name,category,credits,level,active FROM "CourseCurriculum"
      WHERE year=${y}::int AND term=${term} AND unit=${unit} ORDER BY level,name,code`:[];
+   for(const row of rows)if(row.name==='null')row.name='과목명 확인 필요'
    res.set('Cache-Control','public, max-age=300').json({year:y,term,unit,listed:slot.listed.includes(unit),checkedEmpty:slot.empty.includes(unit),
      available:loaded&&rows.length>0,rows,source:['SUMMER','WINTER'].includes(term)?links.season:links.regular});
   }catch{res.status(503).json({error:'교육과정을 불러오지 못했어요.'});}
