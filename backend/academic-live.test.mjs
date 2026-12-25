@@ -56,7 +56,7 @@ test('실제 배포 자산에 시연 행사와 고정 공고일이 없다',()=>{
 });
 
 import {reviewFor,listedReviews} from './academics.mjs';
-import {trackTimeline,coverage} from './academic-history.mjs';
+import {trackTimeline,coverage,resolveHistory} from './academic-history.mjs';
 import {material,describe,makeRules} from './school.mjs';
 import {showcase} from './showcase.mjs';
 import {progress,browserProgress} from './guide.mjs';
@@ -278,4 +278,41 @@ test('변경 학점 계산은 학과 자료 부재를 일선 전환과 구분하
   assert.ok(a.details[0].reason.includes('V022')&&a.details[0].reason.includes(label))
   assert.equal(JSON.stringify(a),JSON.stringify(browserTransfer(input)))
  }
+})
+
+test('2017~2026년 전체 소속 목록과 2022년 교직·비즈니스컨설팅 표를 검증한다',()=>{
+ const {regular,seasonal,rows,codes}=coverage.summary
+ assert.equal(regular.loaded,2422)
+ assert.equal(regular.missing+seasonal.missing,0)
+ assert.equal(rows,39168)
+ assert.equal(codes,4762)
+ for(const v of Object.values(coverage.terms))assert.deepEqual(v.missing,[])
+ const {courses}=JSON.parse(readFileSync(new URL('./curriculum-supplement.json',import.meta.url)))
+ assert.equal(courses['2022-FALL:N110'].length,8)
+ assert.ok(courses['2022-FALL:N110'].every(r=>r[0].startsWith('EDU')))
+ assert.ok(courses['2022-SPRING:W040'].some(r=>r[0]==='W040002'))
+ assert.ok(courses['2022-SPRING:W040'].every(r=>!r[0].startsWith('W030')))
+ assert.ok(courses['2025-FALL:M033'].some(r=>r[0]==='M033015'))
+})
+test('영 학점은 다른 전공의 같은 과목에서 학점을 가져오지 않는다',()=>{
+ const course=catalog.find(c=>c.code==='P010126')
+ const unit=coverage.units.P010,track=coverage.units.P011.replace(/트랙$/,'')
+ assert.equal(resolveHistory(course,1,[unit],unit,2022),null)
+ assert.equal(resolveHistory(course,1,[track],track,2022).credits,3)
+ const args=fixtureTransfer([{...earned7(course.code),assignedTrack:unit}],[unit,'모바일소프트웨어'])
+ assert.equal(args.stats.total,0)
+ assert.equal(transferCredits(args).recognized,0)
+})
+test('학교 원본에 제목 없는 학수번호는 추천 및 변경 전공 자동 배정에서 제외한다',()=>{
+ const hidden=catalog.filter(c=>c.name==='과목명 확인 필요')
+ assert.equal(hidden.length,coverage.summary.untitledCodes)
+ assert.equal(coverage.summary.untitledRows,65)
+ assert.ok(hidden.every(c=>c.titleMissing&&!offering13(c,2026,'FALL')))
+ assert.equal(hidden.filter(c=>c.catalogYear===2026&&!c.inactive).length,4)
+ const args=fixtureTransfer([earned7('V021005')])
+ args.items=args.items.map(c=>({...c,name:'과목명 확인 필요',past:c.past.map(r=>({...r,name:'과목명 확인 필요'}))}))
+ const r=transferCredits(args)
+ assert.equal(r.recognized+r.converted,0)
+ assert.equal(r.pending,3)
+ assert.equal(JSON.stringify(r),JSON.stringify(browserTransfer(args)))
 })
