@@ -165,3 +165,65 @@ test('동일 명칭의 구·신 부서가 한 학기에 함께 편성된 경우 
  assert.equal(result.unassigned,3);
  assert.deepEqual(result.foundation,[0,0]);
 });
+import {transferCredits} from './transfer.mjs'
+const browserTransfer=runInNewContext(browserProgress()+'\ntransferHEXA')
+function fixtureTransfer(history,tracks=['사이버보안','모바일소프트웨어']){
+ const p={id:'p',tracks,entries:[],leave:[]}
+ const state={profile:{entry:2022,current:9},timelineBase:2022,plans:[p],active:p.id,history}
+ const items=catalog.filter(c=>history.some(h=>h.code===c.code)),rules=makeRules(2022)
+ return {state,items,coverage,rules,stats:progress(state,items,rules),targets:['V043','V022']}
+}
+const earned7=(code,term=1,grade='B0')=>({code,term,grade,status:'done'})
+test('수강 당시 중복·F·계획을 제외하고 전공 유지와 일선 전환, 일선 복귀를 구분',()=>{
+ const args=fixtureTransfer([earned7('CTE0001'),earned7('V021005'),earned7('V022005'),earned7('V020002',1,'F'),
+   earned7('CTE0001'),{...earned7('V020003'),status:'doing'},earned7('V020004',11)])
+ const result=transferCredits(args)
+ assert.equal(result.earned,9);assert.equal(result.recognized,6);assert.equal(result.converted,3)
+ assert.equal(result.promoted,3);assert.equal(result.additional,0);assert.equal(result.pending,0)
+ assert.equal(result.after[1].foundation,3);assert.equal(result.after[1].gap,33)
+ assert.equal(result.majorGap,72);assert.equal(result.minimum,121)
+ assert.equal(JSON.stringify(result),JSON.stringify(browserTransfer(args)))
+})
+test('상호인정 후보 하나만 배정하고 전공기초를 두 번 요구하지 않는다',()=>{
+ const args=fixtureTransfer([earned7('CTE0001')])
+ args.targets=['V021','V022']
+ const a=transferCredits(args),b=transferCredits({...args,choices:{CTE0001:'V022'}})
+ assert.deepEqual(a.after.map(x=>x.earned),[3,0]);assert.deepEqual(b.after.map(x=>x.earned),[0,3])
+ assert.ok(b.shared);assert.equal(b.majorGap,75);assert.deepEqual(b.after.map(x=>x.basicGap),[0,0])
+ assert.throws(()=>transferCredits({...args,targets:['V022','V022']}))
+ const single=transferCredits({...args,targets:['V022'],program:'심화전공'})
+ assert.equal(single.after.length,1);assert.equal(single.after[0].goal,78)
+ const alt=transferCredits({...args,program:'융합전공 II'})
+ assert.deepEqual(alt.after.map(t=>t.goal),[57,21]);assert.equal(alt.after[1].required,12)
+})
+test('자료 미확보, 계절 미편성, 현장실습은 일선으로 단정하지 않는다',()=>{
+ const args=fixtureTransfer([earned7('V021005'),earned7('V020010',2.5)])
+ const x=transferCredits(args)
+ assert.equal(x.converted,3);assert.equal(x.pending,3);assert.equal(x.earned,6)
+ const open=transferCredits({...args,targets:['V043','Y070']})
+ assert.equal(open.pending,6);assert.equal(open.converted,0)
+ const ipp=transferCredits({...args,items:args.items.map(x=>({...x,past:x.past.map(r=>({...r,name:'IPP 현장실습'}))}))})
+ assert.equal(ipp.pending,6);assert.equal(ipp.converted,0)
+})
+test('가상 예시 세 개에서 변경 전과 동일한 트랙을 선택하면 이력과 부족분이 유지된다',()=>{
+ const ids=new Set(feed.rows.map(x=>x.id))
+ for(let i=0;i<3;i++){
+  const state=showcase(i,catalog,ids),before=JSON.stringify(state),rules=makeRules(state.profile.entry)
+  const items=catalog.filter(c=>state.history.some(h=>h.code===c.code))
+  const targets=state.plans.find(p=>p.id===state.active).tracks.map(t=>coverage.terms['2026-FALL'].loaded.find(id=>coverage.units[id]===t+'트랙'))
+  const stats=progress(state,items,rules),args={state,items,stats,rules,targets,coverage}
+  const x=transferCredits(args)
+  assert.deepEqual(x.after.map(t=>t.earned),stats.credit)
+  assert.equal(x.converted+x.additional+x.pending,0);assert.equal(x.delta,0)
+  assert.equal(JSON.stringify(browserTransfer(args)),JSON.stringify(x))
+  assert.equal(JSON.stringify(state),before)
+ }
+ const core=JSON.parse(readFileSync(new URL('./dist/portal-web.json',import.meta.url))).files['src/core.js']
+ assert.ok(core.includes('const transferHEXA='))
+})
+test('과정 변경 시 증가한 학점은 변경 후 남은 학점과 별도로 계산한다',()=>{
+ const args=fixtureTransfer([earned7('V021005')])
+ const r=transferCredits(args);assert.equal(r.additional,3);assert.equal(r.majorGap,78)
+ const enforced=transferCredits({...args,rules:{...args.rules,trackMin:4,majorBasic:1,majorRequired:3}})
+ assert.equal(enforced.after[0].gap,4)
+})

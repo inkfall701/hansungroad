@@ -19,7 +19,7 @@ const info = new Map(courses.map(c => [c.c,c]));
 const historical = archivedCatalog(new Set(info.keys()));
 const oldItems = new Map(historical.map(x=>[x.code,x]));
 export const tracks = [...new Set(courses.flatMap(c=>Object.keys(c.t)))].sort((a,b)=>a.localeCompare(b,'ko'));
-export const categories = ['전기','전필','전선','교필','선필교','일교','일선',...specialLabels,'토대','비교과'];
+export const categories = ['전기','전필','전선','교필','선필교','일교','일선',...specialLabels,'토대','소양','핵심','기초','자율','비교과'];
 export const years = Array.from({length:10},(_,i)=>2017+i);
 export function makeRules(entryYear) {
   return { ...cohort(entryYear),sharedFoundation,

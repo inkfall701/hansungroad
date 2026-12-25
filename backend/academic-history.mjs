@@ -25,7 +25,7 @@ for(const [key,rows] of Object.entries(data.courses)){
  const seen=new Set()
  for(const [code,name,category,credits,level,active,capstone] of rows){
   if(!/^[A-Z0-9]{7}$/.test(code)||seen.has(code)||!name||name.length>100||/[@<>]|https?:|010-\d{4}/i.test(name)||
-    !['전기','전선','전필','토대','전지','교필','선필교','일교','일선'].includes(category)||
+    !['전기','전선','전필','토대','전지','교필','선필교','일교','일선','소양','핵심','기초','자율'].includes(category)||
     !Number.isInteger(credits)||credits<1||credits>12||!Number.isInteger(level)||level<0||level>5||
     typeof active!=='boolean'||typeof capstone!=='boolean')throw Error('Invalid historical course '+key+' '+code)
   seen.add(code)
@@ -52,7 +52,11 @@ export function archivedCatalog(known){
  const result=[]
  for(const [code,rows] of historical){
   if(known.has(code))continue
-  const row=rows.findLast(r=>r.active)??rows.at(-1)
+  // Retain the original display record for entries already referenced by saved plans.
+  const firstImport=rows.filter(r=>['SPRING','FALL'].includes(r.term)&&
+    (r.department.endsWith('트랙')||([2022,2024,2025].includes(r.year)&&['L11E','L11F','L11G'].includes(r.unit))))
+  const group=firstImport.length?firstImport:rows
+  const row=group.findLast(r=>r.active)??group.at(-1)
   result.push({code,name:row.name,credits:row.credits,points:0,kind:'COURSE',baseCategory:row.category,
     tracks:[],prerequisites:[],offeredTerms:[],equivalenceGroup:/^REQ0(31|42)[123]$/.test(code)?code.slice(0,-1):null,
     verified:false,demo:false,sourceUrl:row.source})
@@ -84,7 +88,7 @@ export function resolveHistory(item,slot,tracks,assigned,base){
  const explicit=majors.filter(r=>r.track===assigned)
  if(assigned&&!explicit.length)return fallback()
  const selected=explicit.length?explicit:majors
- const pool=selected.length?selected:rows.filter(r=>['교필','선필교','일교','일선'].includes(r.category))
+ const pool=selected.length?selected:rows.filter(r=>['교필','선필교','일교','일선','소양','핵심','기초','자율'].includes(r.category))
  if(!pool.length){
   if(!item.archived)return fallback()
   if(new Set(rows.map(x=>x.credits)).size!==1)return null
