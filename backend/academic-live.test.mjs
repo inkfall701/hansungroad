@@ -54,3 +54,114 @@ test('실제 배포 자산에 시연 행사와 고정 공고일이 없다',()=>{
  assert.equal(new Set(feed.rows.map(p=>p.id)).size,feed.rows.length);
  assert.ok(feed.rows.every(p=>p.url.endsWith('/'+p.id.slice(2))));
 });
+
+import {reviewFor,listedReviews} from './academics.mjs';
+import {trackTimeline,coverage} from './academic-history.mjs';
+import {material,describe,makeRules} from './school.mjs';
+import {showcase} from './showcase.mjs';
+import {progress,browserProgress} from './guide.mjs';
+import {offering13} from './ui12/eligibility.mjs';
+import {runInNewContext} from 'node:vm';
+const catalog=material().map(describe);
+const client=runInNewContext(browserProgress()+'\nacademic121');
+test('편성이 확인된 연도·트랙 쌍만 순번별로 저장하고 신설 창업트랙을 구별한다',async()=>{
+ const rows=listedReviews();
+ assert.equal(rows.length,499);
+ assert.equal(new Set(rows.map(r=>r.entry+r.unit)).size,rows.length);
+ assert.equal(rows.filter(r=>r.unit==='Y070').length,1);
+ assert.equal(rows.find(r=>r.unit==='Y070').data[0].basis,'proposal');
+ assert.match(rows.find(r=>r.unit==='Y070').data[0].criteria.at(-1).detail,/제2트랙/);
+ const target=rows.find(r=>r.entry===2025&&r.unit==='T02B');
+ const endpoints={};
+ mountAcademic({get:(k,v)=>endpoints[k]=v},{$queryRaw:async()=>[target]});
+ const res={set(){return this},json(x){this.body=x}};
+ await endpoints['/api/v1/public/academics/review']({query:{unit:target.unit,entry:'2025',order:'2'}},res);
+ assert.equal(res.body,target.data[1]);assert.equal(res.body.confirmed,false);
+});
+test('입학 학번과 수강 연도를 분리하고 한성대 트랙 코드가 모두 심사 안내에 연결된다',()=>{
+ assert.equal(Object.keys(coverage.terms).length,40);
+ assert.equal(Object.keys(trackTimeline).length,71);
+ for(const [key,r] of Object.entries(coverage.terms)){
+  if(!/SPRING|FALL/.test(key))continue;
+  assert.deepEqual(r.listed.filter(u=>coverage.units[u].endsWith('트랙')&&!r.loaded.includes(u)),[]);
+ }
+ for(const unit of Object.keys(trackTimeline)){
+  for(let y=2017;y<=2026;y++){
+   const r=reviewFor(y,unit,'2028-02',1);
+   assert.ok(r.summary&&r.criteria.length&&r.track,unit);
+   assert.equal(r.confirmed,false);
+   assert.ok(r.listed.every(x=>x.startsWith(String(y))&&coverage.terms[x].listed.includes(unit)));
+  }
+ }
+ assert.ok(reviewFor(2022,'V054',null).listed.length);
+ assert.equal(reviewFor(2022,'V074',null).listed.length,0);
+ assert.equal(reviewFor(2026,'Y070',null).listed.length,2);
+ assert.equal(reviewFor(2027,'Y070',null),null);
+ assert.equal(reviewFor(2022,'V024','2028-12'),null);
+});
+test('입학 연도 경계, 졸업 시점, 1·2트랙 심사 구분',()=>{
+ const msg=(y,u,m=null,i=1)=>JSON.stringify(reviewFor(y,u,m,i).criteria);
+ assert.match(msg(2019,'P013'),/지도교수/);assert.doesNotMatch(msg(2020,'P013'),/지도교수/);
+ assert.doesNotMatch(msg(2022,'P019'),/학술답사/);assert.match(msg(2023,'P019'),/학술답사/);
+ assert.match(msg(2023,'P011'),/3회/);assert.match(msg(2024,'P011'),/포트폴리오/);
+ assert.doesNotMatch(msg(2022,'V024','2027-08'),/산학협력/);
+ assert.match(msg(2022,'V024','2028-02'),/산학협력/);
+ assert.match(msg(2025,'T02B',null,2),/포트폴리오/);
+ assert.doesNotMatch(msg(2025,'T02B'),/포트폴리오/);
+});
+test('과거 공통 캡스톤은 배정한 트랙에만 학점을 주며 추천하지 않는다',()=>{
+ const old=catalog.find(c=>c.code==='V021001');
+ assert.ok(old.archived&&old.inactive);
+ assert.equal(offering13(old,2026,'SPRING'),null);
+ const plan={id:'p',tracks:['웹공학','모바일소프트웨어'],entries:[],leave:[],graduationMonth:'2028-02'};
+ const history=[{code:old.code,status:'done',term:7,grade:'B0',assignedTrack:'웹공학'}];
+ const s={profile:{entry:2018,current:8},timelineBase:2019,plans:[plan],active:'p',history};
+ const calc=()=>progress(s,[old],makeRules(2018));
+ assert.deepEqual(calc().req,[3,0]);assert.equal(calc().total,3);
+ const view=readFileSync(new URL('./ui12/history.js',import.meta.url),'utf8');
+ const render=runInNewContext(view+'\ntranscriptCourse13');
+ const record=render({id:old.code,tracks:[]},{confirmed121:calc()});
+ assert.equal(record.byTrack['웹공학'],'전필');assert.equal(record.year,2022);
+ assert.ok(JSON.parse(readFileSync(new URL('./dist/portal-web.json',import.meta.url))).files['src/course-ui.js'].includes('transcriptCourse13'));
+ assert.ok(calc().graduation.every(g=>g.checks[0].status==='이수 확인'));
+ assert.equal(JSON.stringify(client(s,[old],makeRules(2018))),JSON.stringify(calc()));
+ history[0].grade='F';assert.equal(calc().total,0);
+ history[0].grade='B0';history[0].term=8;assert.equal(calc().total,0);
+ history[0].term=7;s.timelineBase=2022;assert.equal(calc().total,0);
+});
+test('부분 수집 학기는 빈 결과와 미확보를 구분하고 미지원 쿼리를 거부한다',async()=>{
+ const endpoints={};let n=0;
+ mountAcademic({get:(k,v)=>endpoints[k]=v},{$queryRaw:async()=>{n++;return []}});
+ const api=async(path,query)=>{
+  const res={code:200,status(c){this.code=c;return this},set(){return this},json(x){this.body=x}};
+  await endpoints['/api/v1/public/academics/'+path]({query},res);return res;
+ };
+ const res=await api('curriculum',{unit:'V024',year:'2022',term:'SPRING'});
+ assert.equal(res.body.available,false);assert.equal(n,1);
+ assert.equal((await api('curriculum',{unit:'Y070',year:'2022',term:'SPRING'})).body.listed,false);
+ assert.equal((await api('common',{from:'V021',to:'V022',year:'2027'})).code,400);
+ assert.equal((await api('review',{unit:'V024',entry:'2022',month:'2026-13'})).code,400);
+ assert.equal(n,1);
+});
+test('세 가상 예시의 브라우저·서버 계산 일치와 계정 간 격리',()=>{
+ const programIds=new Set(feed.rows.map(x=>x.id));
+ const samples=[0,1,2].map(i=>showcase(i,catalog,programIds));
+ const before=JSON.stringify(samples);
+ for(const s of samples){
+  const rules=makeRules(s.profile.entry);
+  const items=catalog.filter(c=>s.history.some(h=>h.code===c.code));
+  const server=progress(s,items,rules);
+  assert.ok(server.total>0);assert.equal(server.graduation.length,2);
+  assert.equal(JSON.stringify(server),JSON.stringify(client(s,items,rules)));
+ }
+ assert.equal(before,JSON.stringify(samples));
+});
+test('동일 명칭의 구·신 부서가 한 학기에 함께 편성된 경우 전필을 추정하지 않는다',()=>{
+ const p={id:'p',tracks:['산업공학','기업경영'],entries:[],leave:[]};
+ const s={profile:{entry:2021,current:6},timelineBase:2021,plans:[p],active:'p',
+  history:[{code:'CTE0023',term:6,status:'done',grade:'B0',assignedTrack:'산업공학'}]};
+ const result=progress(s,catalog,makeRules(2021));
+ assert.equal(result.total,3);
+ assert.equal(result.unassigned,3);
+ assert.deepEqual(result.foundation,[0,0]);
+});

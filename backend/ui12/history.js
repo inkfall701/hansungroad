@@ -3,7 +3,13 @@ function progressMark(s){
  const [tone,label]=s.key==='done'?['done','이수완료']:s.key==='doing'?['doing','수강 중']:['unearned','미이수']
  return `<span class="state13 ${tone}">${label}</span>`
 }
+function transcriptCourse13(c,m){
+ const past=m.confirmed121?.historicalCourses?.[c.id]
+ return past?{...c,...past}:c
+}
 function trackKind13(c,track,m){
+ const past=m.confirmed121?.historicalCourses?.[c.id]
+ if(past)return past.byTrack[track]||past.base
  const attempt=m.audit.done.get(c.id)||m.audit.current.get(c.id)||m.audit.accepted.get(c.id)
  const variants=record12(c.id)?.assignments?.filter(a=>a.track===track&&['전기','전선','전필'].includes(a.category))||[]
  const exact=attempt&&variants.find(a=>a.term===term12(attempt.term)&&a.active)
@@ -28,7 +34,15 @@ function trackSection23(p,m,k,track,pool,model){
  const r=model.rows.find(v=>v.track===track)
  const items=pool.filter(c=>c.tracks.includes(track))
  const req=r?.required||[],remaining=req.filter(code=>!m.doneCodes.includes(code))
- const groups=['전필','전선','전기'].map(key=>{
+ const kinds=['전필','전선','전기']
+ if(items.some(c=>['전지','토대'].includes(trackKind13(c,track,m))))kinds.push('이전 이수구분')
+ const groups=kinds.map(key=>{
+  if(key==='이전 이수구분'){
+   const prior=items.filter(c=>['전지','토대'].includes(trackKind13(c,track,m)))
+    .map(c=>({...c,name:c.name+' ('+trackKind13(c,track,m)+')'}))
+   return '<details class="track-type-section" open><summary class="track-type-title">이전 이수구분 · 인정 확인 필요</summary>'+
+    table(['교과목','학점','이수 상태',''],compactTrackRows(prior,p,m,track),'')+'</details>'
+  }
   const rows=items.filter(c=>trackKind13(c,track,m)===key)
    .sort((a,b)=>Number(req.includes(b.id))-Number(req.includes(a.id))||a.name.localeCompare(b.name,'ko'))
   return `<details class="track-type-section ct-${courseTypes[key][0]}" ${key==='전필'||rows.length<=5?'open':''}>
@@ -49,7 +63,8 @@ function generalHistory23(p,m,scope){
  const groups=[['교필','교양필수'],['선필교','선택필수교양'],['일교','일반교양'],['일선','일반선택']]
  return groups.filter(([k])=>scope==='all'||(scope==='general'&&k!=='일선')||(scope==='other'&&k==='일선')).map(([kind,label])=>{
   const rows=earned.filter(([code])=>{
-   const c=catalog[code]
+   const c=transcriptCourse13(catalog[code],m)
+   if(c.base==='확인 필요')return false
    if(c.tracks.some(t=>p.tracks.includes(t)))return false
    if(kind==='일선')return ['일선','일반선택'].includes(classify(c,p))
    if(kind==='일교')return ['일교','일반교양','교양'].includes(c.base)
@@ -57,7 +72,7 @@ function generalHistory23(p,m,scope){
   })
   return `<details class="card general-history-group ct-${courseTypes[kind][0]}" ${scope==='all'?'':'open'}>
    <summary><b>${label} (${kind})</b></summary>
-   ${table(['교과목','학점','학기','이수 상태'],rows.map(([code,h])=>[esc(catalog[code].name),h.credit??catalog[code].cr,esc(h.calendar||calendarLabel(h.term)),progressMark({key:'done'})]),'이수한 과목이 없어요.')}</details>`
+   ${table(['교과목','학점','학기','이수 상태'],rows.map(([code,h])=>[esc(transcriptCourse13(catalog[code],m).name),h.credit??catalog[code].cr,esc(h.calendar||calendarLabel(h.term)),progressMark({key:'done'})]),'이수한 과목이 없어요.')}</details>`
  }).join('')
 }
 function trackCourseView(){
@@ -65,7 +80,7 @@ function trackCourseView(){
  const scopes=[['all','전체 영역'],['track1','제1트랙'],['track2','제2트랙'],['general','교양'],['other','일반선택'],['common','공통']]
  const scope=trackGroupFilter
  const title=page==='history'?'이수내역 조회':'트랙별 이수현황'
- const pool=C.filter(c=>c.cr&&c.tracks.some(t=>p.tracks.includes(t))&&
+ const pool=C.map(c=>transcriptCourse13(c,m)).filter(c=>c.cr&&c.tracks.some(t=>p.tracks.includes(t))&&
    (record12(c.id)||typeof campusStore==='undefined'||m.audit.done.has(c.id)))
  const shared=pool.filter(c=>p.tracks.every(t=>c.tracks.includes(t)))
  const sections=['track1','track2'].map((k,i)=>scope==='all'||scope===k?trackSection23(p,m,k,p.tracks[i],pool,model):'').join('')

@@ -1,0 +1,115 @@
+import {readFileSync} from 'node:fs'
+import {links,terms,year,resolveCourse,termOf} from './curriculum.mjs'
+
+const data=JSON.parse(readFileSync(new URL('./curriculum-history.json',import.meta.url),'utf8'))
+const official=JSON.parse(readFileSync(new URL('./curriculum-2026.json',import.meta.url),'utf8'))
+const historical=new Map()
+const assignments=[]
+const roster={}
+export const coverage={units:data.units,terms:roster,asOf:data.asOf}
+export const trackTimeline={}
+for(const [key,value] of Object.entries(data.terms)){
+ const [y,t]=key.split('-')
+ const listed=value.split(' ')
+ if(!terms.includes(t)||+y<2017||+y>year||listed.some(u=>!data.units[u])||new Set(listed).size!==listed.length)throw Error('Invalid directory '+key)
+ roster[key]={listed,loaded:[]}
+ if(t==='SPRING'||t==='FALL')for(const u of listed){
+  if(data.units[u].endsWith('트랙'))(trackTimeline[u]??=[]).push(key)
+ }
+}
+for(const [key,rows] of Object.entries(data.courses)){
+ const [semester,unit]=key.split(':'),[y,term]=semester.split('-')
+ const department=data.units[unit],track=department?.replace(/트랙$/,'')
+ if(!roster[semester]?.listed.includes(unit)||+y>=year||!rows.length)throw Error('Invalid course table '+key)
+ roster[semester].loaded.push(unit)
+ const seen=new Set()
+ for(const [code,name,category,credits,level,active,capstone] of rows){
+  if(!/^[A-Z0-9]{7}$/.test(code)||seen.has(code)||!name||name.length>100||/[@<>]|https?:|010-\d{4}/i.test(name)||
+    !['전기','전선','전필','토대','전지','교필','선필교','일교','일선'].includes(category)||
+    !Number.isInteger(credits)||credits<1||credits>12||!Number.isInteger(level)||level<0||level>5||
+    typeof active!=='boolean'||typeof capstone!=='boolean')throw Error('Invalid historical course '+key+' '+code)
+  seen.add(code)
+  const source=['SUMMER','WINTER'].includes(term)?links.season:links.regular
+  const row={year:+y,term,unit,code,name,category,credits,level,active,capstone,department,track,source}
+  assignments.push(row)
+  if(!historical.has(code))historical.set(code,[])
+  historical.get(code).push(row)
+ }
+}
+// Timetable filters describe hosts. A seasonal offering can be cross-listed under additional units.
+for(const rows of Object.values(official.courses))for(const [term,unit] of rows){
+ const slot=roster[year+'-'+term]
+ if(!slot.loaded.includes(unit))slot.loaded.push(unit)
+}
+for(const [key,slot] of Object.entries(roster)){
+ slot.loaded.sort()
+ if(/-(SPRING|FALL)$/.test(key)&&slot.listed.some(u=>data.units[u].endsWith('트랙')&&!slot.loaded.includes(u))){
+  throw Error('Incomplete track coverage '+key)
+ }
+}
+
+export function archivedCatalog(known){
+ const result=[]
+ for(const [code,rows] of historical){
+  if(known.has(code))continue
+  const row=rows.findLast(r=>r.active)??rows.at(-1)
+  result.push({code,name:row.name,credits:row.credits,points:0,kind:'COURSE',baseCategory:row.category,
+    tracks:[],prerequisites:[],offeredTerms:[],equivalenceGroup:/^REQ0(31|42)[123]$/.test(code)?code.slice(0,-1):null,
+    verified:false,demo:false,sourceUrl:row.source})
+ }
+ return result
+}
+
+export function previousAssignments(code){
+ return historical.get(code)?.map(({year,term,unit,track,category,credits,name,active,capstone})=>
+   ({year,term,unit,track,category,credits,name,active,capstone}))
+}
+
+// History never participates in offering13 or future planning. A missing table does
+// not invalidate an existing transcript. Retain the registrar's old category verbatim.
+export function resolveHistory(item,slot,tracks,assigned,base){
+ const y=Number.isInteger(base)?base+Math.floor((slot-1)/2):null
+ const fallback=()=>item?.archived?null:resolveCourse(item,slot,tracks,assigned)
+ if(!item?.past||!y||y>=2026)return fallback()
+ const rows=item.past.filter(r=>r.year===y&&r.term===termOf(slot)&&r.active)
+ if(!rows.length)return fallback()
+ const majors=rows.filter(r=>tracks.includes(r.track)&&['전기','전필','전선','토대','전지'].includes(r.category))
+ // A renamed department can share its display name with a different unit during the transition.
+ const collision=majors.some(r=>(!assigned||assigned===r.track)&&majors.some(x=>x.unit!==r.unit&&x.track===r.track))
+ if(collision){
+  const choices=majors.filter(r=>!assigned||assigned===r.track)
+  if(new Set(choices.map(x=>x.credits)).size!==1)return null
+  return {...item,tracks:[],perTrack:{},credits:choices[0].credits,baseCategory:'확인 필요',unitReview:true}
+ }
+ const explicit=majors.filter(r=>r.track===assigned)
+ if(assigned&&!explicit.length)return fallback()
+ const selected=explicit.length?explicit:majors
+ const pool=selected.length?selected:rows.filter(r=>['교필','선필교','일교','일선'].includes(r.category))
+ if(!pool.length){
+  if(!item.archived)return fallback()
+  if(new Set(rows.map(x=>x.credits)).size!==1)return null
+  return {...item,tracks:[],perTrack:{},baseCategory:'확인 필요',credits:rows[0].credits}
+ }
+ if(new Set(pool.map(r=>r.credits)).size!==1)return null
+ const row=pool[0]
+ return {...item,name:row.name,credits:row.credits,baseCategory:row.category,
+  tracks:[...new Set(selected.map(r=>r.track))],perTrack:Object.fromEntries(selected.map(r=>[r.track,r.category])),
+  historicalYear:y,assignmentUnits:selected.map(r=>r.unit)}
+}
+
+export async function syncHistory(tx){
+ for(let i=0;i<assignments.length;i+=350){
+  const rows=JSON.stringify(assignments.slice(i,i+350))
+  await tx.$executeRaw`INSERT INTO "CourseCurriculum" (year,term,unit,code,department,name,category,credits,level,active,source)
+   SELECT year,term,unit,code,department,name,category,credits,level,active,source
+   FROM jsonb_to_recordset(${rows}::jsonb) AS x(year int,term text,unit text,code text,department text,name text,
+    category text,credits int,level int,active boolean,source text)
+   ON CONFLICT (year,term,unit,code) DO NOTHING`
+  const [match]=await tx.$queryRaw`SELECT count(*)::int AS n FROM jsonb_to_recordset(${rows}::jsonb) AS x(
+    year int,term text,unit text,code text,department text,name text,category text,credits int,level int,active boolean,source text)
+   JOIN "CourseCurriculum" c USING(year,term,unit,code,department,name,category,credits,level,active,source)
+   JOIN "CatalogItem" i ON i.code=c.code WHERE i.kind='COURSE' AND NOT i.demo`
+  if(match.n!==Math.min(350,assignments.length-i))throw Error('Historical curriculum conflict. Review source before updating.')
+ }
+ return {assignments:assignments.length,codes:historical.size,terms:Object.keys(roster).length}
+}

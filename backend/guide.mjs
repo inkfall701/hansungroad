@@ -49,6 +49,7 @@ export function recommend(goal,selected,skip,items,study=1) {
 }
 
 import {resolveCourse,termOf,majorLabels,terms} from './curriculum.mjs';
+import {resolveHistory} from './academic-history.mjs';
 import {trackGraduation,directory,browserGraduation} from './track-graduation.mjs';
 import {departmentSource} from './department-requirements.mjs';
 const grades={'A+':4.5,A0:4,'B+':3.5,B0:3,'C+':2.5,C0:2,'D+':1.5,D0:1,F:0};
@@ -58,9 +59,9 @@ export function progress(state,items,rules){
  let gradeSum=0,gradeCr=0;
  const credit=[0,0],req=[0,0],foundation=[0,0],areas=new Set(), required=new Set(),pointsByTerm=new Map();
  let total=0,general=0,distribution=0,basic=0,unassigned=0;
- const used=new Set(),recognized=[],completed=[];
+ const used=new Set(),recognized=[],completed=[],checkHistory=[],historicalCourses={};
  for(const row of [...state.history].sort((a,b)=>a.term-b.term)){
-  const c=resolveCourse(catalog.get(row.code),row.term,selected,row.assignedTrack);
+  const c=resolveHistory(catalog.get(row.code),row.term,selected,row.assignedTrack,state.timelineBase);
   if(!c||c.demo){if(row.status==='done')unknown.add(row.code);continue;}
   if(row.term>state.profile.current)continue;
   if(row.status==='failed'||row.status==='done'){
@@ -68,6 +69,9 @@ export function progress(state,items,rules){
    if(c.credits&&Object.hasOwn(grades,grade)){gradeSum+=grades[grade]*c.credits;gradeCr+=c.credits;}
   }
   if(row.status!=='done'||row.grade==='F')continue;
+  if(c.kind==='COURSE'&&Number.isInteger(state.timelineBase)&&state.timelineBase+Math.floor((row.term-1)/2)<2026&&
+   (!c.historicalYear||['토대','전지'].includes(c.baseCategory)))
+    checkHistory.push(row.code);
   const k=c.equivalenceGroup||c.code;
   if(groups.has(k))continue;
   groups.set(k,row);used.add(c.code);
@@ -79,6 +83,8 @@ export function progress(state,items,rules){
    }continue;
   }
   total+=c.credits;
+  if(c.historicalYear||c.unitReview)historicalCourses[c.code]={name:c.name,cr:c.credits,base:c.baseCategory,
+    byTrack:c.perTrack,tracks:c.tracks,year:c.historicalYear};
   if(['선필교','일교','교필','교양'].includes(c.baseCategory)){
     general+=c.credits;
     if(c.area){areas.add(c.area);distribution+=c.credits;}
@@ -93,8 +99,8 @@ export function progress(state,items,rules){
   }
   const eligible=selected.filter(t=>c.tracks.includes(t));
   const t=eligible.length===1?eligible[0]:eligible.find(n=>n===row.assignedTrack);
-  if(c.credits>0)completed.push({code:c.code,name:c.name,owner:t?selected.indexOf(t):-1});
-  if(!t){if(eligible.length)unassigned+=c.credits;continue;}
+  if(c.credits>0)completed.push({code:c.code,name:c.name,owner:t?selected.indexOf(t):-1,year:c.historicalYear,units:c.assignmentUnits});
+  if(!t){if(eligible.length||c.unitReview)unassigned+=c.credits;continue;}
   const j=selected.indexOf(t);
   credit[j]+=c.credits;
   if(c.perTrack[t]==='전필')req[j]+=c.credits;
@@ -120,8 +126,9 @@ export function progress(state,items,rules){
   if((Number.isFinite(state.timelineBase)&&row.status!=='doing'&&c.catalogYear!==state.timelineBase+Math.floor((row.term-1)/2))||c.inactive||c.legacy||(c.offeredTerms.length&&!c.offeredTerms.includes(termOf(row.term)))){offered.add(c.code);continue;}
   projected+=c.credits;past.add(g);
  }
- return {recognized,total,projected,general,areas:[...areas],distribution,basic,points,unassigned,credit,req,foundation,sharedBasic,
-  graduation:trackGraduation(selected,state.profile.entry,plan.graduationMonth,completed,directory,departmentSource),
+ const graduation=trackGraduation(selected,state.profile.entry,plan.graduationMonth,completed,directory,departmentSource)
+ if(checkHistory.length&&graduation.length)graduation[0].summary+=' 구분 변경·명칭 중복·과목표 미확보 항목은 종정시 이수구분과 대조하세요. '+[...new Set(checkHistory)].join(', ')
+ return {recognized,total,projected,general,areas:[...areas],distribution,basic,points,unassigned,credit,req,foundation,sharedBasic,checkHistory,historicalCourses,graduation,
   gpa:gradeCr?(gradeSum/gradeCr).toFixed(2):null,unknown:unknown.size,checkOffering:offered.size,
   missing:missing.filter(([k])=>!required.has(k)).map(x=>x[1]),targets:rules||null};
 }
@@ -133,6 +140,7 @@ export function browserProgress(){
    const distinct=values=>[...new Set(values)];
    ${termOf.toString()}
    ${resolveCourse.toString()}
+   ${resolveHistory.toString()}
    ${browserGraduation()}
    ${progress.toString()}
    return progress

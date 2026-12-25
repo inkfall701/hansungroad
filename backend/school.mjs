@@ -8,6 +8,7 @@ import {cohort,syncPolicy,evidence,sharedFoundation} from './academics.mjs';
 import {initNotices} from './programs.mjs';
 import {provisionShowcase} from './showcase.mjs';
 import { mergeCourses,extraInfo,specialLabels,syncCurriculum } from './curriculum.mjs';
+import {archivedCatalog,previousAssignments,syncHistory} from './academic-history.mjs';
 
 // Registrar listings are evidence of a past offering, not a guarantee of future availability.
 const {sources,courses:legacy,programs}=JSON.parse(readFileSync(new URL('./hsu-data.json',import.meta.url),'utf8'));
@@ -15,8 +16,10 @@ export {sources,programs};
 Object.assign(sources,evidence);
 export const courses=mergeCourses(legacy);
 const info = new Map(courses.map(c => [c.c,c]));
+const historical = archivedCatalog(new Set(info.keys()));
+const oldItems = new Map(historical.map(x=>[x.code,x]));
 export const tracks = [...new Set(courses.flatMap(c=>Object.keys(c.t)))].sort((a,b)=>a.localeCompare(b,'ko'));
-export const categories = ['전기','전필','전선','교필','선필교','일교','일선',...specialLabels,'비교과'];
+export const categories = ['전기','전필','전선','교필','선필교','일교','일선',...specialLabels,'토대','비교과'];
 export const years = Array.from({length:10},(_,i)=>2017+i);
 export function makeRules(entryYear) {
   return { ...cohort(entryYear),sharedFoundation,
@@ -31,14 +34,18 @@ export function material() {
     verified:false, demo:false, sourceUrl:c.url||sources[c.s[0]]
   }));
   for(const [code,name,points,src] of programs) items.push({code,name,kind:'PROGRAM',credits:0,points,baseCategory:'비교과',tracks:[],prerequisites:[],offeredTerms:[],equivalenceGroup:code.startsWith('HSU-IS0')&&['HSU-IS05','HSU-IS06'].includes(code)?'IS-GROUP':null,sourceUrl:sources[src],verified:false,demo:false});
-  return items;
+  return items.concat(historical);
 }
 export function describe(c) {
   const m=info.get(c.code);
   const original=m && c.baseCategory===m.b && JSON.stringify(c.tracks)===JSON.stringify(Object.keys(m.t));
   const perTrack=Object.fromEntries(c.tracks.map(t=>[t,original?m.t[t]:c.baseCategory]));
   const extras=original&&m.n===c.name&&m.cr===c.credits&&(!m.url||m.url===c.sourceUrl)?extraInfo(c.code):{};
-  return {...c,...extras,perTrack,area:c.baseCategory==='선필교'?m?.a||'':'',level:m?.y||0};
+  const old=oldItems.get(c.code);
+  const archived=old&&!c.verified&&c.name===old.name&&c.credits===old.credits&&c.sourceUrl===old.sourceUrl&&!c.offeredTerms.length;
+  const past=!c.verified&&(archived||extras.catalogYear||extras.legacy)?previousAssignments(c.code):undefined;
+  return {...c,...extras,...(archived?{archived:true,inactive:true}:{}),...(past?{past}:{}),
+    perTrack,area:c.baseCategory==='선필교'?m?.a||'':'',level:m?.y||0};
 }
 export async function seed(db) {
   const rows=material();
@@ -50,6 +57,7 @@ export async function seed(db) {
     let inserted=0;
     for(let i=0;i<rows.length;i+=120) inserted+=(await tx.catalogItem.createMany({data:rows.slice(i,i+120),skipDuplicates:true})).count;
     const verified=await syncCurriculum(tx,rows,legacy,sources);
+    const history=await syncHistory(tx);
     const reference=await syncPolicy(tx);
     await initNotices(tx);
     for(const entryYear of years) {
@@ -61,7 +69,7 @@ export async function seed(db) {
     console.log('HSU 2026 verified '+JSON.stringify(verified));
     console.log('HSU academic references '+JSON.stringify(reference));
     const [feed]=await tx.$queryRaw`SELECT count(*)::int AS notices FROM "ProgramNotice"`;
-    return {inserted,courseCount:courses.length,notices:feed.notices};
+    return {inserted,courseCount:courses.length,history,notices:feed.notices};
   },{timeout:60000});
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href) {
