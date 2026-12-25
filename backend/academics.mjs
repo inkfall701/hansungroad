@@ -9,7 +9,7 @@ export const evidence={
  answer:'https://hansung.ac.kr/bbs/hansung/2150/223658/artclView.do',
  cse:'https://hansung.ac.kr/bbs/CSE/1974/223781/artclView.do', department:departmentSource, curriculum:links.regular
 };
-export const policyDate='2026-12-19';
+export const policyDate='2026-12-25';
 export const admissionYears=Array.from({length:22},(_,i)=>2005+i);
 const english=['영어커뮤니케이션 독해·작문','영어커뮤니케이션 청취·회화'];
 export function cohort(entry){

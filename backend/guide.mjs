@@ -49,6 +49,8 @@ export function recommend(goal,selected,skip,items,study=1) {
 }
 
 import {resolveCourse,termOf,majorLabels,terms} from './curriculum.mjs';
+import {trackGraduation,directory,browserGraduation} from './track-graduation.mjs';
+import {departmentSource} from './department-requirements.mjs';
 const grades={'A+':4.5,A0:4,'B+':3.5,B0:3,'C+':2.5,C0:2,'D+':1.5,D0:1,F:0};
 export function progress(state,items,rules){
  const plan=state.plans.find(x=>x.id===state.active), selected=plan.tracks;
@@ -56,7 +58,7 @@ export function progress(state,items,rules){
  let gradeSum=0,gradeCr=0;
  const credit=[0,0],req=[0,0],foundation=[0,0],areas=new Set(), required=new Set(),pointsByTerm=new Map();
  let total=0,general=0,distribution=0,basic=0,unassigned=0;
- const used=new Set(),recognized=[];
+ const used=new Set(),recognized=[],completed=[];
  for(const row of [...state.history].sort((a,b)=>a.term-b.term)){
   const c=resolveCourse(catalog.get(row.code),row.term,selected,row.assignedTrack);
   if(!c||c.demo){if(row.status==='done')unknown.add(row.code);continue;}
@@ -91,6 +93,7 @@ export function progress(state,items,rules){
   }
   const eligible=selected.filter(t=>c.tracks.includes(t));
   const t=eligible.length===1?eligible[0]:eligible.find(n=>n===row.assignedTrack);
+  if(c.credits>0)completed.push({code:c.code,name:c.name,owner:t?selected.indexOf(t):-1});
   if(!t){if(eligible.length)unassigned+=c.credits;continue;}
   const j=selected.indexOf(t);
   credit[j]+=c.credits;
@@ -118,6 +121,7 @@ export function progress(state,items,rules){
   projected+=c.credits;past.add(g);
  }
  return {recognized,total,projected,general,areas:[...areas],distribution,basic,points,unassigned,credit,req,foundation,sharedBasic,
+  graduation:trackGraduation(selected,state.profile.entry,plan.graduationMonth,completed,directory,departmentSource),
   gpa:gradeCr?(gradeSum/gradeCr).toFixed(2):null,unknown:unknown.size,checkOffering:offered.size,
   missing:missing.filter(([k])=>!required.has(k)).map(x=>x[1]),targets:rules||null};
 }
@@ -129,6 +133,7 @@ export function browserProgress(){
    const distinct=values=>[...new Set(values)];
    ${termOf.toString()}
    ${resolveCourse.toString()}
+   ${browserGraduation()}
    ${progress.toString()}
    return progress
  })();`
