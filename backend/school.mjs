@@ -8,7 +8,7 @@ import {cohort,syncPolicy,evidence,sharedFoundation} from './academics.mjs';
 import {initNotices} from './programs.mjs';
 import {provisionShowcase} from './showcase.mjs';
 import { mergeCourses,extraInfo,specialLabels,syncCurriculum } from './curriculum.mjs';
-import {archivedCatalog,previousAssignments,syncHistory} from './academic-history.mjs';
+import {archivedCatalog,previousAssignments,syncHistory,legacyLabels} from './academic-history.mjs';
 
 // Registrar listings are evidence of a past offering, not a guarantee of future availability.
 const {sources,courses:legacy,programs}=JSON.parse(readFileSync(new URL('./hsu-data.json',import.meta.url),'utf8'));
@@ -19,7 +19,7 @@ const info = new Map(courses.map(c => [c.c,c]));
 const historical = archivedCatalog(new Set(info.keys()));
 const oldItems = new Map(historical.map(x=>[x.code,x]));
 export const tracks = [...new Set(courses.flatMap(c=>Object.keys(c.t)))].sort((a,b)=>a.localeCompare(b,'ko'));
-export const categories = ['전기','전필','전선','교필','선필교','일교','일선',...specialLabels,'토대','소양','핵심','기초','자율','비교과'];
+export const categories = ['전기','전필','전선','교필','선필교','일교','일선',...specialLabels,...legacyLabels,'비교과'];
 export const years = Array.from({length:10},(_,i)=>2017+i);
 export function makeRules(entryYear) {
   return { ...cohort(entryYear),sharedFoundation,
@@ -70,7 +70,7 @@ export async function seed(db) {
     console.log('HSU academic references '+JSON.stringify(reference));
     const [feed]=await tx.$queryRaw`SELECT count(*)::int AS notices FROM "ProgramNotice"`;
     return {inserted,courseCount:courses.length,history,notices:feed.notices};
-  },{timeout:60000});
+  },{timeout:120000});
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href) {
   const db=new DbService();

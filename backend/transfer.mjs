@@ -41,6 +41,13 @@ export function transferCredits({state,items,stats,coverage,rules,targets,progra
    seen.add(item.equivalenceGroup||code)
    const year=Number.isInteger(state.timelineBase)?state.timelineBase+Math.floor((slot-1)/2):null
    const term=termOf(slot),key=year+'-'+term
+   const scope=coverage.terms[key]
+   function evidenceFor(ids){
+     return ids.filter(id=>!scope?.loaded.includes(id)).map(id=>{
+       const status=scope?.empty?.includes(id)?'조회 결과 없음':scope?.listed.includes(id)?'과목표 미확보':'당시 목록에 없음'
+       return units[id]+' ('+id+') '+status
+     }).join(', ')
+   }
    const rows=(year===item.catalogYear?item.assignments:item.past?.filter(r=>r.year===year))?.filter(r=>r.term===term)||[]
    const match=rows.filter(r=>r.active&&r.credits===credits)
    const old=match.filter(r=>major(r.category)&&prior.includes(r.track))
@@ -51,7 +58,8 @@ export function transferCredits({state,items,stats,coverage,rules,targets,progra
    details.push(d)
    const mark=(status,reason)=>Object.assign(d,{status,reason})
    if(!match.length){
-     d.reason=!rows.length?'수강 학기 편성표 미확보':'학점 또는 운영 표시 불일치'
+     d.reason=!year?'실제 수강 연도 확인':!rows.length?
+       (evidenceFor(targets)||'수강 학기 동일 학수번호 없음 · 대체 인정 확인'):'학점 또는 운영 표시 불일치'
      continue
    }
    if(match.every(r=>liberal(r.category))&&!row.assignedTrack){mark('general','교양 유지');continue}
@@ -80,8 +88,8 @@ export function transferCredits({state,items,stats,coverage,rules,targets,progra
      mark(owner?'major':'promoted',candidates.length>1?'공통 편성 · 한 곳만 배정':keep?'기존 전공 유지':'학기·학수번호·학점 일치')
    }else if(rows.some(r=>targets.includes(r.unit))){
      d.reason='다른 학점·구분 또는 비운영 · 대체 인정 확인'
-   }else if(!targets.every(id=>coverage.terms[key]?.loaded.includes(id))||['SUMMER','WINTER'].includes(term)){
-     d.reason='대상 전공 전체 편성·상호인정 확인 필요'
+   }else if(!targets.every(id=>scope?.loaded.includes(id))||['SUMMER','WINTER'].includes(term)){
+     d.reason=evidenceFor(targets)||'계절학기 타 전공 편성 · 상호인정 확인 필요'
    }else if(owner)mark('converted','대상 전공에 동일 코드 없음 · 별도 인정 시 달라짐')
    else mark('elective','일반선택 유지')
  }
