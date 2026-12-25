@@ -16,12 +16,17 @@ function replaceBlock(s,start,end,replacement){
 export function apply12(path,s){
  switch(path){
  case 'src/core.js':
+  s=edit(s,"actual?'시연 취득 기준 충족':met?'계획상 충족 예상'","actual?'학점 기준 도달 · 세부 요건 확인':met?'계획 학점 도달 · 세부 요건 확인'")
   s=edit(s,'if(!x.ongoing&&c.season',`if(!x.ongoing&&c.cr&&availability12(c.id,x.term))why.push(['unverified12',availability12(c.id,x.term)+' · 예상 학점 제외']);if(!x.ongoing&&!record12(c.id)?.assignments&&c.season`)
   s=edit(s,'function metrics(p){','function originalMetrics121(p){')
   s=edit(s,'const entries=[...p.entries].sort','normalizeDone121(p,done);const entries=[...p.entries].sort')
   s=edit(s,'return {done,current,proposed,accepted,held,pending,issues};','normalizePlans121(done,accepted,held,issues);return {done,current,proposed,accepted,held,pending,issues};')
   return [browserProgress(),offering13,enrollmentKey13,visibleTerm13].join('\n')+'\n'+s+'\n'+asset('rules.js')+'\n'+asset('sync.js')
  case 'src/analytics.js':
+  s=edit(s,'const desc=r.required?`필수 ${r.doneRequired}/${r.required.length}개`:', 'const desc=r.track?majorText(r):')
+  s=edit(s,'r.required?`<small>필수 ${r.doneRequired}/${r.required.length}개 완료 · 예상 ${r.expectedRequired}개</small>`','r.track?`<small>${majorText(r)}${r.major?" · 계획 포함 "+r.major.expected+"학점":""}</small>`')
+  s=edit(s,'트랙 달성률은 인정학점·필수과목 완료율 중 낮은 값','트랙 달성률은 전공학점 기준 · 별도 심사는 졸업요건에서 확인')
+  s=edit(s,"rows.some(r=>r.unknown)?'확인 필요':'요건 부족'","rows.some(r=>r.unknown)?'확인 필요':rows.some(r=>r.status==='부족')?'요건 부족':'학부 심사 확인'")
   s=edit(s,"row[key]+=c.cr;","row[key]+=key==='earned'?(m.audit.done.get(code)?.credit??c.cr):c.cr;")
   s=edit(s,'Math.floor(n)','(n>=100?100:Math.min(99.9,Math.round(n*10)/10))')
   s=edit(s,"add('general','교양학점',earnedGen","add('general','교양학점',m.confirmed121?.general??earnedGen")
@@ -46,12 +51,16 @@ export function apply12(path,s){
   s=edit(s,'href="https://hsportal.hansung.ac.kr/" target="_blank" rel="noopener noreferrer">공식 인정 안내','href="https://hsportal.hansung.ac.kr/ko/certificate/national" target="_blank" rel="noopener noreferrer">공식 인정 안내')
   return s+'\n'+asset('links.js')
  case 'src/decision.js':
+  s=edit(s,"'계획 후 남은 전필':basis?names32(left32(requirementModel(p)))","'계획 후 남은 전필':basis?remainingMajor(rows)")
   s=s.replaceAll('rows.every(r=>r.projectedRatio===100)',"rows.every(r=>['취득 충족','계획상 충족'].includes(r.status))").replaceAll("r.actualRatio===100?'충족 완료':r.projectedRatio===100?", "r.status==='취득 충족'?'충족 완료':r.status==='계획상 충족'?")
   s=replaceBlock(s,'function rank32(', 'const kinds32=', '')
   s=replaceBlock(s," if(k==='pick'||k==='category')"," if(k==='put')",'')
   s=edit(s,"const missing32=r=>","const missing32=r=>r.subMissing||")
   return edit(s,"${B(fav?'★ 현재 메뉴 해제':'☆ 현재 메뉴 저장','star')}",'')
- case 'src/home.js':return s+'\n;'+asset('page.js')
+ case 'src/home.js':
+  s=edit(s,"else if(!r.required?.length)note.textContent=","else if(r.track)note.textContent=majorText(r,projected);else if(!r.required?.length)note.textContent=")
+  s=edit(s,'트랙은 학점과 필수과목 중 낮은 달성률을 표시해요.','전공학점 달성률과 전필 학점을 표시해요. 별도 심사는 졸업요건에서 확인하세요.')
+  return s+'\n;'+asset('page.js')
  case 'src/home.css':return s+'\n'+asset('style.css')
  default:return s
  }
