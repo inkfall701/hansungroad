@@ -35,10 +35,14 @@ function list12(p,model,t){
    tags.add(label);kinds.add(label+' '+kind)
    if(kind==='전필'||kind==='전기'){
     tags.add(kind==='전필'?'전공필수':'전공기초')
-    const gap=kind==='전필'?rule.majorRequired-x.required:rule.majorBasic-x.foundation
+    const foundation=model.m.confirmed121?.sharedBasic?Math.max(...d.tracks.map(a=>a.foundation)):x.foundation
+    const gap=kind==='전필'?rule.majorRequired-x.required:rule.majorBasic-foundation
     if(gap>0){score+=80;reasons.push(label+' '+kind+' '+gap+'학점 남음')}
    }
    if(model.rows.find(r=>r.track===n)?.short){score+=22;reasons.push(n+' 전공학점 보완')}
+  }
+  if(model.graduation?.some(g=>g.capstoneCode===c.id)){
+   score+=85;reasons.push('트랙 졸업요건 · 캡스톤 수강')
   }
   if(tracks.length>1)reasons.push('한 트랙에만 인정')
   if(model.rows.some(r=>r.id==='total'&&r.short))reasons.push('졸업학점 보완')
@@ -115,16 +119,38 @@ document.addEventListener('click',e=>{
  else{category=b.dataset.filter12;limit=8}
  render()
 })
+function graduationPanel(model){
+ if(!model.graduation.length)return ''
+ const first=Math.max(new Date().getFullYear(),Number(state.profile.entry)),last=first+10
+ const months=[]
+ for(let y=first;y<=last;y++)months.push(y+'-02',y+'-08')
+ if(/^20\d\d-(02|08)$/.test(model.p.graduationMonth)&&!months.includes(model.p.graduationMonth))months.unshift(model.p.graduationMonth)
+ const select='<label>졸업 예정 시기 <select id="graduationMonth"><option value="">미정</option>'+months.map(t=>'<option value="'+t+'" '+(model.p.graduationMonth===t?'selected':'')+'>'+t.slice(0,4)+'년 '+Number(t.slice(5))+'월</option>').join('')+'</select></label>'
+ const cards=model.graduation.map((g,i)=>{
+  const checks=g.checks.map(q=>'<li><div><b>'+esc(q.label)+'</b><span class="tag '+(q.status==='이수 확인'||q.status==='교과 이수 확인'?'green':'orange')+'">'+esc(q.status)+'</span></div>'+(q.detail?'<small>'+esc(q.detail)+'</small>':'')+'</li>').join('')
+  const refs=g.links.map(([label,url])=>'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+' ↗</a>').join('')
+  return '<article><h3>제'+(i+1)+'트랙 · '+esc(g.track)+'</h3><ul>'+checks+'</ul><p>'+esc(g.summary)+'</p><footer>'+refs+'</footer></article>'
+ }).join('')
+ return panel('트랙별 졸업심사',select+'<p class="note12">실제 이수 기록만 반영해요. 수강 계획이나 비교과 포인트로 수상·서류 제출·학부 승인을 판정하지 않아요.</p><div class="grad-tracks">'+cards+'</div>')
+}
+document.addEventListener('change',e=>{
+ if(e.target.id!=='graduationMonth'||page!=='grad')return
+ const value=e.target.value
+ if(value&&!/^20\d\d-(02|08)$/.test(value))return
+ plan().graduationMonth=value
+ save();render();$('graduationMonth')?.focus({preventScroll:true})
+})
 for(const id of ['grad']){
  const old=workspaceViews[id]
  workspaceViews[id]=()=>{
   const d=part(old()),m=requirementModel()
-  if(!m.basis)return d.innerHTML
+  const review=graduationPanel(m)
+  if(!m.basis){d.querySelector('.heading')?.insertAdjacentHTML('afterend',review);return d.innerHTML}
   const rows=m.detail12.checks.map(([name,a,b,n])=>[name,String(a),String(b),String(n),m.gap||m.m.pending?'확인 필요':a>=n?'충족':b>=n?'충족 예상':(n-b)+(name.includes('영역')?'영역':'학점')+' 부족'])
   const missing=m.m.confirmed121?.missing
   const courses=missing?'<p class="note12">교양필수 과목 · '+(missing.length?'미이수 또는 확인 필요 '+esc(missing.join(', ')):'모두 이수')+'</p>':''
   const section=panel('세부 이수 기준',courses+table(['구분','취득','계획 포함','기준','상태'],rows)+'<p class="note12">전공기초와 전공지정은 각 트랙 학점에 포함돼요. 공통 과목은 인정 트랙을 확인하세요. 예외는 학사 점검에서 확인하세요.</p>')
-  d.querySelector('.heading')?.insertAdjacentHTML('afterend',section)
+  d.querySelector('.heading')?.insertAdjacentHTML('afterend',section+review)
   return d.innerHTML
  }
 }

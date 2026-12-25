@@ -27,3 +27,14 @@
  .track23-panel .tablewrap,.general-history-group .tablewrap{overflow-x:auto;max-width:100%}
  .select12 select{min-width:0}
 }
+.grad-tracks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:16px}
+.grad-tracks article{display:flex;flex-direction:column;min-width:0;padding:16px;border:1px solid #dae5f4;border-radius:14px;background:#f7faff;color:#183459;overflow-wrap:anywhere}
+.grad-tracks h3,.grad-tracks ul{margin:0;padding:0;list-style:none}
+.grad-tracks li{padding:12px 0;border-bottom:1px solid #dde6f0}
+.grad-tracks li div,.grad-tracks footer{display:flex;gap:6px 10px;align-items:center;flex-wrap:wrap}
+.grad-tracks li div{justify-content:space-between;font-size:14px}
+.grad-tracks small,.grad-tracks p{display:block;color:#405773;font-size:13px;line-height:1.65}
+.grad-tracks small{margin-top:5px}
+.grad-tracks footer{margin-top:auto;font-size:13px}
+.grad-tracks a{color:#124dad;text-decoration:underline;text-underline-offset:3px}
+#graduationMonth{max-width:100%;padding:7px 10px;border-radius:8px;border:1px solid #bacce5;background:white;color:#183459}

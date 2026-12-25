@@ -59,29 +59,48 @@ function details12(p,m){
   })
  }
  const checks=[['교양필수',now.basic,after.basic,r.minBasic],['선택필수교양',now.dist,after.dist,r.distribution],['선필교 영역',now.areas.size,after.areas.size,r.minAreas]]
+ const shared=m.confirmed121?.sharedBasic
+ if(shared)checks.push(['공통 전공기초',Math.max(...now.tracks.map(x=>x.foundation)),Math.max(...after.tracks.map(x=>x.foundation)),r.majorBasic])
  tracks.forEach((t,i)=>{
   const x=now.tracks[i],y=after.tracks[i],prefix='제'+(i+1)+'트랙 '
-  checks.push([prefix+'전공기초',x.foundation,y.foundation,r.majorBasic],[prefix+'전공지정',x.required,y.required,r.majorRequired])
+  if(!shared)checks.push([prefix+'전공기초',x.foundation,y.foundation,r.majorBasic])
+  checks.push([prefix+'전공필수',x.required,y.required,r.majorRequired])
  })
  return {now,after,checks:checks.filter(x=>x[3]>0)}
 }
 function adjust12(model){
  const d=details12(model.p,model.m)
  model.detail12=d
+ model.graduation=model.m.confirmed121?.graduation||[]
  if(!model.basis)return model
  for(const r of model.rows){
   const i=['track1','track2'].indexOf(r.id)
   if(i<0&&r.id!=='general')continue
-  const checks=d.checks.filter(x=>i<0?!x[0].startsWith('제'):x[0].startsWith('제'+(i+1)))
+  const checks=d.checks.filter(x=>i<0?!/^(제|공통)/.test(x):x[0].startsWith('제'+(i+1))||x[0]==='공통 전공기초')
   if(i>=0&&typeof campusStore!=='undefined'){
+   const target=rules12().majorRequired
+   r.major=target>0?{actual:d.now.tracks[i].required,expected:d.after.tracks[i].required,target}:null
+   r.review=model.graduation[i]
    r.earned=d.now.tracks[i].total;r.expected=d.after.tracks[i].total
    if(!r.unknown&&r.target){r.short=Math.max(0,r.target-r.expected);r.actualRatio=hexaPct(r.earned,r.target);r.projectedRatio=hexaPct(r.expected,r.target)}
   }
   if(r.actualRatio==null)continue
-  const actualMet=r.actualRatio===100&&checks.every(x=>x[1]>=x[3])
-  const projectedMet=r.projectedRatio===100&&checks.every(x=>x[2]>=x[3])
+  const actualMet=r.actualRatio===100&&checks.every(x=>x[1]>=x[3])&&(!r.required?.length||r.doneRequired>=r.required.length)
+  const projectedMet=r.projectedRatio===100&&checks.every(x=>x[2]>=x[3])&&(!r.required?.length||r.expectedRequired>=r.required.length)
   r.status=actualMet?'취득 충족':projectedMet?'계획상 충족':'부족';r.detailPending=!actualMet
   r.subMissing=checks.some(x=>x[2]<x[3])
+  if(r.review){
+   r.detailPending=true
+   if(projectedMet)r.status=actualMet?'학점 충족 · 심사 확인':'학점 충족 예상 · 심사 확인'
+  }
  }
  return model
+}
+function majorText(r,projected=false){
+ if(!r.major)return r.required?.length?'필수 '+(projected?r.expectedRequired:r.doneRequired)+'/'+r.required.length+'개':'전필 기준 확인'
+ const {actual,expected,target}=r.major
+ return '전필 '+(projected?expected:actual)+'/'+target+'학점'
+}
+function remainingMajor(rows){
+ return rows.filter(r=>r.track).map(r=>r.track+' '+(r.major?Math.max(0,r.major.target-r.major.expected)+'학점':'기준 확인')).join(' · ')
 }

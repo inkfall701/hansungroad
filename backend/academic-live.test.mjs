@@ -7,7 +7,8 @@ import {recommend} from './guide.mjs';
 const feed=JSON.parse(readFileSync(new URL('./programs-live.json',import.meta.url)));
 const item=feed.rows.find(p=>p.id==='XP14238');
 test('학번별 교양·전공, 편입학 및 두 트랙별 요건을 구분한다',()=>{
- assert.equal(policies.departments.length,146);
+ assert.equal(policies.departments.length,147);
+ assert.equal(policies.departments.find(d=>d.unit==='Y070').name,'창업트랙');
  assert.equal(cohort(2015).minTotalCredits,140);
  assert.equal(cohort(2016).minPoints,800);
  assert.equal(cohort(2018).minGeneralCredits,22);
