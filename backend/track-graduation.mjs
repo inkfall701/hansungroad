@@ -57,7 +57,8 @@ export function trackGraduation(selected,entry,month,completed,directory,source)
     const cap=current||old
     capstone(cs.length>1?'컴퓨터공학부 캡스톤 (두 트랙 중 하나)':'해당 트랙 캡스톤',cse[unit],cap)
     if(cap)result.checks.at(-1).detail+=cap.owner<0?' · 학점 배정 트랙 확인':' · 학점은 '+selected[cap.owner]+'에만 반영'
-    check('졸업작품·심사서류','학부 확인','출품 및 제출 여부는 성적으로 판단할 수 없어요.')
+    link('컴퓨터공학부 2027년 2월 졸업심사','https://hansung.ac.kr/bbs/CSE/1974/226542/artclView.do')
+    check('졸업작품·심사서류','학부 확인','17학번부터 캡스톤 작품 출품 필수. 수강, 자격증, 공모전 입상, 논문만으로 출품을 대신했다고 판단하지 않아요.')
     if(old&&current)check('기존·신규 캡스톤 모두 이수','학과 문의','추가 인정 여부를 자동 결정하지 않아요.')
     if(cs.length>1&&date&&date<='2026-02')check('전필 대체 경과 규정','학부 확인',old?'기존 캡스톤 이수자의 다른 트랙 전필 대체 결과를 종정시에서 확인하세요.':'신규 트랙 캡스톤만 이수했다면 졸업 학기 이수인정 신청 여부를 확인하세요.')
     if(cs.length>1&&date&&date>='2026-08')check('트랙별 전필','각 15학점','기존 또는 트랙별 캡스톤 한 과목을 이수해도 전필은 두 트랙에서 각각 충족해야 해요.')
@@ -86,6 +87,11 @@ export function trackGraduation(selected,entry,month,completed,directory,source)
    if(entry>=2017&&entry<=2019)check('지도교수 상담','최대 6점','17~19학번 마일리지 항목')
   }else if(['P017','P018','P01C'].includes(unit)){
    check('졸업시험 3과목 또는 대체 요건','학부 확인','전공 관련 자격증 및 비교과 대체 기준을 확인하세요.')
+   if(unit==='P01C'){
+    link('지식정보문화 졸업시험·대체 기준표','https://hansung.ac.kr/HmnArt/5618/subview.do')
+    check('졸업시험·자격증','증빙 확인','과목별 70점 이상. 재학 중 취득한 기준표상 자격 또는 공인점수만 심사하며, 표에 없는 항목은 학과 승인이 필요해요.')
+    check('전공 비교과 대체','최대 1과목','졸업 800점 초과분에서 전공 비교과 150점 이상. 디지털인문정보학에서 쓴 점수는 다시 쓸 수 없어요.')
+   }
   }else if(/^V05[1-5]$/.test(unit)||/^V07[1-6]$/.test(unit)){
    check('자격증·교외공모전 입상·학술 실적·졸업논문','내규 확인',
     unit.startsWith('V05')?'스마트경영공학부 구 코드 기준입니다.':'산업시스템공학부 기준입니다. 같은 이름의 구 코드와 구분하고 전국 단위 학회·학술지 등급 및 인정 범위를 확인하세요.')

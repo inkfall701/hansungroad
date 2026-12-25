@@ -49,3 +49,21 @@
 - [종정시 교육과정](https://info.hansung.ac.kr/jsp_21/student/kyomu/kyoyukgwajung_aui.jsp) · [시간표](https://info.hansung.ac.kr/jsp_21/student/kyomu/siganpyo_aui.jsp) · [트랙별 졸업요건](https://info.hansung.ac.kr/jsp_21/student/graduation/graduation_requirement.jsp)
 - [졸업 및 학위](https://www.hansung.ac.kr/hansung/6107/subview.do) · [교양](https://www.hansung.ac.kr/hansung/6219/subview.do) · [전공](https://www.hansung.ac.kr/hansung/6218/subview.do)
 - [컴퓨터공학부 경과 규정](https://hansung.ac.kr/bbs/CSE/1974/27736/artclView.do) · [학부 졸업요건](https://www.hansung.ac.kr/CSE/1564/subview.do) · [창업트랙 교과구성안](https://www.hansung.ac.kr/bbs/hansung/143/79644/download.do)
+
+## 2026-12-26 분반과 동일과목 근거
+
+학사 기준의 과목·분반, 진로별 학습, 학기별 한도 및 공통 과목에서 조회한다. 실제 개인 이력이나 시간표 조회자의 정보는 포함하지 않는다. 시각은 종정시 교시 그대로 표시한다.
+
+- 학기별 분반 1,418개(소속별 2,811행). 여름 36, 2학기 1,368, 겨울 14. 1학기 미수집, 2학기 교양필수 일부 누락, 원본과 편성이 다른 18행 보류. 공동 분반 723개는 학수번호와 학기, 주야, 분반, 시간표 문자열이 같은 묶음이다. 타 전공 인정 확정표가 아니다.
+- 종정시 동일 교과목 검색에서 두 코드 이상인 그룹 222개를 보존했다. 검색어별 결과 제한이 있어 전수 자료가 아니다. 중복 회원 코드, 원본과 다른 명칭, 기존 영어 그룹 등이 있는 경우 자동 연결하지 않는다. 학점 재산정은 확정된 성적에만 적용한다. 전공 대체 이수 허가를 추정하지 않는다.
+- 미상 57코드 65행은 unknown에서 원문 연도·학기·소속까지 추적한다. 별도 출처가 확보되면 해당 학기 원문과 과목 사전, 보류 목록과 회귀 테스트를 함께 갱신한다. 이름으로 타 학기 교과목을 붙이지 않는다.
+- 진로 7분야, 학습 목표 38개, 권장 관계 21개는 팀 학습 가이드다. [트랙 선택 기준](https://www.hansung.ac.kr/bbs/hansung/2127/222872/artclView.do)은 2023학년도 신입생부터 적용되는 진입 기준이다. 일반 수강 제한과 구분한다.
+- 한도는 일반 트랙 재학생 기준이고 종정시에서 확인한 값을 해당 학기의 개인 계획에 적용한다. [이월](https://www.hansung.ac.kr/hansung/6226/subview.do), [경고](https://www.hansung.ac.kr/hansung/6232/subview.do), [계절](https://www.hansung.ac.kr/hansung/6240/subview.do)
+
+### 갱신·복구
+
+1. 학교 자료를 새 작업 브랜치에서 대조한다. 기존 연도는 이력으로 보존한다. 차기 연도에는 현재 연도 상수, 과목 사전과 추적 연도 범위도 함께 갱신한다. 이 파일은 사용자 인증이 필요한 학교 자료를 자동 수집하지 않는다.
+2. academic-evidence.json의 sections는 학기, 학수번호, 주야, 분반, 시간표, 소속 코드 배열 순이다. 동일 과목 자료는 그룹 번호별 코드와 당시 과목명으로 저장한다. 이름·학점·소속·학기 충돌은 held에 남긴다. 학생, 교수, 세션, 연락처를 넣지 않는다.
+3. npm run build, npm test, node --test academic-live.test.mjs를 실행하고, 별도 검증 DB에서 db:school을 두 번 실행한다. 게시 전 자료 건수, 제목 미확인, 중복, 현행 과목과의 일치 여부를 검토한다.
+4. 배포 시 기존 학교 자료 적재 트랜잭션 안에서 AcademicEvidence에 내용별 버전을 추가한다. 같은 버전은 재삽입하지 않고 PostgreSQL jsonb 동등성을 검사한다. 실패하면 트랜잭션을 롤백한다. /api/v1/public/academics/evidence?summary=1의 revision과 적재 로그를 비교한다. 이전 버전으로 대체 응답하지 않는다.
+5. 내용 오류 시 직전 정상 커밋으로 되돌려 재배포하고 그 버전을 확인한다. 이력 보존은 계정 백업을 대체하지 않는다. DB 장애 시 Render Recovery의 복구 가능 시각을 확인하여 별도 DB로 복원하고 레코드 수와 계정 분리, 최신 변경 손실 범위를 확인한 뒤 전환한다. 운영 DB를 초기화하지 않는다.

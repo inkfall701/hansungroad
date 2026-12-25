@@ -1,5 +1,5 @@
 // Local k-nearest-neighbours over character and word TF-IDF. Prototype labels, not outcome predictions.
-const jobs=[
+export const jobs=[
  ['백엔드 개발','백엔드 backend API 서버 NestJS 스프링 자바|데이터베이스 PostgreSQL 클라우드 서버 개발자|소프트웨어 엔지니어 백엔드 웹서버 웹개발','웹공학 빅데이터 모바일소프트웨어','자료구조 데이터베이스 네트워크 운영체제 웹서버 알고리즘 소프트웨어 시스템프로그래밍','SQL 개발자(SQLD)','수강신청 대기열 API를 만들고 동시 요청을 테스트하기'],
  ['AI·데이터','AI 인공지능 머신러닝 딥러닝 모델|빅데이터 데이터분석 분석가 통계 파이썬|데이터 사이언티스트 데이터엔지니어 추천시스템','빅데이터 비즈니스애널리틱스 응용산업데이터공학','통계 분석 데이터 인공지능 선형대수 머신러닝 비전','데이터분석 준전문가(ADsP)','공공데이터를 분석하고 근거를 표시하는 추천기 만들기'],
  ['정보보안','사이버보안 정보보호 보안관제|정보보안 보안 엔지니어 침해대응|시스템보안 보안분석가 네트워크보안','사이버보안 사물인터넷','보안 네트워크 리눅스 운영체제 데이터통신','정보보안기사','가상 서비스의 로그인 이상 징후를 시각화하기'],
@@ -61,7 +61,19 @@ export function progress(state,items,rules){
  const credit=[0,0],req=[0,0],foundation=[0,0],areas=new Set(), required=new Set(),pointsByTerm=new Map();
  let total=0,general=0,distribution=0,basic=0,unassigned=0;
  const used=new Set(),recognized=[],completed=[],checkHistory=[],historicalCourses={};
- for(const row of [...state.history].sort((a,b)=>a.term-b.term)){
+ // Only the last finalized graded attempt counts, including a failed retake.
+ const ordered=[...state.history].sort((a,b)=>a.term-b.term)
+ const finalAttempt=new Map()
+ for(const row of ordered){
+  const c=catalog.get(row.code)
+  if(c?.kind!=='COURSE'||c.demo||row.term>state.profile.current)continue
+  if(row.status==='failed'||(row.status==='done'&&Object.hasOwn(grades,row.grade)))
+   finalAttempt.set(c.equivalenceGroup||row.code,row)
+ }
+ for(const row of ordered){
+  const item=catalog.get(row.code)
+  const final=finalAttempt.get(item?.equivalenceGroup||row.code)
+  if(item?.kind==='COURSE'&&final&&row!==final&&row.term<=final.term)continue
   const c=resolveHistory(catalog.get(row.code),row.term,selected,row.assignedTrack,state.timelineBase);
   if(!c||c.demo){if(row.status==='done')unknown.add(row.code);continue;}
   if(row.term>state.profile.current)continue;
@@ -92,7 +104,7 @@ export function progress(state,items,rules){
     if(c.baseCategory==='교필'&&!(state.profile.entry<2024&&c.code==='GEN0924')){
       const old=state.profile.entry>=2019&&state.profile.entry<=2023;
       const name=c.name.replaceAll(' ','');
-      const group=old&&/^사고와표현/.test(name)?'GEN0925':old&&/코딩첫걸음/.test(name)?'GEN0926':k;
+      const group=old&&/^사고와표현/.test(name)?'GEN0925':old&&/코딩첫걸음/.test(name)?'GEN0926':k.startsWith('HSU-EQ-')?c.code:k;
       if(!required.has(group))basic+=c.credits;
       required.add(group);
     }

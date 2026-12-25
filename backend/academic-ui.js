@@ -60,6 +60,10 @@
     const query=new URLSearchParams({entry:chosen,unit,order});if(month)query.set('month',month);
     const r=await read(endpoint+'/review?'+query);if(n!==seq)return;
     out.replaceChildren(summary(d.name+' · '+chosen+'학번',r.summary));
+    if(+chosen>=2023&&+chosen<=2026&&['V021','V022','V023','V024'].includes(unit)){
+     const gate=summary('신입생 트랙 선택 시 선수 조건',(['V021','V022'].includes(unit)?'컴퓨터프로그래밍 (CTE0001)':'웹프로그래밍기초 (CTE0002)')+' B0 이상 · 2023학년도 신입생부터 적용. 전과·졸업 심사와 구분하세요.')
+     gate.append(link('트랙 선택 안내','https://www.hansung.ac.kr/bbs/hansung/2127/222872/artclView.do'));out.append(gate)
+    }
     if(r.basis==='proposal')out.append(element('p','창업트랙 교과구성(안) 기준이에요. 최종 졸업심사 기준은 학부 확인이 필요해요.','hx-note'));
     if(r.track)out.append(element('p',r.listed.length?'입학 연도 편성 확인 · '+r.listed.map(t=>names[t.split('-')[1]]).join(', '):'입학 연도 편성표에 이 코드가 없어요. 트랙 변경·개편 및 경과 규정은 학부 확인이 필요해요.','hx-note'));
     for(const q of r.criteria)if(q.detail!==r.summary)out.append(summary(q.label,q.detail||'이수·증빙 여부를 별도로 확인하세요.'));
@@ -86,6 +90,7 @@
     for(const row of r.rows){
      const line=element('div','','hx-pair'),block=element('div');
      block.append(element('b',row.name),element('small',row.code+(row.active?'':' · 운영 표시 없음')));
+     if(+y===data.courseYear)block.append(button('분반·학습 정보',()=>jumpToCourse(row.code,'')))
      line.append(block,element('span',row.category+' · '+row.credits+'학점'));out.append(line);
     }
    }catch{if(n===seq)out.replaceChildren(element('p','편성표 조회에 실패했어요.'));}
@@ -119,6 +124,20 @@
     const nCodes=new Set(result.rows.map(r=>r.code)).size;
     output.replaceChildren(element('h3',result.year+'년 공통 편성 후보 '+nCodes+'과목'),element('p','같은 학기·학수번호·학점의 전공 편성만 대조합니다. 학교의 공식 상호인정 여부나 다른 연도 이수분은 이 목록만으로 판정할 수 없습니다.','hx-note'));
     output.append(element('p',result.compared.length?'두 과목표를 대조한 학기 · '+result.compared.map(t=>terms[t]).join(', '):'두 전공의 과목표가 함께 확보된 학기가 없어요.','hx-note'));
+    if(+result.year===data.courseYear){
+     const ref=element('div')
+     output.append(ref)
+     getEvidence().then(r=>{
+      const evidence=Object.entries(r.sections).flatMap(([code,sections])=>sections
+       .filter(s=>s.units.includes(origin)&&s.units.includes(destination)&&origin!==destination)
+       .map(s=>({code,...s})))
+      if(!evidence.length||n!==seq)return
+      const more=element('details')
+      more.append(element('summary','실제 공동 분반 대조 · '+evidence.length+'개'),element('p','시간표에서 함께 조회되는 분반이에요. 전공 인정은 수강 학기와 신청 이수구분을 확인하세요.'))
+      for(const s of evidence)more.append(element('p',r.names[s.code]+' · '+s.code+' · '+terms[s.term]+' '+s.mode+' '+s.section+'반 · '+s.time))
+      ref.append(more)
+     }).catch(()=>ref.append(element('p','공동 분반 정보 확인 필요')))
+    }
     if(!rows.size&&result.compared.length)output.append(element('p','대조 가능한 공통 편성이 없습니다. 미인정으로 확정된 것은 아닙니다.'));
     for(const r of rows.values()){
      const line=element('div','','hx-pair');const block=element('div');block.append(element('b',r.name),element('small',r.code+' · '+r.credits+'학점 · '+r.terms.join(', ')));
@@ -189,6 +208,12 @@
   pick();
  }
  function inventory(){
+  const report=element('div');body.append(report)
+  getEvidence().then(({counts:c,asOf})=>{
+   report.append(summary('분반 자료 · '+asOf,c.sections+'개 분반 중 공동 분반 '+c.multi+'개 · 편성 대조 보류 '+c.held+'행. 1학기 분반 미수집, 2학기 교양필수 일부 누락.'),
+    summary('동일 교과목과 학습 자료','조회 그룹 '+c.identical+'개 · 새로 연결한 그룹 '+c.applied+'개 · 과목명 확인 필요 '+c.unresolved+'개 · 학습 예시 '+c.lessons+'개 · 권장 순서 '+c.edges+'건 · 진로 '+c.careers+'개'),
+    button('과목별 근거 보기',()=>show(7)))
+  }).catch(()=>report.append(element('p','분반 자료를 확인할 수 없어요.')))
   const c=data.coverage,s=c.summary;
   if(!s){body.append(element('p','집계 자료를 불러오지 못했어요.'));return}
   const stats=g=>'목록 '+g.listed+'개 중 과목표 '+g.loaded+'개 · 조회 결과 없음 '+g.empty+'개 · 미확보 '+g.missing+'개'+(g.additional?' · 목록 밖 교차 편성 '+g.additional+'개':'');
@@ -212,7 +237,135 @@
   }
   body.append(sources(['curriculum','season','department','recognition']));
  }
- views.push(['학기별 편성',curriculum],['변경 학점 계산',transfer],['자료 구축 현황',inventory]);
+ // Resolve the shared snapshot once. History, plan and search terms stay in the browser.
+ let reference,focusCode='',focusTerm=''
+ const getEvidence=()=>reference??=read(endpoint+'/evidence').catch(e=>{reference=null;throw e})
+ const localNames=(r,k)=>r.names[k]||record12(k)?.name||k
+ function jumpToCourse(code,t){
+  focusCode=code;focusTerm=t;show(7)
+ }
+ async function explore(){
+  const token=seq,box=element('div'),controls=element('div','','hx-selects')
+  body.append(controls,box);box.append(element('p','교과목 자료를 조회하고 있어요.'))
+  let r
+  try{r=await getEvidence()}catch{box.replaceChildren(button('다시 조회',()=>show(7)));return}
+  if(token!==seq)return
+  const q=element('input'),label=element('label','과목명 또는 코드')
+  q.type='search';q.placeholder='예) 알고리즘';q.value=focusCode;label.append(q)
+  let term=focusTerm||'ALL',more=15
+  focusTerm='';focusCode=''
+  const units=id=>(data.coverage.units[id]||id)
+  const groups=new Map(),dictionary=new Map(Object.entries(r.names))
+  for(const [id,map] of Object.entries(r.identical)){
+   for(const [code,name] of Object.entries(map)){
+    if(!groups.has(code))groups.set(code,[])
+    groups.get(code).push(id)
+    if(!dictionary.has(code))dictionary.set(code,name)
+   }
+  }
+  for(const code of Object.keys(r.unknown))dictionary.set(code,'과목명 확인 필요')
+  const filters=[['ALL','모든 자료'],...Object.entries(names),['EQ','동일 교과목'],['MISSING','과목명 미확인'],['STUDY','학습 내용']]
+  controls.append(label,select('자료 · '+r.year+'년 분반',filters,term,v=>{term=v;more=15;paint()}))
+  const normalize=s=>s.toLowerCase().replaceAll(' ','')
+  function detail(code,name,sections){
+   const box=element('details'),head=element('summary',name+' · '+code+(sections.length?' · '+sections.length+'개 분반':''))
+   box.append(head)
+   if(r.unknown[code])box.append(element('p','학교 원문에 과목명이 없어 추천에서 제외했어요. '+r.unknown[code].join(', ')))
+   if(r.lessons[code])box.append(element('p','학습 예시 · '+r.lessons[code]))
+   for(const [idx,label] of [[1,'먼저 공부하기'],[0,'이어서 공부하기']]){
+    const list=r.edges.filter(e=>e[idx]===code).map(e=>e[1-idx])
+    if(list.length){
+     const line=element('div',label+' (권장) ','hx-links')
+     for(const n of list)line.append(button(localNames(r,n),()=>jumpToCourse(n,'')))
+     box.append(line)
+    }
+   }
+   for(const s of sections){
+    box.append(summary(r.year+'년 '+names[s.term]+' · '+s.mode+' '+s.section+'분반', (s.time||'시간 미표기')+' · '+s.units.map(units).join(', ')))
+   }
+   if(!sections.length)box.append(element('p','분반 정보가 없어요. 종정시에서 실제 개설 여부를 확인하세요.'))
+   for(const id of groups.get(code)||[]){
+    const list=Object.entries(r.identical[id]).filter(([k])=>k!==code).map(([k,n])=>n+' ('+k+')')
+    box.append(summary('동일과목 그룹 '+id+' · '+(r.groups[code]==='HSU-EQ-'+id?'중복 산정 방지 적용':'원문 확인 필요'),list.join(' · ')))
+   }
+   if(!groups.has(code))box.append(element('small','조회된 동일과목 그룹 없음 · 대체 가능 여부는 학과 확인'))
+   return box
+  }
+  function paint(){
+   const input=normalize(q.value),matches=[]
+   box.replaceChildren(element('p','시간은 종정시 교시 기준이에요. 공동 분반과 동일과목은 전과 후 전공 인정 확정 근거가 아니에요.','hx-note'))
+   if(names[term])box.append(element('p',r.scope[term]))
+   for(const [code,name] of dictionary){
+    if(input&&!normalize(code+' '+name).includes(input))continue
+    const s=(r.sections[code]||[]).filter(x=>!names[term]||term===x.term)
+    if(names[term]&&!s.length||term==='EQ'&&!groups.has(code)||term==='MISSING'&&!r.unknown[code]||term==='STUDY'&&!r.lessons[code])continue
+    matches.push([code,name,s])
+   }
+   box.append(element('h3','조회 결과 '+matches.length+'과목'))
+   for(const row of matches.slice(0,more)){
+    const item=detail(...row);item.open=matches.length===1;box.append(item)
+   }
+   if(matches.length>more)box.append(button('더 보기',()=>{more+=25;paint()}))
+   const links=element('div','','hx-links')
+   links.append(link('시간표',r.sources.time),link('동일과목',r.sources.groups),link('전공 상호인정 안내',r.sources.rules))
+   box.append(links)
+  }
+  q.addEventListener('input',()=>{more=15;paint()});paint()
+ }
+ async function paths(){
+  const token=seq,box=element('div')
+  body.append(box)
+  let r
+  try{r=await getEvidence()}catch{box.append(button('다시 조회',()=>show(8)));return}
+  if(token!==seq)return
+  const pane=element('div')
+  const draw=i=>{
+   const x=r.careers[i]
+   pane.replaceChildren(summary('준비 역량',x.skills),summary('실습 목표',x.project),summary('관련 자격 예시',x.certificate))
+   for(const code of x.codes){
+    const item=summary(localNames(r,code),r.lessons[code])
+    item.append(button('분반·학습 순서',()=>jumpToCourse(code,'')));pane.append(item)
+   }
+  }
+  box.append(element('p','팀에서 정리한 학습 예시예요. 필수 선수과목이나 자격증 취득 요건은 학교와 시행 기관에서 확인하세요.','hx-note'),
+   select('목표 직무',r.careers.map((x,i)=>[i,x.job]),0,draw),pane)
+  draw(0)
+ }
+ function limitsPanel(){
+  const out=element('div'),controls=element('div','','hx-selects'),p=plan()
+  const slots=ALL_TERMS.filter(t=>t>=state.profile.current&&t>0&&!planBlocked(p,t))
+  if(!slots.length||!Number.isInteger(state.timelineBase)){body.append(element('p','학업 계획의 시작 연도와 재학 학기를 먼저 확인하세요.'));return}
+  let t=slots[0]
+  const key=()=>year12(t)+'-'+term12(t)
+  function paint(){
+   const season=!Number.isInteger(t),regular=rules12().regularLimit??18
+   const byTerm=state.profile.creditCaps||{}
+   const current=termLimitHEXA(t)
+   const options=season?[[6,'계절학기 6학점']]:[[18,'일반 18학점'],[15,'학사경고 제한 15학점'],[19,'이월 1학점'],[20,'이월 2학점'],[21,'이월 3학점 또는 초과 허가']]
+   const load=new Set([...p.entries,...state.history].filter(x=>x.term===t&&!['cancelled','failed'].includes(x.status)).map(e=>e.code))
+   const credits=[...load].reduce((s,c)=>s+(record12(c)?.credits||0),0)
+   const report=element('div'),detail=element('p')
+   const changed=cap=>{
+    detail.textContent='등록한 과목 '+credits+'학점 · '+(credits>cap?(credits-cap)+'학점 초과':(cap-credits)+'학점 남음')
+    report.replaceChildren(detail)
+    if(cap!==current&&options.some(([v])=>v===cap)){
+     report.append(button('이 학기 계획에 '+cap+'학점 한도 적용',()=>{
+      state.profile.creditCaps={...byTerm,[key()]:cap};save();render();paint()
+     }))
+    }
+   }
+   out.replaceChildren(summary('계획에 적용 중인 한도 · '+current+'학점',season?'교류학점 포함. 정규학기와 별도로 계산해요.':'일반 한도 '+regular+'학점. 이월과 성적 우수 초과 신청을 중복해서 더하지 않아요.'))
+   if(!season&&regular===18)out.append(select('학교에서 확인한 신청 가능 학점',options,current,v=>changed(+v)))
+   out.append(report);changed(current)
+  }
+  controls.append(select('계획 학기',slots.map(v=>[v,year12(v)+'년 '+names[term12(v)]]),t,v=>{t=+v;paint()}))
+  body.append(controls,out,summary('학사경고와 예외','직전 학기 경고자는 원칙적으로 15학점이에요. 지도교수 상담과 학습능력향상프로그램 이수로 제한이 해제된 경우 종정시에서 한도를 확인하세요. 이월은 최대 3학점이며 경고자 등은 제외돼요.'),
+   element('p','2017~2026학번 일반 재학생 기준이에요. 학교 수강신청에는 영향을 주지 않아요.','hx-note'))
+  const links=element('div','','hx-links')
+  for(const [n,l] of [[6226,'이월 기준'],[6232,'학사경고'],[6240,'계절학기']])links.append(link(l,'https://www.hansung.ac.kr/hansung/'+n+'/subview.do'))
+  body.append(links);paint()
+ }
+ views.push(['학기별 편성',curriculum],['변경 학점 계산',transfer],['자료 구축 현황',inventory],['과목·분반',explore],['진로별 학습',paths],['학기별 한도',limitsPanel]);
  function show(i){
   seq++;body.replaceChildren();tabs.replaceChildren();
   views.forEach(([name],j)=>{const b=button(name,()=>show(j));b.setAttribute('aria-pressed',String(i===j));tabs.append(b)});

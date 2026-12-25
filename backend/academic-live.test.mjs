@@ -316,3 +316,68 @@ test('학교 원본에 제목 없는 학수번호는 추천 및 변경 전공 �
  assert.equal(r.pending,3)
  assert.equal(JSON.stringify(r),JSON.stringify(browserTransfer(args)))
 })
+
+import {buildEvidence,limitFor,evidenceBrowser,mountEvidence} from './academic-evidence.mjs'
+import {selectAdvice13 as checkAdvice11} from './ui12/eligibility.mjs'
+const report11=buildEvidence(material())
+test('동일과목·분반 자료 검증과 제목 미확인 목록 대조',()=>{
+ assert.equal(report11.counts.unresolved,coverage.summary.untitledCodes)
+ assert.equal(Object.values(report11.unknown).flat().length,coverage.summary.untitledRows)
+ assert.equal(report11.counts.sections,1418)
+ assert.equal(report11.counts.terms.SPRING,0)
+ assert.equal(report11.counts.applied,153)
+ const winter=report11.sections.V020010.find(x=>x.term==='WINTER')
+ assert.match(winter.time,/월2~4M/)
+ assert.ok(winter.units.includes('V021')&&!winter.units.includes('V022'))
+ for(const code of Object.keys(report11.unknown))assert.ok(!report11.sections[code])
+ for(const [code,group] of Object.entries(report11.groups)){
+  assert.equal(Object.values(report11.identical).filter(v=>Object.hasOwn(v,code)).length,1)
+  assert.equal(catalog.find(c=>c.code===code).equivalenceGroup,group)
+ }
+ for(const [a,b] of report11.edges)assert.ok(report11.lessons[a]&&report11.lessons[b])
+ assert.equal(report11.careers.length,7)
+ assert.equal(report11.gates.V022,'CTE0001')
+})
+test('성적 확정된 재수강 F는 원성적 및 학점 제외 · 진행 중 재수강은 원성적 유지',()=>{
+ const p={id:'p',tracks:['웹공학','빅데이터'],entries:[],leave:[]}
+ const s={profile:{entry:2022,current:4},plans:[p],active:'p',history:[
+  {code:'V020010',term:1,status:'done',grade:'C+'},
+  {code:'V020010',term:2,status:'failed',grade:'F'}]}
+ for(const fn of [progress,client]){
+  s.history[1].status='failed';s.history[1].grade='F'
+  let check=()=>fn(s,catalog,makeRules(2022))
+  assert.equal(check().total,0);assert.equal(check().gpa,'0.00')
+  s.history[1].status='doing'
+  assert.equal(check().total,3)
+  s.history[1].status='done';s.history[1].grade='A0'
+  assert.equal(check().total,3);assert.equal(check().gpa,'4.00')
+ }
+})
+test('학사경고·해제·계절·이월 한도가 선택한 학기에만 적용됨',()=>{
+ const rule={entry:2022,warning:true,extra:3}
+ assert.equal(limitFor(rule),15)
+ assert.equal(limitFor({...rule,released:true}),18)
+ assert.equal(limitFor({...rule,seasonal:true}),6)
+ assert.equal(limitFor({...rule,warning:false}),21)
+ assert.equal(limitFor({...rule,exception:true}),null)
+ const f=runInNewContext(evidenceBrowser()+'\ntermLimitHEXA',{state:{profile:{entry:2022,creditCaps:{'2026-FALL':15}}},rules12:()=>({}),year12:()=>2026,term12:t=>t===2?'FALL':'SPRING'})
+ assert.equal(f(2),15);assert.equal(f(1),18);assert.equal(f(2.5),6)
+})
+test('개설 자료가 없는 학기, 제목 미확인, 기이수 및 중복 추천 방지',()=>{
+ const tracks=['웹공학','모바일소프트웨어'],used=new Set(['V020010'])
+ const result=checkAdvice11(catalog,{current:2.5},2026,tracks,used)
+ assert.ok(result.length)
+ assert.ok(!result.some(c=>c.code==='V020010'||c.titleMissing||c.legacy))
+ assert.equal(new Set(result.map(c=>c.equivalenceGroup||c.code)).size,result.length)
+ assert.ok(!checkAdvice11(catalog,{current:3},2026,tracks,used).some(c=>c.kind==='COURSE'))
+})
+test('이전 자료를 새 버전으로 표시하지 않고 학사 화면에서 조회 가능',async()=>{
+ const api={}
+ mountEvidence({get:(path,handle)=>api[path]=handle},{$queryRaw:async()=>[{data:{revision:'old'}}]},material())
+ const res={set(){return this},status(code){this.code=code;return this},json(x){this.body=x}}
+ await api['/api/v1/public/academics/evidence']({query:{}},res)
+ assert.equal(res.code,503)
+ const ui=readFileSync(new URL('./academic-ui.js',import.meta.url),'utf8')
+ for(const title of ['과목·분반','진로별 학습','학기별 한도','실제 공동 분반 대조'])assert.ok(ui.includes(title))
+ new Function(ui)
+})
