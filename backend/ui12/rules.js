@@ -11,6 +11,7 @@ function rules12(){
 function availability12(code,t){
  const r=record12(code)
  if(!r||!r.catalogYear||r.legacy)return '개설 미확정'
+ if(r.titleMissing)return '과목명 확인 필요'
  if(r.inactive||r.retired)return '운영 종료'
  const matching=r.assignments?.filter(a=>a.active&&a.term===term12(t))
  if(matching?.length&&new Set(matching.map(a=>a.credits)).size>1)return '학점 확인 필요'

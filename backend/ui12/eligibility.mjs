@@ -2,7 +2,7 @@
 // History is deliberately not filtered through current offerings.
 export function offering13(course,year,term){
  if(!course||course.kind!=='COURSE'||course.catalogYear!==year||!Number.isInteger(year)||
-    course.legacy||course.demo||course.retired||course.inactive||course.active===false||
+    course.legacy||course.titleMissing||course.demo||course.retired||course.inactive||course.active===false||
     !course.offeredTerms?.includes(term)||!(course.credits>0))return null
  if(course.assignments==null)return {parts:[],credits:course.credits}
  const parts=course.assignments.filter(a=>a.active===true&&a.term===term&&
