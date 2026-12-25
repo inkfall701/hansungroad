@@ -5,7 +5,7 @@ export function offering13(course,year,term){
     course.legacy||course.titleMissing||course.demo||course.retired||course.inactive||course.active===false||
     !course.offeredTerms?.includes(term)||!(course.credits>0))return null
  if(course.assignments==null)return {parts:[],credits:course.credits}
- const parts=course.assignments.filter(a=>a.active===true&&a.term===term&&
+ const parts=course.assignments.filter(a=>a.active===true&&a.scheduled!==false&&a.term===term&&
    (a.catalogYear??a.year??year)===year)
  // Do not present a catalog default as the credit for an ambiguous section.
  if(!parts.length||parts.some(a=>a.credits!==course.credits))return null

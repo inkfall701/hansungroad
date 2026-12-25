@@ -82,7 +82,7 @@ function page12(){
   if(!activity&&batchReason(c,p,t))continue
   const label=activity?'참여 계획 추가':'로드맵 추가'
   cards.push(`<article><div><small>${esc([...kinds].join(' · '))} · ${activity?(activity.points??'—')+'pt':c.cr+'학점'}</small><h3>${esc(c.name)}</h3><div>${esc([...new Set(r.reasons)].join(' · ')||'전체 졸업학점 보완')}</div>
-  ${activity?'<small>신청 기간 중 · '+esc(activity.applyEnd)+' 마감</small>':''}</div>
+  ${activity?'<small>신청 기간 중 · '+esc(activity.applyEnd)+' 마감</small>':(typeof campusStore==='undefined'?'':'<button type="button" class="btn sm" data-hxcourse="'+esc(c.id)+'" data-hxsemester="'+term12(t)+'">분반·학습 정보</button>')}</div>
   <button class="btn sm" data-add12="${esc(c.id)}" data-at12="${t}">${label}</button></article>`)
  }
  const empty=!published&&model.basis&&category!=='비교과'?'':model.basis?'이 조건에서 추가할 수 있는 과목이나 활동이 없어요. 학기나 분류를 바꿔 보세요.':'입학 연도와 트랙에 맞는 기준이 없어 추천을 보류했어요.'

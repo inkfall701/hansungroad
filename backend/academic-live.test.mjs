@@ -323,8 +323,8 @@ const report11=buildEvidence(material())
 test('동일과목·분반 자료 검증과 제목 미확인 목록 대조',()=>{
  assert.equal(report11.counts.unresolved,coverage.summary.untitledCodes)
  assert.equal(Object.values(report11.unknown).flat().length,coverage.summary.untitledRows)
- assert.equal(report11.counts.sections,1418)
- assert.equal(report11.counts.terms.SPRING,0)
+ assert.equal(report11.counts.sections,3021)
+ assert.equal(report11.counts.terms.SPRING,1482)
  assert.equal(report11.counts.applied,153)
  const winter=report11.sections.V020010.find(x=>x.term==='WINTER')
  assert.match(winter.time,/월2~4M/)
@@ -380,4 +380,37 @@ test('이전 자료를 새 버전으로 표시하지 않고 학사 화면에서 
  const ui=readFileSync(new URL('./academic-ui.js',import.meta.url),'utf8')
  for(const title of ['과목·분반','진로별 학습','학기별 한도','실제 공동 분반 대조'])assert.ok(ui.includes(title))
  new Function(ui)
+})
+
+test('공식 인정표는 같은 학기와 목적 전공에만 사용하고 구·신 대응과 분리',()=>{
+ const r=report11.spring2026
+ assert.equal(r.recognition.length,195)
+ assert.equal(r.disputed.length,11)
+ assert.equal(r.replacements.length,93)
+ assert.ok(r.replacements.some(([u,o,n])=>u==='V043'&&o==='V043008'&&n==='Y040029'))
+ assert.ok(r.recognition.some(([u,k,c])=>u==='V021'&&k==='V024004'&&c==='전선'))
+ assert.equal(Object.keys(report11.officialDescriptions).length,41)
+ const q=fixtureTransfer([{...earned7('V024004',9),assignedTrack:'웹공학'}],['웹공학','기업경영'])
+ q.targets=['V021','R019']
+ const result=transferCredits(q)
+ assert.equal(result.recognized,3)
+ assert.match(result.details[0].reason,/84쪽/)
+ assert.equal(result.details[0].category,'전선')
+ assert.deepEqual(JSON.parse(JSON.stringify(browserTransfer(q))),JSON.parse(JSON.stringify(result)))
+ const old=fixtureTransfer([earned7('V024004',1)],['웹공학','기업경영'])
+ assert.doesNotMatch(transferCredits({...old,targets:q.targets}).details[0].reason,/84쪽/)
+})
+test('수업 시간표의 해당 소속 분반을 확인해야 기본 추천 허용',()=>{
+ const item=k=>catalog.find(x=>x.code===k)
+ const h=offering13(item('V020010'),2026,'WINTER')
+ assert.ok(h.parts.some(a=>a.unit==='V021'))
+ assert.ok(!h.parts.some(a=>a.unit==='V022'))
+ assert.equal(offering13(item('CTE0004'),2026,'SPRING'),null)
+ // M111005 also has a regular 7 section. Only GEN0907 is special-only.
+ assert.ok(offering13(item('M111005'),2026,'FALL'))
+ assert.equal(offering13(item('GEN0907'),2026,'FALL'),null)
+ for(const [term,slot] of [['SPRING',1],['SUMMER',1.5],['FALL',2],['WINTER',2.5]]){
+  const list=checkAdvice11(catalog,{current:slot},2026,['웹공학','모바일소프트웨어'],new Set())
+  for(const x of list.filter(x=>x.kind==='COURSE'))assert.ok(report11.sections[x.code]?.some(s=>s.term===term&&!s.time.startsWith('상상더학기')))
+ }
 })
