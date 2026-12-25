@@ -81,7 +81,7 @@
    try{
     const r=await read(endpoint+'/curriculum?'+new URLSearchParams({year:y,term:t,unit:id}));if(n!==seq)return;
     out.replaceChildren(element('h3',y+'년 '+names[t]+' · '+data.coverage.units[id]),link('종정시 원문',r.source));
-    if(!r.available){out.append(element('p',r.checkedEmpty?'종정시 시간표에 이 전공의 조회 결과가 없었어요. 다른 전공에서 개설한 과목의 인정 여부는 별도 확인이 필요해요.':'이 학기의 과목표는 아직 확보하지 못했어요. 미개설을 의미하지 않아요.'));return;}
+    if(!r.available){out.append(element('p',r.checkedEmpty?'종정시에서 이 단위의 조회 결과가 없었어요. 다른 전공에서 개설한 과목의 인정 여부는 별도 확인이 필요해요.':'이 학기의 과목표는 아직 확보하지 못했어요. 미개설을 의미하지 않아요.'));return;}
     out.append(element('p',r.rows.length+'개 편성 · 당시 이수구분이에요. 현재 개설 또는 대체 인정을 보장하지 않아요.','hx-note'));
     for(const row of r.rows){
      const line=element('div','','hx-pair'),block=element('div');
@@ -188,7 +188,30 @@
   }
   pick();
  }
- views.push(['학기별 편성',curriculum],['변경 학점 계산',transfer]);
+ function inventory(){
+  const c=data.coverage,s=c.summary;
+  if(!s){body.append(element('p','집계 자료를 불러오지 못했어요.'));return}
+  const stats=g=>'목록 '+g.listed+'개 중 과목표 '+g.loaded+'개 · 조회 결과 없음 '+g.empty+'개 · 미확보 '+g.missing+'개'+(g.additional?' · 목록 밖 교차 편성 '+g.additional+'개':'');
+  body.append(element('h3','2017~2026년 교과목 자료'),
+   element('p','학수번호 '+s.codes.toLocaleString('ko-KR')+'개 · 학기와 소속별 편성 '+s.rows.toLocaleString('ko-KR')+'건'),
+   summary('정규학기',stats(s.regular)),summary('계절학기',stats(s.seasonal)),
+   summary('학번별 졸업요건',s.trackCodes+'개 트랙 코드 · 정규학기 편성표 '+s.trackTables+'개 · 연도와 트랙 조합별 심사 안내 '+s.reviewPairs+'개'),
+   element('p','학과별 별도 심사와 개인별 학점 인정은 학교 확인이 필요해요. 결과가 비어 있거나 미확보인 경우 미인정으로 판정하지 않아요.','hx-note'));
+  for(const [y,g] of Object.entries(s.byYear).reverse()){
+   const d=element('details');
+   d.append(element('summary',y+'년 · 편성 '+g.rows.toLocaleString('ko-KR')+'건 · 미확보 '+g.missing+'개'));
+   for(const [t,label] of Object.entries(names)){
+    const slot=c.terms[y+'-'+t];if(!slot)continue;
+    const list=arr=>arr.map(id=>c.units[id]+' ('+id+')').join(', ');
+    d.append(element('h4',label+' · '+slot.rows+'건'));
+    if(slot.empty.length)d.append(element('p','조회 결과 없음 · '+list(slot.empty)));
+    if(slot.missing.length)d.append(element('p','미확보 · '+list(slot.missing)));
+   }
+   body.append(d);
+  }
+  body.append(sources(['curriculum','season','department','recognition']));
+ }
+ views.push(['학기별 편성',curriculum],['변경 학점 계산',transfer],['자료 구축 현황',inventory]);
  function show(i){
   seq++;body.replaceChildren();tabs.replaceChildren();
   views.forEach(([name],j)=>{const b=button(name,()=>show(j));b.setAttribute('aria-pressed',String(i===j));tabs.append(b)});

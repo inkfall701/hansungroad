@@ -1,12 +1,15 @@
 import {readFileSync} from 'node:fs'
-import {links,terms,year,resolveCourse,termOf} from './curriculum.mjs'
+import {links,terms,year,resolveCourse,termOf,specialLabels} from './curriculum.mjs'
 
 const data=JSON.parse(readFileSync(new URL('./curriculum-history.json',import.meta.url),'utf8'))
+const supplement=JSON.parse(readFileSync(new URL('./curriculum-supplement.json',import.meta.url),'utf8'))
 const official=JSON.parse(readFileSync(new URL('./curriculum-2026.json',import.meta.url),'utf8'))
 const historical=new Map()
 const assignments=[]
+export const legacyLabels=['토대','소양','핵심','기초','자율','교직필','교직선']
+const categories=new Set(['전기','전선','전필','교필','선필교','일교','일선',...specialLabels,...legacyLabels])
 const roster={}
-export const coverage={units:data.units,terms:roster,asOf:data.asOf}
+export const coverage={units:data.units,terms:roster,asOf:supplement.asOf}
 export const trackTimeline={}
 for(const [key,value] of Object.entries(data.terms)){
  const [y,t]=key.split('-')
@@ -17,17 +20,18 @@ for(const [key,value] of Object.entries(data.terms)){
   if(data.units[u].endsWith('트랙'))(trackTimeline[u]??=[]).push(key)
  }
 }
-for(const [key,rows] of Object.entries(data.courses)){
+for(const key of Object.keys(supplement.empty))if(!roster[key])throw Error('Unknown term '+key)
+for(const [key,rows] of [...Object.entries(data.courses),...Object.entries(supplement.courses)]){
  const [semester,unit]=key.split(':'),[y,term]=semester.split('-')
  const department=data.units[unit],track=department?.replace(/트랙$/,'')
- if(!roster[semester]?.listed.includes(unit)||+y>=year||!rows.length)throw Error('Invalid course table '+key)
+ if(!roster[semester]?.listed.includes(unit)||roster[semester].loaded.includes(unit)||+y>=year||!rows.length)throw Error('Invalid course table '+key)
  roster[semester].loaded.push(unit)
  const seen=new Set()
  for(const [code,name,category,credits,level,active,capstone] of rows){
   if(!/^[A-Z0-9]{7}$/.test(code)||seen.has(code)||!name||name.length>100||/[@<>]|https?:|010-\d{4}/i.test(name)||
-    !['전기','전선','전필','토대','전지','교필','선필교','일교','일선','소양','핵심','기초','자율'].includes(category)||
+    !categories.has(category)||
     !Number.isInteger(credits)||credits<1||credits>12||!Number.isInteger(level)||level<0||level>5||
-    typeof active!=='boolean'||typeof capstone!=='boolean')throw Error('Invalid historical course '+key+' '+code)
+    typeof active!=='boolean'||(typeof capstone!=='boolean'&&capstone!==null))throw Error('Invalid historical course '+key+' '+code)
   seen.add(code)
   const source=['SUMMER','WINTER'].includes(term)?links.season:links.regular
   const row={year:+y,term,unit,code,name,category,credits,level,active,capstone,department,track,source}
@@ -50,11 +54,43 @@ const checkedEmpty={
 }
 for(const [key,slot] of Object.entries(roster)){
  slot.loaded.sort()
- slot.empty=(checkedEmpty[key]||[]).filter(u=>slot.listed.includes(u)&&!slot.loaded.includes(u))
+ slot.empty=[...(checkedEmpty[key]||[]),...(supplement.empty[key]||[])].sort()
+ if(new Set(slot.empty).size!==slot.empty.length||slot.empty.some(u=>!slot.listed.includes(u)||slot.loaded.includes(u)))throw Error('Conflicting empty table '+key)
+ slot.missing=slot.listed.filter(u=>!slot.loaded.includes(u)&&!slot.empty.includes(u))
  if(/-(SPRING|FALL)$/.test(key)&&slot.listed.some(u=>data.units[u].endsWith('트랙')&&!slot.loaded.includes(u))){
   throw Error('Incomplete track coverage '+key)
  }
 }
+
+// The timetable sometimes includes extra cross-listed units that are not in
+// the directory. Only the intersection belongs in the coverage numerator.
+const summary=()=>({listed:0,loaded:0,empty:0,missing:0,additional:0,rows:0})
+const regular=summary(),seasonal=summary(),byYear={}
+const keys=new Set(Object.keys(official.courses))
+for(const [key,slot] of Object.entries(roster)){
+ const [y,t]=key.split('-')
+ const group=['SPRING','FALL'].includes(t)?regular:seasonal
+ slot.rows=0
+ for(const stats of [group,byYear[y]??=summary()]){
+  const n=slot.listed.length-slot.empty.length-slot.missing.length
+  stats.listed+=slot.listed.length
+  stats.loaded+=n
+  stats.additional+=slot.loaded.length-n
+  stats.empty+=slot.empty.length
+  stats.missing+=slot.missing.length
+ }
+}
+function countRow(y,term){
+ roster[y+'-'+term].rows++
+ byYear[y].rows++
+ const group=['SPRING','FALL'].includes(term)?regular:seasonal
+ group.rows++
+}
+for(const row of assignments){keys.add(row.code);countRow(row.year,row.term)}
+for(const rows of Object.values(official.courses))for(const [t] of rows)countRow(year,t)
+coverage.summary={regular,seasonal,byYear,rows:regular.rows+seasonal.rows,codes:keys.size,
+ trackCodes:Object.keys(trackTimeline).length,trackTables:Object.values(trackTimeline).flat().length,
+ reviewPairs:Object.values(trackTimeline).reduce((n,slots)=>n+new Set(slots.map(k=>k.slice(0,4))).size,0)}
 
 export function archivedCatalog(known){
  const result=[]
@@ -63,7 +99,10 @@ export function archivedCatalog(known){
   // Retain the original display record for entries already referenced by saved plans.
   const firstImport=rows.filter(r=>['SPRING','FALL'].includes(r.term)&&
     (r.department.endsWith('트랙')||([2022,2024,2025].includes(r.year)&&['L11E','L11F','L11G'].includes(r.unit))))
-  const group=firstImport.length?firstImport:rows
+  // The supplementary tables are appended after earlier imports. Adding a
+  // department must not change the identity of a previously saved catalog row.
+  const baseline=rows.filter(r=>Object.hasOwn(data.courses,r.year+'-'+r.term+':'+r.unit))
+  const group=firstImport.length?firstImport:baseline.length?baseline:rows
   const row=group.findLast(r=>r.active)??group.at(-1)
   result.push({code,name:row.name,credits:row.credits,points:0,kind:'COURSE',baseCategory:row.category,
     tracks:[],prerequisites:[],offeredTerms:[],equivalenceGroup:/^REQ0(31|42)[123]$/.test(code)?code.slice(0,-1):null,

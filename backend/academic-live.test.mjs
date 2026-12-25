@@ -231,8 +231,8 @@ test('모든 정규 트랙 및 공학부 편성과 계절학기 조회 결과를
  let empty=0
  for(const [key,slot] of Object.entries(coverage.terms)){
   for(const u of slot.empty){
-   assert.ok(/SUMMER|WINTER/.test(key)&&slot.listed.includes(u)&&!slot.loaded.includes(u))
-   empty++
+   assert.ok(slot.listed.includes(u)&&!slot.loaded.includes(u))
+   if(coverage.units[u].endsWith('트랙'))empty++
   }
   for(const u of slot.listed){
    if(coverage.units[u].endsWith('트랙'))assert.ok(slot.loaded.includes(u)||slot.empty.includes(u))
@@ -241,4 +241,41 @@ test('모든 정규 트랙 및 공학부 편성과 계절학기 조회 결과를
  }
  assert.equal(empty,12)
  assert.throws(()=>transferCredits({...fixtureTransfer([]),targets:['Y070','V022']}),/제2트랙/)
+})
+test('편성 통계는 목록 밖 교차 편성과 미확보, 결과 없음을 중복 집계하지 않는다',()=>{
+ const {regular,seasonal,byYear,rows,codes,reviewPairs}=coverage.summary
+ assert.equal(reviewPairs,listedReviews().length)
+ assert.equal(rows,regular.rows+seasonal.rows)
+ assert.equal(rows,Object.values(byYear).reduce((n,g)=>n+g.rows,0))
+ assert.equal(rows,Object.values(coverage.terms).reduce((n,g)=>n+g.rows,0))
+ const history=JSON.parse(readFileSync(new URL('./curriculum-history.json',import.meta.url)))
+ const extra=JSON.parse(readFileSync(new URL('./curriculum-supplement.json',import.meta.url)))
+ const current=JSON.parse(readFileSync(new URL('./curriculum-2026.json',import.meta.url)))
+ const earlier=[...Object.values(history.courses),...Object.values(extra.courses)].flat()
+ assert.equal(codes,new Set([...Object.keys(current.courses),...earlier.map(r=>r[0])]).size)
+ assert.equal(rows,earlier.length+Object.values(current.courses).flat().length)
+ assert.equal(seasonal.missing,0)
+ assert.equal(regular.listed,2422)
+ assert.equal(seasonal.listed,287)
+ for(const g of [regular,seasonal,...Object.values(byYear)])assert.equal(g.loaded+g.empty+g.missing,g.listed)
+ for(const g of Object.values(coverage.terms)){
+  for(const id of g.listed)assert.equal([g.loaded,g.empty,g.missing].filter(a=>a.includes(id)).length,1)
+ }
+ assert.ok(coverage.terms['2024-SUMMER'].empty.includes('N110'))
+ assert.ok(coverage.terms['2025-WINTER'].loaded.includes('L11E'))
+ assert.ok(coverage.terms['2020-FALL'].loaded.includes('A040'))
+})
+test('변경 학점 계산은 학과 자료 부재를 일선 전환과 구분하고 대상 코드별 근거를 보여준다',()=>{
+ const args=fixtureTransfer([earned7('V021005')])
+ const key='2022-SPRING',slot=coverage.terms[key]
+ for(const [kind,label] of [['empty','조회 결과 없음'],['missing','과목표 미확보'],['absent','당시 목록에 없음']]){
+  const local={...slot,loaded:slot.loaded.filter(id=>id!=='V022'),
+    empty:kind==='empty'?['V022']:[],listed:kind==='absent'?slot.listed.filter(id=>id!=='V022'):slot.listed}
+  const input={...args,coverage:{...coverage,terms:{...coverage.terms,[key]:local}}}
+  const a=transferCredits(input)
+  assert.equal(a.converted,0)
+  assert.equal(a.pending,3)
+  assert.ok(a.details[0].reason.includes('V022')&&a.details[0].reason.includes(label))
+  assert.equal(JSON.stringify(a),JSON.stringify(browserTransfer(input)))
+ }
 })
