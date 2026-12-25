@@ -1,0 +1,178 @@
+import {readFileSync} from 'node:fs'
+import {createHash} from 'node:crypto'
+import {jobs} from './guide.mjs'
+
+const file=name=>JSON.parse(readFileSync(new URL(name,import.meta.url),'utf8'))
+const raw=file('academic-evidence.json')
+const curriculum=file('curriculum-2026.json')
+const {year,asOf,scope,identical,unknown,held}=raw
+const sources={
+ time:'https://info.hansung.ac.kr/jsp_21/student/kyomu/siganpyo_aui.jsp',
+ groups:'https://info.hansung.ac.kr/jsp_21/student/kyomu/kyokwamok_aui.jsp',
+ rules:'https://www.hansung.ac.kr/bbs/hansung/143/80716/download.do#page=29',
+ selection:'https://www.hansung.ac.kr/bbs/hansung/2127/222872/artclView.do',
+ warning:'https://www.hansung.ac.kr/hansung/6232/subview.do',
+ limit:'https://www.hansung.ac.kr/hansung/6226/subview.do',
+ seasonal:'https://www.hansung.ac.kr/hansung/6240/subview.do',
+ credit:'https://www.hansung.ac.kr/bbs/hansung/2127/224652/artclView.do'
+}
+// Editorial learning objectives. They never act as enrollment restrictions or official syllabi.
+const lessons={
+ CTE0001:'조건문·반복문과 함수를 조합해 입력을 처리하고 프로그램의 동작을 점검합니다.',
+ CTE0002:'HTML과 CSS로 문서 구조와 화면을 만들고 사용자 입력을 처리합니다.',
+ V020001:'클래스와 객체의 책임을 분리해 작은 프로그램을 설계합니다.',
+ V020007:'상속과 다형성을 활용하고 기존 코드를 확장하는 방법을 연습합니다.',
+ V020002:'스택·큐·트리·그래프를 구현하고 탐색과 삽입 비용을 비교합니다.',
+ V020006:'확률분포와 표본의 특성으로 데이터의 불확실성을 해석합니다.',
+ V020009:'벡터와 행렬의 연산, 선형변환과 연립방정식을 다룹니다.',
+ V020010:'정렬·탐색과 그래프 문제를 풀고 시간·공간 복잡도를 비교합니다.',
+ V020012:'데이터 간 관계를 테이블로 설계하고 SQL로 조회와 갱신을 연습합니다.',
+ V020014:'프로세스의 실행 순서와 메모리·파일 관리 원리를 익힙니다.',
+ V020016:'프로세스와 파일을 다루는 운영체제 인터페이스를 익힙니다.',
+ V020017:'클라이언트와 서버 간 메시지 처리, 연결 관리와 오류 대응을 연습합니다.',
+ V020020:'접근 권한, 개인정보 보호와 안전한 서비스 설계를 학습합니다.',
+ V021004:'모바일 화면의 생명주기와 사용자 입력, 데이터 표시를 실습합니다.',
+ V021005:'iOS 환경에서 화면 구성과 앱 상태 관리를 연습합니다.',
+ V021006:'모바일 앱의 통신과 데이터 저장을 하나의 흐름으로 연결합니다.',
+ V022003:'표본을 정리하고 분류·군집화 결과의 타당성을 평가합니다.',
+ V022004:'업무 규칙을 데이터 모델과 제약조건으로 옮기고 정규화를 적용합니다.',
+ V022005:'많은 양의 데이터를 정리하고 변환·집계하는 코드를 작성합니다.',
+ V022009:'문제를 모델로 표현하고 학습 결과와 오차를 비교합니다.',
+ V024003:'화면의 동작과 요청·응답을 연결해 웹 서비스를 구현합니다.',
+ V024004:'서버 라우팅과 입력 검증, 데이터 저장을 연습합니다.',
+ V024005:'프레임워크의 구성 요소로 웹 서비스를 나누어 구현합니다.',
+ V024006:'웹 애플리케이션의 구성 요소를 통합하고 테스트합니다.',
+ V040007:'리눅스에서 C 프로그램을 작성하고 빌드·실행 과정을 확인합니다.',
+ V040018:'계층별 네트워크 구성과 장치 간 패킷 전달 원리를 익힙니다.',
+ R010014:'거래를 기록하고 재무제표에 반영되는 과정을 익힙니다.',
+ R010057:'고객군을 나누고 제품과 시장의 특성을 분석합니다.',
+ R010059:'정보 탐색부터 구매에 이르는 소비자의 선택 과정을 분석합니다.',
+ T020078:'서체와 자간, 여백을 조절해 정보의 위계를 표현합니다.',
+ T02C016:'디자인 문제를 정의하고 시안을 제작해 피드백을 반영합니다.',
+ T02C017:'시안을 발전시켜 결과물을 완성하고 설계 의도를 발표합니다.',
+ W050022:'사용자 경험 사례를 분석해 화면의 불편과 개선 기회를 찾습니다.',
+ W050039:'인터뷰와 사용성 평가로 사용자 요구를 확인합니다.',
+ V030051:'공학 문제를 수식으로 모델링하고 해를 해석합니다.',
+ V031014:'전압과 전류 관계를 이용해 기본 회로를 해석합니다.',
+ V030055:'교류와 주파수에 따른 회로의 동작을 분석합니다.',
+ V036004:'요구 하중과 강도를 고려해 기계 요소를 설계합니다.'
+}
+const paths=[
+ ['API 설계·SQL·성능 측정','CTE0001 V020002 V020010 V020012 V022004 V024004'],
+ ['통계·데이터 전처리·모델 평가','V020006 V020009 V022005 V022003 V022009'],
+ ['운영체제·네트워크·접근 통제','V040007 V020014 V040018 V020020'],
+ ['UI 구현·상태 관리·서버 통신','CTE0002 V024003 V024005 V021004 V021005 V021006'],
+ ['사용자 조사·시각화·사용성 평가','W050039 W050022 T020078 T02C016 T02C017'],
+ ['시장 조사·고객 분석·재무 해석','R010057 R010059 R010014'],
+ ['수학적 모델링·회로 해석·기계 설계','V030051 V031014 V030055 V036004']
+]
+const careers=jobs.map(([job,,,,certificate,project],i)=>({job,skills:paths[i][0],codes:paths[i][1].split(' '),certificate,project}))
+const chains=[
+ 'CTE0001 V020002 V020010','CTE0001 V020001 V020007','V020012 V022004',
+ 'CTE0002 V024003 V024004','V024003 V024005 V024006','V020006 V022003','V020009 V022009',
+ 'V040007 V020016','V040018 V020017','V020014 V020020','V021004 V021006','V021005 V021006',
+ 'R010057 R010059','T02C016 T02C017','V031014 V030055','V020001 V021004','V020012 V024004'
+]
+const edges=chains.flatMap(line=>line.split(' ').slice(1).map((code,i)=>[line.split(' ')[i],code]))
+const gates={V021:'CTE0001',V022:'CTE0001',V023:'CTE0002',V024:'CTE0002'}
+const membership=new Map(),safe=new Map()
+for(const [key,members] of Object.entries(identical))for(const code of Object.keys(members)){
+ if(!membership.has(code))membership.set(code,[])
+ membership.get(code).push(key)
+}
+// Do not take transitive closure across overlapped lists, or change the English groups.
+export function deriveGroups(items){
+ const catalog=new Map(items.filter(c=>c.kind==='COURSE').map(c=>[c.code,c]))
+ const result=new Map()
+ for(const [id,rows] of Object.entries(identical)){
+  const codes=Object.keys(rows).filter(k=>catalog.has(k))
+  if(codes.length<2||codes.some(k=>membership.get(k).length!==1||catalog.get(k).equivalenceGroup||
+    catalog.get(k).name.replaceAll(' ','')!==rows[k].replaceAll(' ','')))continue
+  for(const code of codes)result.set(code,'HSU-EQ-'+id)
+ }
+ return result
+}
+const names=Object.fromEntries(Object.entries(curriculum.courses).filter(([,rows])=>rows[0][2]!=='null').map(([code,rows])=>[code,rows[0][2]]))
+const byCode=new Map(),unique=new Set()
+for(const [term,code,mode,section,time,units] of raw.sections){
+ const k=JSON.stringify([term,code,mode,section,time])
+ if(!scope[term]||unique.has(k)||!names[code]||!units.length||new Set(units).size!==units.length||
+   !units.every(id=>curriculum.courses[code].some(([t,u])=>term===t&&id===u))||
+   /[@<>]|https?:|010-\d{4}/i.test(time)||time.length>400||!/^[A-Za-z0-9가-힣]{1,4}$/.test(section))throw Error('Invalid section '+code)
+ unique.add(k)
+ if(!byCode.has(code))byCode.set(code,[])
+ byCode.get(code).push({term,mode,section,time,units})
+}
+export function enrichItem(item){
+ if(item.kind!=='COURSE'||item.verified)return item
+ const code=item.code
+ const equivalent=safe.get(code)
+ const sections=byCode.get(code)
+ const learned=lessons[code]
+ if(!equivalent&&!sections&&!learned)return item
+ return {...item,...(equivalent&&!item.equivalenceGroup?{equivalenceGroup:equivalent}:{}),
+  ...(sections?{sectionUnits:sections.map(s=>[year,s.term,s.units])}:{}),
+  ...(learned?{objective:learned,preparation:edges.filter(([,b])=>b===code).map(([a])=>a)}:{})}
+}
+export function setGroups(items){
+ safe.clear()
+ for(const [code,group] of deriveGroups(items))safe.set(code,group)
+}
+export function limitFor({entry,seasonal,warning=false,released=false,extra=0,exception=false}){
+ if(!Number.isInteger(entry)||entry<2017||entry>2026||exception)return null
+ if(seasonal)return 6
+ if(warning&&!released)return 15
+ return 18+(warning?0:[0,1,2,3].includes(extra)?extra:0)
+}
+export function termLimitHEXA(t){
+ const rules=rules12()
+ const seasonal=!Number.isInteger(t)
+ if(seasonal&&rules.seasonalLimit!=null)return rules.seasonalLimit
+ const base=rules.regularLimit??18
+ if(!seasonal&&base!==18)return base
+ const value=state.profile.creditCaps?.[year12(t)+'-'+term12(t)]
+ return limitFor({entry:+state.profile.entry,seasonal,warning:value===15,extra:[19,20,21].includes(value)?value-18:0})??(seasonal?6:base)
+}
+export const evidenceBrowser=()=>limitFor.toString()+'\n'+termLimitHEXA.toString()
+
+export function buildEvidence(items){
+ const groups=Object.fromEntries(deriveGroups(items))
+ const sections=Object.fromEntries(byCode)
+ for(const code of [...Object.keys(lessons),...careers.flatMap(c=>c.codes),...edges.flat(),...Object.values(gates)])
+  if(!names[code])throw Error('Course missing from new curriculum '+code)
+ for(const [code,keys] of Object.entries(unknown)){
+  if(!/^[A-Z0-9]{7}$/.test(code)||!keys.length||keys.some(k=>!/^20\d{2}-[A-Z]+:[A-Z0-9]{4}$/.test(k)))throw Error('Invalid title review')
+ }
+ const counts={sections:unique.size,byUnit:raw.sections.reduce((n,r)=>n+r[5].length,0),multi:raw.sections.filter(r=>r[5].length>1).length,
+  terms:Object.fromEntries(Object.keys(scope).map(t=>[t,raw.sections.filter(r=>r[0]===t).length])),
+  identical:Object.keys(identical).length,applied:new Set(Object.values(groups)).size,unresolved:Object.keys(unknown).length,
+  held:held.length,lessons:Object.keys(lessons).length,edges:edges.length,careers:careers.length}
+ const data={asOf,year,counts,scope,sources,sections,names,lessons,edges,careers,gates,identical,groups,unknown,held,
+  limits:{regular:18,carryMax:3,warning:15,seasonal:6}}
+ const revision=asOf+'-'+createHash('sha256').update(JSON.stringify(data)).digest('hex').slice(0,14)
+ return {revision,...data}
+}
+export async function syncEvidence(tx,items){
+ const data=buildEvidence(items),text=JSON.stringify(data)
+ await tx.$executeRaw`CREATE TABLE IF NOT EXISTS "AcademicEvidence" (
+  revision text PRIMARY KEY,data jsonb NOT NULL,created timestamptz NOT NULL DEFAULT now())`
+ await tx.$executeRaw`INSERT INTO "AcademicEvidence"(revision,data) VALUES (${data.revision},${text}::jsonb)
+  ON CONFLICT(revision) DO NOTHING`
+ const [r]=await tx.$queryRaw`SELECT data=${text}::jsonb AS ok FROM "AcademicEvidence" WHERE revision=${data.revision}`
+ if(!r?.ok)throw Error('Academic evidence verification failed')
+ return {revision:data.revision,...data.counts}
+}
+export function mountEvidence(api,db,items){
+ const {revision}=buildEvidence(items)
+ let shared
+ api.get('/api/v1/public/academics/evidence',async(req,res)=>{
+  try{
+   shared??=db.$queryRaw`SELECT data FROM "AcademicEvidence" WHERE revision=${revision}`.then(([r])=>{
+    if(r?.data?.revision!==revision)throw Error('Unknown revision')
+    return r.data
+   })
+   const data=await shared
+   res.set('Cache-Control','public, max-age=120').json(req.query?.summary==='1'?{revision,asOf,counts:data.counts,scope}:data)
+  }catch{shared=null;res.status(503).json({error:'이 버전의 학사 자료를 검증하는 중입니다.'})}
+ })
+}

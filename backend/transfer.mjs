@@ -89,10 +89,14 @@ export function transferCredits({state,items,stats,coverage,rules,targets,progra
      if(chosen.category==='전기')t.foundation+=credits
      d.unit=chosen.unit;d.to=chosen.track;d.category=chosen.category
      mark(owner?'major':'promoted',candidates.length>1?'공통 편성 · 한 곳만 배정':keep?'기존 전공 유지':'학기·학수번호·학점 일치')
+     if(owner&&!keep&&item.sectionUnits?.some(([y,t,ids])=>y===year&&t===term&&ids.includes(owner.unit)&&ids.includes(chosen.unit)))
+      d.reason+=' · 동일 분반 대조됨 (상호인정 여부 별도 확인)'
    }else if(rows.some(r=>targets.includes(r.unit))){
      d.reason='다른 학점·구분 또는 비운영 · 대체 인정 확인'
    }else if(!targets.every(id=>scope?.loaded.includes(id))||['SUMMER','WINTER'].includes(term)){
      d.reason=evidenceFor(targets)||'계절학기 타 전공 편성 · 상호인정 확인 필요'
+   }else if(item.sectionUnits?.some(([y,t,ids])=>y===year&&t===term&&ids.some(id=>targets.includes(id)))){
+     d.reason='시간표 공동 분반 확인 · 변경 후 전공 구분 심사 필요'
    }else if(owner)mark('converted','대상 전공에 동일 코드 없음 · 별도 인정 시 달라짐')
    else mark('elective','일반선택 유지')
  }

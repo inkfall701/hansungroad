@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import {enrichItem,setGroups,syncEvidence} from './academic-evidence.mjs'
 import 'dotenv/config';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -23,7 +24,7 @@ export const categories = ['전기','전필','전선','교필','선필교','일�
 export const years = Array.from({length:10},(_,i)=>2017+i);
 export function makeRules(entryYear) {
   return { ...cohort(entryYear),sharedFoundation,
-    regularLimit:null, seasonalLimit:null, minGpa:2, trackMin:39, majorRequired:15, majorBasic:3,
+    regularLimit:18, seasonalLimit:6, minGpa:2, trackMin:39, majorRequired:15, majorBasic:3,
     tracks:Object.fromEntries(tracks.map(name=>[name,{minCredits:39,required:[]}])) };
 }
 export function material() {
@@ -36,7 +37,9 @@ export function material() {
   for(const [code,name,points,src] of programs) items.push({code,name,kind:'PROGRAM',credits:0,points,baseCategory:'비교과',tracks:[],prerequisites:[],offeredTerms:[],equivalenceGroup:code.startsWith('HSU-IS0')&&['HSU-IS05','HSU-IS06'].includes(code)?'IS-GROUP':null,sourceUrl:sources[src],verified:false,demo:false});
   return items.concat(historical);
 }
+setGroups(material())
 export function describe(c) {
+  c=enrichItem(c)
   const m=info.get(c.code);
   const original=m && c.baseCategory===m.b && JSON.stringify(c.tracks)===JSON.stringify(Object.keys(m.t));
   const perTrack=Object.fromEntries(c.tracks.map(t=>[t,original?m.t[t]:c.baseCategory]));
@@ -60,6 +63,7 @@ export async function seed(db) {
     const verified=await syncCurriculum(tx,rows,legacy,sources);
     const history=await syncHistory(tx);
     const reference=await syncPolicy(tx);
+    const evidenceReport=await syncEvidence(tx,rows)
     await initNotices(tx);
     for(const entryYear of years) {
       const latest=await tx.ruleSet.findFirst({where:{entryYear},orderBy:{version:'desc'}});
@@ -67,6 +71,7 @@ export async function seed(db) {
       if(latest&&!latest.id.startsWith('DEMO-')&&latest.id!=='HSU-2026-A-'+entryYear) continue;
       await tx.ruleSet.create({data:{id,entryYear,version:(latest?.version??0)+1,verified:false,rules:makeRules(entryYear),sources}});
     }
+    console.log('HSU evidence',JSON.stringify(evidenceReport))
     console.log('HSU 2026 verified '+JSON.stringify(verified));
     console.log('HSU academic references '+JSON.stringify(reference));
     const [feed]=await tx.$queryRaw`SELECT count(*)::int AS notices FROM "ProgramNotice"`;
