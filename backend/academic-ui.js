@@ -13,7 +13,7 @@
  head.append(title,button('닫기',()=>panel.close()));panel.append(head,tabs,body);document.body.append(panel);
  let data,request,seq=0,chosen,unit,origin,destination;
  const labels={graduation:'졸업 및 학위',liberal:'교양 이수',major:'전공 이수',handbook:'수강 편람',department:'종정시 졸업요건',track:'전공트랙제도',transfer:'전부(과) 공지',assign:'트랙 재배정 공지',answer:'학교 답변',recognition:'학점 인정 공지',cse:'컴퓨터공학부 공지',curriculum:'종정시 교육과정'};
- Object.assign(labels,{capstone:'컴퓨터공학부 경과 규정',season:'계절학기 시간표',detail:'교과목 조회'});
+ Object.assign(labels,{capstone:'컴퓨터공학부 경과 규정',season:'계절학기 시간표',detail:'교과목 조회',selection:'트랙 선택 안내'});
  function sources(keys){
   const links=element('div','','hx-links');for(const key of keys)links.append(link(labels[key],data.evidence[key]));return links;
  }
@@ -81,7 +81,7 @@
    try{
     const r=await read(endpoint+'/curriculum?'+new URLSearchParams({year:y,term:t,unit:id}));if(n!==seq)return;
     out.replaceChildren(element('h3',y+'년 '+names[t]+' · '+data.coverage.units[id]),link('종정시 원문',r.source));
-    if(!r.available){out.append(element('p','이 학기의 과목표는 아직 확보하지 못했어요. 미개설을 의미하지 않아요.'));return;}
+    if(!r.available){out.append(element('p',r.checkedEmpty?'종정시 시간표에 이 전공의 조회 결과가 없었어요. 다른 전공에서 개설한 과목의 인정 여부는 별도 확인이 필요해요.':'이 학기의 과목표는 아직 확보하지 못했어요. 미개설을 의미하지 않아요.'));return;}
     out.append(element('p',r.rows.length+'개 편성 · 당시 이수구분이에요. 현재 개설 또는 대체 인정을 보장하지 않아요.','hx-note'));
     for(const row of r.rows){
      const line=element('div','','hx-pair'),block=element('div');
@@ -93,7 +93,7 @@
   function pick(){
    const slot=data.coverage.terms[y+'-'+t],ids=[...new Set([...slot.loaded,...slot.listed])];
    if(!ids.includes(id))id=ids[0];
-   picker.replaceChildren(select('편성 단위',ids.map(u=>[u,data.coverage.units[u]+' · '+u+(slot.loaded.includes(u)?'':' (목록만)')]),id,v=>{id=v;load()}));
+   picker.replaceChildren(select('편성 단위',ids.map(u=>[u,data.coverage.units[u]+' · '+u+(slot.loaded.includes(u)?'':slot.empty?.includes(u)?' (조회 결과 없음)':' (목록만)')]),id,v=>{id=v;load()}));
    load();
   }
   controls.append(select('수강 연도',years(),y,v=>{y=+v;pick()}),select('수강 학기',Object.entries(names),t,v=>{t=v;pick()}));
@@ -156,7 +156,7 @@
   body.append(element('h3',entry+'학번 · '+p.tracks.join(' + ')),element('p','취득이 확정된 과목만 비교해요. 아래 선택은 원본 성적과 계획을 바꾸지 않아요.','hx-note'),
     select('변경 후 과정',Object.keys(rules.majorPrograms).map(n=>[n,n]),program,v=>{program=v;choices={};pick()}),controls,out);
   function pick(){
-   controls.replaceChildren(...rules.majorPrograms[program].map((_,i)=>select('변경 후 제'+(i+1)+'전공',[['','전공 선택'],...options],ids[i]||'',v=>{ids[i]=v;choices={};paint()})));
+   controls.replaceChildren(...rules.majorPrograms[program].map((_,i)=>select('변경 후 제'+(i+1)+'전공',[['','전공 선택'],...options.filter(([id])=>i===1||id!=='Y070')],ids[i]||'',v=>{ids[i]=v;choices={};paint()})));
    paint();
   }
   function paint(){
@@ -184,7 +184,7 @@
     if(d.options.length>1)line.append(select('배정 가정',d.options.map(x=>[x.unit,x.name+' '+x.category]),d.unit,v=>{choices[d.code]=v;paint()}));
     out.append(line);
    }
-   out.append(sources(['answer','recognition','assign','major','curriculum']));
+   out.append(sources(['answer','recognition','assign','major','curriculum','selection'].filter(k=>data.evidence[k])));
   }
   pick();
  }

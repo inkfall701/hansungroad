@@ -6,6 +6,7 @@ export function transferCredits({state,items,stats,coverage,rules,targets,progra
  const prior=state.plans.find(p=>p.id===state.active).tracks
  const units=coverage.units, names=targets.map(id=>units[id]?.replace(/트랙$/,''))
  const standard='융합전공 I'
+ if(targets[0]==='Y070')throw Error('창업트랙은 제2트랙으로만 선택할 수 있어요.')
  const blocks=rules.majorPrograms?.[program]
  if(!blocks||blocks.length!==targets.length||names.some(n=>!n)||new Set(names).size!==names.length)
    throw Error('과정에 맞는 서로 다른 전공을 선택하세요.')

@@ -227,3 +227,18 @@ test('과정 변경 시 증가한 학점은 변경 후 남은 학점과 별도�
  const enforced=transferCredits({...args,rules:{...args.rules,trackMin:4,majorBasic:1,majorRequired:3}})
  assert.equal(enforced.after[0].gap,4)
 })
+test('모든 정규 트랙 및 공학부 편성과 계절학기 조회 결과를 분리한다',()=>{
+ let empty=0
+ for(const [key,slot] of Object.entries(coverage.terms)){
+  for(const u of slot.empty){
+   assert.ok(/SUMMER|WINTER/.test(key)&&slot.listed.includes(u)&&!slot.loaded.includes(u))
+   empty++
+  }
+  for(const u of slot.listed){
+   if(coverage.units[u].endsWith('트랙'))assert.ok(slot.loaded.includes(u)||slot.empty.includes(u))
+   if(!key.startsWith('2026')&&/FALL|SPRING/.test(key)&&/^(V0|Y0)/.test(u))assert.ok(slot.loaded.includes(u))
+  }
+ }
+ assert.equal(empty,12)
+ assert.throws(()=>transferCredits({...fixtureTransfer([]),targets:['Y070','V022']}),/제2트랙/)
+})

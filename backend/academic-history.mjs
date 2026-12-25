@@ -12,7 +12,7 @@ for(const [key,value] of Object.entries(data.terms)){
  const [y,t]=key.split('-')
  const listed=value.split(' ')
  if(!terms.includes(t)||+y<2017||+y>year||listed.some(u=>!data.units[u])||new Set(listed).size!==listed.length)throw Error('Invalid directory '+key)
- roster[key]={listed,loaded:[]}
+ roster[key]={listed,loaded:[],empty:[]}
  if(t==='SPRING'||t==='FALL')for(const u of listed){
   if(data.units[u].endsWith('트랙'))(trackTimeline[u]??=[]).push(key)
  }
@@ -41,8 +41,16 @@ for(const rows of Object.values(official.courses))for(const [term,unit] of rows)
  const slot=roster[year+'-'+term]
  if(!slot.loaded.includes(unit))slot.loaded.push(unit)
 }
+// Timetable explicitly returned "출력할 데이터가 없습니다". This does not
+// establish non-recognition. Never promote these entries to loaded tables.
+const checkedEmpty={
+ '2019-WINTER':['R014','R017','R01B'],'2020-SUMMER':['R019','R01B'],
+ '2020-WINTER':['R012'],'2022-WINTER':['T013'],'2024-WINTER':['V033'],
+ '2025-SUMMER':['V036'],'2025-WINTER':['P01B'],'2026-SUMMER':['V024','V074']
+}
 for(const [key,slot] of Object.entries(roster)){
  slot.loaded.sort()
+ slot.empty=(checkedEmpty[key]||[]).filter(u=>slot.listed.includes(u)&&!slot.loaded.includes(u))
  if(/-(SPRING|FALL)$/.test(key)&&slot.listed.some(u=>data.units[u].endsWith('트랙')&&!slot.loaded.includes(u))){
   throw Error('Incomplete track coverage '+key)
  }
