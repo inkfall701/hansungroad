@@ -5,7 +5,21 @@ import {jobs} from './guide.mjs'
 const file=name=>JSON.parse(readFileSync(new URL(name,import.meta.url),'utf8'))
 const raw=file('academic-evidence.json')
 const curriculum=file('curriculum-2026.json')
-const {year,asOf,scope,identical,unknown,held}=raw
+const {year,asOf,scope,identical,unknown,held,spring2026,officialDescriptions}=raw
+// A dated registrar table is not a blanket transfer entitlement for another year.
+const crossIndex=new Map(),regularSections=new Map()
+for(const [status,rows] of [['listed',spring2026.recognition],['review',spring2026.disputed]]){
+ for(const [unit,code,category,page] of rows){
+  if(status==='listed'&&!curriculum.courses[code]?.some(([t,u,,c,,,active])=>t==='SPRING'&&u===unit&&category===c&&active))
+   throw Error('Stale course reference '+code)
+  if(!crossIndex.has(code))crossIndex.set(code,[])
+  crossIndex.get(code).push({unit,category,page,year:2026,term:'SPRING',status})
+ }
+}
+for(const [code,url] of Object.entries(officialDescriptions)){
+ if(!curriculum.courses[code]||!/^https:\/\/(www\.)?hansung\.ac\.kr\/curriculum\/Engineering\/\d+\/\d+\/artclView\.do$/.test(url))
+  throw Error('Invalid course URL '+code)
+}
 const sources={
  time:'https://info.hansung.ac.kr/jsp_21/student/kyomu/siganpyo_aui.jsp',
  groups:'https://info.hansung.ac.kr/jsp_21/student/kyomu/kyokwamok_aui.jsp',
@@ -98,10 +112,22 @@ for(const [term,code,mode,section,time,units] of raw.sections){
  const k=JSON.stringify([term,code,mode,section,time])
  if(!scope[term]||unique.has(k)||!names[code]||!units.length||new Set(units).size!==units.length||
    !units.every(id=>curriculum.courses[code].some(([t,u])=>term===t&&id===u))||
-   /[@<>]|https?:|010-\d{4}/i.test(time)||time.length>400||!/^[A-Za-z0-9가-힣]{1,4}$/.test(section))throw Error('Invalid section '+code)
+   /[@<>]|https?:|010-\d{4}/i.test(time)||time.length>400||!/^([A-Za-z0-9가-힣]{1,4}|@)$/.test(section))throw Error('Invalid section '+code)
  unique.add(k)
  if(!byCode.has(code))byCode.set(code,[])
  byCode.get(code).push({term,mode,section,time,units})
+ if(!time.startsWith('상상더학기')){
+  if(!regularSections.has(code))regularSections.set(code,new Set())
+  for(const unit of units)regularSections.get(code).add(term+':'+unit)
+ }
+}
+export function sectionFilter(code,extras){
+ if(extras.catalogYear!==year||!extras.assignments)return extras
+ // Retain academic eligibility for the transcript even when a timetable is missing.
+ const eligible=regularSections.get(code)
+ const blocked=crossIndex.get(code)?.filter(x=>x.status==='review')
+ return {...extras,assignments:extras.assignments.map(a=>({...a,
+  scheduled:!!eligible?.has(a.term+':'+a.unit)&&!blocked?.some(x=>x.unit===a.unit&&x.term===a.term&&x.year===year)}))}
 }
 export function enrichItem(item){
  if(item.kind!=='COURSE'||item.verified)return item
@@ -109,8 +135,9 @@ export function enrichItem(item){
  const equivalent=safe.get(code)
  const sections=byCode.get(code)
  const learned=lessons[code]
- if(!equivalent&&!sections&&!learned)return item
- return {...item,...(equivalent&&!item.equivalenceGroup?{equivalenceGroup:equivalent}:{}),
+ const cross=crossIndex.get(code)
+ if(!equivalent&&!sections&&!learned&&!cross)return item
+ return {...item,...(cross?{recognitionEvidence:cross}:{}),...(equivalent&&!item.equivalenceGroup?{equivalenceGroup:equivalent}:{}),
   ...(sections?{sectionUnits:sections.map(s=>[year,s.term,s.units])}:{}),
   ...(learned?{objective:learned,preparation:edges.filter(([,b])=>b===code).map(([a])=>a)}:{})}
 }
@@ -143,11 +170,13 @@ export function buildEvidence(items){
  for(const [code,keys] of Object.entries(unknown)){
   if(!/^[A-Z0-9]{7}$/.test(code)||!keys.length||keys.some(k=>!/^20\d{2}-[A-Z]+:[A-Z0-9]{4}$/.test(k)))throw Error('Invalid title review')
  }
- const counts={sections:unique.size,byUnit:raw.sections.reduce((n,r)=>n+r[5].length,0),multi:raw.sections.filter(r=>r[5].length>1).length,
+ const counts={recognition:spring2026.recognition.length,disputed:spring2026.disputed.length,replacements:spring2026.replacements.length,
+  units:new Set(spring2026.recognition.map(row=>row[0])).size,officialDescriptions:Object.keys(officialDescriptions).length,
+  sections:unique.size,byUnit:raw.sections.reduce((n,r)=>n+r[5].length,0),multi:raw.sections.filter(r=>r[5].length>1).length,
   terms:Object.fromEntries(Object.keys(scope).map(t=>[t,raw.sections.filter(r=>r[0]===t).length])),
   identical:Object.keys(identical).length,applied:new Set(Object.values(groups)).size,unresolved:Object.keys(unknown).length,
   held:held.length,lessons:Object.keys(lessons).length,edges:edges.length,careers:careers.length}
- const data={asOf,year,counts,scope,sources,sections,names,lessons,edges,careers,gates,identical,groups,unknown,held,
+ const data={asOf,year,counts,scope,sources,sections,spring2026,officialDescriptions,names,lessons,edges,careers,gates,identical,groups,unknown,held,
   limits:{regular:18,carryMax:3,warning:15,seasonal:6}}
  const revision=asOf+'-'+createHash('sha256').update(JSON.stringify(data)).digest('hex').slice(0,14)
  return {revision,...data}

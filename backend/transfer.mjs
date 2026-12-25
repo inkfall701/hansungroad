@@ -78,7 +78,9 @@ export function transferCredits({state,items,stats,coverage,rules,targets,progra
      }
      d.previous='일선'
    }
-   const candidates=match.filter(r=>major(r.category)&&targets.includes(r.unit))
+   const cross=item.recognitionEvidence?.filter(x=>x.year===year&&x.term===term&&targets.includes(x.unit))||[]
+   const blocked=cross.filter(x=>x.status==='review'&&owner?.unit!==x.unit)
+   const candidates=match.filter(r=>major(r.category)&&targets.includes(r.unit)&&!blocked.some(x=>x.unit===r.unit))
    d.options=candidates.map(r=>({unit:r.unit,name:r.track,category:r.category}))
    if(candidates.length){
      const keep=candidates.find(r=>r.unit===owner?.unit)
@@ -89,8 +91,12 @@ export function transferCredits({state,items,stats,coverage,rules,targets,progra
      if(chosen.category==='전기')t.foundation+=credits
      d.unit=chosen.unit;d.to=chosen.track;d.category=chosen.category
      mark(owner?'major':'promoted',candidates.length>1?'공통 편성 · 한 곳만 배정':keep?'기존 전공 유지':'학기·학수번호·학점 일치')
-     if(owner&&!keep&&item.sectionUnits?.some(([y,t,ids])=>y===year&&t===term&&ids.includes(owner.unit)&&ids.includes(chosen.unit)))
+     const listed=cross.find(x=>x.status==='listed'&&x.unit===chosen.unit&&x.category===chosen.category)
+     if(listed&&owner?.unit!==chosen.unit)d.reason+=' · 학교 시간표 '+listed.page+'쪽 인정표 대조 (개인 심사 별도)'
+     else if(owner&&!keep&&item.sectionUnits?.some(([y,t,ids])=>y===year&&t===term&&ids.includes(owner.unit)&&ids.includes(chosen.unit)))
       d.reason+=' · 동일 분반 대조됨 (상호인정 여부 별도 확인)'
+   }else if(blocked.length){
+     d.reason='학교 시간표와 교육과정의 이수구분 또는 편성이 달라 확인 필요'
    }else if(rows.some(r=>targets.includes(r.unit))){
      d.reason='다른 학점·구분 또는 비운영 · 대체 인정 확인'
    }else if(!targets.every(id=>scope?.loaded.includes(id))||['SUMMER','WINTER'].includes(term)){

@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import {enrichItem,setGroups,syncEvidence} from './academic-evidence.mjs'
+import {enrichItem,setGroups,syncEvidence,sectionFilter} from './academic-evidence.mjs'
 import 'dotenv/config';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -48,7 +48,7 @@ export function describe(c) {
   const archived=old&&!c.verified&&c.name===old.name&&c.credits===old.credits&&c.sourceUrl===old.sourceUrl&&!c.offeredTerms.length;
   const past=!c.verified&&(archived||extras.catalogYear||extras.legacy)?previousAssignments(c.code):undefined;
   const unnamed=!c.verified&&c.kind==='COURSE'&&c.name==='null'
-  return {...c,...extras,...(unnamed?{name:'과목명 확인 필요',titleMissing:true}:{}),...(archived?{archived:true,inactive:true}:{}),...(past?{past}:{}),
+  return {...c,...sectionFilter(c.code,extras),...(unnamed?{name:'과목명 확인 필요',titleMissing:true}:{}),...(archived?{archived:true,inactive:true}:{}),...(past?{past}:{}),
     perTrack,area:c.baseCategory==='선필교'?m?.a||'':'',level:m?.y||0};
 }
 export async function seed(db) {
