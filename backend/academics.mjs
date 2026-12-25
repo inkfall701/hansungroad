@@ -41,7 +41,7 @@ export const changes=[
  ['컴퓨터공학부 공통 기초','모바일소프트웨어와 빅데이터, 웹공학과 디지털콘텐츠·가상현실 조합은 동일 전공기초를 한쪽에서 이수할 수 있습니다. 다른 쪽 기초가 0이어도 각 트랙 전공 39·전필 15와 전공 합계 78은 유지됩니다.','cse']
 ].map(([title,summary,...sourceKeys])=>({title,summary,sourceKeys}));
 export const sharedFoundation=[['모바일소프트웨어','빅데이터'],['웹공학','디지털콘텐츠·가상현실']];
-const revision=policyDate+'-history-1';
+const revision=policyDate+'-transfer-1';
 const byUnit=new Map(departments.map(d=>[d.unit,d]));
 export const policies={asOf:policyDate,courseYear:year,cohorts:admissionYears.map(cohort),departments,changes,evidence,sharedFoundation,coverage};
 export function reviewFor(entry,unit,month,order=1){

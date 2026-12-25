@@ -130,7 +130,65 @@
   body.append(select('수강 연도',years(),compareYear,v=>{compareYear=+v;paint()}),selectors,sources(['curriculum','assign']),output);paint();
  }
  const views=[['학번별 졸업',graduation],['전공별 심사',byUnit],['변경·상호인정',()=>{for(const c of data.changes){const card=summary(c.title,c.summary);card.append(sources(c.sourceKeys));body.append(card)}}],['공통 과목',compare]];
- views.push(['학기별 편성',curriculum]);
+ function transfer(preview=null){
+  const p=plan(),entry=Number(state.profile.entry),stats=confirmed121(p);
+  const cohort=data.cohorts.find(c=>c.entry===entry);
+  if(!stats||!cohort?.majorSplit){(preview||body).append(element('p','학번과 현재 트랙을 등록한 2017~2026학번의 이수내역으로 비교할 수 있어요.'));return;}
+  const rules={...cohort,sharedFoundation:data.sharedFoundation,...rules12()};
+  const items=Array.from(new Set(state.history.map(row=>row.code)),record12).filter(Boolean);
+  const units=data.coverage.units,listed=new Set(['SPRING','FALL'].flatMap(t=>data.coverage.terms[data.courseYear+'-'+t].listed));
+  const options=Object.entries(units).filter(([id,name])=>listed.has(id)&&/(트랙|학과|전공|학부|학부제|과)$/.test(name))
+   .sort((a,b)=>a[1].localeCompare(b[1],'ko')).map(([id,n])=>[id,n+' · '+id]);
+  const idFor=name=>{const a=options.filter(([id])=>units[id].replace(/트랙$/,'')===name);return a.length===1?a[0][0]:''};
+  const base=page==='simtrack'&&typeof simResult!=='undefined'&&simResult?.tracks&&!simResult.leaveScenario?simResult.tracks:p.tracks;
+  const ids=base.map(idFor),out=element('div'),controls=element('div','','hx-selects');
+  if(preview){
+   if(ids.includes('')||new Set(ids).size!==2){preview.textContent='전공 변경 학점 계산에서 정확한 전공 코드를 선택해 주세요.';return;}
+   const r=transferHEXA({state,items,stats,coverage:data.coverage,rules,targets:ids});
+   preview.replaceChildren(element('b','취득 과목 기준 · 변경 후 예상'),
+     element('p','전공 인정 '+r.recognized+'학점 · 일선 전환 '+r.converted+'학점 · 추가 이수 증가 '+r.additional+'학점'),
+     element('small','남은 전공 '+r.majorGap+'학점 · 확인 필요 '+r.pending+'학점 · 미확인 이력 '+r.unknown+'건'),
+     button('과목별 근거와 배정 보기',()=>open(5)));
+   return;
+  }
+  let program='융합전공 I',choices={};
+  out.setAttribute('aria-live','polite');
+  body.append(element('h3',entry+'학번 · '+p.tracks.join(' + ')),element('p','취득이 확정된 과목만 비교해요. 아래 선택은 원본 성적과 계획을 바꾸지 않아요.','hx-note'),
+    select('변경 후 과정',Object.keys(rules.majorPrograms).map(n=>[n,n]),program,v=>{program=v;choices={};pick()}),controls,out);
+  function pick(){
+   controls.replaceChildren(...rules.majorPrograms[program].map((_,i)=>select('변경 후 제'+(i+1)+'전공',[['','전공 선택'],...options],ids[i]||'',v=>{ids[i]=v;choices={};paint()})));
+   paint();
+  }
+  function paint(){
+   const targets=ids.slice(0,rules.majorPrograms[program].length);
+   let r;
+   try{r=transferHEXA({state,items,stats,coverage:data.coverage,rules,targets,program,choices})}
+   catch(e){out.replaceChildren(element('p',e.message));return}
+   const tiles=element('div','','hx-tiles');
+   for(const [label,val] of [['전공 인정 예상',r.recognized],['일선 전환 예상',r.converted],['추가 이수 증가',r.additional],['확인 필요',r.pending]]){
+    const box=element('div');box.append(element('span',label),element('b',val+'학점'));tiles.append(box);
+   }
+   out.replaceChildren(tiles,element('p','일선 → 전공 '+r.promoted+'학점은 전공 인정 예상에 포함돼요. 총 취득 '+r.earned+'학점은 유지돼요.','hx-note'));
+   if(r.pending||r.unknown||stats.unassigned)out.append(element('p','확인 필요 학점은 변경 후 전공에서 제외한 임시 계산이에요. 기존 미배정 '+stats.unassigned+'학점, 학점을 확인할 수 없는 이력 '+r.unknown+'건이 있어요. 재배정 결과에 따라 차이가 바뀔 수 있어요.','hx-warning'));
+   if(targets.some(id=>!units[id].endsWith('트랙')||id==='Y070'))out.append(element('p','학과·전공별 별도 이수량과 창업트랙 확정 기준은 학부 확인이 필요해요. 선택한 과정 기준으로만 비교해요.','hx-warning'));
+   out.append(summary('남은 전공 '+r.priorGap+' → '+r.majorGap+'학점', '현재 융합전공 I 기준 대비 '+(r.delta===0?'변동 없음':Math.abs(r.delta)+'학점 '+(r.delta>0?'증가':'감소'))+'. 총 졸업학점까지 '+r.totalGap+'학점, 전공 부족분까지 고려하면 최소 '+r.minimum+'학점이 남아요. 교양·세부 지정과목 및 졸업심사는 별도예요.'));
+   for(const t of r.after)out.append(summary(t.name+' · '+t.earned+' / '+t.goal+'학점','남은 전공 '+t.gap+'학점 중 전기 '+t.basicGap+'학점, 전필 '+t.reqGap+'학점 부족'));
+   if(r.shared)out.append(element('p','공통 전공기초는 한쪽에서만 충족해도 돼요. 트랙별 총량은 유지해요.','hx-note'));
+   out.append(element('h3','과목별 예상 이수구분'),element('p','수강 당시의 학기·학수번호·학점으로 대조한 예상치예요. 공통 과목은 기존 배정 우선, 없으면 첫 번째 일치 전공에 배정해요. 실제 재배정과 대체 인정은 종정시에서 확인하세요.','hx-note'));
+   if(!r.details.length)out.append(element('p','비교할 취득 과목이 없어요.'));
+   const labels={general:'교양 유지',converted:'일선',elective:'일선 유지',review:'확인 필요'};
+   for(const d of r.details){
+    const line=element('article','','hx-transfer'),name=element('b',d.name+' · '+d.credits+'학점');
+    const from=d.previous?[d.from,d.previous].filter(Boolean).join(' ')+' → ':'';
+    line.append(name,element('div',from+(labels[d.status]||d.to+' '+d.category)),element('small',[d.code,(d.year||'연도 미상')+' '+names[d.term],d.reason].join(' · '),'hx-note'));
+    if(d.options.length>1)line.append(select('배정 가정',d.options.map(x=>[x.unit,x.name+' '+x.category]),d.unit,v=>{choices[d.code]=v;paint()}));
+    out.append(line);
+   }
+   out.append(sources(['answer','recognition','assign','major','curriculum']));
+  }
+  pick();
+ }
+ views.push(['학기별 편성',curriculum],['변경 학점 계산',transfer]);
  function show(i){
   seq++;body.replaceChildren();tabs.replaceChildren();
   views.forEach(([name],j)=>{const b=button(name,()=>show(j));b.setAttribute('aria-pressed',String(i===j));tabs.append(b)});
@@ -151,9 +209,22 @@
  document.addEventListener('click',ev=>{const b=ev.target.closest('[data-hxref]');if(b)open(Number(b.dataset.hxref));});
  for(const [id,i,label] of [['grad',0,'학번별 졸업요건'],['track',1,'전공별 심사 기준'],['simtrack',2,'트랙 변경·학점 인정 기준']]){
   const view=workspaceViews[id];if(!view)continue;
-  workspaceViews[id]=()=>'<div class="hx-ribbon"><b>한성대학교 학사 기준</b><button class="hx-action" data-hxref="'+i+'">'+label+' 보기</button></div>'+view();
+  workspaceViews[id]=()=>'<div class="hx-ribbon"><b>한성대학교 학사 기준</b><button class="hx-action" data-hxref="'+i+'">'+label+' 보기</button><button class="hx-action" data-hxref="5">전공 변경 학점 계산</button></div>'+view();
  }
  const activity=workspaceViews.activity;
+ const simulate=workspaceViews.simtrack;
+ if(simulate)workspaceViews.simtrack=()=>{
+  const html=simulate();
+  if(!simResult?.tracks||simResult.leaveScenario)return html;
+  queueMicrotask(async()=>{
+   const node=document.getElementById('hx-transfer-preview');
+   if(!node)return;
+   try{data=await(request??=read(endpoint));if(node.isConnected&&page==='simtrack')transfer(node);}
+   catch{request=null;node.textContent='학사 기준에서 전공 변경 학점을 다시 조회해 주세요.';}
+  });
+  return html.replace('<div id="simpreview">','<div id="simpreview"><section class="card hx-preview" id="hx-transfer-preview" aria-live="polite">변경 학점 계산 중…</section>')
+    .replace('취득 인정 전공학점','기존 계획 기준 전공학점');
+ };
  workspaceViews.activity=()=>{
   const status=NOTICE_META.stale?'최근 갱신 지연 · 마지막 확인 ':'학교 공개 공고 · ';
   return '<div class="hx-ribbon"><span>'+status+esc(stamp(NOTICE_META.syncedAt))+' · 매시간 갱신</span><a href="https://hsportal.hansung.ac.kr/ko/program/all" target="_blank" rel="noopener noreferrer">학교 전체 공고 ↗</a></div>'+activity();

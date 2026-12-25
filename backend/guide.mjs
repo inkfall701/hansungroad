@@ -50,6 +50,7 @@ export function recommend(goal,selected,skip,items,study=1) {
 
 import {resolveCourse,termOf,majorLabels,terms} from './curriculum.mjs';
 import {resolveHistory} from './academic-history.mjs';
+import {transferCredits} from './transfer.mjs';
 import {trackGraduation,directory,browserGraduation} from './track-graduation.mjs';
 import {departmentSource} from './department-requirements.mjs';
 const grades={'A+':4.5,A0:4,'B+':3.5,B0:3,'C+':2.5,C0:2,'D+':1.5,D0:1,F:0};
@@ -85,7 +86,7 @@ export function progress(state,items,rules){
   total+=c.credits;
   if(c.historicalYear||c.unitReview)historicalCourses[c.code]={name:c.name,cr:c.credits,base:c.baseCategory,
     byTrack:c.perTrack,tracks:c.tracks,year:c.historicalYear};
-  if(['선필교','일교','교필','교양'].includes(c.baseCategory)){
+  if(['선필교','일교','교필','교양','소양','핵심','기초','자율'].includes(c.baseCategory)){
     general+=c.credits;
     if(c.area){areas.add(c.area);distribution+=c.credits;}
     if(c.baseCategory==='교필'&&!(state.profile.entry<2024&&c.code==='GEN0924')){
@@ -144,5 +145,7 @@ export function browserProgress(){
    ${browserGraduation()}
    ${progress.toString()}
    return progress
- })();`
+ })();
+ const transferHEXA=(()=>{const termOf=${termOf.toString()},terms=${JSON.stringify(terms)};
+ return ${transferCredits.toString()}})();`
 }

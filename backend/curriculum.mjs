@@ -52,7 +52,7 @@ export function extraInfo(code) {
   const row=detail.get(code);
   if(!row)return {legacy:true};
   return {catalogYear:year,inactive:!row.active,creditOptions:row.variantsCr,
-    assignments:row.variants.map(({term,department,category,credits,level,active,track})=>({term,department,category,credits,level,active,track}))};
+    assignments:row.variants.map(({term,unit,department,category,credits,level,active,track})=>({term,unit,department,category,credits,level,active,track}))};
 }
 
 export function termOf(slot){

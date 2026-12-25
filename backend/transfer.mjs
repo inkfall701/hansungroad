@@ -1,0 +1,94 @@
+import {termOf} from './curriculum.mjs'
+
+// Input is the same de-duplicated, earned-only ledger used for graduation.
+// Keep the what-if allocation local. No writes to plans, courses, or the transcript.
+export function transferCredits({state,items,stats,coverage,rules,targets,program='융합전공 I',choices={}}){
+ const prior=state.plans.find(p=>p.id===state.active).tracks
+ const units=coverage.units, names=targets.map(id=>units[id]?.replace(/트랙$/,''))
+ const standard='융합전공 I'
+ const blocks=rules.majorPrograms?.[program]
+ if(!blocks||blocks.length!==targets.length||names.some(n=>!n)||new Set(names).size!==names.length)
+   throw Error('과정에 맞는 서로 다른 전공을 선택하세요.')
+ const courses=new Map(items.map(c=>[c.code,c])),details=[]
+ const sum=a=>a.reduce((n,x)=>n+x,0)
+ const major=c=>['전기','전필','전선'].includes(c)
+ const liberal=c=>['교필','선필교','일교','교양','소양','핵심','기초','자율'].includes(c)
+ const source=state.history.filter(r=>r.status==='done'&&r.grade!=='F'&&r.term<=state.profile.current)
+ const bucket=(name,goal,base,required)=>({name,goal,base,required,earned:0,foundation:0,req:0})
+ const normal=name=>bucket(name,rules.trackMin??39,rules.majorBasic??3,rules.majorRequired??15)
+ const before=prior.map((name,i)=>({...normal(name),earned:stats.credit[i],foundation:stats.foundation[i],req:stats.req[i]}))
+ const after=names.map((n,i)=>program===standard?normal(n):bucket(n,sum(blocks[i]),blocks[i][0],blocks[i][1]))
+ const shared=a=>a.length===2&&!!rules.sharedFoundation?.some(pair=>pair.every(n=>a.some(t=>t.name===n)))
+ function gap(a){
+   for(const t of a){
+     t.basicGap=Math.max(0,t.base-t.foundation)
+     t.reqGap=Math.max(0,t.required-t.req)
+   }
+   // When foundation is shared, satisfy it once without reducing either total.
+   if(shared(a)){
+     const left=Math.max(0,Math.max(...a.map(t=>t.base))-sum(a.map(t=>t.foundation)))
+     const space=t=>t.goal-t.earned-t.reqGap
+     const i=space(a[1])>space(a[0])?1:0
+     a.forEach((t,j)=>{t.basicGap=i===j?left:0})
+   }
+   return sum(a.map(t=>t.gap=Math.max(0,t.goal-t.earned,t.basicGap+t.reqGap)))
+ }
+ const seen=new Set()
+ for(const [code,slot,credits] of stats.recognized){
+   const item=courses.get(code),row=source.find(r=>r.code===code&&r.term===slot)
+   if(!row||!item||item.kind!=='COURSE'||!credits||seen.has(item.equivalenceGroup||code))continue
+   seen.add(item.equivalenceGroup||code)
+   const year=Number.isInteger(state.timelineBase)?state.timelineBase+Math.floor((slot-1)/2):null
+   const term=termOf(slot),key=year+'-'+term
+   const rows=(year===item.catalogYear?item.assignments:item.past?.filter(r=>r.year===year))?.filter(r=>r.term===term)||[]
+   const match=rows.filter(r=>r.active&&r.credits===credits)
+   const old=match.filter(r=>major(r.category)&&prior.includes(r.track))
+   const owners=old.filter(r=>!row.assignedTrack||r.track===row.assignedTrack)
+   const owner=owners.length===1?owners[0]:null
+   const d={code,name:owner?.name||match[0]?.name||item.name,year,term,credits,from:owner?.track,previous:owner?.category,
+     status:'review',reason:'이수구분 확인',options:[]}
+   details.push(d)
+   const mark=(status,reason)=>Object.assign(d,{status,reason})
+   if(!match.length){
+     d.reason=!rows.length?'수강 학기 편성표 미확보':'학점 또는 운영 표시 불일치'
+     continue
+   }
+   if(match.every(r=>liberal(r.category))&&!row.assignedTrack){mark('general','교양 유지');continue}
+   if(match.some(r=>/현장실습|학점인정|교환학생|일학습병행|\bIPP\b/i.test([r.track,r.name||item.name].join(' ')))||row.recognitionVerified){
+     d.reason='학점인정 프로그램 · 별도 심사 확인';continue
+   }
+   if(!owner&&(old.length||row.assignedTrack||match.some(r=>!major(r.category)&&r.category!=='일선'))){
+     d.reason='변경 전 소속·이수구분 확인';continue
+   }
+   if(!owner){
+     if(!prior.every(n=>coverage.terms[key]?.loaded.some(id=>units[id]?.replace(/트랙$/,'')===n))){
+       d.reason='변경 전 전공 편성표 미확보';continue
+     }
+     d.previous='일선'
+   }
+   const candidates=match.filter(r=>major(r.category)&&targets.includes(r.unit))
+   d.options=candidates.map(r=>({unit:r.unit,name:r.track,category:r.category}))
+   if(candidates.length){
+     const keep=candidates.find(r=>r.unit===owner?.unit)
+     const chosen=candidates.find(r=>r.unit===choices[code])||keep||candidates[0]
+     const t=after[targets.indexOf(chosen.unit)]
+     t.earned+=credits
+     if(chosen.category==='전필')t.req+=credits
+     if(chosen.category==='전기')t.foundation+=credits
+     d.unit=chosen.unit;d.to=chosen.track;d.category=chosen.category
+     mark(owner?'major':'promoted',candidates.length>1?'공통 편성 · 한 곳만 배정':keep?'기존 전공 유지':'학기·학수번호·학점 일치')
+   }else if(rows.some(r=>targets.includes(r.unit))){
+     d.reason='다른 학점·구분 또는 비운영 · 대체 인정 확인'
+   }else if(!targets.every(id=>coverage.terms[key]?.loaded.includes(id))||['SUMMER','WINTER'].includes(term)){
+     d.reason='대상 전공 전체 편성·상호인정 확인 필요'
+   }else if(owner)mark('converted','대상 전공에 동일 코드 없음 · 별도 인정 시 달라짐')
+   else mark('elective','일반선택 유지')
+ }
+ const amount=status=>sum(details.filter(d=>d.status===status).map(d=>d.credits))
+ const priorGap=gap(before),majorGap=gap(after)
+ const totalGap=Math.max(0,rules.minTotalCredits-stats.total)
+ return {before,after,details,priorGap,majorGap,shared:shared(after),earned:stats.total,totalGap,
+   recognized:amount('major')+amount('promoted'),promoted:amount('promoted'),converted:amount('converted'),
+   pending:amount('review'),unknown:stats.unknown,delta:majorGap-priorGap,additional:Math.max(0,majorGap-priorGap),
+   minimum:Math.max(totalGap,majorGap)}
+}
