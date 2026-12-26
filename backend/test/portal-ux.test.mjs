@@ -5,6 +5,30 @@ import {runInNewContext} from 'node:vm'
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8')
 const {files}=JSON.parse(read('dist/portal-web.json'))
 const core=files['src/core.js']
+test('종합현황 학점 탭 우선 표시와 로드맵 도구 구성',()=>{
+ const home=files['src/home.js'],road=files['src/road-ui.js']
+ assert.match(home,/section='chart'/)
+ assert.ok(home.includes("switcher('area',[['chart','학기별 학점'],['now','이번 학기'],['grad','졸업요건']]"))
+ const controls=section(road,'<div class="road-controls">','<details class="road-legend31">')
+ assert.doesNotMatch(controls,/roadcurrent|roadbatch|실행 취소/)
+ assert.match(controls,/전체.*교과.*비교과.*교외활동.*학사제도.*되돌리기.*roadundo/)
+ assert.match(road,/filter==='전체'\|\|kind\(catalog\[e.code\]\)===filter/)
+ assert.match(road,/id="addtarget"/)
+})
+test('추천을 닫고 다시 열면 기본 개수부터 보여 준다',()=>{
+ const home=files['src/home.js']
+ const handler=section(home,"const b=e.target.closest('[data-axis20]",'document.querySelector(selector)?.focus')
+ const calls=[],ctx={page:'road',pickLimit27:9,pickStep27:3,picksClosed:false,render:()=>calls.push('render'),
+  document:{querySelector:()=>({focus:()=>calls.push('focus')})}}
+ const click=runInNewContext('e=>{'+handler+'}',ctx)
+ const toggle=()=>click({target:{closest:()=>({dataset:{togglePicks:''}})}})
+ toggle()
+ assert.equal(ctx.picksClosed,true)
+ assert.equal(ctx.pickLimit27,3)
+ toggle()
+ assert.equal(ctx.picksClosed,false)
+ assert.deepEqual(calls,['render','focus','render','focus'])
+})
 function section(src,start,end){
  const at=src.indexOf(start),until=src.indexOf(end,at+1)
  assert.ok(at>=0&&until>at,start)
