@@ -128,7 +128,9 @@ test('주간표는 빈칸에 날짜와 시간을 채우고 개인 일정 저장�
  const click=dataset=>listeners.click({target:{closest:()=>({dataset})}})
  const html=open.timetable()
  assert.equal((html.match(/role="group"/g)||[]).length,7)
- assert.match(html,/시간 확인 필요[\s\S]+시간 미정인 활동/)
+ assert.match(html,/시간 미정 비교과[\s\S]+시간 미정인 활동/)
+ click({w29:'edit-event',event29:old.id})
+ assert.match(modal,/시간 미정인 활동/)
  assert.match(html,/data-date29="2026-12-21" data-start29="10:00" data-end29="11:00"/)
  assert.match(html,/data-date29="2026-12-22" data-start29="18:00" data-end29="19:00"/)
  click({w29:'slot',date29:'2026-12-21',start29:'10:00',end29:'11:00'})
@@ -154,6 +156,49 @@ test('주간표는 빈칸에 날짜와 시간을 채우고 개인 일정 저장�
  assert.equal(state.weekly29.events[0],old)
 })
 
+test('주간표 위에 시간 미정 비교과만 요약하며 직접 연결한 활동과 지난 공고는 반복하지 않는다',()=>{
+ const views={},listeners={},panel={}
+ const notices=[
+  {id:'XP1',name:'2026학년도 HS-TED',first:'2026-12-10',last:'2027-01-05'},
+  {id:'XP2',name:'간담회 <안내>',first:'2026-12-22',last:'2026-12-22'},
+  {id:'XP3',name:'오후 특강',first:'2026-12-22T13:00',last:'2026-12-22T14:30'},
+  {id:'XP4',name:'지난 활동',first:'2026-12-14',last:'2026-12-20'}
+ ]
+ const catalog=Object.fromEntries(notices.map(n=>[n.id,{name:n.name,cr:0}]))
+ const p={id:'p',name:'기본',entries:notices.map(n=>({term:4.5,code:n.id}))}
+ const state={setupDone:true,profile:{current:4.5},history:[p.entries[0]],weekly29:{classes:[],events:[]}}
+ let modal=''
+ const ctx={workspaceViews:views,state,page:'home',plan:()=>p,sourceAttempts:()=>[],location:{protocol:'file:'},
+  catalog,NOTICE_ROWS:notices,status:()=>'planned',ALL_TERMS:[4.5],heading:name=>name,go:()=>'',currentLine:()=>'',showModal:(_,body)=>modal=body,
+  document:{getElementById:id=>id==='week29'?panel:null,addEventListener:(key,fn)=>listeners[key]=fn}}
+ runInNewContext("Date.now=()=>Date.parse('2026-12-22T00:00:00Z');\n"+weeklyBrowser29()+'\n;'+readFileSync(new URL('../ui12/weekly.js',import.meta.url),'utf8'),ctx)
+ ctx.page='timetable'
+ const click=dataset=>listeners.click({target:{closest:()=>({dataset})}})
+ const html=views.timetable(),[top,grid]=html.split('class="w29-scroll w29-board"')
+ assert.doesNotMatch(html,/시간표 내역|w29-table|상세 일정|지난 활동|과목·분반 선택|data-w29="class"/)
+ assert.match(top,/엑셀 다운로드.*일정 추가.*시간 미정 비교과/)
+ assert.equal((html.match(/HS-TED/g)||[]).length,1)
+ assert.match(top,/HS-TED.*12\.10 ~ 01\.05/)
+ assert.match(top,/간담회 &lt;안내&gt;.*12\.22\(화\)/)
+ assert.doesNotMatch(top,/오후 특강/)
+ assert.match(grid,/w29-block activity.*오후 특강/)
+ assert.doesNotMatch(grid,/HS-TED|간담회/)
+ click({w29:'notice',code29:'XP1',date29:''})
+ assert.match(modal,/HS-TED.*2026-12-10 ~ 2027-01-05.*학교 공고/)
+ click({w29:'notice',code29:'XP2',date29:'2026-12-22'})
+ assert.match(modal,/간담회 &lt;안내&gt;.*2026-12-22 · 시간 미정/)
+ state.weekly29.events.push({...event,title:'직접 등록한 참여 일정'})
+ click({w29:'today'})
+ assert.doesNotMatch(panel.outerHTML,/HS-TED/)
+ assert.match(panel.outerHTML,/w29-block activity.*직접 등록한 참여 일정/)
+ click({w29:'next'})
+ assert.match(panel.outerHTML,/시간 미정 비교과.*HS-TED/)
+ assert.doesNotMatch(panel.outerHTML,/간담회|직접 등록한 참여 일정/)
+ click({w29:'next'})
+ click({w29:'next'})
+ assert.doesNotMatch(panel.outerHTML,/시간 미정 비교과|w29-unscheduled|HS-TED/)
+})
+
 test('수강 중인 학점 과목만 불러오고 분반 선택으로 저장한다. 날짜, 다른 계획과 학적은 보존한다',async()=>{
  const views={},listeners={},panel={},p={id:'p',name:'계획',entries:[{code:'A',term:4},{code:'B',term:4}]}
  const other={...course,code:'A',planId:'other'},history=['A','C','D','E','F'].map((code,i)=>({code,term:i===4?3:4,status:['doing','done','cancelled','doing','doing'][i]}))
@@ -169,21 +214,29 @@ test('수강 중인 학점 과목만 불러오고 분반 선택으로 저장한�
  runInNewContext("Date.now=()=>Date.parse('2026-12-26T00:00:00Z');\n"+weeklyBrowser29()+'\n;'+readFileSync(new URL('../ui12/weekly.js',import.meta.url),'utf8'),ctx)
  ctx.page='timetable'
  const html=views.timetable()
- assert.match(html,/수강 중인 과목 1개/)
+ assert.match(html,/<details class="enroll39"><summary>.*수강 중인 과목 1개/)
+ assert.doesNotMatch(html,/과목·분반 선택|data-w29="class"/)
  assert.doesNotMatch(html,/과목[B-F]/)
  assert.equal((html.match(/class="w29-slot"/g)||[]).length,7*14)
  await new Promise(setImmediate)
+ assert.match(panel.outerHTML,/<details class="enroll39"><summary>.*1개 분반 선택 필요/)
+ const disclosure={open:true}
+ panel.querySelector=s=>s==='.enroll39'?disclosure:null
  assert.match(panel.outerHTML,/과목A 분반/)
  assert.doesNotMatch(panel.outerHTML,/봄분반/)
  assert.equal(saves,0)
  const select=value=>listeners.change({target:{dataset:{enroll39:JSON.stringify(['p',2026,'FALL','A'])},value}})
  select('0')
  assert.equal(saves,1)
+ assert.match(panel.outerHTML,/<details class="enroll39" open>/)
+ assert.doesNotMatch(panel.outerHTML,/분반 선택 필요/)
  assert.match(panel.outerHTML,/10:30~11:45/)
  assert.match(panel.outerHTML,/2026\.12\.14/)
  const saved=state.weekly29.classes[1]
  assert.deepEqual([saved.from,saved.to,saved.code],['2026-08-31','2026-12-19','A'])
+ disclosure.open=false
  select('1')
+ assert.match(panel.outerHTML,/<details class="enroll39">/)
  assert.match(panel.outerHTML,/18:00~19:45/)
  // All section times are visible in the picker. Only the selected one can appear on the board.
  const board=panel.outerHTML.split('aria-label="요일별 일정"')[1]
@@ -195,6 +248,10 @@ test('수강 중인 학점 과목만 불러오고 분반 선택으로 저장한�
  assert.equal(state.weekly29.classes[0],other)
  assert.equal(state.weekly29.events[0],event)
  assert.equal(history[0].status,'doing')
+ let modal=''
+ ctx.showModal=(_,body)=>modal=body
+ listeners.click({target:{closest:()=>({dataset:{w29:'event'}})}})
+ assert.match(modal,/data-term29="3".*다른 학기 과목 불러오기/)
  sections.A.push({term:'FALL',mode:'합',section:'7',time:'공학관201 금5~6'})
  select('2')
  assert.match(panel.outerHTML,/aria-label="금요일 교시"><button[^>]+><b>과목A<\/b><span>5~6교시<\/span><span>공학관201/)

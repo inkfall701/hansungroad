@@ -34,7 +34,7 @@
  }
  function adapt(node){
   if(node.nodeType!==1)return
-  const list='.tablewrap > table,.w29-table'
+  const list='.tablewrap > table'
   if(node.matches(list))adaptTable(node)
   node.querySelectorAll(list).forEach(adaptTable)
   const form=node.matches('#programsearchform')?node:node.querySelector('#programsearchform')
