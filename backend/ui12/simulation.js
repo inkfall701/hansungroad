@@ -13,6 +13,7 @@ function planSnapshot(p,reason){
 
 function cancelSimulation(){
  simResult=null
+ if(simType==='track')simOwner22=null
  render()
  document.querySelector('[data-action="runsim"]')?.focus()
  toast('변경을 취소했어요. 기존 계획을 유지합니다.')
