@@ -60,7 +60,7 @@ test('일선·일교는 학번별 참고 목표를 쓰고 개인 목표가 우�
  const home=readFileSync(new URL('../ui11/views.js',import.meta.url),'utf8')
  const source=home.slice(home.indexOf('const labels='),home.indexOf("document.addEventListener('submit',e=>{",home.indexOf('function radar(')))
  const profile={},env={state:{profile},rules12:()=>rules,hasUnknownResults:()=>false}
- const chart=runInNewContext('let roadmapChart20;'+source+'\nroadmapChart20',env)
+ const chart=runInNewContext('let roadmapChart20,creditRows20;'+source+'\nroadmapChart20',env)
  const empty={basic:0,dist:0,areas:new Set(),free:0}
  const model={m:{},basis:true,rows:[],detail12:{now:empty,after:{...empty,free:6}}}
  const a=chart(model)
@@ -93,32 +93,45 @@ function gradParts51(){
   panel:runInNewContext(files['src/workspace.js'].split('\n').find(l=>l.startsWith('const panel='))+'\npanel')}
  const slice=(from,to)=>home.slice(home.indexOf(from),home.indexOf(to,home.indexOf(from)))
  runInNewContext(slice('function graduationPanel(', "document.addEventListener('change'")+
-  slice('function summary18(', 'function warnings18(')+slice('function ratio20(', 'function selectGrad51('),ctx)
+  slice('function electiveNote53(', 'function warnings18('),ctx)
  return ctx
 }
-test('종합분석의 여섯 축은 취득과 계획을 구분하고 일선은 판정에서 분리한다',()=>{
+test('졸업요건 종합분석은 레이더 없이 취득, 계획 포함, 기준을 비교하고 일선 목표를 분리한다',()=>{
  const ctx=gradParts51()
- const rows=Array.from({length:6},()=>({target:39,earned:18,expected:21}))
- rows[0].unknown=true
- rows[1].expected=41
- rows[4]={target:21,earned:0,expected:6,formula:'130 − 31 − 39 − 39 = 21학점'}
- const original=structuredClone(rows)
- const html=ctx.chart51(rows,'<svg></svg>')
- assert.equal((html.match(/data-grad-axis=/g)||[]).length,6)
- assert.match(html,/교양필수 취득 —, 계획 포함 — 상세 보기/)
- assert.match(html,/선필교 취득 46.2%, 계획 포함 100%/)
- assert.match(html,/일선·일교 취득 0%, 계획 포함 28.6%/)
- assert.match(html,/참고 목표.*0 → 6 \/ 21학점/)
- assert.match(html,/졸업 판정에 사용하지 않아요/)
- assert.deepEqual(rows,original)
+ const free={target:21,earned:0,expected:6,formula:'130 − 31 − 39 − 39 = 21학점'}
+ const note=ctx.electiveNote53(free)
+ assert.match(note,/참고 목표.*0 → 6 \/ 21학점/)
+ assert.match(note,/졸업 판정에 사용하지 않아요/)
+ assert.match(ctx.electiveNote53({...free,unknown:true}),/이력 확인 필요/)
+ assert.match(ctx.electiveNote53({...free,personal:true}),/개인 목표/)
  const model={m:{},graduation:[{},{}],detail12:{checks:[['교양필수',1,1,8],['선택필수교양',0,3,7],['제1트랙 전공필수',3,6,15]]},
   rows:['total','general','track1','track2','points'].map(id=>({id,label:id,unit:'학점',actualRatio:10,projectedRatio:50,short:12,earned:3,expected:15,target:27}))}
- const panel=ctx.summary18(model)
+ const original=structuredClone(model)
+ const panel=ctx.summary18(model,free)
+ assert.deepEqual(model,original)
+ assert.doesNotMatch(panel,/data-grad-axis|<svg|radar11/)
+ assert.match(panel,/취득<\/span><span>계획 포함<\/span><span>졸업 기준/)
+ assert.equal((panel.match(/class="amount53"/g)||[]).length,15)
+ assert.equal((panel.match(/class="dual-progress"/g)||[]).length,5)
+ assert.match(panel,/취득 10%, 계획 포함 50%/)
+ assert.match(panel,/교양필수[\s\S]+선택필수교양/)
  assert.equal((panel.match(/<section id="requirement-/g)||[]).length,5)
- assert.equal((panel.match(/data-grad-check=/g)||[]).length,2)
  assert.equal((panel.match(/data-grad-review/g)||[]).length,2)
  assert.match(panel,/전필 9학점 포함/)
- assert.doesNotMatch(panel,/참고 목표|일선·일교/)
+ assert.ok(panel.indexOf('일선·일교')>panel.lastIndexOf('</section>'))
+})
+test('세부 요건 부족과 확인 불가능한 충족률을 구분한다',()=>{
+ const ctx=gradParts51()
+ const model={m:{confirmed121:{missing:['과목 <A>']}},graduation:[],detail12:{checks:[['교양필수',10,10,13]]},
+  rows:[{id:'general',label:'교양학점',unit:'학점',target:31,earned:31,expected:31,short:0,actualRatio:100,projectedRatio:100,status:'부족'},
+   {id:'points',label:'비교과 포인트',unit:'pt',target:800,earned:5,expected:10,short:null,actualRatio:null,projectedRatio:null,status:'확인 필요'}]}
+ const panel=ctx.summary18(model,{unknown:true})
+ assert.match(panel,/교양필수 3학점 부족/)
+ assert.match(panel,/세부 요건 확인/)
+ assert.match(panel,/과목 &lt;A>/)
+ assert.match(panel,/확인 필요/)
+ assert.equal((panel.match(/class="dual-progress"/g)||[]).length,1)
+ assert.doesNotMatch(panel,/NaN|undefined|null%/)
 })
 test('트랙 심사는 확인 상태와 증빙을 구별하고 중복 기준을 한 번만 보여준다',()=>{
  const ctx=gradParts51()

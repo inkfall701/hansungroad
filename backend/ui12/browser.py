@@ -197,23 +197,21 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as w:
  assert not p.locator('[data-add12]').count()
  assert p.locator('.grad18 section').count()==5
  assert p.locator('.grad18 details').count()==3
- assert p.locator('.grad-layout51 [data-grad-axis]').count()==6
- assert p.locator('.grad-layout51 svg .earned').count()==1
- assert p.locator('.grad-layout51 svg .expected').count()==1
- p.locator('[data-grad-axis="0"]').click()
- assert p.locator('#requirement-general details[open]').count()==1
- p.locator('[data-grad-axis="1"]').click()
- assert p.locator('[data-grad-check="1"].is-active51').count()==1
- p.locator('[data-grad-axis="4"]').click()
- assert p.locator('#requirement-elective[open]').count()==1
+ assert not p.locator('main [data-grad-axis],main .grad-chart51,main .radar11').count()
+ assert p.locator('.grad18 .amount53').count()==15
+ p.locator('#requirement-general summary').click()
+ assert '선택필수교양' in p.locator('#requirement-general').inner_text()
+ p.locator('#requirement-elective summary').click()
+ assert '졸업 판정에 사용하지 않아요' in p.locator('#requirement-elective').inner_text()
  desktop=p.viewport_size
  p.set_viewport_size(dict(width=375,height=812))
- p.locator('[data-grad-axis="2"]').click()
+ p.locator('#requirement-track1 summary').click()
  assert '전공필수' in p.locator('#requirement-track1').inner_text()
- p.wait_for_function("""()=>{
-  const rect=document.querySelector('#requirement-track1').getBoundingClientRect()
-  return rect.top>=60&&rect.bottom<=innerHeight
- }""")
+ assert p.locator('.grad18').evaluate('el=>el.scrollWidth<=el.clientWidth')
+ jump=p.locator('#requirement-track1 [data-grad-review]')
+ if jump.count():
+  jump.click()
+  assert p.locator('#review-track1:focus').count()==1
  p.set_viewport_size(desktop)
  p.evaluate('''()=>{window.before18=structuredClone(plan().entries)
  plan().entries.push(...['REQ0311','GEN0941'].map((code,i)=>({code,term:5,id:'check18'+i})))
