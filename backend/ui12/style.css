@@ -27,15 +27,22 @@
  .track23-panel .tablewrap,.general-history-group .tablewrap{overflow-x:auto;max-width:100%}
  .select12 select{min-width:0}
 }
-.grad-tracks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:16px}
-.grad-tracks article{display:flex;flex-direction:column;min-width:0;padding:16px;border:1px solid #dae5f4;border-radius:14px;background:#f7faff;color:#183459;overflow-wrap:anywhere}
+.grad-month{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;font-size:14px;font-weight:600;color:#365271}
+.grad-review{padding:var(--inset,16px);word-break:keep-all;overflow-wrap:anywhere}
+.grad-review>p{margin:0 0 16px;font-size:14px;line-height:1.65;color:#405773}
+.grad-tracks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
+.grad-tracks article{display:flex;flex-direction:column;min-width:0;padding:var(--inset,16px);border:1px solid #dae5f4;border-radius:12px;background:#f7faff;color:#183459}
 .grad-tracks h3,.grad-tracks ul{margin:0;padding:0;list-style:none}
-.grad-tracks li{padding:12px 0;border-bottom:1px solid #dde6f0}
-.grad-tracks li div,.grad-tracks footer{display:flex;gap:6px 10px;align-items:center;flex-wrap:wrap}
-.grad-tracks li div{justify-content:space-between;font-size:14px}
-.grad-tracks small,.grad-tracks p{display:block;color:#405773;font-size:13px;line-height:1.65}
-.grad-tracks small{margin-top:5px}
-.grad-tracks footer{margin-top:auto;font-size:13px}
+.grad-tracks h3,.grad-tracks li div,.grad-tracks footer{display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap}
+.grad-tracks h3{font-size:17px;line-height:1.5;padding-bottom:14px;border-bottom:1px solid #d5e1f0}
+.grad-tracks h3 span{padding:4px 9px;border-radius:6px;color:#194f9d;background:#e1edff;font-size:13px;white-space:nowrap}
+.grad-tracks li{padding:15px 0;border-bottom:1px solid #dde6f0}
+.grad-tracks li div{justify-content:space-between;font-size:15px;line-height:1.5}
+.grad-tracks .tag{font-size:12px;padding:3px 8px}
+.grad-tracks small,.grad-tracks p{display:block;color:#405773;font-size:14px;line-height:1.7}
+.grad-tracks small{margin-top:8px}
+.grad-tracks p{margin:14px 0 18px}
+.grad-tracks footer{margin-top:auto;gap:8px 16px;font-size:13px;line-height:1.65}
 .grad-tracks a{color:#124dad;text-decoration:underline;text-underline-offset:3px}
 #graduationMonth{max-width:100%;padding:7px 10px;border-radius:8px;border:1px solid #bacce5;background:white;color:#183459}
 

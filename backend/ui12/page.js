@@ -125,13 +125,13 @@ function graduationPanel(model){
  const months=[]
  for(let y=first;y<=last;y++)months.push(y+'-02',y+'-08')
  if(/^20\d\d-(02|08)$/.test(model.p.graduationMonth)&&!months.includes(model.p.graduationMonth))months.unshift(model.p.graduationMonth)
- const select='<label>졸업 예정 시기 <select id="graduationMonth"><option value="">미정</option>'+months.map(t=>'<option value="'+t+'" '+(model.p.graduationMonth===t?'selected':'')+'>'+t.slice(0,4)+'년 '+Number(t.slice(5))+'월</option>').join('')+'</select></label>'
+ const select='<label class="grad-month">졸업 예정 시기 <select id="graduationMonth"><option value="">미정</option>'+months.map(t=>'<option value="'+t+'" '+(model.p.graduationMonth===t?'selected':'')+'>'+t.slice(0,4)+'년 '+Number(t.slice(5))+'월</option>').join('')+'</select></label>'
  const cards=model.graduation.map((g,i)=>{
   const checks=g.checks.map(q=>'<li><div><b>'+esc(q.label)+'</b><span class="tag '+(q.status==='이수 확인'||q.status==='교과 이수 확인'?'green':'orange')+'">'+esc(q.status)+'</span></div>'+(q.detail?'<small>'+esc(q.detail)+'</small>':'')+'</li>').join('')
   const refs=g.links.map(([label,url])=>'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+' ↗</a>').join('')
-  return '<article><h3>제'+(i+1)+'트랙 · '+esc(g.track)+'</h3><ul>'+checks+'</ul><p>'+esc(g.summary)+'</p><footer>'+refs+'</footer></article>'
+  return '<article><h3><span>제'+(i+1)+'트랙</span> '+esc(g.track)+'</h3><ul>'+checks+'</ul><p>'+esc(g.summary)+'</p><footer>'+refs+'</footer></article>'
  }).join('')
- return panel('트랙별 졸업심사',select+'<p class="note12">실제 이수 기록만 반영해요. 수강 계획이나 비교과 포인트로 수상·서류 제출·학부 승인을 판정하지 않아요.</p><div class="grad-tracks">'+cards+'</div>')
+ return panel('트랙별 졸업심사','<div class="grad-review"><p>실제 이수 기록만 반영해요. 수강 계획이나 비교과 포인트로 수상·서류 제출·학부 승인을 판정하지 않아요.</p><div class="grad-tracks">'+cards+'</div></div>',select)
 }
 document.addEventListener('change',e=>{
  if(e.target.id!=='graduationMonth'||page!=='grad')return

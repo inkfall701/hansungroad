@@ -59,6 +59,7 @@ export function apply12(path,s){
   s=edit(s,'href="https://hsportal.hansung.ac.kr/" target="_blank" rel="noopener noreferrer">공식 인정 안내','href="https://hsportal.hansung.ac.kr/ko/certificate/national" target="_blank" rel="noopener noreferrer">공식 인정 안내')
   return s+'\n'+asset('links.js')
  case 'src/decision.js':
+  s=edit(s,"m.m.audit.issues.length?' · 충돌 확인':m.rows.some(missing32)","!m.m.audit.issues.length&&m.rows.some(missing32)")
   s=edit(s,"'계획 후 남은 전필':basis?names32(left32(requirementModel(p)))","'계획 후 남은 전필':basis?remainingMajor(rows)")
   s=s.replaceAll('rows.every(r=>r.projectedRatio===100)',"rows.every(r=>['취득 충족','계획상 충족'].includes(r.status))").replaceAll("r.actualRatio===100?'충족 완료':r.projectedRatio===100?", "r.status==='취득 충족'?'충족 완료':r.status==='계획상 충족'?")
   s=replaceBlock(s,'function rank32(', 'const kinds32=', '')
