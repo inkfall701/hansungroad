@@ -62,8 +62,10 @@ function trackMeter16(a,b){
   </div></div>`
 }
 
-function trackSummary16(from,to,i,a,b,count){
- const delta=b?b.earned-a.earned:null
+function trackSummary16(from,to,i,a,b,count,provisional){
+ const before=a?.earned??provisional?.[0]?.credit?.[i]
+ const after=b?.earned??provisional?.[1]?.credit?.[i]
+ const delta=Number.isFinite(before)&&Number.isFinite(after)?after-before:null
  const title=from===to?from+' · 유지':from+' → '+to
  const countLabel=count?count+'과목':b?'과목 변경 없음':''
  function stat(label,value,tone=''){
@@ -73,7 +75,7 @@ function trackSummary16(from,to,i,a,b,count){
   `<span>${name} <b>${esc(a[key])} → ${esc(b[key])}학점</b></span>`).join(''):''
  return `<section class="card track23-panel" data-slot="${i+1}">
   <div class="track23-heading"><span class="track-number track${i+1}">제${i+1}트랙</span><h2>${esc(title)}</h2>${countLabel?'<small>'+countLabel+'</small>':''}</div>
-  <div class="track23-stats">${stat('변경 전',a?.earned)}${stat('변경 후',b?.earned)}${stat('증감',delta>0?'+'+delta:delta,delta>0?'sim-up':delta<0?'sim-down':'')}</div>
+  <div class="track23-stats">${stat('변경 전',before)}${stat('변경 후',after)}${stat('증감',delta>0?'+'+delta:delta,delta>0?'sim-up':delta<0?'sim-down':delta===0?'sim-even':'')}</div>
   ${trackMeter16(a,b)}
   ${breakdown?'<div class="sim-credit-detail">'+breakdown+'</div>':''}
  </section>`
@@ -116,16 +118,20 @@ function trackLedger16(items,index){
  </section>`
 }
 
-function trackImpactCards16(p,q,report=null,termNames={}){
+function trackImpactCards16(p,q,report=null,termNames={},provisional=null){
  const rows=trackChangeRows(report,p,q,termNames)
  const byTrack=p.tracks.map((_,i)=>rows.filter(r=>r.fromIndex===i||r.toIndex===i))
- const panels=p.tracks.map((from,i)=>trackSummary16(from,q.tracks[i],i,report?.before[i],report?.after[i],byTrack[i].length)).join('')
+ const panels=p.tracks.map((from,i)=>trackSummary16(from,q.tracks[i],i,report?.before[i],report?.after[i],byTrack[i].length,provisional)).join('')
  const other=rows.filter(r=>r.fromIndex<0&&r.toIndex<0)
- const notes=[report?'이수 당시 기준으로 인정되는 전공학점을 비교해요.':'취득 학점은 학사 기준 조회 후 표시돼요.']
+ const notes=[report?'이수 당시 기준으로 인정되는 전공학점을 비교해요.':provisional?.every(t=>t?.credit)?'로드맵 기준 임시 집계예요. 이수 당시 학사 기준 확인 후 갱신돼요.':'취득 학점은 학사 기준 조회 후 표시돼요.']
+ const basis=[]
+ if(q.tracks.includes('컴퓨터공학부'))basis.push('컴퓨터공학부는 학부 단위 비교예요. 실제 트랙 변경은 웹공학·빅데이터 등 세부 트랙으로 확인하세요.')
+ if(q.tracks.includes('글로컬역사'))basis.push('글로컬역사는 모집이 중지된 기존 트랙이에요. 현행 트랙은 역사문화큐레이션이에요.')
  if(report?.converted)notes.push('일반선택으로 바뀌어도 총 취득학점은 그대로예요.')
  if(report?.pending||report?.unknown)notes.push('확인 중인 학점은 변경 후 인정 학점에서 제외했어요.')
  if(rows.some(r=>r.fromIndex>=0&&r.toIndex>=0&&r.fromIndex!==r.toIndex))notes.push('트랙을 옮긴 과목은 양쪽에 표시하고 한 번만 인정해요.')
  return `<p class="track-change-note">${notes.join(' ')}</p>
+  ${basis.length?'<p class="sim-basis">'+basis.join(' ')+'</p>':''}
   <div class="track23-grid">${panels}</div>
   <div class="sim-ledgers">${byTrack.map(trackLedger16).join('')}${trackLedger16(other,-1)}</div>`
 }

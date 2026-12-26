@@ -33,6 +33,10 @@ test('트랙 선택은 학생 정보로 시작하고 같은 화면에서만 수�
  assert.deepEqual(selected(p),['D','C'])
  state.profile={}
  assert.deepEqual(selected(p),['A','B'])
+ ctx.trackNames={'글로컬역사':'글로컬역사','역사문화큐레이션':'역사문화큐레이션'}
+ const history=ctx.simFields22({id:'history',tracks:['글로컬역사','역사문화큐레이션']})
+ assert.match(history,/value="글로컬역사" selected>글로컬역사 \(모집 중지\)/)
+ assert.match(history,/value="역사문화큐레이션" selected>역사문화큐레이션 \(구 글로컬역사\)/)
  assert.deepEqual(p.tracks,['A','B'])
  assert.doesNotMatch(s,/active:state\.active,simType,simChoices22/)
 })

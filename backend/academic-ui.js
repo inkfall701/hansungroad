@@ -177,10 +177,51 @@
   body.append(select('수강 연도',years(),compareYear,v=>{compareYear=+v;paint()}),selectors,sources(['curriculum','assign']),output);paint();
  }
  const views=[['학번별 졸업',graduation],['전공별 심사',byUnit],['변경·상호인정',()=>{for(const c of data.changes){const card=summary(c.title,c.summary);card.append(sources(c.sourceKeys));body.append(card)}}],['공통 과목',compare]];
+ // Names saved on roadmaps need not uniquely identify a registrar unit.
+ // Use only explicitly selected historical entries outside the current list.
+ function transferDirectory(data,entry,tracks){
+  const {units,terms}=data.coverage
+  const regular=y=>new Set(['SPRING','FALL'].flatMap(t=>terms[y+'-'+t]?.listed||[]))
+  const current=regular(data.courseYear),admitted=regular(entry)
+  const nameOf=id=>units[id].replace(/트랙$/,'')
+  const selected=new Set(tracks)
+  const options=Object.keys(units).filter(id=>
+   current.has(id)&&/(트랙|학과|전공|학부|학부제|과)$/.test(units[id])||selected.has(nameOf(id))
+  ).sort((a,b)=>units[a].localeCompare(units[b],'ko')||a.localeCompare(b))
+  const candidates=tracks.map(name=>options.filter(id=>nameOf(id)===name))
+  const ids=candidates.map((all,i)=>{
+   if(all.length===1)return all[0]
+   // K170 is the former single-department curriculum, V020 is the faculty
+   // listing for the track system. They must not be pooled.
+   if(tracks[i]==='컴퓨터공학부'&&entry>=2017&&all.includes('V020'))return 'V020'
+   const active=all.filter(id=>current.has(id))
+   const original=active.filter(id=>admitted.has(id))
+   if(original.length===1)return original[0]
+   if(active.length===1)return active[0]
+   // Overlapping directories: offer an explicit choice alongside the estimate.
+   return original[0]||active[0]||''
+  })
+  const label=id=>units[id]+' · '+id+(id==='K170'?' (구 학부제)':id==='V020'?' (학부 공통)':'')
+  return {ids,candidates,options:options.map(id=>[id,label(id)])}
+ }
+ function updateEarnedSummary(preview,r){
+  const summary=preview.closest('#sim-summary')
+  if(!summary)return
+  const before=r.before.reduce((sum,t)=>sum+t.earned,0)
+  const after=r.after.reduce((sum,t)=>sum+t.earned,0)
+  const delta=after-before
+  const tile=summary.querySelector('.stats16 > div')
+  tile.querySelector('small').textContent='취득 전공 인정'
+  tile.querySelector('strong').textContent=before+' → '+after+'학점'
+  tile.querySelector('span').textContent=(delta>0?'+':'')+delta+'학점'
+  const timing=summary.querySelector('.sim-credit-change')
+  if(timing)timing.textContent=delta?'전공 인정 학점이 '+Math.abs(delta)+'학점 '+(delta>0?'늘어요.':'줄어요.'):'전공 인정 학점은 그대로예요.'
+ }
+ const previewUnits=new WeakMap()
  function earnedImpact(r,planMajor){
   const parts=[]
   // The plan classifies courses from the catalog, the ledger checks the term they were earned.
-  if(r.recognized!==planMajor)parts.push('이수 당시 편성 기준 전공 인정 '+r.recognized+'학점')
+  if(planMajor!==undefined&&r.recognized!==planMajor)parts.push('이수 당시 편성 기준 전공 인정 '+r.recognized+'학점')
   parts.push('일반선택 전환 '+r.converted+'학점','남은 전공 '+r.majorGap+'학점')
   if(r.additional)parts.push('추가 이수 필요 '+r.additional+'학점')
   if(r.pending)parts.push('인정 확인 필요 '+r.pending+'학점')
@@ -193,20 +234,41 @@
   if(!stats||!cohort?.majorSplit){(preview||body).replaceChildren(element('p','학번과 현재 트랙을 등록한 2017~2026학번의 이수내역으로 비교할 수 있어요.'));return;}
   const rules={...cohort,sharedFoundation:data.sharedFoundation,...rules12()};
   const items=Array.from(new Set(state.history.map(row=>row.code)),record12).filter(Boolean);
-  const units=data.coverage.units,listed=new Set(['SPRING','FALL'].flatMap(t=>data.coverage.terms[data.courseYear+'-'+t].listed));
-  const options=Object.entries(units).filter(([id,name])=>listed.has(id)&&/(트랙|학과|전공|학부|학부제|과)$/.test(name))
-   .sort((a,b)=>a[1].localeCompare(b[1],'ko')).map(([id,n])=>[id,n+' · '+id]);
-  const idFor=name=>{const a=options.filter(([id])=>units[id].replace(/트랙$/,'')===name);return a.length===1?a[0][0]:''};
-  const base=page==='simtrack'&&typeof simResult!=='undefined'&&simResult?.tracks?simResult.tracks:p.tracks;
-  const ids=base.map(idFor),out=element('div'),controls=element('div','','hx-selects');
+  const simulated=page==='simtrack'&&typeof simResult!=='undefined'?simResult:null
+  const base=simulated?.tracks||p.tracks
+  const {units}=data.coverage
+  const {ids,candidates,options}=transferDirectory(data,entry,base)
+  if(simulated){
+   const prior=previewUnits.get(simulated)
+   if(prior)prior.forEach((id,i)=>{if(candidates[i].includes(id))ids[i]=id})
+  }
+  const out=element('div'),controls=element('div','','hx-selects')
   if(preview){
-   if(ids.includes('')||new Set(ids).size!==2){preview.textContent='전공 변경 학점 계산에서 정확한 전공 코드를 선택해 주세요.';return;}
-   const r=transferHEXA({state,items,stats,coverage:data.coverage,rules,targets:ids});
-   preview.replaceChildren(element('span',earnedImpact(r,Number(preview.dataset.planMajor))),
-     button('과목별 근거와 배정 보기',()=>open(5)));
    const target=document.getElementById('track-course-changes')
-   if(target)target.replaceChildren(...part(trackImpactCards16(p,simResult,r,names)).childNodes)
-   return;
+   const hint=element('span')
+   preview.replaceChildren(hint,button('과목별 근거와 배정 보기',()=>open(5)))
+   const compare=()=>{
+    if(ids.includes('')||new Set(ids).size!==2){
+     hint.textContent='편성 코드를 확인할 수 없는 전공이 있어요. 과목별 근거에서 전공을 선택해 주세요.'
+     return
+    }
+    let r
+    try{r=transferHEXA({state,items,stats,coverage:data.coverage,rules,targets:ids})}
+    catch(e){hint.textContent=e.message;return}
+    previewUnits.set(simulated,[...ids])
+    updateEarnedSummary(preview,r)
+    hint.textContent=earnedImpact(r)
+    if(target)target.replaceChildren(...part(trackImpactCards16(p,simulated,r,names)).childNodes)
+   }
+   candidates.forEach((list,i)=>{
+    if(list.length<2)return
+    const choices=options.filter(([id])=>list.includes(id))
+    const choice=select('제'+(i+1)+'트랙 계산 기준',choices,ids[i],id=>{ids[i]=id;compare()})
+    choice.className='sim-unit-choice'
+    preview.append(choice)
+   })
+   compare()
+   return
   }
   let program='융합전공 I',choices={};
   out.setAttribute('aria-live','polite');
