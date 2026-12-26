@@ -14,6 +14,56 @@ export function clock29(s){
  if(typeof s!=='string'||!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(s))return null
  const [h,m]=s.split(':').map(Number);return h*60+m
 }
+// 한성대 2026 수강신청 안내, 강의시간 안내 p.8. M is part of the period ID.
+// https://www.hansung.ac.kr/bbs/hansung/2127/60429/download.do#page=10
+export function periods29(day){
+ if(day<0||day>4)return []
+ if(day===1||day===4){
+  return [540,600,660,720,780,840,900,960,1020,1080,1135,1190,1245,1300]
+   .map((start,i)=>({first:String(i+1),last:(i+1)+'M',start,end:start+50}))
+ }
+ return [540,630,720,810,900,990,1080,1165,1245].map((start,i)=>({
+  first:['1','2M','4','5M','7','8M','10','11M','13'][i],
+  last:['2','3M','5','6M','8','9M','11','12M','14'][i],start,end:start+75
+ }))
+}
+export function hm29(minute){return [Math.floor(minute/60),minute%60].map(x=>String(x).padStart(2,'0')).join(':')}
+export function withClock29(slot,c){
+ if(c.source!=='school'||c.year!==2026||!['SPRING','FALL'].includes(c.term))return slot
+ const [a,b]=slot.time.replace('교시','').split(/[~-]/),list=periods29(slot.day)
+ const first=list.find(p=>p.first===a),last=list.find(p=>p.last===b)
+ if(!first||!last||last.end<=first.start)return slot
+ return {...slot,start:first.start,end:last.end,time:hm29(first.start)+'~'+hm29(last.end)+' · '+slot.time}
+}
+// Reuse lanes once an event has ended. Size each connected group independently.
+export function lanes29(rows){
+ const placed=[]
+ let group=[],until=0,ends=[]
+ function finish(){
+  for(const item of group)item.count=ends.length
+  group=[];ends=[]
+ }
+ for(const row of rows){
+  if(row.start==null)continue
+  if(row.start>=until)finish()
+  let lane=ends.findIndex(end=>end<=row.start)
+  if(lane<0)lane=ends.length
+  const item={row,lane,overlaps:[]}
+  ends[lane]=row.end;until=Math.max(until,row.end)
+  for(const prev of group){
+   if(prev.row.end<=row.start)continue
+   const end=Math.min(prev.row.end,row.end)
+   for(const target of [prev,item]){
+    const last=target.overlaps.at(-1)
+    if(last&&last.end>=row.start)last.end=Math.max(end,last.end)
+    else target.overlaps.push({start:row.start,end})
+   }
+  }
+  group.push(item);placed.push(item)
+ }
+ finish()
+ return placed
+}
 export function slots29(raw,source){
  const names='월화수목금토일',out=[]
  if(typeof raw!=='string')return null
@@ -27,7 +77,15 @@ export function slots29(raw,source){
   }
  }else{
   const re=/([월화수목금토일])\s*(\d{1,2}M?(?:\s*[~\-]\s*\d{1,2}M?)?)(?=[,\s/)]|$)/g
-  for(const m of raw.matchAll(re))out.push({day:names.indexOf(m[1]),time:m[2].replace(/\s+/g,'')+'교시',start:null,end:null,place:''})
+  for(const part of raw.split(/[/\n]/)){
+   let place='',offset=0
+   for(const m of part.matchAll(re)){
+    const prefix=part.slice(offset,m.index).replace(/^[,\s]+/,'').trim()
+    if(prefix)place=prefix
+    offset=m.index+m[0].length
+    out.push({day:names.indexOf(m[1]),time:m[2].replace(/\s+/g,'')+'교시',start:null,end:null,place})
+   }
+  }
  }
  const seen=new Set()
  return out.filter(s=>{const k=JSON.stringify(s);if(seen.has(k))return false;seen.add(k);return true})
@@ -48,7 +106,7 @@ export function validWeekly29(v){
  }
  unique.clear()
  for(const x of v.events){
-  if(!x||!str(x.id,100,true)||!str(x.planId,100,true)||!['비교과','교외활동'].includes(x.kind)||!str(x.title,180,true)||!validDate29(x.date)||
+  if(!x||!str(x.id,100,true)||!str(x.planId,100,true)||!['비교과','교외활동','개인 일정'].includes(x.kind)||!str(x.title,180,true)||!validDate29(x.date)||
    !str(x.note,300)||!str(x.programId,60)||x.programId&&!code(x.programId)||!str(x.start,5)||!str(x.end,5))return false
   if((x.start||x.end)&&(clock29(x.start)===null||clock29(x.end)===null||clock29(x.start)>=clock29(x.end)))return false
   if(unique.has(x.id))return false;unique.add(x.id)
@@ -59,12 +117,13 @@ export function weeklyRows29(week,classes,events,programs){
  const dates=Array.from({length:7},(_,i)=>shiftDay29(week,i)),last=dates[6],rows=[],notes=[]
  for(const c of classes){
   if(c.from>last||c.to<week)continue
-  const slots=slots29(c.raw,c.source)||[],base={kind:'수업',title:c.title,code:c.code,section:[c.mode,c.section].filter(Boolean).join(' '),source:c.source==='school'?'학교 분반 · 사용자 선택':'직접 입력',detail:c.raw,from:c.from,to:c.to}
+  const slots=slots29(c.raw,c.source)||[],base={kind:'수업',year:c.year,term:c.term,title:c.title,code:c.code,section:[c.mode,c.section].filter(Boolean).join(' '),source:c.source==='school'?'학교 분반 · 사용자 선택':'직접 입력',detail:c.raw,from:c.from,to:c.to}
   if(!slots.length){notes.push({...base,date:'',time:'요일·시간 미표기'});continue}
-  for(const slot of slots){
+  for(const unplaced of slots){
+   const slot=withClock29(unplaced,c)
    const date=dates[slot.day]
    if(date<c.from||date>c.to)continue
-   rows.push({...base,date,time:slot.time,start:slot.start,end:slot.end,detail:slot.place||c.raw})
+   rows.push({...base,date,time:slot.time,start:slot.start,end:slot.end,place:slot.place,detail:slot.place||c.raw})
   }
  }
  for(const e of events){
@@ -124,4 +183,4 @@ export function xlsx29(sheets){
  for(const part of [...local,...central,end]){result.set(part,cursor);cursor+=part.length}
  return result
 }
-export const weeklyBrowser29=()=>[validDate29,shiftDay29,today29,monday29,clock29,slots29,classKey29,validWeekly29,weeklyRows29,xml29,xlsx29].map(f=>f.toString()).join('\n')
+export const weeklyBrowser29=()=>[validDate29,shiftDay29,today29,monday29,clock29,periods29,hm29,withClock29,lanes29,slots29,classKey29,validWeekly29,weeklyRows29,xml29,xlsx29].map(f=>f.toString()).join('\n')

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {test} from 'node:test'
 import {Script,runInNewContext} from 'node:vm'
 import {readFileSync} from 'node:fs'
-import {validDate29,shiftDay29,today29,monday29,slots29,validWeekly29,weeklyRows29,xlsx29,weeklyBrowser29} from '../ui12/weekly-model.mjs'
+import {validDate29,shiftDay29,today29,monday29,slots29,lanes29,validWeekly29,weeklyRows29,xlsx29,weeklyBrowser29} from '../ui12/weekly-model.mjs'
 const course={planId:'p',year:2026,term:'FALL',code:'COURSE1',section:'A',mode:'주',source:'manual',raw:'월 09:00~10:15 / 강의실\n수 09:00~10:15',from:'2026-12-21',to:'2026-12-22',title:'수업'}
 const event={id:'e',planId:'p',kind:'비교과',title:'활동',date:'2026-12-21',start:'09:30',end:'10:30',note:'',programId:'XP1'}
 test('한국 시간 월요일과 실제 날짜의 유효성을 검증한다',()=>{
@@ -92,4 +92,64 @@ test('개인시간표는 학업 관리에서 열고 종합현황 상단 요약 �
  assert.deepEqual(state,original)
  state.setupDone=false
  assert.doesNotMatch(open.timetable(),/id="week29"/)
+})
+
+test('2026 정규학기는 요일과 야간 시간에 맞춰 교시와 강의실을 연결한다',()=>{
+ const school={...course,source:'school',raw:'상상관204 월11M~12M,목10~11 / 탐구관301 화10~11M / 미래관305 금2~3M',to:'2026-12-27'}
+ const v=weeklyRows29('2026-12-21',[school],[],[])
+ assert.deepEqual(v.rows.map(r=>[r.place,r.start,r.end]),[
+  ['상상관204',1165,1240],['탐구관301',1080,1185],['상상관204',1080,1155],['미래관305',600,710]])
+ assert.equal(v.rows[0].time,'19:25~20:40 · 11M~12M교시')
+ const unresolved=weeklyRows29('2026-12-21',[{...school,raw:'토5~6M,월2~3M'}],[],[])
+ assert.ok(unresolved.rows.every(r=>r.start===null))
+ assert.equal(weeklyRows29('2026-12-21',[{...school,term:'WINTER'}],[],[]).rows[0].start,null)
+ const personal={...event,kind:'개인 일정',programId:'',start:'11:45',end:'12:00'}
+ assert.ok(validWeekly29({classes:[school],events:[personal]}))
+ const check=start=>weeklyRows29('2026-12-21',[{...school,raw:'온라인강좌 1.5시간 / 상상관204 월2M~3M'}],[{...personal,start}],[]).rows
+ assert.ok(check('11:45').every(r=>!r.conflict))
+ assert.ok(check('11:44').every(r=>r.conflict))
+})
+test('겹친 구간만 표시하고 연속된 별개 일정은 전체 너비를 사용한다',()=>{
+ const items=lanes29([[540,660],[570,600],[585,615],[630,675],[675,720],[null,null]].map(([start,end])=>({start,end})))
+ assert.deepEqual(items.map(p=>[p.lane,p.count]),[[0,3],[1,3],[2,3],[1,3],[0,1]])
+ assert.deepEqual(items[0].overlaps,[{start:570,end:615},{start:630,end:660}])
+ assert.deepEqual(items[4].overlaps,[])
+})
+test('주간표는 빈칸에 날짜와 시간을 채우고 개인 일정 저장·수정과 시간 미정 표시를 지원한다',()=>{
+ const open={},listeners={},panel={},p={id:'p',name:'기본',entries:[]}
+ const old={...event,start:'',end:'',title:'시간 미정인 활동'}
+ const state={setupDone:true,profile:{current:4},history:[],weekly29:{classes:[],events:[old]}}
+ let modal=''
+ const ctx={workspaceViews:open,state,page:'home',plan:()=>p,sourceAttempts:()=>[],location:{protocol:'file:'},
+  heading:name=>name,go:()=>'',currentLine:()=>'',showModal:(_,body)=>modal=body,closeModal:()=>{},persist:()=>true,toast:()=>{},
+  document:{getElementById:()=>panel,addEventListener:(key,fn)=>listeners[key]=fn}}
+ runInNewContext("Date.now=()=>Date.parse('2026-12-22T00:00:00Z');\n"+weeklyBrowser29()+'\n;'+readFileSync(new URL('../ui12/weekly.js',import.meta.url),'utf8'),ctx)
+ ctx.page='timetable'
+ const click=dataset=>listeners.click({target:{closest:()=>({dataset})}})
+ const html=open.timetable()
+ assert.equal((html.match(/role="group"/g)||[]).length,7)
+ assert.match(html,/시간 확인 필요[\s\S]+시간 미정인 활동/)
+ assert.match(html,/data-date29="2026-12-21" data-start29="10:30" data-end29="11:45"/)
+ assert.match(html,/data-date29="2026-12-22" data-start29="18:55" data-end29="19:45"/)
+ click({w29:'slot',date29:'2026-12-21',start29:'10:30',end29:'11:45'})
+ for(const val of ['2026-12-21','10:30','11:45'])assert.ok(modal.includes('value="'+val+'"'))
+ assert.match(modal,/value="개인 일정" selected/)
+ const save=(id,title,start,end)=>{
+  const fields={kind:'개인 일정',title,date:'2026-12-21',start,end,note:'',programId:''}
+  const elements=Object.fromEntries(Object.entries(fields).map(([k,value])=>[k,{value}]))
+  listeners.submit({preventDefault(){},target:{id:'week-event29',dataset:{plan:p.id,id},elements}})
+ }
+ save('','면담 <A>','10:30','11:45')
+ assert.match(panel.outerHTML,/w29-block personal/)
+ assert.match(panel.outerHTML,/면담 &lt;A&gt;/)
+ const id=state.weekly29.events[1].id
+ click({w29:'edit-event',event29:id})
+ assert.match(modal,/면담 &lt;A&gt;/)
+ save(id,'면담','07:45','08:15')
+ assert.equal(state.weekly29.events.length,2)
+ assert.match(panel.outerHTML,/>07:00<\/span>/)
+ save('','스터디','08:00','08:45')
+ assert.equal((panel.outerHTML.match(/class="w29-overlap"/g)||[]).length,2)
+ assert.match(panel.outerHTML,/시간 겹침 08:00~08:15/)
+ assert.equal(state.weekly29.events[0],old)
 })
