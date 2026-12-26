@@ -1,3 +1,10 @@
+function existingActivityButton39(){
+ const p=plan()
+ const canAdd=C.some(c=>!c.cr&&!PROGRAM_BY_ID[c.id]&&(!c.tracks.length||c.tracks.some(k=>p.tracks.includes(k)))&&
+  !p.entries.some(e=>e.code===c.id&&!['failed','cancelled'].includes(status(e)))&&
+  !state.history.some(e=>e.code===c.id&&['doing','done'].includes(e.status)))
+ return canAdd?btn('기존 활동을 계획에 추가','add','sm','data-term="'+state.profile.current+'"'):''
+}
 let status11='any'
 const statusControls11=()=>{
  const choices=[['any','전체'],['open','모집 중'],['soon','마감 임박 · 7일 이내'],['running','운영 중']]
