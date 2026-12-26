@@ -127,11 +127,22 @@ function graduationPanel(model){
  if(/^20\d\d-(02|08)$/.test(model.p.graduationMonth)&&!months.includes(model.p.graduationMonth))months.unshift(model.p.graduationMonth)
  const select='<label class="grad-month">졸업 예정 시기 <select id="graduationMonth"><option value="">미정</option>'+months.map(t=>'<option value="'+t+'" '+(model.p.graduationMonth===t?'selected':'')+'>'+t.slice(0,4)+'년 '+Number(t.slice(5))+'월</option>').join('')+'</select></label>'
  const cards=model.graduation.map((g,i)=>{
-  const checks=g.checks.map(q=>'<li><div><b>'+esc(q.label)+'</b><span class="tag '+(q.status==='이수 확인'||q.status==='교과 이수 확인'?'green':'orange')+'">'+esc(q.status)+'</span></div>'+(q.detail?'<small>'+esc(q.detail)+'</small>':'')+'</li>').join('')
-  const refs=g.links.map(([label,url])=>'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+' ↗</a>').join('')
-  return '<article><h3><span>제'+(i+1)+'트랙</span> '+esc(g.track)+'</h3><ul>'+checks+'</ul><p>'+esc(g.summary)+'</p><footer>'+refs+'</footer></article>'
+  const checks=g.checks.map(q=>{
+   const tone=['이수 확인','교과 이수 확인'].includes(q.status)?'met':
+    q.status==='이수 기록 없음'?'missing':/확인|문의|제출/.test(q.status)?'verify':'info'
+   return '<li><div><b>'+esc(q.label)+'</b><span class="review-state51 '+tone+'">'+esc(q.status)+'</span></div>'+
+    (q.detail?'<small>'+esc(q.detail)+'</small>':'')+'</li>'
+  }).join('')
+  const links=g.links.map(([label,url])=>'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+' ↗</a>')
+  const summary=g.summary&&!g.checks.some(q=>q.detail===g.summary)?'<p>'+esc(g.summary)+'</p>':''
+  const portal=g.links.findIndex(([label])=>label==='종합정보시스템')
+  const system=portal<0?'':links.splice(portal,1)[0]
+  const sources=links.length?'<div class="review-refs51">'+links.join('')+'</div>':''
+  const full=(checks&&summary)||sources?'<details><summary>심사 기준'+(sources?' 및 관련 자료':'')+'</summary>'+(checks?summary:'')+sources+'</details>':''
+  return '<article id="review-track'+(i+1)+'" tabindex="-1"><h3><span>제'+(i+1)+'트랙</span> '+esc(g.track)+'</h3>'+
+   (checks?'<ul>'+checks+'</ul>':summary)+'<footer>'+full+system+'</footer></article>'
  }).join('')
- return panel('트랙별 졸업심사','<div class="grad-review"><p>실제 이수 기록만 반영해요. 수강 계획이나 비교과 포인트로 수상·서류 제출·학부 승인을 판정하지 않아요.</p><div class="grad-tracks">'+cards+'</div></div>',select)
+ return panel('트랙별 졸업심사','<div class="grad-review"><p>교과목은 실제 이수 기록으로 확인해요. 수상 실적과 서류 제출, 최종 승인은 소속 학부에서 확인하세요.</p><div class="grad-tracks">'+cards+'</div></div>',select)
 }
 document.addEventListener('change',e=>{
  if(e.target.id!=='graduationMonth'||page!=='grad')return
@@ -157,7 +168,8 @@ function summary18(model){
     const gap=n-b
     reasons.push(label==='전공필수'&&gap<=r.short?'전필 '+gap+'학점 포함':label+' '+gap+unit+' 부족')
    }
-   details.push('<li><span>'+esc(label)+'</span><b>'+a+' → '+b+' / '+n+unit+'</b></li>')
+   const axis=label==='교양필수'?0:label==='선택필수교양'?1:null
+   details.push('<li'+(axis===null?'':' data-grad-check="'+axis+'" tabindex="-1"')+'><span>'+esc(label)+'</span><b>'+a+' → '+b+' / '+n+unit+'</b></li>')
   }
   if(r.id==='general'&&missing.length){
    if(!reasons.some(x=>x.startsWith('교양필수')))reasons.push('교양필수 '+missing.length+'과목 이수 확인')
@@ -169,13 +181,14 @@ function summary18(model){
   const tone=!known?'':r.short>0||reasons.length?'orange':r.status==='취득 충족'?'green':'blue'
   const meter=known?`<div class="dual-progress" title="취득 ${percentText(r.actualRatio)} · 계획 포함 ${percentText(r.projectedRatio)}" role="img" aria-label="취득 ${percentText(r.actualRatio)}, 계획 포함 ${percentText(r.projectedRatio)}"><i class="projection" style="width:${r.projectedRatio}%"></i><i class="confirmed" style="width:${r.actualRatio}%"></i></div>`:''
   const summary=reasons.length>2?reasons[0]+' 외 '+(reasons.length-1)+'건':reasons.join(' · ')
+  const jump=index>=0&&model.graduation[index]?'<button type="button" class="review-jump51" data-grad-review aria-controls="review-track'+(index+1)+'">제'+(index+1)+'트랙 졸업심사 보기 ↓</button>':''
   const sub=details.length?`<details><summary>${esc(summary||'세부 이수 기준')}</summary>
-   <ul>${details.join('')}</ul><small>취득 → 계획 포함 / 기준${index>=0?' · 전공기초와 전공필수는 트랙 합계에 포함돼요.':''}</small></details>`:''
+   <ul>${details.join('')}</ul><small>취득 → 계획 포함 / 기준${index>=0?' · 전공기초와 전공필수는 트랙 합계에 포함돼요.':''}</small>${jump}</details>`:jump
   return `<section id="requirement-${r.id}" tabindex="-1"><div class="line18"><b>${esc(r.label)}</b>
-   <span>${fmtNum(r.earned)} → <strong>${fmtNum(r.expected)}</strong> / ${r.target==null?'—':fmtNum(r.target)}${r.unit}</span>
+   <span class="amount51">${fmtNum(r.earned)} → <strong>${fmtNum(r.expected)}</strong> / ${r.target==null?'—':fmtNum(r.target)}${r.unit}</span>
    <div>${meter}</div><span class="tag ${tone}">${esc(tag)}</span></div>${sub}</section>`
  }).join('')
- return '<div class="grad18"><small>취득 → 계획 포함 / 기준　·　진한 막대는 취득, 옅은 막대는 계획 포함</small>'+groups+'</div>'
+ return '<div class="grad18"><small>취득 → 계획 포함 / 졸업 기준</small>'+groups+'</div>'
 }
 function warnings18(issues){
  const groups=new Map()
@@ -192,6 +205,59 @@ function warnings18(issues){
   return grouped?'<details><summary>'+calendarLabel(key)+' · '+rows.length+'건 개설 미확정 · 예상 학점 제외</summary>'+items+'</details>':items
  }).join('')
 }
+// Use the same six axes, SVG and percentage rounding on both planning screens.
+function plot20(el){
+ const svg=el.querySelector('svg')
+ svg.setAttribute('aria-hidden','true')
+ svg.querySelectorAll('text').forEach(n=>n.remove())
+ return svg.outerHTML
+}
+function ratio20(row,key){
+ if(row.unknown||!(row.target>0)||!Number.isFinite(row[key]))return '—'
+ return (row[key]>=row.target?100:Math.min(99.9,Math.round(1000*row[key]/row.target)/10))+'%'
+}
+function chart51(rows,svg){
+ const axes=[['교양필수','general'],['선필교','general'],['제1트랙','track1'],['제2트랙','track2'],['일선·일교','elective'],['비교과','points']]
+ const controls=axes.map(([label,id],i)=>{
+  const row=rows[i],actual=ratio20(row,'earned'),expected=ratio20(row,'expected')
+  return `<button type="button" data-grad-axis="${i}" aria-pressed="false" aria-controls="requirement-${id}" aria-label="${label} 취득 ${actual}, 계획 포함 ${expected} 상세 보기">${label}<b>${expected}</b></button>`
+ }).join('')
+ const free=rows[4]
+ const amount=free.unknown?'이력 확인 필요':fmtNum(free.earned)+' → '+fmtNum(free.expected)+(free.target?' / '+fmtNum(free.target):'')+'학점'
+ const goal=free.personal?'개인 목표':free.target?'참고 목표':'목표 미설정'
+ const rule=free.personal?'직접 설정한 목표예요.':free.formula?'졸업 총학점에서 교양과 두 트랙의 최소학점을 뺀 값이에요. ('+esc(free.formula)+')':'개인 목표를 설정하면 달성률을 볼 수 있어요.'
+ return `<section class="card work-panel grad-chart51"><div class="panel-head"><h2>HSU HEXA</h2>
+  <div class="grad-legend51"><span>취득</span><span>계획 포함</span></div></div>
+  <div class="grad-plot51"><div class="radar11 grad-radar51">${svg}${controls}</div>
+  <div class="grad-help51">계획 포함 달성률이에요. 항목을 눌러 세부 기준을 확인하세요.</div></div>
+  <details id="requirement-elective" class="elective51"><summary><b>일선·일교</b><span>${goal}</span><strong>${amount}</strong></summary>
+  <p>${rule} 일교는 교양학점에도 포함될 수 있어요. 이 목표는 졸업 판정에 사용하지 않아요.</p></details></section>`
+}
+function selectGrad51(button){
+ const layout=button.closest('.grad-layout51')
+ const target=document.getElementById(button.getAttribute('aria-controls'))
+ if(!target||!layout)return
+ const index=button.dataset.gradAxis
+ for(const control of layout.querySelectorAll('[data-grad-axis]'))control.setAttribute('aria-pressed',String(control===button))
+ layout.querySelectorAll('.is-active51').forEach(node=>node.classList.remove('is-active51'))
+ target.classList.add('is-active51')
+ const more=target.matches('details')?target:target.querySelector('details')
+ if(more)more.open=true
+ const line=target.querySelector('[data-grad-check="'+index+'"]')
+ line?.classList.add('is-active51')
+ const spot=line||more?.querySelector('summary')||target
+ spot.focus({preventScroll:true})
+ spot.scrollIntoView({block:'nearest',inline:'nearest'})
+}
+document.addEventListener('click',event=>{
+ if(page!=='grad')return
+ const axis=event.target.closest('[data-grad-axis]')
+ if(axis)return selectGrad51(axis)
+ const jump=event.target.closest('[data-grad-review]')
+ if(!jump)return
+ const review=document.getElementById(jump.getAttribute('aria-controls'))
+ if(review){review.focus({preventScroll:true});review.scrollIntoView({block:'start'})}
+})
 const originalGrad18=workspaceViews.grad
 workspaceViews.grad=()=>{
  const d=part(originalGrad18()),m=requirementModel(),review=graduationPanel(m)
@@ -201,15 +267,21 @@ workspaceViews.grad=()=>{
   return d.innerHTML
  }
  const parent=wrap.closest('.card')
+ const {rows,markup}=roadmapChart20(m)
+ const layout=document.createElement('div')
+ layout.className='grad-layout51'
+ layout.innerHTML=chart51(rows,plot20(part(markup)))
  wrap.outerHTML=summary18(m)
+ parent.before(layout)
+ layout.append(parent)
  const caption=d.querySelector('.analysis-caption')
- if(caption)caption.textContent='학점이 채워져도 세부 요건과 트랙별 심사는 별도로 확인하세요.'
+ if(caption)caption.textContent='학점 달성률과 졸업심사 결과는 다를 수 있어요. 최종 졸업 여부는 학교에서 판정해요.'
  const warning=[...d.querySelectorAll('h2')].find(h=>h.textContent.trim()==='검증 확인 사항')?.closest('.card')
  if(warning){
   if(m.m.audit.issues.length)warning.innerHTML='<h2>확인할 계획</h2>'+warnings18(m.m.audit.issues)
   else warning.remove()
  }
- parent?.insertAdjacentHTML('afterend',review)
+ layout.insertAdjacentHTML('afterend',review)
  return d.innerHTML
 }
 // Keep selection out of the saved plan and the independent course finder.
@@ -231,12 +303,9 @@ function editor20(m){
  const gap=r=>r.unknown||!r.target||!Number.isFinite(r.expected)?null:Math.max(0,r.target-r.expected)
  if(axis20==null)axis20=[2,3,0,1,5,4].find(i=>gap(rows[i])>0)??2
  const r=rows[axis20],unit=axis20===5?'pt':'학점',left=gap(r)
- const el=part(markup),svg=el.querySelector('svg')
- svg.setAttribute('aria-hidden','true')
- svg.querySelectorAll('text').forEach(n=>n.remove())
+ const el=part(markup)
  const controls=rows.map((x,i)=>{
-  const pct=gap(x)!=null?(x.expected>=x.target?100:Math.min(99.9,Math.round(1000*x.expected/x.target)/10))+'%':
-   i===4&&!x.unknown&&Number.isFinite(x.expected)?x.expected+'학점':'—'
+  const pct=i===4&&!x.unknown&&!x.target&&Number.isFinite(x.expected)?x.expected+'학점':ratio20(x,'expected')
   const label=['교양필수','선필교','제1트랙','제2트랙','일선·일교','비교과'][i]
   return `<button type="button" data-axis20="${i}" aria-pressed="${i===axis20}" aria-label="${label} 계획 포함 ${pct} 추천 보기">${label}<b>${pct}</b></button>`
  }).join('')
@@ -245,7 +314,7 @@ function editor20(m){
  const status=freeWithoutGoal?'개인 목표 미설정':left===null?'기준 확인 필요':left?axis20===4?'목표까지 '+left+unit:left+unit+' 부족':'목표량 도달'
  const summary=r.unknown||!Number.isFinite(r.earned)||!Number.isFinite(r.expected)?'이수 기록을 먼저 확인해 주세요.':'취득 '+r.earned+unit+' → 계획 포함 '+r.expected+unit+(r.target?' / '+r.target+unit:'')
  const chart=`<div class="panel-head"><h2>HSU HEXA</h2><span class="key11">━ 취득　┄ 계획 포함</span></div>
- <div class="radar11 map20">${svg.outerHTML}${controls}</div><p class="caption20">계획 포함 기준이에요. ${rows[4].target&&!rows[4].personal?'일선·일교는 참고 목표 기준이에요. ':''}영역을 눌러 추천을 확인하세요.</p>
+ <div class="radar11 map20">${plot20(el)}${controls}</div><p class="caption20">계획 포함 기준이에요. ${rows[4].target&&!rows[4].personal?'일선·일교는 참고 목표 기준이에요. ':''}영역을 눌러 추천을 확인하세요.</p>
  <div class="focus20"><b>${esc(title)}</b><strong>${status}</strong><small>${summary}${axis20===4&&r.target?(r.personal?' · 개인 목표':' · 참고 목표'):''}</small></div>
  ${el.querySelector('details')?.outerHTML||''}`
  const context=JSON.stringify([m.p.id,m.p.tracks,term20,axis20])

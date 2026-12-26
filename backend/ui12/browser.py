@@ -197,7 +197,16 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as w:
  assert not p.locator('[data-add12]').count()
  assert p.locator('.grad18 section').count()==5
  assert p.locator('.grad18 details').count()==3
- p.locator('#requirement-track1 summary').click()
+ assert p.locator('.grad-layout51 [data-grad-axis]').count()==6
+ assert p.locator('.grad-layout51 svg .earned').count()==1
+ assert p.locator('.grad-layout51 svg .expected').count()==1
+ p.locator('[data-grad-axis="0"]').click()
+ assert p.locator('#requirement-general details[open]').count()==1
+ p.locator('[data-grad-axis="1"]').click()
+ assert p.locator('[data-grad-check="1"].is-active51').count()==1
+ p.locator('[data-grad-axis="4"]').click()
+ assert p.locator('#requirement-elective[open]').count()==1
+ p.locator('[data-grad-axis="2"]').click()
  assert '전공필수' in p.locator('#requirement-track1').inner_text()
  p.evaluate('''()=>{window.before18=structuredClone(plan().entries)
  plan().entries.push(...['REQ0311','GEN0941'].map((code,i)=>({code,term:5,id:'check18'+i})))
