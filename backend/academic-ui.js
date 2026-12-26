@@ -245,6 +245,16 @@
    report.details.length?'전공에서 일반선택으로 바뀌는 취득 과목은 없어요.':'비교할 취득 과목이 없어요.'
   target.replaceChildren(element('p',note,'track-change-note'),view)
  }
+ function earnedImpact(r,planMajor){
+  const parts=[]
+  // The plan classifies courses from the catalog, the ledger checks the term they were earned.
+  if(r.recognized!==planMajor)parts.push('이수 당시 편성 기준 전공 인정 '+r.recognized+'학점')
+  parts.push('일반선택 전환 '+r.converted+'학점','남은 전공 '+r.majorGap+'학점')
+  if(r.additional)parts.push('추가 이수 필요 '+r.additional+'학점')
+  if(r.pending)parts.push('인정 확인 필요 '+r.pending+'학점')
+  if(r.unknown)parts.push('미확인 이력 '+r.unknown+'건')
+  return parts.join(' · ')
+ }
  function transfer(preview=null){
   const p=plan(),entry=Number(state.profile.entry),stats=confirmed121(p);
   const cohort=data.cohorts.find(c=>c.entry===entry);
@@ -260,9 +270,7 @@
   if(preview){
    if(ids.includes('')||new Set(ids).size!==2){preview.textContent='전공 변경 학점 계산에서 정확한 전공 코드를 선택해 주세요.';return;}
    const r=transferHEXA({state,items,stats,coverage:data.coverage,rules,targets:ids});
-   preview.replaceChildren(element('b','취득 과목 기준 · 변경 후 예상'),
-     element('p','전공 인정 '+r.recognized+'학점 · 일선 전환 '+r.converted+'학점 · 추가 이수 증가 '+r.additional+'학점'),
-     element('small','남은 전공 '+r.majorGap+'학점 · 확인 필요 '+r.pending+'학점 · 미확인 이력 '+r.unknown+'건'),
+   preview.replaceChildren(element('span',earnedImpact(r,Number(preview.dataset.planMajor))),
      button('과목별 근거와 배정 보기',()=>open(5)));
    const target=document.getElementById('track-course-changes')
    if(target)showTrackChanges(target,r,p,simResult)
@@ -577,11 +585,11 @@
   queueMicrotask(async()=>{
    const node=document.getElementById('hx-transfer-preview');
    if(!node)return;
+   node.textContent='취득 과목 확인 중…';
    try{data=await(request??=read(endpoint));if(node.isConnected&&page==='simtrack')transfer(node);}
    catch{request=null;node.textContent='학사 기준에서 전공 변경 학점을 다시 조회해 주세요.';}
   });
-  return html.replace('<div id="simpreview" tabindex="-1">','<div id="simpreview" tabindex="-1"><section class="card hx-preview" id="hx-transfer-preview" aria-live="polite">변경 학점 계산 중…</section>')
-    .replace('취득 인정 전공학점','기존 계획 기준 전공학점');
+  return html;
  };
  workspaceViews.activity=()=>{
   const status=NOTICE_META.stale?'최근 갱신 지연 · 마지막 확인 ':'학교 공개 공고 · ';

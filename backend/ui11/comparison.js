@@ -61,8 +61,8 @@ function comparison16(p,q){
  const timing=delta?'전공으로 인정되는 학점이 '+Math.abs(delta)+'학점 '+(delta>0?'늘어요.':'줄어요.')+(a.m.earned===b.m.earned?' 총 취득학점은 그대로예요.':''):shift?'마지막 계획이 '+Math.abs(shift)+'학기 '+(shift>0?'뒤로 밀려요.':'앞당겨져요.'):a.end>state.profile.current?'마지막 계획 학기는 같아요.':''
  const help=b.m.audit.issues.length?'아래 검증 확인 사항에서 보류 사유를 먼저 확인하세요.':!b.valid?'졸업 시기를 보려면 남은 요건과 이수 기록을 확인하세요.':'졸업 예상은 계획에 따른 참고용이에요.'
  return `<section class="compare16"><h2>변경 전후 한눈에 보기</h2>
- <div class="stats16">${metric('전공 인정','earnedMajor','학점')+metric('전체 예상','expected','학점')+metric('검증 보류','held','학점')+metric('확인 사항',null,'건',x=>x.m.audit.issues.length)}</div>
- <p class="explain16">${esc(message+' '+timing+' '+help)}</p>
+ <div class="stats16">${metric(leave?'전공 인정':'계획상 전공 인정','earnedMajor','학점')+metric('전체 예상','expected','학점')+metric('검증 보류','held','학점')+metric('확인 사항',null,'건',x=>x.m.audit.issues.length)}</div>
+ <div class="explain16"><p>${esc(message+' '+timing+' '+help)}</p>${leave?'':'<div id="hx-transfer-preview" data-plan-major="'+b.m.earnedMajor+'" aria-live="polite"></div>'}</div>
  ${overlap16(a,b)}${timeline16(a,b)}
  <div class="sim-decision"><small>‘${esc(p.name)}’에만 적용해요. 이전 계획은 자동 백업되며 실제 학적과 이수 기록은 그대로예요.</small>
  <div class="row">${btn('취소','cancelsim')}${btn('현재 계획에 적용','savesim','primary')}</div></div>
@@ -73,7 +73,7 @@ function comparison16(p,q){
 function simulationDetails16(p,q,a,b,leave){
  const rows=[
   ['트랙',esc(p.tracks.join(' · ')),esc(q.tracks.join(' · '))],
-  ['취득 인정 전공학점',a.m.earnedMajor,b.m.earnedMajor],
+  [leave?'취득 인정 전공학점':'계획상 전공 인정 학점',a.m.earnedMajor,b.m.earnedMajor],
   ['검증 후 예상학점',a.m.expected,b.m.expected],
   ['보류 학점',a.m.held,b.m.held],
   ['확인 사항',a.m.audit.issues.length+'건',b.m.audit.issues.length+'건'],
