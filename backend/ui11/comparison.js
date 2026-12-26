@@ -72,9 +72,27 @@ for(const id of ['simtrack','simleave']){
   const d=part(html),preview=d.querySelector('#simpreview')
   if(!preview)return html
   const title=preview.querySelector('h2')
-  if(title)title.textContent='세부 수치와 비교안 저장'
   const table=preview.querySelector('table')
-  if(table){
+  if(id==='simtrack'){
+   if(title)title.textContent='학점과 학기 상세 비교'
+   if(table){
+    table.classList.add('track-credit-table')
+    table.setAttribute('aria-label','학점과 학기 상세 비교')
+   }
+   // Keep the existing plan diff visible even while the curriculum lookup is pending.
+   const movement=preview.querySelector('details')
+   if(movement?.querySelector('summary')?.textContent.includes('이동 및 변경 항목')){
+    const visible=document.createElement('div')
+    visible.id='track-course-changes'
+    const lead=document.createElement('p')
+    lead.className='track-change-note'
+    lead.textContent=movement.querySelector('summary').textContent
+    movement.querySelector('summary').remove()
+    visible.append(lead,...movement.childNodes)
+    movement.replaceWith(visible)
+   }
+  }else if(table){
+   if(title)title.textContent='세부 수치와 비교안 저장'
    const details=document.createElement('details')
    details.innerHTML='<summary>학점과 학기 상세 비교</summary>'
    table.before(details)

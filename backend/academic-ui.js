@@ -177,10 +177,78 @@
   body.append(select('수강 연도',years(),compareYear,v=>{compareYear=+v;paint()}),selectors,sources(['curriculum','assign']),output);paint();
  }
  const views=[['학번별 졸업',graduation],['전공별 심사',byUnit],['변경·상호인정',()=>{for(const c of data.changes){const card=summary(c.title,c.summary);card.append(sources(c.sourceKeys));body.append(card)}}],['공통 과목',compare]];
+ // Earned credit comes from the same semester-specific ledger as the preview.
+ // Planned entries can change category without affecting already earned credits.
+ function trackChangeRows(report,p,q){
+  const rows=[]
+  const label=(track,kind)=>[track,kind==='일선'?'일반선택':kind].filter(Boolean).join(' ')
+  const seen=new Set()
+  for(const d of report.details){
+   let kind
+   if(d.status==='converted')kind='loss'
+   else if(d.status==='promoted')kind='gain'
+   else if(d.status==='review')kind='review'
+   else if(d.status==='major'&&(d.from!==d.to||d.previous!==d.category))kind='change'
+   else continue
+   const before=label(d.from,d.previous)||'기존 구분 확인 필요'
+   const after=kind==='loss'?'일반선택':kind==='review'?'확인 필요':label(d.to,d.category)
+   const when=d.year?d.year+'년 '+names[d.term]:'수강 연도 미확인'
+   rows.push({kind,name:d.name,code:d.code,credits:d.credits,when,before,after,reason:d.reason})
+   seen.add(d.code)
+  }
+  const next=new Map(q.entries.map(x=>[x.id,x]))
+  for(const x of p.entries){
+   const y=next.get(x.id),c=catalog[x.code]
+   if(!c?.cr||!y||seen.has(x.code))continue
+   const before=classify(c,p),after=classify(c,q)
+   if(before===after)continue
+   seen.add(x.code)
+   const s=status(x)
+   const reason=s==='done'?'계획표의 구분 변화예요. 취득 당시의 전공 인정 결과와 다를 수 있어요.':
+    statusLabel(s)+' 과목으로, 현재 취득 학점에는 포함되지 않아요.'
+   rows.push({kind:'plan',name:c.name,code:x.code,credits:c.cr,when:calendarLabel(x.term),before,after,
+    reason})
+  }
+  return rows
+ }
+ function showTrackChanges(target,report,p,q){
+  const rows=trackChangeRows(report,p,q)
+  const kinds=[
+   ['loss','전공 미인정 예상','일반선택 전환'],
+   ['gain','전공 인정 추가','일반선택 → 전공'],
+   ['change','전공 인정 유지','트랙·이수구분 변경'],
+   ['review','확인 필요','인정 여부 미확정'],
+   ['plan','계획상 구분 변경','취득 전공학점 증감에서 제외']
+  ]
+  const view=element('div','','track-change-list')
+  for(const [kind,title,description] of kinds){
+   const group=rows.filter(row=>row.kind===kind)
+   if(!group.length)continue
+   const section=element('section','','track-change-group tc-'+kind)
+   const total=group.reduce((sum,row)=>sum+row.credits,0)
+   const head=element('h3',title)
+   head.append(element('span',group.length+'과목'+(kind==='plan'?'':' · '+total+'학점')))
+   section.append(head,element('p',description,'track-change-note'))
+   for(const row of group){
+    const item=element('article','','track-change-item')
+    const course=element('div')
+    course.append(element('b',row.name+' · '+row.credits+'학점'),element('small',row.code+' · '+row.when))
+    const result=element('div')
+    result.append(element('span',row.before+' → '),element('strong',row.after),element('small',row.reason))
+    item.append(course,result)
+    section.append(item)
+   }
+   view.append(section)
+  }
+  const note=report.converted?'일반선택으로 바뀌는 과목도 총 취득학점에는 남아요.':
+   report.pending||report.unknown?'확인이 필요한 기록은 전공 미인정으로 확정하지 않았어요.':
+   report.details.length?'전공에서 일반선택으로 바뀌는 취득 과목은 없어요.':'비교할 취득 과목이 없어요.'
+  target.replaceChildren(element('p',note,'track-change-note'),view)
+ }
  function transfer(preview=null){
   const p=plan(),entry=Number(state.profile.entry),stats=confirmed121(p);
   const cohort=data.cohorts.find(c=>c.entry===entry);
-  if(!stats||!cohort?.majorSplit){(preview||body).append(element('p','학번과 현재 트랙을 등록한 2017~2026학번의 이수내역으로 비교할 수 있어요.'));return;}
+  if(!stats||!cohort?.majorSplit){(preview||body).replaceChildren(element('p','학번과 현재 트랙을 등록한 2017~2026학번의 이수내역으로 비교할 수 있어요.'));return;}
   const rules={...cohort,sharedFoundation:data.sharedFoundation,...rules12()};
   const items=Array.from(new Set(state.history.map(row=>row.code)),record12).filter(Boolean);
   const units=data.coverage.units,listed=new Set(['SPRING','FALL'].flatMap(t=>data.coverage.terms[data.courseYear+'-'+t].listed));
@@ -196,6 +264,8 @@
      element('p','전공 인정 '+r.recognized+'학점 · 일선 전환 '+r.converted+'학점 · 추가 이수 증가 '+r.additional+'학점'),
      element('small','남은 전공 '+r.majorGap+'학점 · 확인 필요 '+r.pending+'학점 · 미확인 이력 '+r.unknown+'건'),
      button('과목별 근거와 배정 보기',()=>open(5)));
+   const target=document.getElementById('track-course-changes')
+   if(target)showTrackChanges(target,r,p,simResult)
    return;
   }
   let program='융합전공 I',choices={};
