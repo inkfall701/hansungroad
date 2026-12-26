@@ -157,6 +157,20 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as w:
  assert p.evaluate("Number($('addtarget').value)")==4
  p.evaluate('closeModal()')
  assert p.evaluate('JSON.stringify(plan().entries)')==before_entries
+ # Inspect the selected track and reveal the next eligible ranked courses, when available.
+ p.click('[data-axis20="2"]')
+ assert p.locator('[data-pick20]').count()<=3
+ first=p.locator('[data-pick20]').evaluate_all('nodes=>nodes.map(n=>n.dataset.pick20)')
+ if p.locator('[data-more-picks27]').count():
+  p.click('[data-more-picks27]')
+  expanded=p.locator('[data-pick20]').evaluate_all('nodes=>nodes.map(n=>n.dataset.pick20)')
+  assert len(expanded)>len(first) and expanded[:len(first)]==first
+  assert len(expanded)==len(set(expanded))
+  assert len(expanded)<=6
+  p.click('[data-axis20="3"]')
+  assert p.locator('[data-pick20]').count()<=3
+  p.click('[data-axis20="2"]')
+  assert p.locator('[data-pick20]').count()<=3
  p.click('[data-axis20="1"]')
  before=p.evaluate('metrics(plan()).expected')
  pts=p.locator('.map20 .expected').inner_html()

@@ -113,3 +113,6 @@
  .terms20 button{padding:8px}
  .ideas20,.focus20{padding:12px}
 }
+
+/* More eligible recommendations, in the same track/term scope. */
+.ideas20 .more-picks27{display:block;width:100%;margin-top:10px;text-align:center;color:#155abb}
