@@ -89,6 +89,8 @@ test('both built views show results, course changes and in-place controls with n
    assert.doesNotMatch(full,/졸업 타임라인|학점과 학기 상세 비교|세부 변경|class="line16"/)
    assert.match(full,/트랙별 학점 및 과목 변경[\s\S]*?제1트랙[\s\S]*?웹공학 → 빅데이터[\s\S]*?제2트랙[\s\S]*?기업경영 · 유지/)
    assert.equal(full.match(/class="card track23-panel"/g).length,2)
+   assert.match(full,/class="sim-track-results"[\s\S]*?class="track23-grid"[\s\S]*?class="card sim-track-checks"/)
+   assert.doesNotMatch(full,/sim-ledgers/)
   }else{
    assert.match(full,/졸업 타임라인[\s\S]*?학점과 학기 상세 비교[\s\S]*?휴학으로 이동하는 과목[\s\S]*?과목명/)
    assert.doesNotMatch(full,/track23-panel/)
