@@ -216,7 +216,7 @@ workspaceViews.grad=()=>{
 const axes20=['교양필수','선필교','제1트랙','제2트랙','일반선택·교양','비교과']
 let axis20=null,term20=null,owner20=null,both20=false
 const pickStep27=3
-let pickLimit27=pickStep27,pickContext27='',picksClosed=false
+let pickLimit27=pickStep27,pickContext27=''
 function picks20(m,t,limit=pickLimit27){
  if(!m.basis||!slots13(m.p).includes(t))return []
  const out=[]
@@ -247,11 +247,11 @@ function editor20(m){
  <div class="focus20"><b>${esc(title)}</b><strong>${status}</strong><small>${summary}${axis20===4?' · 개인 목표':''}</small></div>
  ${el.querySelector('details')?.outerHTML||''}`
  const context=JSON.stringify([m.p.id,m.p.tracks,term20,axis20])
- if(context!==pickContext27){pickContext27=context;pickLimit27=pickStep27;picksClosed=false}
+ if(context!==pickContext27){pickContext27=context;pickLimit27=pickStep27}
  const heading='<strong>'+esc(title)+' 추천</strong> · '+calendarLabel(term20)
- if(picksClosed)return {chart,suggestions:'<div class="ideas20">'+heading+'<div class="pick-actions"><button type="button" class="btn sm" data-toggle-picks aria-expanded="false">추천 보기</button></div></div>'}
  const candidates=picks20(m,term20,pickLimit27+1)
  const options=candidates.slice(0,pickLimit27),hasMore=candidates.length>pickLimit27
+ const expanded=options.length>pickStep27
  let empty='조건에 맞는 추가 과목이 없어요. 다른 영역을 선택해 보세요.'
  if(!m.basis)empty='입학 연도와 트랙 기준을 확인해 주세요.'
  else if(!slots13(m.p).includes(term20))empty='현재 계획을 추가할 수 없는 학기예요.'
@@ -260,8 +260,8 @@ function editor20(m){
  const suggestions=options.map(({c,activity,reasons})=>`<div class="pick20"><div><b>${esc(c.name)}</b><small>${activity?(activity.points??'—')+'pt':c.cr+'학점'} · ${esc(reasons[0]||title+' 관련')}</small></div>
  <button type="button" class="btn sm" data-pick20="${esc(c.id)}" aria-label="${esc(c.name)} ${calendarLabel(term20)}에 담기">＋ 담기</button></div>`).join('')
  return {chart,suggestions:`<div class="ideas20">${heading}${suggestions||'<p>'+empty+'</p>'}
-  <div class="pick-actions">${hasMore?'<button type="button" class="btn sm more-picks27" data-more-picks27 aria-label="추천 과목 또는 활동 더 보기">＋ 더보기</button>':''}
-  <button type="button" class="btn sm" data-toggle-picks aria-expanded="true">닫기</button></div>
+  ${hasMore||expanded?`<div class="pick-actions">${hasMore?'<button type="button" class="btn sm more-picks27" data-more-picks27 aria-label="추천 과목 또는 활동 더 보기">＋ 더보기</button>':''}
+  ${expanded?'<button type="button" class="btn sm" data-collapse-picks>닫기</button>':''}</div>`:''}
   ${axis20===5?'<small>계획에 담아도 실제 신청은 별도로 해야 해요.</small>':''}</div>`}
 }
 // Preserve explicit semester links from the overview and current-term shortcut.
@@ -297,7 +297,7 @@ workspaceViews.road=()=>{
  return d.innerHTML
 }
 document.addEventListener('click',e=>{
- const b=e.target.closest('[data-axis20],[data-term20],[data-both20],[data-pick20],[data-more-picks27],[data-toggle-picks]')
+ const b=e.target.closest('[data-axis20],[data-term20],[data-both20],[data-pick20],[data-more-picks27],[data-collapse-picks]')
  if(!b||page!=='road')return
  const k=b.dataset
  if(k.pick20){
@@ -305,11 +305,10 @@ document.addEventListener('click',e=>{
   if(!picks20(requirementModel(),term20).some(x=>x.c.id===k.pick20))return toast('학기와 개설 정보를 다시 확인해 주세요.')
   if(!addCode(k.pick20,term20))return
   rememberRoadEdit(p,before)
- }else if(k.togglePicks!=null){
-  picksClosed=!picksClosed
+ }else if(k.collapsePicks!=null){
   pickLimit27=pickStep27
   render()
-  document.querySelector('[data-toggle-picks]')?.focus()
+  document.querySelector('[data-more-picks27]')?.focus()
   return
  }else if(k.morePicks27!=null){
   const before=pickLimit27
@@ -318,7 +317,7 @@ document.addEventListener('click',e=>{
   const next=document.querySelector('[data-more-picks27]')||document.querySelectorAll('[data-pick20]')[before]
   next?.focus({preventScroll:true})
   return
- }else if(k.axis20!=null){axis20=Number(k.axis20);picksClosed=false}
+ }else if(k.axis20!=null)axis20=Number(k.axis20)
  else if(k.term20!=null){term20=Number(k.term20);both20=false}
  else both20=!both20
  render()
