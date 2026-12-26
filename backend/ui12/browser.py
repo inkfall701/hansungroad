@@ -67,6 +67,17 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as w:
   for width in [375,768,1440]:
    p.set_viewport_size(dict(width=width,height=970))
    assert p.evaluate('document.documentElement.scrollWidth')<=width
+ for slot in (0,1):
+  p.select_option('#simslot',str(slot))
+  assert not p.locator('.compare16').count()
+  choice=p.locator('#simtrack').input_value()
+  p.click('[data-action=runsim]')
+  tracks=p.evaluate('plan().tracks')
+  tracks[slot]=choice
+  assert p.evaluate('simResult.tracks')==tracks
+  assert p.evaluate('JSON.stringify([plan(),state.history])')==original
+  assert p.locator('.compare16').count()==1
+ print('PASS switch either track and invalidate stale preview')
  print('PASS simulation overlay, timeline, protected plan, responsive widths')
  p.evaluate("navigate('activity')")
  assert p.locator('.program-tabs button').all_text_contents()[:2]==['전체 프로그램','맞춤 추천']
