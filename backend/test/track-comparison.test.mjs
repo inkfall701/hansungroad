@@ -53,15 +53,14 @@ test('트랙별 취득 인정은 원장 기준으로 보여주고 미확정 과�
   course('제외과목','converted'),course('신규과목','promoted',{from:null,previous:'일선',to:'기업경영',category:'전필'}),
   course('<확인과목>','review',{from:null})]}
  const html=render(plan(['웹공학','경영']),plan(['빅데이터','기업경영']),report)
- const [cards,ledgers]=html.split('class="sim-ledgers"')
+ const [cards,other]=html.split('<section class="sim-ledger" data-slot="0">')
  const [,first,second]=cards.split('class="card track23-panel"')
- const [,one,two,other]=ledgers.split('class="sim-ledger"')
  assert.match(first,/제1트랙.*웹공학 → 빅데이터[\s\S]*?증감.*-3<em>학점[\s\S]*?23.1% → 15.4%/)
- assert.match(one,/제1트랙 변경 과목[\s\S]*?제외과목[\s\S]*?일반선택/)
- assert.doesNotMatch(one,/신규과목|확인과목/)
+ assert.match(first,/제1트랙 변경 과목[\s\S]*?제외과목[\s\S]*?일반선택/)
+ assert.doesNotMatch(first,/신규과목|확인과목/)
  assert.match(second,/제2트랙.*경영 → 기업경영[\s\S]*?증감.*\+3<em>학점[\s\S]*?15.4% → 23.1%/)
- assert.match(two,/제2트랙 변경 과목[\s\S]*?신규과목/)
- assert.doesNotMatch(two,/제외과목|확인과목/)
+ assert.match(second,/제2트랙 변경 과목[\s\S]*?신규과목/)
+ assert.doesNotMatch(second,/제외과목|확인과목/)
  assert.match(other,/트랙 배정 미확정[\s\S]*?&lt;확인과목/)
  assert.doesNotMatch(html,/<확인과목>|<details/)
 })
@@ -82,17 +81,29 @@ test('계획 과목과 이수 과목의 변경은 중복되지 않고 공통 과
  assert.deepEqual(rows.map(r=>[r.code,r.fromIndex,r.toIndex]),[['계획',0,-1],['공통',-1,1]])
 })
 
-test('한 트랙만 변경 시 요약은 두 개, 과목 표는 하나이며 이수구분과 근거는 바로 보인다',()=>{
+test('제1트랙만 변경 시 과목 표는 첫 번째 카드 안에 있고 제2트랙은 별도로 유지된다',()=>{
  const details=[course('자료구조','converted',{reason:'동일 코드 없음'})]
  const html=render(plan(['웹공학','경영']),plan(['데이터','경영']),{before:[stats(42),stats(0)],after:[stats(39),stats(0)],details})
  assert.equal(html.match(/class="track23-meter"/g).length,2)
  assert.match(html,/100% → 100%/)
  assert.equal(html.match(/<table /g).length,1)
+ assert.match(html,/<div class="track23-grid">[\s\S]*?data-slot="1">[\s\S]*?<table aria-label="제1트랙 변경 과목"[\s\S]*?<\/table>\s*<\/section>\s*<\/section><section class="card track23-panel" data-slot="2">/)
+ assert.match(html,/제2트랙[\s\S]*?과목 변경 없음/)
+ assert.doesNotMatch(html,/sim-ledgers/)
  assert.match(html,/교과목.*학점.*변경 전.*변경 후.*변경 근거/)
  assert.match(html,/전공 미인정 예상[\s\S]*?자료구조[\s\S]*?ct-major-required[\s\S]*?일반선택[\s\S]*?동일 코드 없음/)
  assert.doesNotMatch(html,/제2트랙 변경 과목|<details/)
  const unconfirmed=render(plan(['웹공학','경영']),plan(['데이터','경영']))
  assert.doesNotMatch(unconfirmed,/NaN|undefined|변경 없음|track23-meter|<table /)
+})
+
+test('제2트랙 변경 표는 제1트랙 아래로 넘어가지 않는다',()=>{
+ const details=[course('과목A','converted',{from:'경영'})]
+ const html=render(plan(['웹공학','경영']),plan(['웹공학','기업경영']),{before:[stats(6),stats(3)],after:[stats(6),stats(0)],details})
+ const [,first,second]=html.split('class="card track23-panel"')
+ assert.match(first,/과목 변경 없음/)
+ assert.doesNotMatch(first,/과목A|<table /)
+ assert.match(second,/제2트랙[\s\S]*?증감.*-3<em>학점[\s\S]*?<table aria-label="제2트랙 변경 과목"[\s\S]*?과목A[\s\S]*?<\/table>\s*<\/section>\s*<\/section>\s*<\/div>/)
 })
 
 const academic=readFileSync(new URL('../academic-ui.js',import.meta.url),'utf8')

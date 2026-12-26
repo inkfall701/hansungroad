@@ -76,7 +76,17 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as w:
    p.set_viewport_size(dict(width=width,height=970))
    assert p.evaluate('document.documentElement.scrollWidth')<=width
    if tab=='simtrack':
-    assert p.locator('#track-course-changes .track23-stats').count()==2
+    panels=p.locator('#track-course-changes > .track23-grid > .track23-panel')
+    assert panels.count()==2
+    assert all(panels.nth(i).locator('.track23-stats').count()==1 for i in range(2))
+    first,second=[panels.nth(i).bounding_box() for i in range(2)]
+    if width>1120:
+     assert first['x']+first['width']<second['x'] and abs(first['y']-second['y'])<1
+    else:
+     assert first['y']+first['height']<second['y']
+    for slot in ['1','2']:
+     ledgers=p.locator(f'#track-course-changes .sim-ledger[data-slot="{slot}"]')
+     assert ledgers.evaluate_all('els=>els.every(e=>e.closest(".track23-panel")?.dataset.slot===e.dataset.slot)')
     assert p.locator('#track-course-changes').evaluate('e=>e.scrollWidth<=e.clientWidth+1')
     assert p.locator('#track-course-changes .sim-ledger').evaluate_all('els=>els.every(e=>e.scrollWidth<=e.clientWidth+1)')
    layout=p.locator('.sim-layout').bounding_box()

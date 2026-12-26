@@ -57,10 +57,18 @@
 .line16 .end16{color:#124e93;background:#dcecff;font-weight:700}
 @container(max-width:670px){.sim-summary>.stats16{grid-template-columns:repeat(2,minmax(0,1fr))}.plot16{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:no-preference){.after16{animation:compareIn .38s ease-out;transform-origin:165px 136px}@keyframes compareIn{from{opacity:0;transform:scale(.9)}}}
-/* Keep the two credit summaries aligned independently of the course counts. */
+/* Each track owns its summary and course table in the transcript grid. */
 #hx-transfer-preview .sim-unit-choice{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-weight:650}
 #hx-transfer-preview .sim-unit-choice select{min-width:0;max-width:100%;width:auto;padding:5px 10px;font-size:13px}
-#track-course-changes .track23-grid{align-items:stretch;gap:24px;grid-template-columns:repeat(2,minmax(0,1fr));background:linear-gradient(#c7d5e6,#c7d5e6) center/2px 100% no-repeat}
+.sim-track-results{margin-top:22px;min-width:0}
+.sim-track-results>h2{font-size:18px;line-height:1.5;color:#17365b;margin:0 0 4px}
+.sim-track-results #track-course-changes{padding:0}
+.sim-track-results .sim-track-checks{margin:14px 0 0;padding:12px 14px}
+.sim-track-checks p{margin:0}
+.sim-track-checks details{margin:10px 0 0}
+.sim-track-checks summary{cursor:pointer;font-weight:650}
+.sim-track-checks .tablewrap{max-width:100%;overflow:auto}
+#track-course-changes .sim-no-changes{margin:14px 0 0;padding:15px 8px;text-align:center;font-size:13px;color:#52667f;border-top:1px solid #e1e7ef}
 #track-course-changes .sim-up em,#track-course-changes .sim-down em{color:inherit}
 #track-course-changes .sim-even strong{color:#415778}
 #track-course-changes .sim-basis{margin:0 0 12px;padding:8px 12px;border-left:3px solid #6a87ae;background:#f1f6fc;font-size:13px;color:#385372}
@@ -84,23 +92,12 @@
  #track-course-changes .track23-heading small{white-space:normal}
  .sim-credit-detail{padding:8px 6px;gap:4px}
 }
-@container(max-width:740px){
- #track-course-changes .track23-grid{grid-template-columns:minmax(0,1fr);background:none}
- #track-course-changes .track23-panel + .track23-panel{position:relative}
- #track-course-changes .track23-panel + .track23-panel::before{content:"";position:absolute;left:0;right:0;top:-13px;border-top:2px solid #c7d5e6}
+.sim-ledger{container-type:inline-size;min-width:0;margin-top:14px}
+.sim-ledger[data-slot="0"]{padding:14px;background:#fff;border:1px solid #dbe3ee;border-radius:8px}
+#track-course-changes .sim-ledger h3{margin:0 0 8px;font-size:15px;color:#845300}
+@container(min-width:481px){
+ #track-course-changes .sim-ledger thead{position:static;clip-path:none;width:auto;height:auto;overflow:visible}
 }
-
-/* A single affected track uses the full row. Unassigned courses always follow both ledgers. */
-.sim-ledgers{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
-.sim-ledger{container-type:inline-size;min-width:0}
-.sim-ledger[data-slot="0"]{grid-column:1/-1;--track-accent:#926006}
-@container(min-width:960px){
- .sim-ledgers:has([data-slot="1"] + [data-slot="2"]){grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px}
- .sim-ledger[data-slot="1"]:has(+ [data-slot="2"]){position:relative}
- .sim-ledger[data-slot="1"]:has(+ [data-slot="2"])::after{content:"";position:absolute;top:0;bottom:0;right:-13px;border-right:2px solid #c7d5e6}
-}
-#track-course-changes .sim-ledger h3{display:flex;align-items:center;gap:8px;margin:18px 0 8px;font-size:15px;color:#17365b}
-.sim-ledger h3::before{content:"";width:4px;height:15px;border-radius:1px;background:var(--track-accent)}
 #track-course-changes .sim-ledger table{table-layout:fixed;width:100%;min-width:0;border-collapse:collapse;line-height:1.5}
 #track-course-changes .sim-ledger :is(th,td){padding:9px 10px;border:0;border-bottom:1px solid #e1e7ef;text-align:left;vertical-align:middle;background:transparent;color:#17365b;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;font-size:13px;font-weight:400}
 #track-course-changes .sim-ledger thead th{color:#405976;background:#edf2f8;font-size:12px;font-weight:650;padding-block:7px}
@@ -108,7 +105,7 @@
 .sim-ledger thead th:nth-child(2){width:7%}
 .sim-ledger thead th:is(:nth-child(3),:nth-child(4)){width:17%}
 #track-course-changes .sim-ledger :is(.sim-cr,thead th:nth-child(2)){text-align:center;font-weight:650}
-#track-course-changes .sim-ledger th[scope=rowgroup]{padding:0;border:0}
+#track-course-changes .sim-ledger th[scope=rowgroup]{padding:0!important;border:0}
 .sim-ledger .track-type-title{justify-content:flex-start;align-items:center;gap:8px;font-size:14px;padding:6px 9px}
 .sim-ledger .track-type-title span{font-size:12px;font-weight:500}
 .sim-ledger .tc-loss{--ct-bg:#fff0e6;--ct-edge:#d76b33;--ct-text:#943a16}
@@ -131,13 +128,13 @@
  #track-course-changes .sim-ledger th[scope=rowgroup]{display:block}
  .sim-ledger tbody tr:has(th[scope=rowgroup]){display:block}
  .track-change-item{border-bottom:1px solid #e1e7ef}
- #track-course-changes .sim-ledger .sim-evidence{grid-column:1/-1;padding-top:0}
+ #track-course-changes .sim-ledger .sim-evidence{grid-column:1/-1;padding-top:0!important}
 }
 @container(max-width:480px){
  .sim-ledger thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
  .sim-ledger .track-change-item{grid-template-columns:minmax(0,1fr) auto;align-items:start;padding:6px 0}
  .sim-ledger .sim-cr span{display:inline}
- #track-course-changes .sim-ledger .track-change-item>*{padding:3px 4px}
+ #track-course-changes .sim-ledger .track-change-item>*{padding:3px 4px!important}
  .sim-ledger :is(.sim-from,.sim-to){grid-column:1/-1;display:flex;align-items:baseline;gap:5px;flex-wrap:wrap}
  .sim-ledger :is(.sim-from,.sim-to)::before{width:48px;font-size:12px;font-weight:400;color:#50657e}
  .sim-ledger .sim-from::before{content:"변경 전"}

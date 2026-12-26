@@ -62,12 +62,12 @@ function trackMeter16(a,b){
   </div></div>`
 }
 
-function trackSummary16(from,to,i,a,b,count,provisional){
+function trackPanel16(from,to,i,a,b,items,provisional){
  const before=a?.earned??provisional?.[0]?.credit?.[i]
  const after=b?.earned??provisional?.[1]?.credit?.[i]
  const delta=Number.isFinite(before)&&Number.isFinite(after)?after-before:null
  const title=from===to?from+' · 유지':from+' → '+to
- const countLabel=count?count+'과목':b?'과목 변경 없음':''
+ const countLabel=items.length?items.length+'과목':''
  function stat(label,value,tone=''){
   return `<div class="${tone}"><small>${label}</small><strong>${value==null?'—':esc(value)+'<em>학점</em>'}</strong></div>`
  }
@@ -78,6 +78,7 @@ function trackSummary16(from,to,i,a,b,count,provisional){
   <div class="track23-stats">${stat('변경 전',before)}${stat('변경 후',after)}${stat('증감',delta>0?'+'+delta:delta,delta>0?'sim-up':delta<0?'sim-down':delta===0?'sim-even':'')}</div>
   ${trackMeter16(a,b)}
   ${breakdown?'<div class="sim-credit-detail">'+breakdown+'</div>':''}
+  ${items.length?trackLedger16(items,i):b?'<p class="sim-no-changes">과목 변경 없음</p>':''}
  </section>`
 }
 
@@ -113,15 +114,17 @@ function trackLedger16(items,index){
    ${group.map(course).join('')}</tbody>`
  }).join('')
  return `<section class="sim-ledger" data-slot="${index+1}">
-  <h3>${name}</h3>
+  ${index<0?'<h3>'+name+'</h3>':''}
   <table aria-label="${name}"><thead><tr><th scope="col">교과목</th><th scope="col">학점</th><th scope="col">변경 전</th><th scope="col">변경 후</th><th scope="col">변경 근거</th></tr></thead>${groups}</table>
  </section>`
 }
 
 function trackImpactCards16(p,q,report=null,termNames={},provisional=null){
  const rows=trackChangeRows(report,p,q,termNames)
- const byTrack=p.tracks.map((_,i)=>rows.filter(r=>r.fromIndex===i||r.toIndex===i))
- const panels=p.tracks.map((from,i)=>trackSummary16(from,q.tracks[i],i,report?.before[i],report?.after[i],byTrack[i].length,provisional)).join('')
+ const panels=p.tracks.map((from,i)=>{
+  const items=rows.filter(r=>r.fromIndex===i||r.toIndex===i)
+  return trackPanel16(from,q.tracks[i],i,report?.before[i],report?.after[i],items,provisional)
+ }).join('')
  const other=rows.filter(r=>r.fromIndex<0&&r.toIndex<0)
  const notes=[report?'이수 당시 기준으로 인정되는 전공학점을 비교해요.':provisional?.every(t=>t?.credit)?'로드맵 기준 임시 집계예요. 이수 당시 학사 기준 확인 후 갱신돼요.':'취득 학점은 학사 기준 조회 후 표시돼요.']
  const basis=[]
@@ -133,5 +136,5 @@ function trackImpactCards16(p,q,report=null,termNames={},provisional=null){
  return `<p class="track-change-note">${notes.join(' ')}</p>
   ${basis.length?'<p class="sim-basis">'+basis.join(' ')+'</p>':''}
   <div class="track23-grid">${panels}</div>
-  <div class="sim-ledgers">${byTrack.map(trackLedger16).join('')}${trackLedger16(other,-1)}</div>`
+  ${trackLedger16(other,-1)}`
 }

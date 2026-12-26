@@ -80,7 +80,11 @@ function simulationDetails16(p,q,a,b,leave){
  if(!leave){
   const term=a.end===b.end?calendarLabel(a.end)+' · 변동 없음':calendarLabel(a.end)+' → '+calendarLabel(b.end)
   const cards='<div id="track-course-changes">'+trackImpactCards16(p,q,null,{},[a.m.confirmed121,b.m.confirmed121])+'</div>'
-  return panel('트랙별 학점 및 과목 변경',cards+'<p class="sim-last-term">마지막 계획 학기　'+esc(term)+'</p>'+checks)
+  return `<section class="sim-track-results" aria-labelledby="sim-tracks-title">
+   <h2 id="sim-tracks-title">트랙별 학점 및 과목 변경</h2>
+   ${cards}
+   <div class="card sim-track-checks"><p class="sim-last-term">마지막 계획 학기　${esc(term)}</p>${checks}</div>
+  </section>`
  }
  const rows=[
   ['트랙',esc(p.tracks.join(' · ')),esc(q.tracks.join(' · '))],
