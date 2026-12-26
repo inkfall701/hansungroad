@@ -10,24 +10,36 @@ test('종합현황 학점 탭 우선 표시와 로드맵 도구 구성',()=>{
  assert.match(home,/section='chart'/)
  assert.ok(home.includes("switcher('area',[['chart','학기별 학점'],['now','이번 학기'],['grad','졸업요건']]"))
  const controls=section(road,'<div class="road-controls">','<details class="road-legend31">')
- assert.doesNotMatch(controls,/roadcurrent|roadbatch|실행 취소/)
- assert.match(controls,/전체.*교과.*비교과.*교외활동.*학사제도.*되돌리기.*roadundo/)
- assert.match(road,/filter==='전체'\|\|kind\(catalog\[e.code\]\)===filter/)
+ assert.doesNotMatch(controls,/roadcurrent|roadbatch|실행 취소|활동 유형|<select/)
+ assert.match(controls,/기본.*간편.*되돌리기.*roadundo/)
+ assert.doesNotMatch(road+core,/id="filter"|filter==='전체'|id==='filter'/)
+ assert.match(road,/const items=arr.filter\(e=>roadGroup/)
  assert.match(road,/id="addtarget"/)
 })
-test('추천을 닫고 다시 열면 기본 개수부터 보여 준다',()=>{
+test('여러 번 펼쳐도 닫기를 누르면 처음 세 과목이 남는다',()=>{
  const home=files['src/home.js']
  const handler=section(home,"const b=e.target.closest('[data-axis20]",'document.querySelector(selector)?.focus')
- const calls=[],ctx={page:'road',pickLimit27:9,pickStep27:3,picksClosed:false,render:()=>calls.push('render'),
-  document:{querySelector:()=>({focus:()=>calls.push('focus')})}}
+ const items=Array.from({length:8},(_,i)=>({c:{id:'C'+i,name:'과목'+i,cr:3},reasons:['추천']}))
+ const ctx={page:'road',pickLimit27:3,pickStep27:3,render:()=>{},m:{basis:true},title:'제1트랙',axis20:2,term20:4,
+  chart:'',esc:String,calendarLabel:()=>'',slots13:()=>[4],picks20:(_,t,n)=>items.slice(0,n),
+  document:{querySelector:()=>({focus:()=>{}})}}
+ const view=section(home,"const heading='<strong>'+esc(title)","// Preserve explicit semester links")
+ const draw=runInNewContext('()=>{'+view,ctx)
  const click=runInNewContext('e=>{'+handler+'}',ctx)
- const toggle=()=>click({target:{closest:()=>({dataset:{togglePicks:''}})}})
- toggle()
- assert.equal(ctx.picksClosed,true)
- assert.equal(ctx.pickLimit27,3)
- toggle()
- assert.equal(ctx.picksClosed,false)
- assert.deepEqual(calls,['render','focus','render','focus'])
+ const press=key=>click({target:{closest:()=>({dataset:{[key]:''}})}})
+ function check(n){
+  const html=draw().suggestions
+  assert.equal(html.includes('data-collapse-picks'),n>3)
+  assert.equal(html.includes('data-more-picks27'),n<items.length)
+  assert.deepEqual([...html.matchAll(/data-pick20="([^"]+)"/g)].map(m=>m[1]),items.slice(0,n).map(x=>x.c.id))
+ }
+ check(3)
+ press('morePicks27');check(6)
+ press('morePicks27');check(8)
+ press('collapsePicks');check(3)
+ press('morePicks27');check(6)
+ press('collapsePicks');check(3)
+ items.length=2;check(2)
 })
 function section(src,start,end){
  const at=src.indexOf(start),until=src.indexOf(end,at+1)

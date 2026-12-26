@@ -18,6 +18,11 @@ function replaceBlock(s,start,end,replacement){
 export function apply12(path,s){
  switch(path){
  case 'src/core.js':
+  // Keep every activity visible in the semester groups, including the fallback view.
+  s=edit(s,"filter='전체',simResult=null","simResult=null")
+  s=edit(s,"else if(id==='filter'){filter=e.target.value;render()}","")
+  s=edit(s,"shown=arr.filter(x=>filter==='전체'||kind(catalog[x.code])===filter)","shown=arr")
+  s=replaceBlock(s,'<select id="filter" aria-label="활동 유형">','</div></div><div class="roadlayout">','')
   // Field events already persist real drafts. Browsing alone must not enqueue a server write.
   s=edit(s,'function navigate(p){captureDraft();persistUi();','function navigate(p){captureDraft();')
   s=edit(s,'simType=type;simResult=null;persistUi();','simType=type;simResult=null;')
@@ -87,7 +92,9 @@ export function apply12(path,s){
   return edit(s,'return {rows,basis,gap,retake,m,p};','return adjust12({rows,basis,gap,retake,m,p});').replace('학점·필수과목 중 낮은 값','학점 비율 표시 · 세부 기준은 판정에 별도 반영')
  case 'src/road-ui.js':
   // The add dialog already includes regular, extra and seasonal terms.
-  s=replaceBlock(s,"${btn('현재 학기','roadcurrent'","${btn('실행 취소','roadundo'",'')
+  s=replaceBlock(s,'<select id="filter" aria-label="활동 유형">',"${btn('실행 취소','roadundo'",'')
+  s=edit(s,",shown=arr.filter(e=>filter==='전체'||kind(catalog[e.code])===filter)","")
+  s=edit(s,'const items=shown.filter(e=>roadGroup','const items=arr.filter(e=>roadGroup')
   s=edit(s,"btn('실행 취소','roadundo'","btn('되돌리기','roadundo'")
   s=edit(s,'학기를 이동했습니다. 실행 취소할 수 있습니다.','학기를 이동했습니다. 되돌릴 수 있어요.')
   s=edit(s,'항목 추가 · 실행 취소 가능','항목 추가 · 되돌리기 가능')
