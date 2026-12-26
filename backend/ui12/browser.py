@@ -63,13 +63,21 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as w:
   if tab=='simleave':
    assert p.locator('.pause16').count()
    assert '복학 예정' in p.locator('.line16').inner_text()
-   assert '아직 계산' in p.locator('#simpreview > .compare16').inner_text()
+   assert '아직 계산' in p.locator('#simpreview > .sim-full').inner_text()
   assert p.locator('#simpreview [data-action=savesim]').is_visible()
   assert p.locator('#simpreview [data-action=cancelsim]').is_visible()
   assert p.evaluate('JSON.stringify([plan(),state.history])')==original
   for width in [375,768,1440]:
    p.set_viewport_size(dict(width=width,height=970))
    assert p.evaluate('document.documentElement.scrollWidth')<=width
+   layout=p.locator('.sim-layout').bounding_box()
+   form=p.locator('.sim-layout > .card').bounding_box()
+   summary=p.locator('#sim-summary').bounding_box()
+   full=p.locator('#simpreview > .sim-full').bounding_box()
+   if width>900:
+    assert abs(form['y']-summary['y'])<1 and abs(form['height']-summary['height'])<1
+   assert full['y']>=summary['y']+summary['height']
+   assert abs(full['x']-layout['x'])<1 and abs(full['width']-layout['width'])<1
  current=p.evaluate('plan().tracks')
  alternatives=p.evaluate('Object.keys(trackNames).filter(t=>!plan().tracks.includes(t))')
  assert len(alternatives)>=2

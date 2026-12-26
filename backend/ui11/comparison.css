@@ -1,4 +1,14 @@
 #simpreview{min-width:0;scroll-margin-top:80px}
+.sim-layout>.card{align-self:stretch;min-width:0}
+/* Keep both result rows inside the preview so changing a condition clears them together. */
+.sim-layout #simpreview:has(> .sim-summary){display:contents}
+#simpreview>.sim-summary{align-self:stretch;min-width:0;display:flex;flex-direction:column;gap:16px;margin:0;scroll-margin-top:80px}
+.sim-summary>h2,.sim-summary>.explain16{margin:0}
+.sim-summary>.stats16{flex:1;align-content:center;grid-template-columns:repeat(4,minmax(0,1fr))}
+.sim-summary>.stats16>div{overflow-wrap:anywhere}
+.sim-summary:not(:has(#hx-transfer-preview))>.stats16{grid-template-columns:repeat(2,minmax(0,1fr));align-content:space-evenly}
+#simpreview>.sim-full{grid-column:1/-1;min-width:0}
+@media(max-width:900px){.sim-layout{grid-template-columns:minmax(0,1fr)}}
 .sim-layout #simpreview:has(> .card:only-child){display:grid;align-self:stretch}
 .sim-layout #simpreview>.card:only-child{display:flex;flex-direction:column;justify-content:center;margin:0}
 .sim-layout #simpreview>.work-panel:only-child>.empty{flex:1;text-align:center;word-break:keep-all}
@@ -35,7 +45,7 @@
 .stats16 strong{display:block;font-size:clamp(16px,2.45cqw,22px);margin:4px 0}
 .stats16 span,.compare16 small{font-size:13px;color:#50657e;line-height:1.55}
 .compare16 p{line-height:1.65;font-size:14px;margin:12px 0 0;word-break:keep-all}
-.compare16 .explain16{padding:11px 14px;background:#edf5ff;border-radius:7px;margin-bottom:16px}
+.compare16 .explain16{padding:11px 14px;background:#edf5ff;border-radius:7px}
 .compare16 .explain16 p{margin:0}
 #hx-transfer-preview:not(:empty){display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;margin-top:10px;border-top:1px solid #cedff4;padding-top:10px;font-size:13px;line-height:1.65;word-break:keep-all;overflow-wrap:anywhere}
 #hx-transfer-preview span{flex:1 1 270px}
@@ -58,5 +68,5 @@
 .line16 th:first-child{position:sticky;left:0;background:#f0f5fb}
 .line16 .pause16{color:#944704;background:#fff1dc}
 .line16 .end16{color:#124e93;background:#dcecff;font-weight:700}
-@container(max-width:670px){.stats16{grid-template-columns:1fr 1fr}.plot16{grid-template-columns:1fr}}
+@container(max-width:670px){.sim-summary>.stats16{grid-template-columns:repeat(2,minmax(0,1fr))}.plot16{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:no-preference){.after16{animation:compareIn .38s ease-out;transform-origin:165px 136px}@keyframes compareIn{from{opacity:0;transform:scale(.9)}}}
