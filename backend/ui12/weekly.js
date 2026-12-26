@@ -31,19 +31,20 @@
  function schoolRow39(key,option,term){
   const range=termRange39(term)
   if(!range||!option?.time?.trim())return null
-  const row={...key,source:'school',section:option.section,mode:option.mode,raw:option.time,...range}
-  return {...row,...intensive29(row)}
+  return {...key,source:'school',section:option.section,mode:option.mode,raw:option.time,...range}
  }
  function courseInfo39(p,course,stored){
   const {code,term}=course,key=keyFor29(p,course),options=scheduleOptions29(code,term)
   const enrolled=term===state.profile.current&&status(course)==='doing'
   const rows=options.map(opt=>schoolRow39(key,opt,term))
   const match=stored?.source==='school'?rows.findIndex(row=>row&&row.section===stored.section&&row.mode===stored.mode):-1
-  const index=enrolled&&rows.length===1?0:match
+  const index=(enrolled||stored)&&rows.length===1?0:match
   let row=rows[index]
-  if(!row&&stored&&(!enrolled||((evidenceFailed||!sameOrigin())&&stored.source==='school'))){
-   row=stored.source==='school'?{...stored,...termRange39(term),...intensive29(stored)}:stored
-  }
+  // Keep old selections usable offline. Never use a cached time in place of
+  // a published section. If the section has changed, let the student reselect.
+  if(!row&&stored?.source==='school'&&(evidenceFailed||!sameOrigin()||evidence&&evidence.year!==key.year))
+   row={...stored,...termRange39(term)}
+  if(!row&&stored?.source==='manual'&&!enrolled&&!options.length)row=stored
   return {course,key,stored,enrolled,options,rows,index,row}
  }
  function view29(){
@@ -79,7 +80,7 @@
   return '<button type="button" class="w29-block '+kind29(r)+(r.conflict?' collision':'')+(r.end-r.start<40?' compact':'')+'" '+rowLink29(r)+' title="'+h(label)+'" aria-label="'+h(label)+'" style="'+style+'"><span><b>'+h(r.title)+'</b>'+
    (info?'<small>'+h(info)+'</small>':'')+'<small>'+timeSpan29(r.start,r.end)+'</small></span>'+marks+'</button>'
  }
- // 2026 학부 학사일정 및 계절학기 수업기간. 집중수업은 별도 공지를 적용한다.
+ // 학기 범위는 학사일정, 각 수업의 요일과 교시는 종합정보시스템 분반 기준.
  // https://hansung.ac.kr/hansung/6096/subview.do
  function termRange39(t){
   if(year12(t)!==2026)return null
@@ -99,7 +100,7 @@
  function sectionSummary39(row){
   const groups=new Map()
   for(const s of classSlots29(row)){
-   const when=s.start==null?s.time:timeSpan29(s.start,s.end)
+   const when=s.time
    const k=[when,s.place].filter(Boolean).join(' · ')
    if(!groups.has(k))groups.set(k,[])
    groups.get(k).push(dayNames[s.day])
@@ -126,11 +127,10 @@
   const courses=v.enrolled.map(info=>{
    const {course,key,row}=info,name=catalog[course.code].name
    return '<div class="enroll-item39"><b>'+h(name)+'</b>'+sectionControl39(info)+
-    (row?btn29('상세','class-info','w29-link','data-key29="'+h(classKey29(key))+'" aria-label="'+h(name)+' 수업 정보"'):'')+
-    (row&&intensive29(row)?'<small>집중수업 · '+period39(row)+' · 점심시간 포함</small>':'')+'</div>'
+    (row?btn29('상세','class-info','w29-link','data-key29="'+h(classKey29(key))+'" aria-label="'+h(name)+' 수업 정보"'):'')+'</div>'
   }).join('')
   const loading=!evidence&&sameOrigin()&&!evidenceFailed
-  const hint=v.enrolled.some(x=>x.options.length>1)?'분반만 고르면 학교 시간표가 자동으로 반영돼요.':'학교 시간표를 자동으로 반영해요.'
+  const hint=v.enrolled.some(x=>x.options.length>1)?'분반을 고르면 종정시 시간표가 자동으로 반영돼요.':'종정시 분반 시간표를 자동으로 반영해요.'
   return '<details class="enroll39"'+(courseFold39!==true?' open':'')+'><summary><strong>수강 중인 과목 '+v.enrolled.length+'개</strong> <span>'+(loading?'학교 시간표 확인 중':selected+'개 반영')+'</span></summary>'+
    '<div class="enroll-caption39">'+h(calendarLabel(t))+' '+(range?period39(range):'')+' · '+hint+
    (evidenceFailed?' '+btn29('다시 시도','retry','w29-link'):'')+'</div>'+
@@ -252,7 +252,7 @@
   const {stored,enrolled,key,rows}=ctx
   const row=ctx.row||(!enrolled&&rows.length===1?rows[0]:null)
   const canAdd=!enrolled&&rows.length===1&&rows[0]&&ctx.index<0
-  const summary=row?'<p class="w29-preview">'+h(period39(row))+(intensive29(row)?' · 집중수업 · 점심시간 포함':'')+
+  const summary=row?'<p class="w29-preview">'+h(period39(row))+(row.source==='school'?' · 종정시 기준':'')+
    '<br>'+h(sectionSummary39(row))+'</p>':''
   const choices=rows.length>1||!row?sectionControl39(ctx):'<b>'+h(row.source==='school'?row.mode+' '+row.section+'분반':'이전 저장 내역')+'</b>'
   const attr='data-key29="'+h(classKey29(key))+'"'

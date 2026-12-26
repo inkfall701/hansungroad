@@ -9,7 +9,7 @@ function batchModal(t,scope='all'){
  showModal('과목·활동 일괄 추가',`<div class="batch39">
   <div class="batch-fields39"><div class="field"><label for="addtarget">배치 학기</label><select id="addtarget">${termOptions(t,p)}</select></div>
   <div class="field"><label for="addsearch">${title}</label><input id="addsearch" type="search" autocomplete="off" placeholder="과목명, 학수번호, 활동명"></div></div>
-  <div class="batch-hint39"><span id="batch-total39" role="status">목록을 불러오는 중…</span><span>필수 과목 우선</span></div>
+  <div class="batch-hint39"><span id="batch-total39" role="status">목록을 불러오는 중…</span><span id="batch-term39"></span></div>
   <div id="addresults" class="batch-results" aria-label="검색 결과"></div>
   <div class="batch-footer"><div class="pager39"><button type="button" class="btn sm" data-page39="-1" aria-label="이전 목록" disabled>‹</button><span id="page39"></span><button type="button" class="btn sm" data-page39="1" aria-label="다음 목록" disabled>›</button></div><span id="batchcount" aria-live="polite"></span>${btn('선택 과목 추가','batchcommit','primary')}</div>
  </div>`)
@@ -17,20 +17,47 @@ function batchModal(t,scope='all'){
  $('addsearch').focus({preventScroll:true})
  addResults()
 }
-function ordered39(p){
+// Pick one catalog year for the whole list. A future plan can use this
+// semester's last published list, but cannot count it as a confirmed offering.
+function termCatalog39(t){
+ const year=year12(t),term=term12(t)
+ const years=new Set()
+ for(const c of C){
+  const r=record12(c.id)
+  if(r?.kind==='COURSE'&&Number.isInteger(r.catalogYear)&&r.catalogYear<=year&&r.offeredTerms?.includes(term))
+   years.add(r.catalogYear)
+ }
+ const catalogYear=years.size?Math.max(...years):null
+ return {year,term,catalogYear}
+}
+function offered39(c,p,scope,calendar){
+ const {year,term,catalogYear}=calendar,r=record12(c.id)
+ if(!r)return typeof campusStore==='undefined'&&!!c.cr&&
+  ((term==='SPRING'&&c.season===1)||(term==='FALL'&&c.season===2))
+ if(!catalogYear||r.kind!=='COURSE'||r.catalogYear!==catalogYear||catalogYear>year)return false
+ const offer=offering13(r,catalogYear,term)
+ if(!offer)return false
+ if(r.sectionUnits&&!r.sectionUnits.some(([y,s])=>y===catalogYear&&s===term))return false
+ if(!c.tracks.length||!offer.parts.length)return true
+ const tracks=scope==='all'?p.tracks:[p.tracks[scope==='track1'?0:1]]
+ return offer.parts.some(a=>tracks.includes(a.track))
+}
+function ordered39(p,calendar){
  const required=new Set(basisAvailable(p)?p.tracks.flatMap(k=>trackRules[k]?.required||[]):[])
  const compare=new Intl.Collator('ko').compare
- return batchPool(p).map(c=>({c,required:required.has(c.id),text:[c.name,c.id,c.base].join(' ').toLowerCase()}))
+ return batchPool(p).filter(c=>offered39(c,p,batchScope,calendar)).map(c=>({c,required:required.has(c.id),text:[c.name,c.id,c.base].join(' ').toLowerCase()}))
   .sort((a,b)=>Number(b.required)-Number(a.required)||compare(a.c.name,b.c.name))
 }
 function page39(x,term,query){
- if(!x.items)x.items=ordered39(x.p)
  if(x.term!==term){
+  x.calendar=termCatalog39(term)
+  x.items=ordered39(x.p,x.calendar)
+  x.available=new Set(x.items.map(r=>r.c.id))
   x.cache.clear()
   x.before=audit(x.p)
   x.term=term
   x.page=0
-  for(const id of batchSelected)if(!catalog[id]||reason39(x,catalog[id]))batchSelected.delete(id)
+  for(const id of batchSelected)if(!x.available.has(id)||reason39(x,catalog[id]))batchSelected.delete(id)
  }
  if(x.query!==query){x.query=query;x.page=0}
  const match=x.items.filter(row=>row.text.includes(query))
@@ -53,12 +80,17 @@ addResults=function(){
  x.root.setAttribute('aria-busy','true')
  x.root.inert=true
  $('batch-total39').textContent='목록을 불러오는 중…'
+ $('batch-term39').textContent=''
  batchCount()
  // Let the dialog paint first. A newer search, term switch or close cancels the work.
  requestAnimationFrame(()=>setTimeout(()=>{
   if(!current())return
   const {rows,total,start}=page39(x,t,q)
-  x.root.innerHTML=rows.map(({c,required,reason})=>`<label class="batch-row ${reason?'unavailable':''}"><input type="checkbox" data-batch-code="${esc(c.id)}" ${batchSelected.has(c.id)?'checked':''} ${reason?'disabled':''}><span><b>${esc(c.name)}</b><small>${esc(c.id)} · ${esc(classify(c,x.p))} · ${roadUnit(c)}${required?' · 필수요건':''}</small>${reason?`<small>${esc(reason)}</small>`:''}</span></label>`).join('')||'<p class="empty">검색 결과가 없어요.</p>'
+  const {year,catalogYear,term}=x.calendar
+  const name={SPRING:'1학기',SUMMER:'여름 계절학기',FALL:'2학기',WINTER:'겨울 계절학기'}[term]
+  $('batch-term39').textContent=!catalogYear?name+' 개설 자료 없음':
+   catalogYear<year?catalogYear+'년 '+name+' 참고 · 개설 미확정':year+'년 '+name+' 개설 과목'
+  x.root.innerHTML=rows.map(({c,required,reason})=>`<label class="batch-row ${reason?'unavailable':''}"><input type="checkbox" data-batch-code="${esc(c.id)}" ${batchSelected.has(c.id)?'checked':''} ${reason?'disabled':''}><span><b>${esc(c.name)}</b><small>${esc(c.id)} · ${esc(classify(c,x.p))} · ${roadUnit(c)}${required?' · 필수요건':''}</small>${reason?`<small>${esc(reason)}</small>`:''}</span></label>`).join('')||(q?'<p class="empty">이 학기에는 검색 결과가 없어요.</p>':'<p class="empty">해당 학기에 표시할 과목이 없어요.</p>')
   x.root.inert=false
   x.root.removeAttribute('aria-busy')
   x.root.scrollTop=0

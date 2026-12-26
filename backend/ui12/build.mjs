@@ -33,7 +33,7 @@ export function apply12(path,s){
   s=edit(s,'<input type="number" id="pcalsem" min="1" max="2" value="${Math.floor(s.current)%2?1:2}" required>',
    '<select id="pcalsem" required><option value="1" ${Math.floor(s.current)%2?"selected":""}>1학기</option><option value="2" ${Math.floor(s.current)%2?"":"selected"}>2학기</option></select>')
   s=edit(s,"$('simterm')?.nextElementSibling?.dataset.valid==='true'","!!$('simterm')?.value")
-  s=edit(s,"function addModal(t){showModal('과목·활동 추가',","function addModal(t){const historyOnly=['activity','outside'].includes(page);showModal(historyOnly?'기존 활동을 계획에 추가':'과목·활동 추가',")
+  s=edit(s,"function addModal(t){showModal('과목·활동 추가',","function addModal(t){if(page==='road')return batchModal(t);const historyOnly=['activity','outside'].includes(page);showModal(historyOnly?'기존 활동을 계획에 추가':'과목·활동 추가',")
   s=edit(s,'<label>배치 학기</label><select id="addtarget">','<label for="addtarget">배치 학기</label><select id="addtarget">')
   s=edit(s,'<label>검색</label><input id="addsearch" placeholder="과목명 · 과목코드 · 활동명">', `<label for="addsearch">검색</label><input id="addsearch" placeholder="\${historyOnly?'활동명 · 활동 코드':'과목명 · 과목코드 · 활동명'}">`)
   s=edit(s,"$('addresults').innerHTML=C.filter(c=>!PROGRAM_BY_ID[c.id]","$('addresults').innerHTML=C.filter(c=>(!['activity','outside'].includes(page)||!c.cr)&&!PROGRAM_BY_ID[c.id]")
@@ -107,7 +107,7 @@ export function apply12(path,s){
    "before??=audit(p);if(before.pending.some(h=>h.code===c.id))return '지난 이수 결과 확인 필요';const id='__batch_probe__',q={...p,entries:[...p.entries,{id,code:c.id,term:t}]};return editIssue(p,q,id,before);")
   s=replaceBlock(s,'function batchModal(t,', 'function batchCount()',asset('road-add.js')+'\n')
   s=edit(s,"if(b)b.disabled=!batchSelected.size||$('addtarget')?.nextElementSibling?.dataset.valid==='false'","if(b)b.disabled=!batchSelected.size||$('addtarget').disabled||$('addresults').inert")
-  s=edit(s,"if(!batchSelected.size||$('addtarget').nextElementSibling?.dataset.valid==='false')","if(!batchSelected.size||$('addtarget').disabled||$('addresults').inert)")
+  s=edit(s,"if(!batchSelected.size||$('addtarget').nextElementSibling?.dataset.valid==='false')","if(!batchSelected.size||$('addtarget').disabled||$('addresults').inert||picker39?.p!==p||picker39.term!==t||[...batchSelected].some(k=>!picker39.available.has(k)))")
   s=replaceBlock(s,"document.addEventListener('input',e=>{if(e.target.closest('#addtarget + .numeric-term'))","if(e.target.matches('[data-batch-code]'))","document.addEventListener('change',e=>{")
   s=edit(s,'closeModal=function(){const old=modalFocus31;', 'closeModal=function(){picker39=null;const old=modalFocus31;')
   return edit(s,'after.issues.find(x=>x.id===id||!old.has(key(x)))',"after.issues.find(x=>x.type!=='unverified12'&&(x.id===id||!old.has(key(x))))")
