@@ -1,4 +1,12 @@
-#simpreview{min-width:0}
+#simpreview{min-width:0;scroll-margin-top:80px}
+.sim-decision{display:flex;align-items:center;gap:12px 20px;justify-content:space-between;flex-wrap:wrap;padding-top:14px;border-top:1px solid #dae5f4}
+.sim-decision small{flex:1 1 245px;word-break:keep-all;overflow-wrap:anywhere}
+.sim-decision .row{gap:8px}
+.sim-decision .btn{min-height:40px;padding:8px 14px}
+.sim-charts{padding:15px 16px;color:#25466f}
+.sim-charts summary{cursor:pointer;font-weight:650;font-size:14px}
+.sim-charts .compare16{padding:14px 0 0;border:0;box-shadow:none}
+@container(max-width:500px){.sim-decision .row{width:100%}.sim-decision .primary{flex:1}}
 #simpreview .track-credit-table{width:100%;min-width:0;table-layout:fixed;font-variant-numeric:tabular-nums}
 #simpreview .track-credit-table :is(th,td){white-space:normal;overflow-wrap:anywhere;word-break:keep-all}
 #simpreview .track-credit-table :is(th,td):not(:first-child){text-align:center}

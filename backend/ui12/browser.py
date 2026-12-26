@@ -63,8 +63,9 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as w:
   if tab=='simleave':
    assert p.locator('.pause16').count()
    assert '복학 예정' in p.locator('.line16').inner_text()
-   assert '아직 계산' in p.locator('.compare16').inner_text()
+   assert '아직 계산' in p.locator('#simpreview > .compare16').inner_text()
   assert p.locator('#simpreview [data-action=savesim]').is_visible()
+  assert p.locator('#simpreview [data-action=cancelsim]').is_visible()
   assert p.evaluate('JSON.stringify([plan(),state.history])')==original
   for width in [375,768,1440]:
    p.set_viewport_size(dict(width=width,height=970))
@@ -75,16 +76,16 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as w:
  for choices in ([alternatives[0],current[1]],[current[0],alternatives[1]],alternatives[:2],current[::-1]):
   p.select_option('#simtrack1',choices[0])
   p.select_option('#simtrack2',choices[1])
-  assert not p.locator('.compare16').count()
+  assert not p.locator('#simpreview > .compare16').count()
   p.click('[data-action=runsim]')
   assert p.evaluate('simResult.tracks')==choices
   assert p.evaluate('JSON.stringify([plan(),state.history])')==original
-  assert p.locator('.compare16').count()==1
+  assert p.locator('#simpreview > .compare16').count()==1
  for choices in ([alternatives[0],alternatives[0]],current):
   p.select_option('#simtrack1',choices[0])
   p.select_option('#simtrack2',choices[1])
   p.click('[data-action=runsim]')
-  assert not p.locator('.compare16').count()
+  assert not p.locator('#simpreview > .compare16').count()
   assert p.evaluate('simResult===null')
   assert p.evaluate('JSON.stringify([plan(),state.history])')==original
  p.select_option('#simtrack1',alternatives[0])
@@ -94,7 +95,7 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as w:
  p.evaluate("navigate('home');navigate('simtrack')")
  assert p.locator('#simtrack1').input_value()==alternatives[0]
  assert p.locator('#simtrack2').input_value()==alternatives[1]
- assert p.locator('.compare16').count()==1
+ assert p.locator('#simpreview > .compare16').count()==1
  for width in [375,768,1440]:
   p.set_viewport_size(dict(width=width,height=970))
   assert p.evaluate('document.documentElement.scrollWidth')<=width

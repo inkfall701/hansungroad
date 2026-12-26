@@ -255,7 +255,7 @@
   const options=Object.entries(units).filter(([id,name])=>listed.has(id)&&/(트랙|학과|전공|학부|학부제|과)$/.test(name))
    .sort((a,b)=>a[1].localeCompare(b[1],'ko')).map(([id,n])=>[id,n+' · '+id]);
   const idFor=name=>{const a=options.filter(([id])=>units[id].replace(/트랙$/,'')===name);return a.length===1?a[0][0]:''};
-  const base=page==='simtrack'&&typeof simResult!=='undefined'&&simResult?.tracks&&!simResult.leaveScenario?simResult.tracks:p.tracks;
+  const base=page==='simtrack'&&typeof simResult!=='undefined'&&simResult?.tracks?simResult.tracks:p.tracks;
   const ids=base.map(idFor),out=element('div'),controls=element('div','','hx-selects');
   if(preview){
    if(ids.includes('')||new Set(ids).size!==2){preview.textContent='전공 변경 학점 계산에서 정확한 전공 코드를 선택해 주세요.';return;}
@@ -573,14 +573,14 @@
  const simulate=workspaceViews.simtrack;
  if(simulate)workspaceViews.simtrack=()=>{
   const html=simulate();
-  if(!simResult?.tracks||simResult.leaveScenario)return html;
+  if(!simResult?.tracks)return html;
   queueMicrotask(async()=>{
    const node=document.getElementById('hx-transfer-preview');
    if(!node)return;
    try{data=await(request??=read(endpoint));if(node.isConnected&&page==='simtrack')transfer(node);}
    catch{request=null;node.textContent='학사 기준에서 전공 변경 학점을 다시 조회해 주세요.';}
   });
-  return html.replace('<div id="simpreview">','<div id="simpreview"><section class="card hx-preview" id="hx-transfer-preview" aria-live="polite">변경 학점 계산 중…</section>')
+  return html.replace('<div id="simpreview" tabindex="-1">','<div id="simpreview" tabindex="-1"><section class="card hx-preview" id="hx-transfer-preview" aria-live="polite">변경 학점 계산 중…</section>')
     .replace('취득 인정 전공학점','기존 계획 기준 전공학점');
  };
  workspaceViews.activity=()=>{

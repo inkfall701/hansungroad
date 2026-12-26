@@ -18,13 +18,30 @@ function replaceBlock(s,start,end,replacement){
 export function apply12(path,s){
  switch(path){
  case 'src/core.js':
+  // These screens remain addressable from their parent pages and old shortcuts.
+  s=edit(s,",['simcompare','비교안 보관함']","")
+  s=replaceBlock(s," ['학적 및 경로 관리','recover',"," ['로드맵 탐색','library',",'')
+  s=edit(s,"...GROUPS.flatMap(g=>g[2])];","...GROUPS.flatMap(g=>g[2]),['simcompare','저장한 계획 비교'],['leave','휴학·복학 기록'],['changes','학업 변경사항'],['recover','경로 재설계'],['versions','계획 복원']];")
+  s=replaceBlock(s,'function simulation(){',"${simType==='track'?`<div class=\"field\">",
+   "function simulation(){const p=plan();return `<div class=\"card\"><h2>${simType==='track'?'트랙 선택':'휴학 기간 선택'}</h2>")
+  s=replaceBlock(s,"${btn('비교안 생성','runsim'",'function invalidateSim(){',
+   "${btn('변경 결과 보기','runsim','primary')}</div>`}\n")
+  s=edit(s,"조건이 변경되었습니다. 비교안을 다시 생성하세요.","조건이 바뀌었어요. 변경 결과를 다시 확인하세요.")
+  s=edit(s,"function createSim(){const p=plan(),b=clone(p);","function createSim(){const p=plan(),b=clone({...p,versions:[]});")
+  // Previews are transient. Don't serialize a second roadmap or revive an old preview.
+  s=edit(s,"actualLeaveDuration,simResult,recovery}=uiSaved","actualLeaveDuration,recovery}=uiSaved")
+  s=s.replaceAll("actualLeaveDuration,simResult,recovery};","actualLeaveDuration,recovery};")
+  s=edit(s,"simResult=b;persistUi();render()","simResult=b;render();$('simpreview')?.focus({preventScroll:false})")
+  s=replaceBlock(s,"case 'savesim':","case 'runrecover':","case 'savesim':applySimulation();break;case 'cancelsim':cancelSimulation();break;")
+  s=replaceBlock(s,"case 'restore':{const v=p.versions","default:return false;}}","case 'restore':restorePlan(Number(d.index));return true;\n ")
+  s=replaceBlock(s,"p.versions.unshift({reason:'통합 수정안","p.entries=clone(r.entries);","p.versions.unshift(planSnapshot(p,'통합 수정안 · '+events.length+'건 검토'));")
   s=applyTrackSimulation22(s)
   s=edit(s,"actual?'시연 취득 기준 충족':met?'계획상 충족 예상'","actual?'학점 기준 도달 · 세부 요건 확인':met?'계획 학점 도달 · 세부 요건 확인'")
   s=edit(s,'if(!x.ongoing&&c.season',`if(!x.ongoing&&c.cr&&availability12(c.id,x.term))why.push(['unverified12',availability12(c.id,x.term)+' · 예상 학점 제외']);if(!x.ongoing&&!record12(c.id)?.assignments&&c.season`)
   s=edit(s,'function metrics(p){','function originalMetrics121(p){')
   s=edit(s,'const entries=[...p.entries].sort','normalizeDone121(p,done);const entries=[...p.entries].sort')
   s=edit(s,'return {done,current,proposed,accepted,held,pending,issues};','normalizePlans121(done,accepted,held,issues);return {done,current,proposed,accepted,held,pending,issues};')
-  return [browserProgress(),offering13,enrollmentKey13,visibleTerm13].join('\n')+'\n'+s+'\n'+asset('rules.js')+'\n'+asset('sync.js')
+  return [browserProgress(),offering13,enrollmentKey13,visibleTerm13].join('\n')+'\n'+s+'\n'+asset('rules.js')+'\n'+asset('sync.js')+'\n'+asset('simulation.js')
  case 'src/analytics.js':
   s=edit(s,'const desc=r.required?`필수 ${r.doneRequired}/${r.required.length}개`:', 'const desc=r.track?majorText(r):')
   s=edit(s,'r.required?`<small>필수 ${r.doneRequired}/${r.required.length}개 완료 · 예상 ${r.expectedRequired}개</small>`','r.track?`<small>${majorText(r)}${r.major?" · 계획 포함 "+r.major.expected+"학점":""}</small>`')
@@ -44,17 +61,22 @@ export function apply12(path,s){
   s='let records13=false;\n'+s
   s=replaceBlock(s,'function missingView(){','function simView(){',"function missingView(){return heading('내게 맞는 과목 찾기','')}\n")
   s=edit(s,"history:()=>historyView()","history:()=>records13?historyView():trackCourseView()")
-  s=edit(s,'track&&Object.keys(trackNames).filter(t=>!p.tracks.includes(t)).length===0','track&&Object.keys(trackNames).length<2')
+  s=edit(s,'page===id||id==="track"','planMenuParent(page)===id||id==="track"')
+  s=replaceBlock(s,'function simView(){','function leaveView(){',asset('simulation-view.js')+'\n')
   return edit(s,"case 'trackfilter':trackCourseFilter=d.value;","case 'trackfilter':trackGroupFilter='all';")
  case 'src/career.js':
   return replaceBlock(s," for(const id of ['track','history','confirm'])"," for(const id of ['recommend','activity']",asset('tabs.js'))
  case 'src/program-ui.js':
+  s=edit(s,"programTab=d.value;render()","if(status11==='closed')status11='any';programTab=d.value;render()")
   s=replaceBlock(s,'const programStatus=', 'function programCanPlan(', 'const programStatus='+statusOf.toString()+';\n')
   s=edit(s,"['snapshot-open','upcoming'].includes(programStatus(x))","programStatus(x)==='snapshot-open'")
   s=edit(s,"EXTERNAL_CATEGORIES.map(x=>[esc(x),'공식 포털에서 인정 조건 및 증빙 확인'])","EXTERNAL_CATEGORIES.map(x=>[esc(x),recognition13(x)])")
   s=edit(s,'href="https://hsportal.hansung.ac.kr/" target="_blank" rel="noopener noreferrer">공식 인정 안내','href="https://hsportal.hansung.ac.kr/ko/certificate/national" target="_blank" rel="noopener noreferrer">공식 인정 안내')
   return s+'\n'+asset('links.js')
  case 'src/decision.js':
+  s=edit(s,"push('졸업 시기와 남은 학기 비교','simcompare')","push('휴학 시 졸업 시기 확인','simleave')")
+  s=edit(s,"heading('비교안 보관함'","heading('저장한 계획 비교'")
+  s=edit(s,"go('비교로 돌아가기','simcompare','sm')","go('로드맵 보관함','saved','sm')")
   s=edit(s,"m.m.audit.issues.length?' · 충돌 확인':m.rows.some(missing32)","!m.m.audit.issues.length&&m.rows.some(missing32)")
   s=edit(s,"'계획 후 남은 전필':basis?names32(left32(requirementModel(p)))","'계획 후 남은 전필':basis?remainingMajor(rows)")
   s=s.replaceAll('rows.every(r=>r.projectedRatio===100)',"rows.every(r=>['취득 충족','계획상 충족'].includes(r.status))").replaceAll("r.actualRatio===100?'충족 완료':r.projectedRatio===100?", "r.status==='취득 충족'?'충족 완료':r.status==='계획상 충족'?")
@@ -63,9 +85,10 @@ export function apply12(path,s){
   s=edit(s,"const missing32=r=>","const missing32=r=>r.subMissing||")
   return edit(s,"${B(fav?'★ 현재 메뉴 해제':'☆ 현재 메뉴 저장','star')}",'')
  case 'src/home.js':
+  s=edit(s,"k===(page==='all'?'road':page)","k===planMenuParent(page)")
   s=edit(s,"else if(!r.required?.length)note.textContent=","else if(r.track)note.textContent=majorText(r,projected);else if(!r.required?.length)note.textContent=")
   s=edit(s,'트랙은 학점과 필수과목 중 낮은 달성률을 표시해요.','전공학점 달성률과 전필 학점을 표시해요. 별도 심사는 졸업요건에서 확인하세요.')
-  return s+'\n;'+asset('page.js')+'\n;'+asset('motion.js')+'\n;'+weeklyBrowser29()+'\n;'+asset('weekly.js')
+  return s+'\n;'+asset('page.js')+'\n;'+asset('plan-tabs.js')+'\n;'+asset('motion.js')+'\n;'+weeklyBrowser29()+'\n;'+asset('weekly.js')
  case 'src/home.css':return s+'\n'+asset('style.css')+'\n'+asset('motion.css')+'\n'+asset('weekly.css')
  default:return s
  }
