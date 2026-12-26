@@ -91,13 +91,28 @@ test('serialized UI calculation matches the server and never reuses a previous r
   assert.equal(JSON.stringify(client(state,records,rules)),JSON.stringify(s))
  }
 })
+test('graduation navigation keeps the shortage hint but omits the conflict suffix',()=>{
+ const {files}=JSON.parse(readFileSync(new URL('../dist/portal-web.json',import.meta.url)))
+ const decision=files['src/decision.js']
+ const sidebar=decision.slice(decision.indexOf('sidebarHTML=function(){'),decision.indexOf('navigate=function(id)'))
+ const model={m:{audit:{issues:[{}]}},rows:[{missing:true}]}
+ const render=runInNewContext(sidebar+'\nsidebarHTML',{
+  state:{setupDone:true,stars32:[],recent32:[]},page:'grad',quick32:()=>'',
+  nav32:()=>'<button>졸업요건 종합분석</button>',requirementModel:()=>model,missing32:r=>r.missing
+ })
+ assert.match(render(),/<button>졸업요건 종합분석<\/button>/)
+ assert.equal(model.m.audit.issues.length,1)
+ model.m.audit.issues=[]
+ assert.match(render(),/<button>졸업요건 종합분석 · 부족<\/button>/)
+})
 test('portal build renders credit denominators, per-track rules and common foundation once',()=>{
  const {files}=JSON.parse(readFileSync(new URL('../dist/portal-web.json',import.meta.url)))
  const {state,s,p,rules}=sample(['빅데이터','모바일소프트웨어'],[done('V022008')])
  const rows=p.tracks.map((track,i)=>({track,id:'track'+(i+1),required:[],target:39,unit:'학점',label:track}))
  const m={doneCodes:[],codes:[],audit:{done:new Map(),accepted:new Map()},confirmed121:s}
  const ctx={state,campusStore:{data:{rules:{2022:rules}}},hexaPct:(x,n)=>Math.floor(100*x/n),
-  esc:String,fmtNum:String,percentText:String,panel:(title,html)=>title+html}
+  esc:String,fmtNum:String,percentText:String,
+  panel:runInNewContext(files['src/workspace.js'].split('\n').find(l=>l.startsWith('const panel='))+'\npanel')}
  const analytics=files['src/analytics.js'],home=files['src/home.js']
  const rulesScript=readFileSync(new URL('../ui12/rules.js',import.meta.url),'utf8')
  runInNewContext(rulesScript+'\n'+analytics.split('\n').find(l=>l.startsWith('function requirementTable('))+'\n'+home.slice(home.indexOf('function graduationPanel('),home.indexOf("document.addEventListener('change'",home.indexOf('function graduationPanel('))),ctx)
@@ -109,6 +124,10 @@ test('portal build renders credit denominators, per-track rules and common found
  assert.match(html,/전필 3\/15학점/)
  assert.match(html,/빅데이터 캡스톤디자인/)
  assert.match(html,/트랙별 졸업심사/)
+ assert.match(html,/트랙별 졸업심사<\/h2>.*졸업 예정 시기 <select id="graduationMonth".*<div class="grad-review">/)
+ assert.match(html,/<h3><span>제1트랙<\/span> 빅데이터<\/h3>/)
+ assert.match(html,/<h3><span>제2트랙<\/span> 모바일소프트웨어<\/h3>/)
+ assert.equal(ctx.graduationPanel({graduation:[]}),"")
  assert.doesNotMatch(html,/0\/0개/)
  assert.doesNotMatch(analytics,/필수 \$\{r.doneRequired\}\/\$\{r.required.length\}개/)
 })
