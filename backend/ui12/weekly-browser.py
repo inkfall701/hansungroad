@@ -26,6 +26,9 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as w:
  p.get_by_role('button',name='개인시간표',exact=True).click()
  assert p.locator('#week29').count()==1
  assert '2026.12.21' in p.locator('#week29').inner_text()
+ assert p.locator('select[data-enroll39]').count()==0
+ assert p.locator('.enroll39').count()==1
+ assert p.locator('.w29-slot').count()==98
  p.click('[data-w29="class"]')
  p.select_option('#w29-class-code','REQ0311')
  p.fill('#w29-class-raw','월 09:00~10:15 / 테스트 강의실')
@@ -33,10 +36,10 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as w:
  p.fill('#w29-class-to','2026-12-23')
  p.click('#week-class29 button[type="submit"]')
  assert p.locator('.w29-block.class').count()==1
- p.locator('[data-w29="slot"][data-date29="2026-12-22"][data-start29="18:55"]').click()
+ p.locator('[data-w29="slot"][data-date29="2026-12-22"][data-start29="18:00"]').click()
  assert p.input_value('#w29-event-date')=='2026-12-22'
- assert p.input_value('#w29-event-start')=='18:55'
- assert p.input_value('#w29-event-end')=='19:45'
+ assert p.input_value('#w29-event-start')=='18:00'
+ assert p.input_value('#w29-event-end')=='19:00'
  assert p.input_value('#w29-event-kind')=='개인 일정'
  p.select_option('#w29-event-kind','비교과')
  p.fill('#w29-event-title','테스트 비교과')

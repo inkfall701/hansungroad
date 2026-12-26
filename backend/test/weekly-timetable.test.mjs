@@ -129,10 +129,10 @@ test('주간표는 빈칸에 날짜와 시간을 채우고 개인 일정 저장�
  const html=open.timetable()
  assert.equal((html.match(/role="group"/g)||[]).length,7)
  assert.match(html,/시간 확인 필요[\s\S]+시간 미정인 활동/)
- assert.match(html,/data-date29="2026-12-21" data-start29="10:30" data-end29="11:45"/)
- assert.match(html,/data-date29="2026-12-22" data-start29="18:55" data-end29="19:45"/)
- click({w29:'slot',date29:'2026-12-21',start29:'10:30',end29:'11:45'})
- for(const val of ['2026-12-21','10:30','11:45'])assert.ok(modal.includes('value="'+val+'"'))
+ assert.match(html,/data-date29="2026-12-21" data-start29="10:00" data-end29="11:00"/)
+ assert.match(html,/data-date29="2026-12-22" data-start29="18:00" data-end29="19:00"/)
+ click({w29:'slot',date29:'2026-12-21',start29:'10:00',end29:'11:00'})
+ for(const val of ['2026-12-21','10:00','11:00'])assert.ok(modal.includes('value="'+val+'"'))
  assert.match(modal,/value="개인 일정" selected/)
  const save=(id,title,start,end)=>{
   const fields={kind:'개인 일정',title,date:'2026-12-21',start,end,note:'',programId:''}
@@ -152,4 +152,45 @@ test('주간표는 빈칸에 날짜와 시간을 채우고 개인 일정 저장�
  assert.equal((panel.outerHTML.match(/class="w29-overlap"/g)||[]).length,2)
  assert.match(panel.outerHTML,/시간 겹침 08:00~08:15/)
  assert.equal(state.weekly29.events[0],old)
+})
+
+test('수강 중인 학점 과목만 불러오고 분반 선택으로 저장한다. 날짜, 다른 계획과 학적은 보존한다',async()=>{
+ const views={},listeners={},panel={},p={id:'p',name:'계획',entries:[{code:'A',term:4},{code:'B',term:4}]}
+ const other={...course,code:'A',planId:'other'},history=['A','C','D','E','F'].map((code,i)=>({code,term:i===4?3:4,status:['doing','done','cancelled','doing','doing'][i]}))
+ const state={setupDone:true,profile:{current:4},history,weekly29:{classes:[other],events:[event]}}
+ const catalog=Object.fromEntries('ABCDEF'.split('').map(code=>[code,{name:'과목'+code,cr:code==='E'?0:3}]))
+ const sections={A:[{term:'FALL',mode:'주',section:'A',time:'상상관204 월2M~3M'},{term:'SPRING',mode:'주',section:'봄',time:'강의실 월1~2'},{term:'FALL',mode:'야',section:'N',time:'탐구관301 화10~11M'}]}
+ let saves=0
+ const ctx={workspaceViews:views,state,page:'home',plan:()=>p,sourceAttempts:()=>[],location:{protocol:'https:'},status:e=>history.find(r=>r.term===e.term&&r.code===e.code)?.status||'planned',
+  catalog,ALL_TERMS:[3,4],year12:()=>2026,term12:t=>t===4?'FALL':'SPRING',calendarLabel:()=>'2026년 2학기',
+  heading:name=>name,go:()=>'',currentLine:()=>'',persist:()=>++saves,toast:()=>{},setInterval:()=>{},
+  fetch:async url=>({ok:true,json:async()=>url.includes('evidence')?{year:2026,sections}:{programs:[]}}),
+  document:{getElementById:id=>id==='week29'?panel:null,addEventListener:(key,fn)=>listeners[key]=fn}}
+ runInNewContext("Date.now=()=>Date.parse('2026-12-26T00:00:00Z');\n"+weeklyBrowser29()+'\n;'+readFileSync(new URL('../ui12/weekly.js',import.meta.url),'utf8'),ctx)
+ ctx.page='timetable'
+ const html=views.timetable()
+ assert.match(html,/수강 중인 과목 1개/)
+ assert.doesNotMatch(html,/과목[B-F]/)
+ assert.equal((html.match(/class="w29-slot"/g)||[]).length,7*14)
+ await new Promise(setImmediate)
+ assert.match(panel.outerHTML,/과목A 분반/)
+ assert.doesNotMatch(panel.outerHTML,/봄분반/)
+ assert.equal(saves,0)
+ const select=value=>listeners.change({target:{dataset:{enroll39:JSON.stringify(['p',2026,'FALL','A'])},value}})
+ select('0')
+ assert.equal(saves,1)
+ assert.match(panel.outerHTML,/10:30~11:45/)
+ assert.match(panel.outerHTML,/2026\.12\.14/)
+ const saved=state.weekly29.classes[1]
+ assert.deepEqual([saved.from,saved.to,saved.code],['2026-08-31','2026-12-19','A'])
+ select('1')
+ assert.match(panel.outerHTML,/18:00~19:45/)
+ assert.doesNotMatch(panel.outerHTML,/10:30~11:45/)
+ assert.equal(state.weekly29.classes.length,2)
+ assert.equal(state.weekly29.classes[0],other)
+ assert.equal(state.weekly29.events[0],event)
+ assert.equal(history[0].status,'doing')
+ p.id='other'
+ select('0')
+ assert.equal(saves,2)
 })

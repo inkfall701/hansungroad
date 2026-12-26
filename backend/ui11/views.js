@@ -53,16 +53,7 @@ workspaceViews.activity=()=>{
  return d.innerHTML
 }
 workspaceViews.outside=()=>{
- const before=programTab
- try{
-  programTab='external'
-  const d=part(programActivityView())
-  d.querySelector('.program-tabs')?.remove()
-  d.querySelector('.program-summary')?.remove()
-  d.querySelector('.heading').outerHTML=heading('교외활동','참여 중인 활동을 기록하고 진로와 연결해 보세요.')
-  d.querySelector('.heading').insertAdjacentHTML('afterend',outside17())
-  return d.innerHTML
- }finally{programTab=before}
+ return heading('교외활동','참여한 활동을 기록하고 학교의 인정 기준을 확인하세요.')+outside17()+sourceNote()
 }
 const labels=['교양필수','선필교','제1트랙','제2트랙','일선·일교','비교과 포인트']
 function values(model){

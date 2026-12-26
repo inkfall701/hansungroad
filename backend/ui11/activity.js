@@ -1,6 +1,6 @@
 let status11='any'
 const statusControls11=()=>{
- const choices=[['any',programTab==='catalog'?'마감 제외':'전체'],['open','모집 중'],['soon','마감 임박 · 7일 이내'],['running','운영 중']]
+ const choices=[['any','전체'],['open','모집 중'],['soon','마감 임박 · 7일 이내'],['running','운영 중']]
  if(programTab!=='recommend')choices.push(['closed','모집 종료'])
  return '<label class="filter11">모집 상태 <select id="status11">'+programOptions(choices,status11)+'</select></label>'
 }

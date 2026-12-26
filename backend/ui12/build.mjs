@@ -18,6 +18,21 @@ function replaceBlock(s,start,end,replacement){
 export function apply12(path,s){
  switch(path){
  case 'src/core.js':
+  s=edit(s,'const allowed=[...el.options].map',` // Short selection lists in dialogs share one calendar label, including seasonal terms.
+ if(['addtarget','moveterm','hterm'].includes(id)){
+  el.dataset.numericPicker='1'
+  const label=el.closest('.field')?.querySelector('label')
+  if(label)label.htmlFor=id
+  for(const option of el.options)option.textContent=calendarLabel(Number(option.value))
+  if(!el.options.length){
+   el.innerHTML='<option value="">선택 가능한 학기가 없습니다</option>'
+   el.disabled=true
+   const action={addtarget:'addchosen',moveterm:'move',hterm:'savehistory'}[id]
+   for(const b of document.querySelectorAll('[data-action="'+action+'"]'))b.disabled=true
+  }
+  continue
+ }
+ const allowed=[...el.options].map`)
   s=edit(s,"['all','전체 로드맵'],['history','이수내역 조회']","['all','전체 로드맵'],['timetable','개인시간표'],['history','이수내역 조회']")
   // These screens remain addressable from their parent pages and old shortcuts.
   s=edit(s,",['simcompare','비교안 보관함']","")
@@ -55,6 +70,15 @@ export function apply12(path,s){
   s=s.replaceAll('rows.every(r=>r.actualRatio===100)',"rows.every(r=>r.status==='취득 충족')").replaceAll('rows.every(r=>r.projectedRatio===100)',"rows.every(r=>['취득 충족','계획상 충족'].includes(r.status))")
   return edit(s,'return {rows,basis,gap,retake,m,p};','return adjust12({rows,basis,gap,retake,m,p});').replace('학점·필수과목 중 낮은 값','학점 비율 표시 · 세부 기준은 판정에 별도 반영')
  case 'src/road-ui.js':
+  s=edit(s,'function editIssue(p,q,id){const before=audit(p),after=audit(q)', 'function editIssue(p,q,id,before=audit(p)){const after=audit(q)')
+  s=edit(s,'function batchReason(c,p,t){','function batchReason(c,p,t,before){')
+  s=edit(s,"if(audit(p).pending.some(h=>h.code===c.id))return '지난 이수 결과 확인 필요';const q=clone(p),id='__batch_probe__';q.entries.push({id,code:c.id,term:t});return editIssue(p,q,id);",
+   "before??=audit(p);if(before.pending.some(h=>h.code===c.id))return '지난 이수 결과 확인 필요';const id='__batch_probe__',q={...p,entries:[...p.entries,{id,code:c.id,term:t}]};return editIssue(p,q,id,before);")
+  s=replaceBlock(s,'function batchModal(t,', 'function batchCount()',asset('road-add.js')+'\n')
+  s=edit(s,"if(b)b.disabled=!batchSelected.size||$('addtarget')?.nextElementSibling?.dataset.valid==='false'","if(b)b.disabled=!batchSelected.size||$('addtarget').disabled||$('addresults').inert")
+  s=edit(s,"if(!batchSelected.size||$('addtarget').nextElementSibling?.dataset.valid==='false')","if(!batchSelected.size||$('addtarget').disabled||$('addresults').inert)")
+  s=replaceBlock(s,"document.addEventListener('input',e=>{if(e.target.closest('#addtarget + .numeric-term'))","if(e.target.matches('[data-batch-code]'))","document.addEventListener('change',e=>{")
+  s=edit(s,'closeModal=function(){const old=modalFocus31;', 'closeModal=function(){picker39=null;const old=modalFocus31;')
   return edit(s,'after.issues.find(x=>x.id===id||!old.has(key(x)))',"after.issues.find(x=>x.type!=='unverified12'&&(x.id===id||!old.has(key(x))))")
  case 'src/course-ui.js':
   return replaceBlock(s,'function progressMark(s){',null,asset('history.js'))
@@ -90,7 +114,7 @@ export function apply12(path,s){
   s=edit(s,"else if(!r.required?.length)note.textContent=","else if(r.track)note.textContent=majorText(r,projected);else if(!r.required?.length)note.textContent=")
   s=edit(s,'트랙은 학점과 필수과목 중 낮은 달성률을 표시해요.','전공학점 달성률과 전필 학점을 표시해요. 별도 심사는 졸업요건에서 확인하세요.')
   return s+'\n;'+asset('page.js')+'\n;'+asset('plan-tabs.js')+'\n;'+asset('motion.js')+'\n;'+weeklyBrowser29()+'\n;'+asset('weekly.js')
- case 'src/home.css':return s+'\n'+asset('style.css')+'\n'+asset('motion.css')+'\n'+asset('weekly.css')
+ case 'src/home.css':return s+'\n'+asset('style.css')+'\n'+asset('motion.css')+'\n'+asset('weekly.css')+'\n'+asset('road-add.css')
  default:return s
  }
 }

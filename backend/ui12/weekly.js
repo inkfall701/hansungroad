@@ -1,13 +1,13 @@
 // Weekly schedule stays in the signed-in account's existing saved space.
 (()=>{
  const h=xml29,dayNames=['월','화','수','목','금','토','일']
- let chosenWeek=null,owner=null,stateOwner=null,shownWeek=null,evidence=null,evidenceLoad=null,evidenceFailed=false,lastFeed=0,feedLoad=null
+ let courseFold39=null,chosenWeek=null,owner=null,stateOwner=null,shownWeek=null,evidence=null,evidenceLoad=null,evidenceFailed=false,lastFeed=0,feedLoad=null
  const feed=new Map((typeof NOTICE_ROWS==='undefined'?[]:NOTICE_ROWS).map(p=>[p.id,p]))
  const sameOrigin=()=>location.protocol==='http:'||location.protocol==='https:'
  const blank=()=>({classes:[],events:[]})
  function saved29(){return validWeekly29(state.weekly29)?state.weekly29||blank():null}
  function week29(){
-  if(owner!==plan().id||stateOwner!==state){owner=plan().id;stateOwner=state;chosenWeek=null}
+  if(owner!==plan().id||stateOwner!==state){owner=plan().id;stateOwner=state;chosenWeek=null;courseFold39=null}
   return chosenWeek||monday29(today29())
  }
  function records29(p){
@@ -31,7 +31,9 @@
   const classes=saved.classes.filter(c=>index.has(classKey29(c))).map(c=>({...c,title:catalog[c.code].name}))
   const events=saved.events.filter(e=>e.planId===p.id),programs=selectedPrograms29(p)
   const result=weeklyRows29(week29(),classes,events,programs)
-  result.missing=courses.filter(e=>e.term===state.profile.current&&!classes.some(c=>classKey29(c)===classKey29(keyFor29(p,e)))).length
+  const byKey=new Map(classes.map(c=>[classKey29(c),c]))
+  result.enrolled=enrollment39(p).map(course=>({course,old:byKey.get(classKey29(keyFor29(p,course)))}))
+  result.missing=result.enrolled.filter(x=>!x.old).length
   return result
  }
  const btn29=(label,action,cls='btn sm',extra='')=>'<button type="button" class="'+cls+'" data-w29="'+action+'" '+extra+'>'+h(label)+'</button>'
@@ -51,35 +53,78 @@
   return '<button type="button" class="w29-block '+kind29(r)+(r.conflict?' collision':'')+(r.end-r.start<40?' compact':'')+'" '+rowLink29(r)+' title="'+h(label)+'" aria-label="'+h(label)+'" style="'+style+'"><span><b>'+h(r.title)+'</b>'+
    (info?'<small>'+h(info)+'</small>':'')+'<small>'+timeSpan29(r.start,r.end)+'</small></span>'+marks+'</button>'
  }
+ // 2026 학부 학사일정 및 계절학기 수업기간. 저장된 개별 수업 기간은 그대로 유지한다.
+ // https://hansung.ac.kr/hansung/6096/subview.do
+ function termRange39(t){
+  if(year12(t)!==2026)return null
+  const dates={SPRING:['2026-03-03','2026-06-22'],SUMMER:['2026-06-23','2026-07-13'],
+   FALL:['2026-08-31','2026-12-19'],WINTER:['2026-12-21','2027-01-12']}[term12(t)]
+  return dates?{from:dates[0],to:dates[1]}:null
+ }
+ function enrollment39(p){
+  return courseChoices29(p).filter(e=>e.term===state.profile.current&&status(e)==='doing')
+ }
+ function showWeek39({from,to}){
+  const week=week29(),last=shiftDay29(week,6)
+  // Prefer a whole teaching week if the calendar is currently in a break.
+  if(week>=from&&shiftDay29(week,4)<=to)return
+  const nearest=last<from||week<from?shiftDay29(from,6):shiftDay29(to,-4)
+  chosenWeek=monday29(nearest<from||nearest>to?from:nearest)
+ }
+ function enrollmentPanel39(v){
+  if(!v.enrolled.length)return ''
+  const p=plan(),t=state.profile.current,range=termRange39(t),selected=v.enrolled.length-v.missing
+  const period=range?range.from.slice(5).replace('-','.')+' ~ '+range.to.slice(5).replace('-','.'):''
+  const outside=range&&(v.dates[0]>range.to||v.dates[6]<range.from)
+  const courses=v.enrolled.map(({course,old})=>{
+   const {code}=course,name=catalog[code].name,options=scheduleOptions29(code,t)
+   const key=h(classKey29(keyFor29(p,course)))
+   const match=old?.source==='school'?options.findIndex(s=>s.mode===old.mode&&s.section===old.section&&s.time===old.raw):-1
+   const placeholder=old?(old.source==='manual'?'직접 입력됨':[old.mode,old.section+'분반',old.raw].join(' · ')):
+    !evidence&&!evidenceFailed&&sameOrigin()?'불러오는 중…':!options.length||!range?'분반 자료 없음':'분반 선택'
+   const select=range&&options.length?
+    '<select data-enroll39="'+key+'" aria-label="'+h(name)+' 분반">'+
+    (match<0?'<option value="" disabled selected>'+h(placeholder)+'</option>':'')+
+    options.map((s,i)=>opt29(i,[s.mode,s.section+'분반',s.time].filter(Boolean).join(' · '),match===i)).join('')+'</select>':
+    '<span class="enroll-note39">'+h(placeholder)+'</span>'
+   return '<div class="enroll-item39"><b title="'+h(name)+'">'+h(name)+'</b>'+select+
+    btn29(old?'수정':'직접 입력','edit-class','w29-link','data-key29="'+key+'" aria-label="'+h(name)+(old?' 수업 수정':' 수업 직접 입력')+'"')+'</div>'
+  }).join('')
+  return '<details class="enroll39"'+(v.missing&&!courseFold39||!v.missing&&courseFold39===false?' open':'')+'><summary><strong>수강 중인 과목 '+v.enrolled.length+'개</strong> <span>'+selected+'개 설정</span></summary>'+
+   '<div class="enroll-caption39">'+h(calendarLabel(t))+' '+period+' · 분반을 고르면 자동 저장돼요.'+
+   (evidenceFailed?' 학교 분반을 불러오지 못했어요. '+btn29('다시 시도','retry','w29-link'):'')+'</div>'+
+   '<div class="enroll-grid39">'+courses+'</div></details>'+
+   (outside&&selected?'<div class="w29-setup">선택한 주는 수업 기간 밖이에요. '+btn29('수업 주 보기','termweek','w29-link')+'</div>':'')
+ }
+ function saveSection39(el){
+  const p=plan(),v=saved29()
+  const course=enrollment39(p).find(e=>classKey29(keyFor29(p,e))===el.dataset.enroll39)
+  if(!course||!v||el.value===''){paint29();return}
+  const key=keyFor29(p,course),old=v.classes.find(c=>classKey29(c)===classKey29(key))
+  const opt=scheduleOptions29(course.code,course.term)[Number(el.value)],period=old||termRange39(course.term)
+  if(!opt||!period){paint29();return}
+  const row={...key,source:'school',mode:opt.mode,section:opt.section,raw:opt.time,from:period.from,to:period.to}
+  const classes=[...v.classes.filter(c=>classKey29(c)!==classKey29(row)),row]
+  void store29({...v,classes},catalog[row.code].name+' · '+row.section+'분반을 저장했어요.',row)
+ }
  function slotsForDay29(day,date,rows,min,max){
-  const periods=periods29(day)
-  const units=[]
-  for(let n=min;n<max;){
-   const p=periods.find(x=>x.start===n)
-   const next=periods.find(x=>x.start>n)?.start
-   const limit=next||Math.min(max,Math.ceil((p?.end||n+60)/60)*60)
-   const label=p?(p.first+(p.last===p.first+'M'?'':'~'+p.last)+'교시'):''
-   units.push({start:n,end:p?.end??limit,limit,label})
-   n=limit
-  }
   let buttons=''
-  for(const unit of units){
-   const emit=(start,limit)=>{
-    if(start>=limit)return
-    const end=Math.min(limit,unit.end>start?unit.end:limit,1439)
-    if(start>=end)return
-    const tag=start===unit.start?unit.label:''
-    const label=dayNames[day]+'요일 '+date+' '+timeSpan29(start,end)+' 일정 추가'
-    buttons+='<button type="button" class="w29-slot" data-w29="slot" data-date29="'+date+'" data-start29="'+hm29(start)+'" data-end29="'+hm29(end)+'" aria-label="'+label+'" title="'+label+'" style="'+pos29(start,limit,min,max)+'">'+(limit-start>=24?'<span>'+tag+'</span>':'')+'</button>'
-   }
-   let cursor=unit.start
+  function emit(start,limit){
+   const end=Math.min(limit,1439)
+   if(start>=end)return
+   const label=dayNames[day]+'요일 '+date+' '+timeSpan29(start,end)+' 일정 추가'
+   buttons+='<button type="button" class="w29-slot" data-w29="slot" data-date29="'+date+'" data-start29="'+hm29(start)+'" data-end29="'+hm29(end)+'" aria-label="'+label+'" title="'+label+'" style="'+pos29(start,limit,min,max)+'"></button>'
+  }
+  for(let n=min;n<max;n+=60){
+   const limit=n+60
+   let cursor=n
    for(const r of rows){
-    if(r.start>=unit.limit)break
+    if(r.start>=limit)break
     if(r.end<=cursor)continue
     emit(cursor,r.start)
     cursor=r.end
    }
-   emit(cursor,unit.limit)
+   emit(cursor,limit)
   }
   return buttons
  }
@@ -109,9 +154,9 @@
   return '<section class="card week29" id="week29" aria-label="주간 시간표"><div class="w29-head"><div><h2>'+(current===week?'이번 주 시간표':'선택한 주의 시간표')+'</h2><p>'+week.replaceAll('-','.')+' ~ '+v.dates[6].replaceAll('-','.')+' · '+h(plan().name)+' 기준</p></div><div class="w29-actions">'+btn29('엑셀 다운로드','export')+btn29('수업 시간 설정','class')+btn29('＋ 일정 추가','event','btn primary sm')+'</div></div>'+
    '<div class="w29-nav">'+btn29('‹ 이전 주','prev')+btn29('이번 주','today')+btn29('다음 주 ›','next')+'<label>날짜 선택 <input type="date" id="w29-date" min="1901-01-01" max="2199-12-31" value="'+week+'"></label></div>'+
    '<div class="w29-tools">'+legend+'<span>빈칸을 누르면 해당 시간에 일정을 추가할 수 있어요.</span></div>'+
-   (v.missing?'<div class="w29-setup">현재 학기 과목 '+v.missing+'개의 수업 시간이 비어 있어요. '+btn29('분반 선택','class','w29-link')+'</div>':'')+
+   enrollmentPanel39(v)+
    grid29(v)+
-   '<p class="w29-help">월·수·목은 75분, 화·금은 50분 기준이에요. 정규학기 교시와 일치하지 않는 수업은 원문으로 표시해요. 비교과 공고의 운영일은 참여 확정과 별개예요.</p>'+
+   '<p class="w29-help">한 칸은 1시간이에요. 수업은 실제 시각에 맞춰 표시하고, 시간이 불확실한 수업은 원문으로 보여줘요. 비교과 공고의 운영일은 참여 확정과 별개예요.</p>'+
    (!saved29()?'<p class="w29-alert">저장된 시간표 형식을 확인해 주세요. 기존 기록을 덮어쓰지 않습니다.</p>':'')+
    '<h3>시간표 내역</h3>'+empty+(rows?'<div class="w29-scroll" tabindex="0" role="region" aria-label="상세 일정"><table class="w29-table"><thead><tr><th>날짜</th><th>구분</th><th>과목·활동</th><th>시간</th><th>출처·상세</th><th>관리</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'')+'</section>'
  }
@@ -119,6 +164,8 @@
   const el=document.getElementById('week29')
   if(el&&page==='timetable'&&state.setupDone){
    const board=el.querySelector?.('.w29-board'),left=board?.scrollLeft,top=board?.scrollTop
+   const panel=el.querySelector?.('.enroll39')
+   if(panel)courseFold39=!panel.open
    el.outerHTML=weekCard29()
    const next=document.getElementById('week29')?.querySelector?.('.w29-board')
    if(board&&next){next.scrollLeft=left;next.scrollTop=top}
@@ -128,6 +175,7 @@
   const title=heading('개인시간표','수업, 비교과, 개인 일정과 교외활동을 한 주 단위로 관리해요.',go('종합현황으로 돌아가기','home'))
   if(!state.setupDone)return title+currentLine()
   void refreshFeed29()
+  if(enrollment39(plan()).length&&!evidenceFailed)loadEvidence29()
   return title+currentLine()+weekCard29()
  }
  async function refreshFeed29(){
@@ -178,7 +226,7 @@
   evidenceLoad=fetch('/api/v1/public/academics/evidence',{credentials:'omit'}).then(r=>{if(!r.ok)throw Error('evidence');return r.json()}).then(d=>{
    if(!Number.isInteger(d.year)||!d.sections||typeof d.sections!=='object')throw Error('format')
    evidence=d
-  }).catch(()=>{evidenceFailed=true}).finally(()=>{evidenceLoad=null;const form=document.getElementById('week-class29');if(form)sectionSelect29(form)})
+  }).catch(()=>{evidenceFailed=true}).finally(()=>{evidenceLoad=null;const form=document.getElementById('week-class29');if(form?.elements?.section)sectionSelect29(form);paint29()})
  }
  function classDialog29(t=state.profile.current,code=''){
   if(!saved29())return toast('기존 시간표를 먼저 확인해 주세요.')
@@ -188,15 +236,16 @@
   const list=choices.filter(e=>e.term===t)
   if(!list.some(e=>e.code===code))code=(list.find(e=>!saved29().classes.some(c=>classKey29(c)===classKey29(keyFor29(p,e))))||list[0]).code
   const old=saved29().classes.find(c=>classKey29(c)===classKey29(keyFor29(p,{code,term:t})))
+  const range=old||termRange39(t)
   showModal('수업 시간 설정','<form id="week-class29" data-plan="'+h(p.id)+'">'+
    field29('학기','w29-class-term','<select id="w29-class-term" name="term">'+terms.map(x=>opt29(x,calendarLabel(x),x===t)).join('')+'</select>')+
    field29('과목','w29-class-code','<select id="w29-class-code" name="code">'+list.map(e=>opt29(e.code,catalog[e.code].name+' · '+e.code,e.code===code)).join('')+'</select>')+
-   '<p class="small muted">학교 시간표는 해당 학기 자료만 사용해요. 실제 수강 분반과 수업 시작·종료일을 확인해 주세요.</p>'+
+   '<p class="small muted">학교 시간표는 해당 학기 자료만 사용해요. 실제 수강 분반을 선택하고, 수업 기간이 다른 경우 날짜를 수정하세요.</p>'+
    field29('분반·입력 방식','w29-class-section','<select id="w29-class-section" name="section">'+opt29(old?.source==='school'?'stored':'manual',old?.source==='school'?'저장된 분반':'직접 입력',true)+'</select>')+
    '<p class="small muted" data-section-note29></p><p class="w29-preview" data-section-preview29 hidden></p>'+
    '<div data-manual29>'+field29('요일과 시간 (한 줄에 한 수업)','w29-class-raw','<textarea id="w29-class-raw" name="raw" rows="4" maxlength="900" placeholder="월 09:00~10:15 / 상상관 204&#10;수 09:00~10:15">'+h(old?.source==='manual'?old.raw:'')+'</textarea>')+'</div>'+
-   '<div class="grid g2">'+field29('수업 시작일','w29-class-from','<input id="w29-class-from" name="from" type="date" required min="1901-01-01" max="2199-12-31" value="'+h(old?.from||'')+'">')+
-   field29('수업 종료일','w29-class-to','<input id="w29-class-to" name="to" type="date" required min="1901-01-01" max="2199-12-31" value="'+h(old?.to||'')+'">')+'</div>'+
+   '<div class="grid g2">'+field29('수업 시작일','w29-class-from','<input id="w29-class-from" name="from" type="date" required min="1901-01-01" max="2199-12-31" value="'+h(range?.from||'')+'">')+
+   field29('수업 종료일','w29-class-to','<input id="w29-class-to" name="to" type="date" required min="1901-01-01" max="2199-12-31" value="'+h(range?.to||'')+'">')+'</div>'+
    '<p class="small muted">방학·종강 이후에는 표시하지 않도록 실제 수업 기간을 입력해 주세요. 학기나 과목을 바꾸면 미저장 입력은 초기화돼요.</p>'+
    '<div class="w29-actions"><button type="submit" class="btn primary">시간표 저장</button>'+(old?btn29('수업 시간 삭제','delete-class'):'')+'</div></form>')
   sectionSelect29(document.getElementById('week-class29'));loadEvidence29()
@@ -216,11 +265,12 @@
    field29('장소·메모','w29-event-note','<textarea id="w29-event-note" name="note" maxlength="300" rows="2">'+h(old?.note||'')+'</textarea>')+
    '<p class="small muted">시간이 정해지지 않았다면 두 시간란을 모두 비워 두세요. 일정 등록만으로 비교과 포인트가 인정되지는 않아요.</p><div class="w29-actions"><button type="submit" class="btn primary">일정 저장</button>'+(old?btn29('일정 삭제','delete-event'):'')+'</div></form>')
  }
- async function store29(next,message){
-  if(!validWeekly29(next))return toast('날짜와 시간, 등록 개수 또는 입력 형식을 확인해 주세요.')
+ async function store29(next,message,course=null){
+  if(!validWeekly29(next)){if(course)paint29();return toast('날짜와 시간, 등록 개수 또는 입력 형식을 확인해 주세요.')}
   const before=state.weekly29;state.weekly29=next
-  if(!persist()){if(before===undefined)delete state.weekly29;else state.weekly29=before;return toast('저장할 수 없어요. 기존 기록은 유지됩니다.')}
-  closeModal();paint29()
+  if(!persist()){if(before===undefined)delete state.weekly29;else state.weekly29=before;if(course)paint29();return toast('저장할 수 없어요. 기존 기록은 유지됩니다.')}
+  if(course)showWeek39(course);else closeModal()
+  paint29()
   try{if(typeof campusStore!=='undefined')await campusStore.flush();toast(message)}catch{toast('저장 실패 · 현재 탭의 일정은 유지돼요. 다시 저장해 주세요.')}
  }
  function export29(){
@@ -237,6 +287,8 @@
   const a=b.dataset.w29
   if(a==='prev'||a==='next'){const n=shiftDay29(week29(),a==='prev'?-7:7);if(validDate29(n)&&n>='1901-01-01'&&n<='2199-12-31'){chosenWeek=n;paint29()}}
   else if(a==='today'){chosenWeek=null;paint29()}
+  else if(a==='retry'){loadEvidence29();paint29()}
+  else if(a==='termweek'){const r=termRange39(state.profile.current);if(r){showWeek39(r);paint29()}}
   else if(a==='class')classDialog29()
   else if(a==='event')eventDialog29()
   else if(a==='slot')eventDialog29('',b.dataset)
@@ -260,6 +312,7 @@
  })
  document.addEventListener('change',e=>{
   const el=e.target
+  if(el.dataset?.enroll39){saveSection39(el);return}
   if(el.id==='w29-date'&&validDate29(el.value)){chosenWeek=monday29(el.value);paint29();return}
   if(el.id==='w29-class-term')classDialog29(Number(el.value))
   else if(el.id==='w29-class-code')classDialog29(Number(el.form.elements.term.value),el.value)
