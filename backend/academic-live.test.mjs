@@ -317,7 +317,7 @@ test('학교 원본에 제목 없는 학수번호는 추천 및 변경 전공 �
  assert.equal(JSON.stringify(r),JSON.stringify(browserTransfer(args)))
 })
 
-import {buildEvidence,limitFor,evidenceBrowser,mountEvidence} from './academic-evidence.mjs'
+import {buildEvidence,limitFor,evidenceBrowser,mountEvidence,sectionFilter,enrichItem} from './academic-evidence.mjs'
 import {selectAdvice13 as checkAdvice11} from './ui12/eligibility.mjs'
 const report11=buildEvidence(material())
 test('동일과목·분반 자료 검증과 제목 미확인 목록 대조',()=>{
@@ -389,7 +389,7 @@ test('공식 인정표는 같은 학기와 목적 전공에만 사용하고 구�
  assert.equal(r.replacements.length,93)
  assert.ok(r.replacements.some(([u,o,n])=>u==='V043'&&o==='V043008'&&n==='Y040029'))
  assert.ok(r.recognition.some(([u,k,c])=>u==='V021'&&k==='V024004'&&c==='전선'))
- assert.equal(Object.keys(report11.officialDescriptions).length,41)
+ assert.equal(Object.keys(report11.officialDescriptions).length,607)
  const q=fixtureTransfer([{...earned7('V024004',9),assignedTrack:'웹공학'}],['웹공학','기업경영'])
  q.targets=['V021','R019']
  const result=transferCredits(q)
@@ -405,7 +405,8 @@ test('인정표 원문과 보류 내역은 학기·소속·학수번호 단위�
  const {handbooks,counts,departmentalNotes}=report11,h=counts.handbooks
  assert.equal(handbooks.length,9)
  assert.deepEqual([h.batchListed,h.batchReview,h.additionalListed,h.additionalReview],[1888,5,233,17])
- assert.deepEqual([h.totalListed,h.totalReview],[2316,33])
+ assert.deepEqual([h.totalListed,h.totalReview],[2321,28])
+ assert.deepEqual(h.recheck,{reviewed:33,resolved:5,remaining:28,byIssue:{category:19,missing:6,inactive:3}})
  assert.equal(departmentalNotes.T022.order,2)
  const unique=new Set()
  for(const b of handbooks){
@@ -430,13 +431,58 @@ test('인정표 원문과 보류 내역은 학기·소속·학수번호 단위�
 test('중복된 인정 근거, 변경된 과목명·학점은 재대조 전 게시하지 않는다',()=>{
  const load=name=>JSON.parse(readFileSync(new URL(name,import.meta.url)))
  const books=load('handbooks.json'),curriculum=load('curriculum-2026.json')
- const check=()=>indexHandbooks(books,report11.spring2026,curriculum)
+ const sections=load('academic-evidence.json').sections
+ const check=()=>indexHandbooks(books,report11.spring2026,curriculum,sections)
+ const slot=sections.find(([t,k,,,time])=>t==='SPRING'&&k==='T028014'&&time.includes('화2~4M'))
+ const time=slot[4]
+ slot[4]='다른 시간'
+ assert.throws(check,/Recheck handbook correction/)
+ slot[4]=time
+ const corrected=curriculum.courses.T028014.find(([t,u])=>t==='SPRING'&&u==='T026')
+ corrected[4]++
+ assert.throws(check,/Recheck handbook correction/)
+ corrected[4]--
  books[0].rows.push(books[0].rows[0])
  assert.throws(check,/Invalid handbook row/)
  books[0].rows.pop()
  const ref=curriculum.courses.V024003.find(([t,u])=>t==='FALL'&&u==='V022')
  ref[4]++
  assert.throws(check,/Recheck handbook/)
+})
+test('재검증한 33건에는 원문 식별자와 사유를 남기고 근거가 일치하는 5건만 연결한다',()=>{
+ const history=report11.handbooks.flatMap(b=>b.rechecked.map(a=>({...a,year:b.year,term:b.term})))
+ assert.equal(history.length,33)
+ for(const {year,term,unit,code,originalCode,status,note,page,category} of history){
+  assert.ok(note&&originalCode)
+  const data=enrichItem({kind:'COURSE',code}).recognitionEvidence
+  assert.deepEqual(data.filter(r=>r.year===year&&r.term===term&&r.unit===unit),[{year,term,unit,status,page,category}])
+  if(year===2026&&status==='review'){
+   const extras=sectionFilter(code,{catalogYear:year,assignments:[{unit,term}]})
+   assert.equal(extras.assignments[0].scheduled,false)
+  }
+ }
+ const resolved=history.filter(r=>r.status==='listed')
+ assert.deepEqual(resolved.map(x=>x.unit+'/'+x.code).sort(),
+  ['D040/R01B002','K191/M020003','T026/T028014','V041/M020003','V042/M020003'])
+ assert.equal(resolved.find(x=>x.corrected).originalCode,'TO28014')
+ assert.equal(enrichItem({kind:'COURSE',code:'TO28014'}).recognitionEvidence,undefined)
+ assert.equal(resolved.filter(r=>r.year===2021&&r.checkPage&&r.sourceName).length,4)
+})
+test('학교 설명과 기본 정보 및 학과 공지를 구분한다',()=>{
+ const {officialDescriptions,officialCards,officialDirectory,departmentalNotes,prerequisites,names}=report11
+ assert.equal(Object.keys(officialCards).length,129)
+ assert.equal(Object.keys(officialDirectory).length,141)
+ assert.ok(officialCards.V020023)
+ const codes=[...Object.keys(officialDescriptions),...Object.keys(officialCards),...Object.keys(officialDirectory)]
+ assert.equal(new Set(codes).size,877)
+ assert.ok(codes.every(k=>names[k]))
+ const prior=JSON.parse(readFileSync(new URL('academic-evidence.json',import.meta.url)))
+ assert.ok(Object.keys(prior.officialDescriptions).every(k=>officialDescriptions[k]||officialCards[k]))
+ assert.equal(Object.keys(departmentalNotes).length,23)
+ for(const code of Object.keys(officialCards))assert.ok(names[code]&&!officialDescriptions[code])
+ for(const {url,text} of Object.values(departmentalNotes))assert.ok(text&&['hansung.ac.kr','www.hansung.ac.kr'].includes(new URL(url).hostname))
+ assert.equal(prerequisites.Y040011,'Y040006')
+ assert.ok(officialDescriptions.Y040011)
 })
 test('과거와 현행 인정 근거를 구분하고 불일치 소속에 전공 학점을 자동 배정하지 않는다',()=>{
  const run=(code,slot,owner,target)=>{
