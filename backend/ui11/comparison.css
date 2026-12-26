@@ -23,19 +23,6 @@
 #simpreview .track-credit-table td:last-child{color:#174f95;font-weight:650}
 #track-course-changes{container-type:inline-size;box-sizing:border-box;min-width:0;padding:14px 16px 4px;line-height:1.55;overflow-wrap:anywhere;color:#17365b}
 #track-course-changes .track-change-note{font-size:13px;color:#50657e;margin:0 0 10px}
-.track-change-list{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
-.track-change-group{--ink:#18579a;--tint:#edf5ff;min-width:0}
-.track-change-group.tc-loss{--ink:#913814;--tint:#ffe7da;background:#fff9f5;padding:12px 14px 0;border:1px solid #f3ddce;border-radius:9px}
-.tc-loss .track-change-item{border-color:#f3ddce}
-.track-change-group.tc-gain{--ink:#08634a;--tint:#e3f7ef}
-.track-change-group.tc-review{--ink:#845300;--tint:#fff4db}
-.track-change-group.tc-plan{--ink:#465870;--tint:#eff3f8}
-#track-course-changes h3{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--ink);font-size:16px;margin:0 0 3px}
-.track-change-group h3 span{font-size:12px;padding:3px 9px;background:var(--tint);border-radius:12px;font-weight:650}
-.track-change-item{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:8px 16px;padding:12px 0;border-top:1px solid #e1e7ef;font-size:14px}
-.track-change-item strong{color:var(--ink)}
-.track-change-item small{display:block;font-size:13px;color:#50657e;margin-top:3px}
-@container(max-width:520px){.track-change-item{grid-template-columns:minmax(0,1fr);gap:6px}.track-change-group.tc-loss{padding:10px 11px 0}}
 @media(max-width:600px){#simpreview .track-credit-table :is(th,td){font-size:13px;padding:9px 5px}}
 .compare16{container-type:inline-size;box-sizing:border-box;background:white;border:1px solid #d9e2ef;border-radius:12px;padding:clamp(12px,1.6vw,22px);margin-bottom:14px;color:#17365b}
 .compare16 h2,.compare16 h3{margin:0 0 14px;font-size:18px}
@@ -70,14 +57,78 @@
 .line16 .end16{color:#124e93;background:#dcecff;font-weight:700}
 @container(max-width:670px){.sim-summary>.stats16{grid-template-columns:repeat(2,minmax(0,1fr))}.plot16{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:no-preference){.after16{animation:compareIn .38s ease-out;transform-origin:165px 136px}@keyframes compareIn{from{opacity:0;transform:scale(.9)}}}
+/* Keep the two credit summaries aligned independently of the course counts. */
 #track-course-changes .track23-grid{align-items:stretch}
-#track-course-changes .track23-panel{container-type:inline-size;margin:0;overflow-wrap:anywhere}
-#track-course-changes .track23-heading h2{line-height:1.45;word-break:keep-all}
-#track-course-changes .track23-stats strong{font-size:clamp(18px,5cqw,23px);font-variant-numeric:tabular-nums}
-#track-course-changes .track-change-list{margin-top:14px}
-.sim-credit-detail{display:flex;flex-wrap:wrap;gap:4px 14px;padding:10px 12px;background:#f4f7fb;border-radius:8px;color:#50657e;font-size:13px}
-.sim-credit-detail span{white-space:nowrap}
-.sim-credit-detail b{color:#233e64}
-.sim-unassigned{border-top:1px solid #d9e2ef;margin-top:16px;padding-top:14px}
-.sim-last-term{padding:0 16px 10px;font-size:13px;color:#50657e}
-@container(max-width:680px){#track-course-changes .track23-grid{grid-template-columns:minmax(0,1fr)}}
+#track-course-changes [data-slot="1"]{--track-accent:#245ac7}
+#track-course-changes [data-slot="2"]{--track-accent:#6c51ac}
+#track-course-changes .track23-panel{container-type:inline-size;margin:0;font-variant-numeric:tabular-nums}
+#track-course-changes .track23-heading h2{min-width:0;line-height:1.45;word-break:keep-all}
+#track-course-changes .track23-heading small{margin-left:auto;color:#52667f;font-size:12px;white-space:nowrap}
+#track-course-changes .track23-stats strong{font-size:clamp(18px,5cqw,23px)}
+#track-course-changes .sim-up strong{color:#087251}
+#track-course-changes .sim-down strong{color:#b34421}
+#track-course-changes .dual-progress .confirmed{background:var(--track-accent)}
+#track-course-changes .sim-origin{width:2px;transform:translateX(-1px);background:#233e64;box-shadow:0 0 0 1px #fff}
+.sim-credit-detail{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px;padding:10px;background:#f2f6fc;border-radius:5px;font-size:12px;color:#50657e}
+.sim-credit-detail b{display:inline-block;color:#233e64;font-size:13px}
+.sim-last-term{color:#50657e;font-size:13px}
+@container(max-width:470px){.sim-credit-detail b{display:block;font-size:12px}}
+@container(max-width:380px){
+ #track-course-changes .track23-heading{flex-wrap:wrap}
+ #track-course-changes .track23-heading h2{flex:1 1 120px;font-size:15px}
+ #track-course-changes .track23-heading small{white-space:normal}
+ .sim-credit-detail{padding:8px 6px;gap:4px}
+}
+@container(max-width:740px){#track-course-changes .track23-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* A single affected track uses the full row. Unassigned courses always follow both ledgers. */
+.sim-ledgers{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.sim-ledger{container-type:inline-size;min-width:0}
+.sim-ledger[data-slot="0"]{grid-column:1/-1;--track-accent:#926006}
+@container(min-width:960px){
+ .sim-ledgers:has([data-slot="1"] + [data-slot="2"]){grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+#track-course-changes .sim-ledger h3{display:flex;align-items:center;gap:8px;margin:18px 0 8px;font-size:15px;color:#17365b}
+.sim-ledger h3::before{content:"";width:4px;height:15px;border-radius:1px;background:var(--track-accent)}
+#track-course-changes .sim-ledger table{table-layout:fixed;width:100%;min-width:0;border-collapse:collapse;line-height:1.5}
+#track-course-changes .sim-ledger :is(th,td){padding:9px 10px;border:0;border-bottom:1px solid #e1e7ef;text-align:left;vertical-align:middle;background:transparent;color:#17365b;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;font-size:13px;font-weight:400}
+#track-course-changes .sim-ledger thead th{color:#405976;background:#edf2f8;font-size:12px;font-weight:650;padding-block:7px}
+.sim-ledger thead th:first-child{width:24%}
+.sim-ledger thead th:nth-child(2){width:7%}
+.sim-ledger thead th:is(:nth-child(3),:nth-child(4)){width:17%}
+#track-course-changes .sim-ledger :is(.sim-cr,thead th:nth-child(2)){text-align:center;font-weight:650}
+#track-course-changes .sim-ledger th[scope=rowgroup]{padding:0;border:0}
+.sim-ledger .track-type-title{justify-content:flex-start;align-items:center;gap:8px;font-size:14px;padding:6px 9px}
+.sim-ledger .track-type-title span{font-size:12px;font-weight:500}
+.sim-ledger .tc-loss{--ct-bg:#fff0e6;--ct-edge:#d76b33;--ct-text:#943a16}
+.sim-ledger .tc-gain{--ct-bg:#e3f7ef;--ct-edge:#268464;--ct-text:#08634a}
+.sim-ledger .tc-change{--ct-bg:#e5edff;--ct-edge:#2855aa;--ct-text:#224888}
+.sim-ledger .tc-review{--ct-bg:#fff4db;--ct-edge:#b28329;--ct-text:#845300}
+.sim-ledger .tc-plan{--ct-bg:#e9e6f8;--ct-edge:#7761a7;--ct-text:#564083}
+.track-change-item th b{font-size:14px}
+.track-change-item th small{display:block;margin-top:2px;font-size:11.5px;color:#546981}
+.sim-kind{display:inline-block;background:var(--ct-bg);color:var(--ct-text);padding:1px 5px;border-radius:3px;white-space:nowrap;font-weight:650;font-size:12px}
+#track-course-changes .sim-ledger .sim-to{font-weight:650}
+#track-course-changes .sim-ledger .sim-evidence{font-size:12px;color:#50657e}
+.sim-evidence b{color:var(--track-accent);margin-right:6px}
+.sim-cr span{display:none}
+@container(max-width:780px){
+ .sim-ledger :is(thead,tbody){display:block}
+ .sim-ledger :is(thead tr,.track-change-item){display:grid;grid-template-columns:minmax(0,1.55fr) 46px repeat(2,minmax(0,1fr));align-items:center}
+ .sim-ledger thead th:last-child{display:none}
+ #track-course-changes .sim-ledger :is(th,td){padding:7px 6px;border:0;width:auto}
+ #track-course-changes .sim-ledger th[scope=rowgroup]{display:block}
+ .sim-ledger tbody tr:has(th[scope=rowgroup]){display:block}
+ .track-change-item{border-bottom:1px solid #e1e7ef}
+ #track-course-changes .sim-ledger .sim-evidence{grid-column:1/-1;padding-top:0}
+}
+@container(max-width:480px){
+ .sim-ledger thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .sim-ledger .track-change-item{grid-template-columns:minmax(0,1fr) auto;align-items:start;padding:6px 0}
+ .sim-ledger .sim-cr span{display:inline}
+ #track-course-changes .sim-ledger .track-change-item>*{padding:3px 4px}
+ .sim-ledger :is(.sim-from,.sim-to){grid-column:1/-1;display:flex;align-items:baseline;gap:5px;flex-wrap:wrap}
+ .sim-ledger :is(.sim-from,.sim-to)::before{width:48px;font-size:12px;font-weight:400;color:#50657e}
+ .sim-ledger .sim-from::before{content:"변경 전"}
+ .sim-ledger .sim-to::before{content:"변경 후"}
+}
