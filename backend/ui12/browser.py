@@ -144,6 +144,8 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as w:
  p.click('[data-action=roadcurrent]')
  assert p.locator('[data-term20="4"][aria-pressed=true]').count()
  assert p.locator('[data-axis20]').count()==6
+ assert p.locator('.left28 > .chart20 + .ideas20').count()==1
+ assert p.locator('.right20 > .terms20 + .road31-board').count()==1
  p.click('[data-term20="4"]')
  add=p.locator('.road-semester[data-term="4"] > .road-sem-summary + .road-add-bottom')
  assert add.count()==1
@@ -184,6 +186,8 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as w:
  assert p.evaluate('metrics(plan()).expected')==before
  p.click('[data-both20]')
  assert p.locator('.road-semester').count()>=2
+ assert p.locator('.left28 > .chart20 + .ideas20').count()==1
+ assert p.locator('.right20 > .terms20 + .road31-board').count()==1
  assert p.evaluate("""[...document.querySelectorAll('.road-semester')].every(s=>{
   const buttons=s.querySelectorAll(':scope > .road-add-bottom')
   return s.dataset.editable==='true'?buttons.length===1&&s.querySelector(':scope > .road-sem-summary + .road-add-bottom')===buttons[0]:buttons.length===0

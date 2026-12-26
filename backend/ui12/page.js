@@ -285,7 +285,7 @@ workspaceViews.road=()=>{
  const {chart,suggestions}=editor20(requirementModel())
  const wrapper=document.createElement('div')
  wrapper.className='layout20'+(both20?' both20':'')
- wrapper.innerHTML=`<aside class="card chart20">${chart}</aside><div class="right20"><div class="terms20">${tabs}<button data-both20 aria-pressed="${both20}">학기 비교</button></div>${suggestions}</div>`
+ wrapper.innerHTML=`<div class="left28"><aside class="card chart20">${chart}</aside>${suggestions}</div><div class="right20"><div class="terms20">${tabs}<button data-both20 aria-pressed="${both20}">학기 비교</button></div></div>`
  board.before(wrapper)
  if(!both20)board.querySelectorAll('.road-semester').forEach(el=>{if(Number(el.dataset.term)!==term20)el.remove()})
  wrapper.querySelector('.right20').append(board)
