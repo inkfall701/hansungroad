@@ -28,8 +28,28 @@ export function periods29(day){
  }))
 }
 export function hm29(minute){return [Math.floor(minute/60),minute%60].map(x=>String(x).padStart(2,'0')).join(':')}
+// 2026 winter notice, including the three intensive sections and public holidays.
+// https://hansung.ac.kr/bbs/hansung/2127/65041/download.do
+export function intensive29(c){
+ if(c.year!==2026||c.term!=='WINTER'||c.section!=='A'||c.source!=='school')return null
+ const dates={Y070008:['2026-12-21','2026-12-28'],Y070010:['2026-12-29','2027-01-05'],
+  Y070006:['2027-01-06','2027-01-12']}[c.code]
+ return Array.isArray(dates)?{from:dates[0],to:dates[1]}:null
+}
 export function withClock29(slot,c){
- if(c.source!=='school'||c.year!==2026||!['SPRING','FALL'].includes(c.term))return slot
+ if(c.source!=='school'||c.year!==2026)return slot
+ if(c.term==='WINTER'||c.term==='SUMMER'){
+  if(slot.day>4||/온라인/.test(slot.place))return slot
+  if(intensive29(c))return {...slot,start:540,end:1140,time:'09:00~19:00 · 점심시간 포함'}
+  // Only convert known classroom blocks. Special summer programs use separate schedules.
+  if(c.term==='SUMMER'&&['Y070004','Y070008','GEN1030','W080034'].includes(c.code))return slot
+  const span={'1~2M':[540,660],'2~3M':[600,720],'2~4M':[600,780],'3~4':[660,750],
+   '3~4M':[660,780],'5~6':[780,870],'5~7M':[780,960]}[slot.time.replace('교시','')]
+  if(!span)return slot
+  const [start,end]=span
+  return {...slot,start,end,time:hm29(start)+'~'+hm29(end)}
+ }
+ if(!['SPRING','FALL'].includes(c.term))return slot
  const [a,b]=slot.time.replace('교시','').split(/[~-]/),list=periods29(slot.day)
  const first=list.find(p=>p.first===a),last=list.find(p=>p.last===b)
  if(!first||!last||last.end<=first.start)return slot
@@ -90,6 +110,9 @@ export function slots29(raw,source){
  const seen=new Set()
  return out.filter(s=>{const k=JSON.stringify(s);if(seen.has(k))return false;seen.add(k);return true})
 }
+export function classSlots29(c){
+ return (slots29(c.raw,c.source)||[]).map(s=>withClock29(s,c))
+}
 export function classKey29(c){return JSON.stringify([c.planId,c.year,c.term,c.code])}
 export function validWeekly29(v){
  if(v===undefined)return true
@@ -115,14 +138,19 @@ export function validWeekly29(v){
 }
 export function weeklyRows29(week,classes,events,programs){
  const dates=Array.from({length:7},(_,i)=>shiftDay29(week,i)),last=dates[6],rows=[],notes=[]
- for(const c of classes){
+ for(const entry of classes){
+  const intensive=intensive29(entry),c=intensive?{...entry,...intensive}:entry
   if(c.from>last||c.to<week)continue
-  const slots=slots29(c.raw,c.source)||[],base={kind:'수업',year:c.year,term:c.term,title:c.title,code:c.code,section:[c.mode,c.section].filter(Boolean).join(' '),source:c.source==='school'?'학교 분반 · 사용자 선택':'직접 입력',detail:c.raw,from:c.from,to:c.to}
-  if(!slots.length){notes.push({...base,date:'',time:'요일·시간 미표기'});continue}
-  for(const unplaced of slots){
-   const slot=withClock29(unplaced,c)
+  const slots=classSlots29(c),base={kind:'수업',year:c.year,term:c.term,title:c.title,code:c.code,section:[c.mode,c.section].filter(Boolean).join(' '),source:c.source==='school'?(intensive?'학교 집중수업 공지':'학교 분반'):'이전 입력 내역',detail:slots.length?'':c.raw,from:c.from,to:c.to}
+  if(!slots.length){notes.push({...base,date:'',time:/온라인/.test(c.raw)?'온라인 · 시간 미지정':'요일·시간 미표기'});continue}
+  for(const slot of slots){
    const date=dates[slot.day]
    if(date<c.from||date>c.to)continue
+   if(c.source==='school'&&c.year===2026&&c.term==='WINTER'&&['2026-12-25','2027-01-01'].includes(date))continue
+   if(c.source==='school'&&slot.start==null&&/온라인/.test(slot.place)){
+    notes.push({...base,date,time:'온라인 · '+slot.time,detail:slot.place})
+    continue
+   }
    rows.push({...base,date,time:slot.time,start:slot.start,end:slot.end,place:slot.place,detail:slot.place||c.raw})
   }
  }
@@ -183,4 +211,4 @@ export function xlsx29(sheets){
  for(const part of [...local,...central,end]){result.set(part,cursor);cursor+=part.length}
  return result
 }
-export const weeklyBrowser29=()=>[validDate29,shiftDay29,today29,monday29,clock29,periods29,hm29,withClock29,lanes29,slots29,classKey29,validWeekly29,weeklyRows29,xml29,xlsx29].map(f=>f.toString()).join('\n')
+export const weeklyBrowser29=()=>[validDate29,shiftDay29,today29,monday29,clock29,periods29,hm29,intensive29,withClock29,lanes29,slots29,classSlots29,classKey29,validWeekly29,weeklyRows29,xml29,xlsx29].map(f=>f.toString()).join('\n')

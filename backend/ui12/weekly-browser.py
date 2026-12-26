@@ -19,7 +19,7 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as w:
  errors=[];p.on('pageerror',lambda e:errors.append(str(e)))
  p.add_init_script("Date.now=()=>Date.parse('2026-12-22T12:00:00+09:00')")
  p.goto((Path(folder)/'index.html').as_uri())
- p.evaluate("""()=>{const s=seed();Object.assign(s.profile,{entry:2025,current:4,studyTerm:4,track1:'웹공학',track2:'기업경영',name:'테스트'});s.timelineBase=2025;s.setupDone=true;s.plans[0].tracks=['웹공학','기업경영'];window.loadAcademicState(s);state.history=[{code:'REQ0311',term:4,status:'doing'}];render()}""")
+ p.evaluate("""()=>{const s=seed();Object.assign(s.profile,{entry:2025,current:4.5,studyTerm:4.5,track1:'웹공학',track2:'기업경영',name:'테스트'});s.timelineBase=2025;s.setupDone=true;s.plans[0].tracks=['웹공학','기업경영'];window.loadAcademicState(s);state.history=[{code:'GEN0966',term:4.5,status:'doing'}];state.weekly29={classes:[{planId:state.plans[0].id,code:'GEN0966',year:2026,term:'WINTER',source:'school',mode:'주',section:'A',raw:'테스트 강의실 월1~2M',from:'2026-12-21',to:'2027-01-12'}],events:[]};render()}""")
  assert p.locator('#week29').count()==0
  assert p.locator('.hub-top + .hexa-panel').count()==1
  p.get_by_role('button',name='학업 관리',exact=True).click()
@@ -28,14 +28,13 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as w:
  assert '2026.12.21' in p.locator('#week29').inner_text()
  assert p.locator('select[data-enroll39]').count()==0
  assert p.locator('.enroll39').count()==1
- assert p.locator('.w29-slot').count()==98
- p.click('[data-w29="class"]')
- p.select_option('#w29-class-code','REQ0311')
- p.fill('#w29-class-raw','월 09:00~10:15 / 테스트 강의실')
- p.fill('#w29-class-from','2026-12-21')
- p.fill('#w29-class-to','2026-12-23')
- p.click('#week-class29 button[type="submit"]')
+ assert p.locator('.w29-slot').count()==96
  assert p.locator('.w29-block.class').count()==1
+ assert '09:00~11:00' in p.locator('.w29-block.class').inner_text()
+ p.locator('.w29-block.class').click()
+ assert p.locator('#week-class29 textarea,#week-class29 input').count()==0
+ assert '09:00~11:00' in p.locator('#week-class29').inner_text()
+ p.click('[data-w29="course-week"]')
  p.locator('[data-w29="slot"][data-date29="2026-12-22"][data-start29="18:00"]').click()
  assert p.input_value('#w29-event-date')=='2026-12-22'
  assert p.input_value('#w29-event-start')=='18:00'
@@ -57,7 +56,7 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as w:
  p.evaluate("navigate('timetable')")
  assert p.locator('.w29-block.collision').count()==2
  p.click('[data-w29="next"]')
- assert p.locator('.w29-block').count()==0
+ assert p.locator('.w29-block.class').count()==1 and p.locator('.w29-block.activity').count()==0
  p.click('[data-w29="today"]')
  assert p.locator('.w29-block').count()==2
  with p.expect_download() as dl:p.click('[data-w29="export"]')
