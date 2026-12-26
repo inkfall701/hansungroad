@@ -79,7 +79,7 @@ export function transferCredits({state,items,stats,coverage,rules,targets,progra
      d.previous='일선'
    }
    const cross=item.recognitionEvidence?.filter(x=>x.year===year&&x.term===term&&targets.includes(x.unit))||[]
-   const blocked=cross.filter(x=>x.status==='review'&&owner?.unit!==x.unit)
+   const blocked=cross.filter(x=>x.status!=='listed'&&owner?.unit!==x.unit)
    const candidates=match.filter(r=>major(r.category)&&targets.includes(r.unit)&&!blocked.some(x=>x.unit===r.unit))
    d.options=candidates.map(r=>({unit:r.unit,name:r.track,category:r.category}))
    if(candidates.length){

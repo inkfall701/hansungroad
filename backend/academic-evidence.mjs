@@ -1,7 +1,7 @@
 import {readFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
 import {jobs} from './guide.mjs'
-import {indexHandbooks,departmentalNotes} from './handbooks.mjs'
+import {indexHandbooks,departmentalNotes,enrollmentNotes} from './handbooks.mjs'
 
 const file=name=>JSON.parse(readFileSync(new URL(name,import.meta.url),'utf8'))
 const raw=file('academic-evidence.json')
@@ -137,7 +137,7 @@ export function sectionFilter(code,extras){
  if(extras.catalogYear!==year||!extras.assignments)return extras
  // Retain academic eligibility for the transcript even when a timetable is missing.
  const eligible=regularSections.get(code)
- const blocked=crossIndex.get(code)?.filter(x=>x.status==='review')
+ const blocked=crossIndex.get(code)?.filter(x=>x.status!=='listed')
  return {...extras,assignments:extras.assignments.map(a=>({...a,
   scheduled:!!eligible?.has(a.term+':'+a.unit)&&!blocked?.some(x=>x.unit===a.unit&&x.term===a.term&&x.year===year)}))}
 }
@@ -189,7 +189,7 @@ export function buildEvidence(items){
   terms:Object.fromEntries(Object.keys(scope).map(t=>[t,raw.sections.filter(r=>r[0]===t).length])),
   identical:Object.keys(identical).length,applied:new Set(Object.values(groups)).size,unresolved:Object.keys(unknown).length,
   held:held.length,lessons:Object.keys(lessons).length,edges:edges.length,careers:careers.length}
- const data={asOf,year,counts,scope,sources,sections,spring2026,handbooks,departmentalNotes,officialDescriptions,officialCards,officialDirectory,prerequisites,names,lessons,edges,careers,gates,identical,groups,unknown,held,
+ const data={asOf,year,counts,scope,sources,sections,spring2026,handbooks,departmentalNotes,enrollmentNotes,officialDescriptions,officialCards,officialDirectory,prerequisites,names,lessons,edges,careers,gates,identical,groups,unknown,held,
   limits:{regular:18,carryMax:3,warning:15,seasonal:6}}
  const revision=asOf+'-'+createHash('sha256').update(JSON.stringify(data)).digest('hex').slice(0,14)
  return {revision,...data}
