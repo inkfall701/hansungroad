@@ -31,7 +31,7 @@ export function apply12(path,s){
   // Previews are transient. Don't serialize a second roadmap or revive an old preview.
   s=edit(s,"actualLeaveDuration,simResult,recovery}=uiSaved","actualLeaveDuration,recovery}=uiSaved")
   s=s.replaceAll("actualLeaveDuration,simResult,recovery};","actualLeaveDuration,recovery};")
-  s=edit(s,"simResult=b;persistUi();render()","simResult=b;render();$('simpreview')?.focus({preventScroll:false})")
+  s=edit(s,"simResult=b;persistUi();render()","simResult=b;render();$('sim-summary')?.focus({preventScroll:false})")
   s=replaceBlock(s,"case 'savesim':","case 'runrecover':","case 'savesim':applySimulation();break;case 'cancelsim':cancelSimulation();break;")
   s=replaceBlock(s,"case 'restore':{const v=p.versions","default:return false;}}","case 'restore':restorePlan(Number(d.index));return true;\n ")
   s=replaceBlock(s,"p.versions.unshift({reason:'통합 수정안","p.entries=clone(r.entries);","p.versions.unshift(planSnapshot(p,'통합 수정안 · '+events.length+'건 검토'));")
