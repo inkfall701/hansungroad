@@ -129,12 +129,35 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as w:
  p.evaluate('plan().entries=window.before18;render()')
  p.evaluate("navigate('road')");p.click('.tabs11 [data-action="nav:all"]');p.click('[data-action=openyear]')
  assert p.locator('.road31').count()
+ assert p.locator('[data-term20="1"][aria-pressed=true]').count()
+ p.click('[data-action=roadcurrent]')
+ assert p.locator('[data-term20="4"][aria-pressed=true]').count()
+ assert p.locator('[data-axis20]').count()==6
+ p.click('[data-term20="4"]')
+ p.click('[data-axis20="1"]')
+ before=p.evaluate('metrics(plan()).expected')
+ pts=p.locator('.map20 .expected').inner_html()
+ pick=p.locator('[data-pick20]').first
+ code=pick.get_attribute('data-pick20')
+ pick.click()
+ assert p.evaluate('metrics(plan()).expected')>before
+ assert p.locator('.map20 .expected').inner_html()!=pts
+ assert not p.locator('[data-pick20="'+code+'"]').count()
+ p.click('[data-action=roadundo]')
+ assert p.evaluate('metrics(plan()).expected')==before
+ p.click('[data-both20]')
+ assert p.locator('.road-semester').count()>=2
+ p.click('[data-term20="4"]')
+ assert p.locator('.road-semester').count()==1
+ p.click('.road-years [data-year="3"]')
+ assert not p.locator('[data-pick20]').count()
+ print('PASS planner axes, add, projected credits, undo, both terms, unpublished')
  p.evaluate("navigate('activity')");p.click('[data-value=catalog]');p.select_option('#status11','soon')
  assert p.locator('.program-card').count()
  print('PASS graduation, roadmap tabs, activity filter')
  for width in (1440,768,375):
   p.set_viewport_size(dict(width=width,height=940))
-  for page in ['missing','home','track','grad']:
+  for page in ['missing','home','track','grad','road']:
    p.evaluate('id=>navigate(id)',page);p.wait_for_timeout(270)
    size=p.evaluate('document.documentElement.scrollWidth')
    assert size<=width,(page,size,width)
