@@ -206,8 +206,15 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as w:
  assert p.locator('[data-grad-check="1"].is-active51').count()==1
  p.locator('[data-grad-axis="4"]').click()
  assert p.locator('#requirement-elective[open]').count()==1
+ desktop=p.viewport_size
+ p.set_viewport_size(dict(width=375,height=812))
  p.locator('[data-grad-axis="2"]').click()
  assert '전공필수' in p.locator('#requirement-track1').inner_text()
+ p.wait_for_function("""()=>{
+  const rect=document.querySelector('#requirement-track1').getBoundingClientRect()
+  return rect.top>=60&&rect.bottom<=innerHeight
+ }""")
+ p.set_viewport_size(desktop)
  p.evaluate('''()=>{window.before18=structuredClone(plan().entries)
  plan().entries.push(...['REQ0311','GEN0941'].map((code,i)=>({code,term:5,id:'check18'+i})))
  render()}''')

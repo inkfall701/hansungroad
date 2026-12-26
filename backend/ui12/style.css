@@ -114,6 +114,7 @@
 .grad18 small{font-size:12px;color:#53677e;line-height:1.6}
 .grad18>small{margin:0 0 8px}
 .grad18 section{flex:1;display:flex;flex-direction:column;justify-content:center;min-width:0;padding:13px 4px;border-top:1px solid #e3eaf2;scroll-margin-top:85px}
+.grad18 section.is-active51,.elective51.is-active51,.grad-layout51 summary{scroll-margin-block:85px 20px}
 .grad18 section.is-active51,.elective51.is-active51{border-radius:8px;background:#f1f7ff;box-shadow:0 0 0 6px #f1f7ff}
 .grad18 section:focus,.grad18 li:focus{outline:none}
 .line18{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(105px,auto);align-items:center;gap:10px 16px;font-size:14px;font-variant-numeric:tabular-nums;word-break:keep-all;overflow-wrap:anywhere}
