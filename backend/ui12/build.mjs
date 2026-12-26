@@ -96,6 +96,7 @@ export function apply12(path,s){
  case 'src/career.js':
   return replaceBlock(s," for(const id of ['track','history','confirm'])"," for(const id of ['recommend','activity']",asset('tabs.js'))
  case 'src/program-ui.js':
+  s=edit(s,"btn('기존 활동 직접 추가','add','sm',`data-term=\"\${state.profile.current}\"`)","existingActivityButton39()")
   s=edit(s,"programTab=d.value;render()","if(status11==='closed')status11='any';programTab=d.value;render()")
   s=replaceBlock(s,'const programStatus=', 'function programCanPlan(', 'const programStatus='+statusOf.toString()+';\n')
   s=edit(s,"['snapshot-open','upcoming'].includes(programStatus(x))","programStatus(x)==='snapshot-open'")

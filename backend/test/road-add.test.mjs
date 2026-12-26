@@ -46,6 +46,17 @@ test('과목 추가는 목록 첫 30건만 검증하고, 검색과 페이지 이
  assert.match(road,/reason=batchReason\(c,q,t\)/)
 })
 
+test('기존 활동 추가는 실제로 선택할 수 있는 활동이 있을 때만 표시한다',()=>{
+ const ui=files['src/program-ui.js']
+ const ctx={C:[{id:'course',cr:3},{id:'official',cr:0}],PROGRAM_BY_ID:{official:{}},btn:s=>s,
+  state:{profile:{current:4},history:[]},plan:()=>({entries:[],tracks:['A']})}
+ runInNewContext(ui.slice(ui.indexOf('function existingActivityButton39()'),ui.indexOf("let status11=")),ctx)
+ assert.equal(ctx.existingActivityButton39(),'')
+ ctx.C.push({id:'record',cr:0,tracks:['A']})
+ assert.equal(ctx.existingActivityButton39(),'기존 활동을 계획에 추가')
+ ctx.state.history.push({code:'record',status:'doing'})
+ assert.equal(ctx.existingActivityButton39(),'')
+})
 test('기존 활동을 계획에 추가할 때 일반 교과목과 공고 목록을 제외한다',()=>{
  const els={addsearch:{value:''},addtarget:{value:'4'},addresults:{}}
  const ctx={$:k=>els[k],plan:()=>({tracks:[],entries:[]}),page:'outside',state:{history:[]},
@@ -72,7 +83,7 @@ test('교외활동은 기록과 공식 인정 링크를 구분하고 전체 모�
  assert.match(ui,/\['any','전체'\]/)
  assert.match(ui,/programTab==='catalog'&&status11!=='closed'&&s==='closed'/)
  const ctx={state:{setupDone:true,profile:{current:4},outside17:[{name:'공모전'}, {name:'봉사',done:true,notes:['기록1','기록2','기록3']}]},
-  plan:()=>({tracks:[]}),metrics:()=>({doneCodes:[]}),paths35:[],goal32:()=>'',go:()=>'',btn:()=>'',EXTERNAL_CATEGORIES:['공인어학시험','봉사활동'],esc:x=>x}
+  plan:()=>({tracks:[]}),metrics:()=>({doneCodes:[]}),paths35:[],goal32:()=>'',go:()=>'',existingActivityButton39:()=>'',btn:()=>'',EXTERNAL_CATEGORIES:['공인어학시험','봉사활동'],esc:x=>x}
  runInNewContext(ui.slice(ui.indexOf('function recognition13('))+'\n'+home.slice(home.indexOf('const outsideRows17='),home.indexOf('function update17(')),ctx)
  const html=ctx.outside17()
  for(const word of ['공모전','기록3','out17-records','out17-guide','/ko/certificate/language','/ko/certificate/volunteer','data-note17="1"'])assert.ok(html.includes(word),word)
