@@ -24,9 +24,10 @@ function syncSimTargets22(p){
 function simFields22(p){
  syncSimTargets22(p)
  const names=Object.keys(trackNames)
+ const title=t=>t==='글로컬역사'?'글로컬역사 (모집 중지)':t==='역사문화큐레이션'?'역사문화큐레이션 (구 글로컬역사)':trackNames[t]||t
  const fields=p.tracks.map((current,i)=>{
   const missing=!Object.hasOwn(trackNames,simChoices22[i])
-  const options=(missing?'<option value="" selected disabled>트랙 선택</option>':'')+names.map(t=>`<option value="${esc(t)}"${t===simChoices22[i]?' selected':''}>${esc(trackNames[t]||t)}${t===current?' (유지)':''}</option>`).join('')
+  const options=(missing?'<option value="" selected disabled>트랙 선택</option>':'')+names.map(t=>`<option value="${esc(t)}"${t===simChoices22[i]?' selected':''}>${esc(title(t))}${t===current?' (유지)':''}</option>`).join('')
   return `<div class="field"><label for="simtrack${i+1}">제${i+1}트랙</label><select id="simtrack${i+1}">${options}</select><span class="tiny muted">현재 로드맵: ${esc(trackNames[current]||current||'미설정')}</span></div>`
  }).join('')
  const duplicate=simChoices22[0]&&simChoices22[0]===simChoices22[1]

@@ -90,6 +90,19 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as w:
  current=p.evaluate('plan().tracks')
  alternatives=p.evaluate('Object.keys(trackNames).filter(t=>!plan().tracks.includes(t))')
  assert len(alternatives)>=2
+ if p.locator('#simtrack1 option[value="컴퓨터공학부"]').count() and p.locator('#simtrack2 option[value="글로컬역사"]').count():
+  p.select_option('#simtrack1','컴퓨터공학부')
+  p.select_option('#simtrack2','글로컬역사')
+  p.click('[data-action=runsim]')
+  # Offline fixture has no public academics endpoint. Check the provisional values.
+  assert '역사문화큐레이션' in p.locator('#track-course-changes .sim-basis').inner_text()
+  totals=p.locator('#track-course-changes .track23-stats strong').all_text_contents()
+  assert len(totals)==6 and all('학점' in t for t in totals)
+  for i in [0,3]:
+   before,after,delta=[int(t.replace('학점','')) for t in totals[i:i+3]]
+   assert delta==after-before
+  assert p.evaluate('JSON.stringify([plan(),state.history])')==original
+  p.click('[data-action=cancelsim]')
  for choices in ([alternatives[0],current[1]],[current[0],alternatives[1]],alternatives[:2],current[::-1]):
   p.select_option('#simtrack1',choices[0])
   p.select_option('#simtrack2',choices[1])

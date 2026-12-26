@@ -58,7 +58,12 @@
 @container(max-width:670px){.sim-summary>.stats16{grid-template-columns:repeat(2,minmax(0,1fr))}.plot16{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:no-preference){.after16{animation:compareIn .38s ease-out;transform-origin:165px 136px}@keyframes compareIn{from{opacity:0;transform:scale(.9)}}}
 /* Keep the two credit summaries aligned independently of the course counts. */
-#track-course-changes .track23-grid{align-items:stretch}
+#hx-transfer-preview .sim-unit-choice{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-weight:650}
+#hx-transfer-preview .sim-unit-choice select{min-width:0;max-width:100%;width:auto;padding:5px 10px;font-size:13px}
+#track-course-changes .track23-grid{align-items:stretch;gap:24px;grid-template-columns:repeat(2,minmax(0,1fr));background:linear-gradient(#c7d5e6,#c7d5e6) center/2px 100% no-repeat}
+#track-course-changes .sim-up em,#track-course-changes .sim-down em{color:inherit}
+#track-course-changes .sim-even strong{color:#415778}
+#track-course-changes .sim-basis{margin:0 0 12px;padding:8px 12px;border-left:3px solid #6a87ae;background:#f1f6fc;font-size:13px;color:#385372}
 #track-course-changes [data-slot="1"]{--track-accent:#245ac7}
 #track-course-changes [data-slot="2"]{--track-accent:#6c51ac}
 #track-course-changes .track23-panel{container-type:inline-size;margin:0;font-variant-numeric:tabular-nums}
@@ -79,14 +84,20 @@
  #track-course-changes .track23-heading small{white-space:normal}
  .sim-credit-detail{padding:8px 6px;gap:4px}
 }
-@container(max-width:740px){#track-course-changes .track23-grid{grid-template-columns:minmax(0,1fr)}}
+@container(max-width:740px){
+ #track-course-changes .track23-grid{grid-template-columns:minmax(0,1fr);background:none}
+ #track-course-changes .track23-panel + .track23-panel{position:relative}
+ #track-course-changes .track23-panel + .track23-panel::before{content:"";position:absolute;left:0;right:0;top:-13px;border-top:2px solid #c7d5e6}
+}
 
 /* A single affected track uses the full row. Unassigned courses always follow both ledgers. */
 .sim-ledgers{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
 .sim-ledger{container-type:inline-size;min-width:0}
 .sim-ledger[data-slot="0"]{grid-column:1/-1;--track-accent:#926006}
 @container(min-width:960px){
- .sim-ledgers:has([data-slot="1"] + [data-slot="2"]){grid-template-columns:repeat(2,minmax(0,1fr))}
+ .sim-ledgers:has([data-slot="1"] + [data-slot="2"]){grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px}
+ .sim-ledger[data-slot="1"]:has(+ [data-slot="2"]){position:relative}
+ .sim-ledger[data-slot="1"]:has(+ [data-slot="2"])::after{content:"";position:absolute;top:0;bottom:0;right:-13px;border-right:2px solid #c7d5e6}
 }
 #track-course-changes .sim-ledger h3{display:flex;align-items:center;gap:8px;margin:18px 0 8px;font-size:15px;color:#17365b}
 .sim-ledger h3::before{content:"";width:4px;height:15px;border-radius:1px;background:var(--track-accent)}

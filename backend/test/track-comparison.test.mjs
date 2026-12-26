@@ -2,6 +2,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
+import {material,describe,makeRules,tracks} from '../school.mjs'
+import {policies} from '../academics.mjs'
+import {progress} from '../guide.mjs'
+import {transferCredits} from '../transfer.mjs'
 
 const source=readFileSync(new URL('../ui12/simulation-view.js',import.meta.url),'utf8')
 const code=source.slice(source.indexOf('function trackChangeRows('))
@@ -89,4 +93,56 @@ test('한 트랙만 변경 시 요약은 두 개, 과목 표는 하나이며 이
  assert.doesNotMatch(html,/제2트랙 변경 과목|<details/)
  const unconfirmed=render(plan(['웹공학','경영']),plan(['데이터','경영']))
  assert.doesNotMatch(unconfirmed,/NaN|undefined|변경 없음|track23-meter|<table /)
+})
+
+const academic=readFileSync(new URL('../academic-ui.js',import.meta.url),'utf8')
+const directory=runInNewContext(academic.slice(academic.indexOf('function transferDirectory('),academic.indexOf('function updateEarnedSummary('))+'\ntransferDirectory')
+test('모든 등록 트랙과 비표준 학과명, 과거 편성, 동명 학부의 편성 코드를 찾는다',()=>{
+ for(const year of [2017,2022,2025,2026]){
+  const {ids}=directory(policies,year,tracks)
+  assert.equal(ids.length,tracks.length)
+  for(const [i,id] of ids.entries()){
+   assert.ok(id,tracks[i]+' '+year)
+   assert.equal(policies.coverage.units[id].replace(/트랙$/,''),tracks[i])
+  }
+ }
+ const {ids,candidates}=directory(policies,2025,['컴퓨터공학부','글로컬역사','역사문화큐레이션','C&C School','이민·다문화'])
+ assert.deepEqual(Array.from(ids),['V020','P015','P019','M020','P026'])
+ assert.deepEqual(Array.from(candidates[0]),['K170','V020'])
+ assert.equal(directory(policies,2025,['없는 전공']).ids[0],'')
+})
+test('컴퓨터공학부와 글로컬역사 조합은 학부제 편성표를 합산하지 않으며 합계가 두 카드와 일치한다',()=>{
+ const p={id:'p',tracks:['웹공학','기업경영'],entries:[],leave:[]}
+ const q=plan(['컴퓨터공학부','글로컬역사'])
+ const history=['CTE0002','V020001','V020002','V020004','CTS0009'].map(code=>({code,term:code==='V020004'?2:1,grade:'B0',status:'done'}))
+ const state={active:p.id,plans:[p],profile:{entry:2025,current:4},timelineBase:2025,history}
+ const items=material().map(describe).filter(c=>history.some(h=>c.code===h.code))
+ const rules=makeRules(2025),stats=progress(state,items,rules)
+ const args={state,items,rules,stats,coverage:policies.coverage}
+ const r=transferCredits({...args,targets:directory(policies,2025,q.tracks).ids})
+ assert.deepEqual(r.before.map(t=>t.earned),[12,3])
+ assert.deepEqual(r.after.map(t=>t.earned),[9,0])
+ assert.equal(r.recognized,r.after.reduce((sum,t)=>sum+t.earned,0))
+ assert.equal(r.details.find(x=>x.code==='CTE0002').status,'converted')
+ assert.equal(r.details.find(x=>x.code==='V020004').status,'major')
+ const legacy=transferCredits({...args,targets:['K170','P015']})
+ assert.equal(legacy.details.find(x=>x.code==='CTE0002').status,'major')
+ assert.equal(legacy.details.find(x=>x.code==='V020004').status,'converted')
+ const html=render(p,q,r,{SPRING:'1학기',FALL:'2학기'})
+ assert.match(html,/컴퓨터공학부[\s\S]*?12<em>학점.*9<em>학점.*-3<em>학점/)
+ assert.match(html,/기업경영 → 글로컬역사[\s\S]*?3<em>학점.*0<em>학점.*-3<em>학점/)
+ assert.doesNotMatch(html,/<strong>—/)
+})
+test('이름만 바뀌거나 양쪽 모두 0학점일 때도 변경 전후와 증감을 숫자로 표시한다',()=>{
+ const p=plan(['웹공학','기업경영']),q=plan(['컴퓨터공학부','글로컬역사'])
+ for(const n of [0,12]){
+  const pair=[stats(n),stats(0)]
+  const html=render(p,q,{before:pair,after:pair,details:[]})
+  assert.equal(html.match(/증감<\/small><strong>0<em>학점/g).length,2)
+  assert.equal(html.match(/<strong>\d+<em>학점/g).length,6)
+  assert.equal(html.match(/과목 변경 없음/g).length,2)
+ }
+ const initial=render(p,q,null,{},[{credit:[3,0]},{credit:[3,0]}])
+ assert.match(initial,/임시 집계/)
+ assert.equal(initial.match(/증감<\/small><strong>0<em>학점/g).length,2)
 })

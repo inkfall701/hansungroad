@@ -48,21 +48,21 @@ function timeline16(a,b){
 }
 function comparison16(p,q){
  const a=snapshot16(p),b=snapshot16(q)
- const diff=(n,u)=>n?(n>0?'+':'')+n+u:'변화 없음'
+ const diff=(n,u)=>n?(n>0?'+':'')+n+u:page==='simtrack'&&u==='학점'?'0학점':'변화 없음'
  const metric=(label,key,unit,read=x=>x.m[key])=>{
   const from=read(a),to=read(b)
   return '<div><small>'+label+'</small><strong>'+from+' → '+to+unit+'</strong><span>'+diff(to-from,unit)+'</span></div>'
  }
  const leave=page==='simleave'&&q.leaveScenario
  const message=leave?calendarLabel(leave.start)+'부터 '+leave.duration+'학기 휴학하면 '+calendarLabel(leave.start+leave.duration)+'에 복학할 예정이에요.':
-  '트랙 조합이 '+p.tracks.join(' · ')+'에서 '+q.tracks.join(' · ')+'으로 바뀌어요.'
+  '트랙 변경　'+p.tracks.join(' · ')+' → '+q.tracks.join(' · ')+'.'
  const shift=Math.floor(b.end)-Math.floor(a.end)
  const delta=b.m.earnedMajor-a.m.earnedMajor
  const timing=delta?'전공으로 인정되는 학점이 '+Math.abs(delta)+'학점 '+(delta>0?'늘어요.':'줄어요.')+(a.m.earned===b.m.earned?' 총 취득학점은 그대로예요.':''):shift?'마지막 계획이 '+Math.abs(shift)+'학기 '+(shift>0?'뒤로 밀려요.':'앞당겨져요.'):a.end>state.profile.current?'마지막 계획 학기는 같아요.':''
  const help=b.m.audit.issues.length?'아래 검증 확인 사항에서 보류 사유를 먼저 확인하세요.':!leave?'트랙별 인정 학점과 과목 변경은 아래에서 확인하세요.':!b.valid?'졸업 시기를 보려면 남은 요건과 이수 기록을 확인하세요.':'졸업 예상은 계획에 따른 참고용이에요.'
  return `<section class="compare16 sim-summary" id="sim-summary" tabindex="-1" aria-labelledby="sim-summary-title"><h2 id="sim-summary-title">변경 전후 한눈에 보기</h2>
  <div class="stats16">${metric(leave?'전공 인정':'계획상 전공 인정','earnedMajor','학점')+metric('전체 예상','expected','학점')+metric('검증 보류','held','학점')+metric('확인 사항',null,'건',x=>x.m.audit.issues.length)}</div>
- <div class="explain16"><p>${esc(message+' '+timing+' '+help)}</p>${leave?'':'<div id="hx-transfer-preview" data-plan-major="'+b.m.earnedMajor+'" aria-live="polite"></div>'}</div>
+ <div class="explain16"><p>${esc(message)} ${leave?esc(timing):'<span class="sim-credit-change">이수 당시 편성 기준에 따라 전공 인정 학점이 달라질 수 있어요.</span>'} ${esc(help)}</p>${leave?'':'<div id="hx-transfer-preview" data-plan-major="'+b.m.earnedMajor+'" aria-live="polite"></div>'}</div>
  </section>
  <div class="sim-full">
  <section class="compare16" aria-label="졸업요건 비교">
@@ -79,7 +79,7 @@ function simulationDetails16(p,q,a,b,leave){
  const checks=issues.length?'<details><summary>검증 확인 사항 '+issues.length+'건</summary>'+table(['확인 사항'],issues.map(x=>[esc(x.text)]))+'</details>':''
  if(!leave){
   const term=a.end===b.end?calendarLabel(a.end)+' · 변동 없음':calendarLabel(a.end)+' → '+calendarLabel(b.end)
-  const cards='<div id="track-course-changes">'+trackImpactCards16(p,q)+'</div>'
+  const cards='<div id="track-course-changes">'+trackImpactCards16(p,q,null,{},[a.m.confirmed121,b.m.confirmed121])+'</div>'
   return panel('트랙별 학점 및 과목 변경',cards+'<p class="sim-last-term">마지막 계획 학기　'+esc(term)+'</p>'+checks)
  }
  const rows=[
