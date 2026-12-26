@@ -38,8 +38,90 @@ test('V1.3 history labels do not alter raw states',()=>{
  const {progressMark}=runInNewContext(readFileSync(new URL('../ui12/history.js',import.meta.url),'utf8')+'\n;({progressMark})')
  for(const key of ['done','doing','planned','failed','held','pending','new']){
   const item=Object.freeze({key})
-  assert.ok(progressMark(item).includes(key==='done'?'이수완료':key==='doing'?'수강 중':'미이수'))
+  assert.ok(progressMark(item).includes(key==='done'?'이수완료':key==='doing'?'수강 중':key==='planned'?'계획 중':'미이수'))
  }
+})
+function transcriptFixture(){
+ const {files}=JSON.parse(readFileSync(new URL('../dist/portal-web.json',import.meta.url)))
+ const course=(id,base,tracks=[])=>({id,name:id,base,cr:3,tracks})
+ const C=[course('pass','전필',['A']),course('retake','전선',['A','B']),course('next','전선',['B']),
+  course('unused','전필',['A']),course('failed','전기',['B']),course('summer','일선'),course('outside','전선',['C']),
+  course('elective','일교'),course('freePlan','일선'),course('pending','교필'),course('blocked','전선',['B']),
+  course('unrelated','전필',['C']),course('notTaken','교필'),course('unrecognized','선필교')]
+ const catalog=Object.fromEntries(C.map(c=>[c.id,c]))
+ const done=new Map([['pass',{term:2,credit:2}],['outside',{term:2,credit:3}]])
+ const current=new Map([['retake',{term:4.5}],['summer',{term:4.5,calendar:'2026년 겨울 계절학기'}]])
+ const proposed=new Map([['next',{term:5}],['freePlan',{term:5}],['blocked',{term:6}]])
+ const accepted=new Map([['next',{term:5}],['freePlan',{term:5}],['summer',{term:4.5,ongoing:true}]])
+ const held=new Map([['retake',{term:4.5,ongoing:true}],['blocked',{term:6}]])
+ const pending=[{code:'pending',term:3}]
+ const p={tracks:['A','B'],entries:[...proposed].map(([code,v])=>({code,...v}))}
+ const m={doneCodes:[...done.keys()],audit:{done,current,accepted,held,proposed,pending}}
+ const state={history:[{code:'failed',term:1,status:'failed'},{code:'retake',term:1,status:'failed'},
+  {code:'elective',term:1,status:'done',grade:'F'},{code:'unrecognized',term:2,status:'cancelled'}]}
+ const ctx={state,catalog,C,esc:String,calendarLabel:t=>'학기'+t,
+  table:(_,rows)=>rows.flat().join(' '),classify:c=>c.tracks.length?'일반선택':c.base}
+ runInNewContext(files['src/course-ui.js'],ctx)
+ return {ctx,p,m}
+}
+test('이수내역 기본 목록에는 확정 이수와 현재 수강만 표시하고 계절학기 일선을 유지한다',()=>{
+ const {ctx,p,m}=transcriptFixture()
+ const original=structuredClone([ctx.state,p,m])
+ const {major,general}=ctx.transcriptRows54(p,m,false)
+ assert.deepEqual(Array.from(major,c=>[c.id,c.progress.key]),[['pass','done'],['retake','doing']])
+ assert.equal(major[1].progress.note,'예상 학점 제외')
+ assert.deepEqual(Array.from(general,c=>c.id),['outside','summer'])
+ const html=ctx.generalHistory23(p,m,'other',general)
+ assert.match(html,/summer 3 2026년 겨울 계절학기 .*수강 중/)
+ assert.match(html,/outside 3 학기2 .*이수완료/)
+ assert.doesNotMatch(html,/미이수|계획 중/)
+ assert.deepEqual([ctx.state,p,m],original)
+})
+test('미이수 표시를 켜면 계획, 미취득, 결과 보류를 구분하고 다른 전공 전체를 불러오지 않는다',()=>{
+ const {ctx,p,m}=transcriptFixture()
+ const {major,general}=ctx.transcriptRows54(p,m,true)
+ const rows=new Map([...major,...general].map(c=>[c.id,c.progress]))
+ assert.equal(rows.get('next').key,'planned')
+ assert.equal(rows.get('freePlan').key,'planned')
+ assert.equal(rows.get('blocked').key,'planned')
+ assert.equal(rows.get('blocked').note,'예상 학점 제외')
+ assert.equal(rows.get('unused').key,'new')
+ assert.equal(rows.get('failed').key,'failed')
+ assert.equal(rows.get('elective').key,'failed')
+ assert.equal(rows.get('pending').note,'결과 확인 필요')
+ assert.equal(rows.get('unrecognized').note,'수강 취소')
+ assert.equal(rows.has('unrelated'),false)
+ assert.equal(rows.has('notTaken'),false)
+ assert.equal(major.filter(c=>c.id==='retake').length,1)
+ const html=ctx.generalHistory23(p,m,'general',general)
+ assert.match(html,/미이수/)
+ assert.doesNotMatch(html,/freePlan|summer/)
+ assert.match(ctx.generalHistory23(p,m,'other',general),/freePlan 3 학기5 .*계획 중/)
+})
+test('과목 조회는 영역과 미이수 스위치를 독립적으로 적용하고 학점·학기 기록을 유지한다',()=>{
+ const {ctx,p,m}=transcriptFixture()
+ const model={p,m,rows:p.tracks.map(track=>({track,earned:2,expected:5,target:39,required:['unused']}))}
+ const before=structuredClone([model,ctx.state])
+ const noop=()=>''
+ Object.assign(ctx,{requirementModel:()=>model,record12:()=>null,term12:()=>'',trackNames:{},trackRules:{},
+  heading:(title,hint)=>title+hint,go:noop,btn:noop,basisAvailable:()=>false,sourceNote:noop,currentLine:noop,
+  panel:(title,body)=>title+body,basisNotice:noop,status:()=> 'planned'})
+ const print=(scope,filter)=>runInNewContext('trackGroupFilter='+JSON.stringify(scope)+';trackCourseFilter='+JSON.stringify(filter)+';trackCourseView()',ctx)
+ const first=ctx.trackCourseView()
+ assert.match(first,/role="switch" aria-checked="false"/)
+ assert.match(first,/이수완료/)
+ assert.match(first,/수강 중/)
+ assert.doesNotMatch(first,/class="state13 (planned|unearned)"|지정 필수과목 중 미이수|>unused</)
+ const active=print('track2','all')
+ assert.match(active,/aria-checked="true"/)
+ assert.match(active,/data-value="track2" aria-pressed="true"/)
+ assert.doesNotMatch(active,/id="requirement-track1"/)
+ assert.match(active,/계획 중/)
+ assert.match(active,/class="state13 unearned">미이수/)
+ assert.match(active,/예상 학점 제외/)
+ assert.match(print('common','taken'),/retake/)
+ assert.equal(print('all','taken'),first)
+ assert.deepEqual([model,ctx.state],before)
 })
 test('V1.3 portal build contains one recommendation page, simplified history and portal links',()=>{
  const {files}=JSON.parse(readFileSync(new URL('../dist/portal-web.json',import.meta.url)))

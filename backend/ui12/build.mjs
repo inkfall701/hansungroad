@@ -25,7 +25,7 @@ export function apply12(path,s){
   s=edit(s,"shown=arr.filter(x=>filter==='전체'||kind(catalog[x.code])===filter)","shown=arr")
   s=replaceBlock(s,'<select id="filter" aria-label="활동 유형">','</div></div><div class="roadlayout">','')
   // Field events already persist real drafts. Browsing alone must not enqueue a server write.
-  s=edit(s,'function navigate(p){captureDraft();persistUi();','function navigate(p){captureDraft();')
+  s=edit(s,'function navigate(p){captureDraft();persistUi();',"function navigate(p){captureDraft();if(p==='history'||p==='track'){trackCourseFilter='taken';trackGroupFilter='all';}")
   s=edit(s,'simType=type;simResult=null;persistUi();','simType=type;simResult=null;')
   s=edit(s,'if(!target&&!state.drafts[g[0]])return;', 'if(!target&&(!state.drafts[g[0]]||JSON.stringify(vals)===JSON.stringify(state.drafts[g[0]])))return;')
   s=replaceBlock(s,'function historyModal(i){','function eventAction(a,b){',asset('history-picker.js')+'\n')
@@ -114,6 +114,7 @@ export function apply12(path,s){
   s=edit(s,'closeModal=function(){const old=modalFocus31;', 'closeModal=function(){picker39=null;const old=modalFocus31;')
   return edit(s,'after.issues.find(x=>x.id===id||!old.has(key(x)))',"after.issues.find(x=>x.type!=='unverified12'&&(x.id===id||!old.has(key(x))))")
  case 'src/course-ui.js':
+  s=edit(s,"let trackCourseFilter='all'","let trackCourseFilter='taken'")
   return replaceBlock(s,'function progressMark(s){',null,asset('history.js'))
  case 'src/workspace.js':
   s='let records13=false;\n'+s
@@ -122,7 +123,7 @@ export function apply12(path,s){
   s=edit(s,'page===id||id==="track"','planMenuParent(page)===id||id==="track"')
   s=edit(s,'${page===id?\'aria-current="page"\'','${planMenuParent(page)===id?\'aria-current="page"\'')
   s=replaceBlock(s,'function simView(){','function leaveView(){',asset('simulation-view.js')+'\n')
-  return edit(s,"case 'trackfilter':trackCourseFilter=d.value;","case 'trackfilter':trackGroupFilter='all';")
+  return edit(s,"case 'trackfilter':trackCourseFilter=d.value;","case 'trackfilter':trackCourseFilter=trackCourseFilter==='taken'?'all':'taken';")
  case 'src/career.js':
   return replaceBlock(s," for(const id of ['track','history','confirm'])"," for(const id of ['recommend','activity']",asset('tabs.js'))
  case 'src/program-ui.js':
