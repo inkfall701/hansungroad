@@ -68,6 +68,34 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as w:
    p.set_viewport_size(dict(width=width,height=970))
    assert p.evaluate('document.documentElement.scrollWidth')<=width
  print('PASS simulation overlay, timeline, protected plan, responsive widths')
+ p.evaluate("navigate('activity')")
+ assert p.locator('.program-tabs button').all_text_contents()[:2]==['전체 프로그램','맞춤 추천']
+ assert p.evaluate("programTab")== 'catalog'
+ p.click('[data-value=recommend]')
+ assert p.evaluate("programTab")=='recommend'
+ p.evaluate("navigate('outside')")
+ points=p.evaluate('metrics(plan()).points')
+ p.evaluate("plan().aim='마케팅';render()")
+ assert '마케팅' in p.locator('.out17').last.locator('b').first.inner_text()
+ p.click('[data-out17=use]')
+ p.click('#add17 button')
+ assert p.locator('[data-out17=toggle]').count()==1
+ p.fill('#add17 input','브랜드 마케팅 공모전')
+ p.click('#add17 button')
+ assert p.locator('[data-out17=toggle]').count()==1
+ p.click('[data-out17=toggle]')
+ for i in range(3):p.locator('[data-note17] textarea').nth(i).fill('테스트 '+str(i))
+ p.click('[data-note17] button')
+ p.evaluate("window.loadAcademicState(JSON.parse(JSON.stringify(state)));navigate('outside')")
+ assert p.locator('.out17 textarea[readonly]').input_value().splitlines()[1:]==['테스트 0','테스트 1','테스트 2']
+ assert points==p.evaluate('metrics(plan()).points')
+ p.evaluate("plan().aim='웹 개발';render()")
+ assert '해커톤' in p.locator('.out17').last.locator('b').first.inner_text()
+ for width in [375,768,1440]:
+  p.set_viewport_size(dict(width=width,height=970))
+  assert p.evaluate('document.documentElement.scrollWidth')<=width
+ p.evaluate("delete plan().aim;delete state.outside17;render()")
+ print('PASS program tabs, activity ranking, completion, notes, points, responsive widths')
  p.evaluate("navigate('missing')")
  assert p.locator('h2').all_text_contents()==['졸업요건별 추천']
  print('PASS single section and sidebar')

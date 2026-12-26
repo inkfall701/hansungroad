@@ -1,0 +1,11 @@
+.out17{padding:18px;margin-bottom:14px}
+.out17 h2{font-size:18px;margin:0}
+.out17 small,.out17 label{display:block;margin-top:7px;color:#465e78;line-height:1.6}
+.out17 p{margin:6px 0;font-size:14px;line-height:1.6}
+.out17-row,#add17{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap;overflow-wrap:anywhere}
+.out17-row:not(:first-child),.out17 details{border-top:1px solid #dfe6ef;margin-top:13px;padding-top:13px}
+.out17 summary{cursor:pointer;font-weight:600}
+#add17{margin:14px 0}
+#add17 input{flex:1;min-width:145px}
+.out17 textarea{width:100%;display:block;margin:5px 0 10px;font:inherit;resize:vertical}
+.out17 textarea[readonly]{background:#eff6ff}
