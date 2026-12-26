@@ -45,6 +45,9 @@
   paint();
  }
  const names={SPRING:'1학기',SUMMER:'여름',FALL:'2학기',WINTER:'겨울'};
+ const bookLabel=b=>b.year+'년 '+names[b.term]
+ const bookKey=b=>'BOOK-'+b.year+'-'+b.term
+ const pageLink=(book,page)=>link('학교 책자 '+page+'쪽',book.pageBase+'#page='+(page+book.offset))
  const years=()=>data.cohorts.filter(c=>c.entry>=2017&&c.entry<=data.courseYear).reverse().map(c=>[c.entry,c.entry+'년']);
  function byUnit(){
   const out=element('div'),controls=element('div','','hx-selects');
@@ -69,6 +72,12 @@
     for(const q of r.criteria)if(q.detail!==r.summary)out.append(summary(q.label,q.detail||'이수·증빙 여부를 별도로 확인하세요.'));
     const refs=element('div','','hx-links');for(const [label,url] of r.links)refs.append(link(label,url));
     out.append(refs,element('p','선택한 전공 하나의 심사 안내예요. 개인별 이수 판정과 두 트랙 조합은 졸업요건 종합분석에서 확인하세요.','hx-note'));
+    getEvidence().then(({departmentalNotes})=>{
+     const note=departmentalNotes?.[unit]
+     if(n!==seq||!note||(note.order&&note.order!==+order))return
+     const section=summary('학과 추가 안내 · 적용 시기 확인',note.text)
+     section.append(link('학교 원문',note.url));out.append(section)
+    }).catch(()=>{if(n===seq)out.append(element('p','학과 추가 안내를 불러오지 못했어요.'))})
    }catch{if(n===seq)out.replaceChildren(element('p','심사 조건을 불러오지 못했어요.'));}
   }
   controls.append(select('입학 연도',data.cohorts.slice().reverse().map(r=>[r.entry,r.label]),chosen,v=>{chosen=+v;paint()}),
@@ -124,21 +133,25 @@
     const nCodes=new Set(result.rows.map(r=>r.code)).size;
     output.replaceChildren(element('h3',result.year+'년 공통 편성 후보 '+nCodes+'과목'),element('p','같은 학기·학수번호·학점의 전공 편성만 대조합니다. 학교의 공식 상호인정 여부나 다른 연도 이수분은 이 목록만으로 판정할 수 없습니다.','hx-note'));
     output.append(element('p',result.compared.length?'두 과목표를 대조한 학기 · '+result.compared.map(t=>terms[t]).join(', '):'두 전공의 과목표가 함께 확보된 학기가 없어요.','hx-note'));
-    if(+result.year===data.courseYear){
+    {
      const ref=element('div')
      output.append(ref)
      getEvidence().then(r=>{
-      const evidence=Object.entries(r.sections).flatMap(([code,sections])=>sections
+      const evidence=+result.year!==r.year?[]:Object.entries(r.sections).flatMap(([code,sections])=>sections
        .filter(s=>s.units.includes(origin)&&s.units.includes(destination)&&origin!==destination)
        .map(s=>({code,...s})))
       if(n!==seq)return
-      const explicit=r.spring2026.recognition.filter(([u,code])=>u===destination&&result.rows.some(row=>row.code===code&&row.term==='SPRING'))
-      if(explicit.length){
+      for(const book of r.handbooks.filter(b=>b.year===+result.year)){
+       const matches=([u,k])=>u===destination&&result.rows.some(row=>row.code===k&&row.term===book.term)
+       const explicit=book.listed.filter(row=>matches(row)&&result.rows.some(x=>x.term===book.term&&x.code===row[1]&&x.after===row[2]&&+x.credits===row[5]))
+       const pending=book.review.filter(matches)
+       if(!explicit.length&&!pending.length)continue
        const list=element('details')
-       list.append(element('summary','변경할 전공의 2026년 1학기 인정표와 일치 · '+explicit.length+'건'))
-       for(const [,code,cat,page] of explicit){
-        const row=element('p',r.names[code]+' · '+code+' '+cat+' ')
-        row.append(link('학교 시간표 '+page+'쪽',r.spring2026.pageBase+'#page='+page));list.append(row)
+       list.append(element('summary',bookLabel(book)+' 변경 전공 인정표 · 일치 '+explicit.length+'건 · 보류 '+pending.length+'건'))
+       for(const [,code,cat,page,name,status] of [...explicit,...pending]){
+        const flag=typeof status==='string'?' · 보류 ('+status+')':''
+        const row=element('p',name+' · '+code+' · 책자 '+cat+flag+' ')
+        row.append(pageLink(book,page));list.append(row)
        }
        ref.append(list)
       }
@@ -147,7 +160,7 @@
       more.append(element('summary','실제 공동 분반 대조 · '+evidence.length+'개'),element('p','시간표에서 함께 조회되는 분반이에요. 전공 인정은 수강 학기와 신청 이수구분을 확인하세요.'))
       for(const s of evidence)more.append(element('p',r.names[s.code]+' · '+s.code+' · '+terms[s.term]+' '+s.mode+' '+s.section+'반 · '+s.time))
       ref.append(more)
-     }).catch(()=>ref.append(element('p','공동 분반 정보 확인 필요')))
+     }).catch(()=>ref.append(element('p','인정표·공동 분반 정보 확인 필요')))
     }
     if(!rows.size&&result.compared.length)output.append(element('p','대조 가능한 공통 편성이 없습니다. 미인정으로 확정된 것은 아닙니다.'));
     for(const r of rows.values()){
@@ -220,9 +233,14 @@
  }
  function inventory(){
   const report=element('div');body.append(report)
-  getEvidence().then(({counts:c,asOf})=>{
+  getEvidence().then(({counts:c,asOf,handbooks})=>{
+   const h=c.handbooks,books=element('details')
+   books.append(element('summary','학기별 인정표 · '+handbooks.length+'개 학기 · 일치 '+h.totalListed+'건 · 보류 '+h.totalReview+'건'))
+   books.append(element('p','확보한 범위만 표시합니다. 한 학기·소속·학수번호를 한 건으로 세며, 미수록 과목의 인정 여부는 학교 확인이 필요해요.'))
+   for(const b of handbooks)books.append(button(bookLabel(b)+' · 일치 '+b.listed.length+'건 · 보류 '+b.review.length+'건',()=>jumpToCourse('',bookKey(b))))
+   report.append(books)
    report.append(summary('분반 자료 · '+asOf,c.sections+'개 분반 중 공동 분반 '+c.multi+'개 · 편성 대조 보류 '+c.held+'행. 네 학기 시간표의 조회 결과이며 특별과정은 따로 확인하세요.'),
-    summary('학교 원문 대조','2026년 1학기 인정표 '+c.units+'개 소속 '+c.recognition+'건 · 불일치 '+c.disputed+'건 · 구·신 코드 '+c.replacements+'건 · 학교 교과목 소개 '+c.officialDescriptions+'건'),
+    summary('학교 원문 대조','2026년 1학기 구·신 코드 '+c.replacements+'건 · 학교 교과목 소개 '+c.officialDescriptions+'건 · 학과 추가 안내 '+h.departmentalNotes+'건'),
     summary('동일 교과목과 학습 자료','조회 그룹 '+c.identical+'개 · 새로 연결한 그룹 '+c.applied+'개 · 과목명 확인 필요 '+c.unresolved+'개 · 학습 예시 '+c.lessons+'개 · 권장 순서 '+c.edges+'건 · 진로 '+c.careers+'개'),
     button('과목별 근거 보기',()=>show(7)))
   }).catch(()=>report.append(element('p','분반 자료를 확인할 수 없어요.')))
@@ -269,9 +287,16 @@
   const units=id=>(data.coverage.units[id]||id)
   const groups=new Map(),dictionary=new Map(Object.entries(r.names))
   const school=r.spring2026
-  const index=new Set([...school.recognition,...school.disputed].map(x=>x[1]))
+  const index=new Map()
+  for(const book of r.handbooks)for(const part of ['listed','review']){
+   for(const [unit,code,cat,page,title,value] of book[part]){
+    if(!index.has(code))index.set(code,[])
+    index.get(code).push({book,unit,cat,page,title,reason:part==='review'?value:''})
+    if(title&&!dictionary.has(code))dictionary.set(code,title)
+   }
+  }
   const mapped=new Set(school.replacements.flatMap(x=>x.slice(1,3)))
-  for(const code of [...index,...mapped]){
+  for(const code of [...index.keys(),...mapped]){
    if(!dictionary.has(code))dictionary.set(code,record12(code)?.name||'원문 코드 확인')
   }
   for(const [id,map] of Object.entries(r.identical)){
@@ -282,9 +307,12 @@
    }
   }
   for(const code of Object.keys(r.unknown))dictionary.set(code,'과목명 확인 필요')
-  const filters=[['ALL','모든 자료'],...Object.entries(names),['CROSS','2026년 1학기 상호인정'],['CHANGE','2026년 1학기 구·신 과목'],['EQ','동일 교과목'],['SOURCE','학교 과목 소개'],['MISSING','과목명 미확인'],['STUDY','학습 내용']]
+  const filters=[['ALL','모든 자료'],...Object.entries(names),['CROSS','전체 학기 인정표'],['REVIEW','인정 보류'],...r.handbooks.map(b=>[bookKey(b),bookLabel(b)+' 인정표']),['CHANGE','2026년 1학기 구·신 과목'],['EQ','동일 교과목'],['SOURCE','학교 과목 소개'],['MISSING','과목명 미확인'],['STUDY','학습 내용']]
   controls.append(label,select('자료 · '+r.year+'년 분반',filters,term,v=>{term=v;more=15;paint()}))
   const normalize=s=>s.toLowerCase().replaceAll(' ','')
+  const onlyBooks=()=>term.startsWith('BOOK-')||term==='CROSS'||term==='REVIEW'
+  const relevant=({book,reason})=>term.startsWith('BOOK-')?term===bookKey(book):
+   term==='REVIEW'?!!reason:names[term]?book.year===r.year&&term===book.term:term!=='CHANGE'
   function detail(code,name,sections){
    const box=element('details'),head=element('summary',name+' · '+code+(sections.length?' · '+sections.length+'개 분반':''))
    box.append(head)
@@ -294,9 +322,12 @@
     const row=element('p',label+' ')
     row.append(link('학교 시간표 '+page+'쪽',school.pageBase+'#page='+page));box.append(row)
    }
-   if(!names[term]||term==='SPRING'){
-    for(const [u,k,cat,p] of school.recognition)if(k===code)official('2026년 1학기 인정표 · '+units(u)+' '+cat,p)
-    for(const [u,k,,p] of school.disputed)if(k===code)official('2026년 1학기 자료 불일치 · '+units(u)+' 이수구분 확인 필요',p)
+   for(const {book,unit,cat,page,title,reason} of (index.get(code)||[]).filter(relevant)){
+    const row=element('p',bookLabel(book)+' · '+units(unit)+' · '+(title&&title!==name?title+' · ':'')+'책자 '+cat+
+     (reason?' · 보류 ('+reason+')':' · 편성 일치')+' ',reason?'hx-warning':'')
+    row.append(pageLink(book,page));box.append(row)
+   }
+   if(!onlyBooks()&&(!names[term]||term==='SPRING')){
     for(const [u,old,next,p] of school.replacements)if(code===old||code===next)
      official('2026년 1학기 '+units(u)+' 동일과목 안내 · '+old+' → '+next+' (전공 변경은 별도 심사)',p)
    }
@@ -312,7 +343,7 @@
    for(const s of sections){
     box.append(summary(r.year+'년 '+names[s.term]+' · '+s.mode+' '+s.section+'분반', (s.time||'시간 미표기')+' · '+s.units.map(units).join(', ')))
    }
-   if(!sections.length)box.append(element('p','분반 정보가 없어요. 종정시에서 실제 개설 여부를 확인하세요.'))
+   if(!onlyBooks()&&!sections.length)box.append(element('p','분반 정보가 없어요. 종정시에서 실제 개설 여부를 확인하세요.'))
    for(const id of groups.get(code)||[]){
     const list=Object.entries(r.identical[id]).filter(([k])=>k!==code).map(([k,n])=>n+' ('+k+')')
     box.append(summary('동일과목 그룹 '+id+' · '+(r.groups[code]==='HSU-EQ-'+id?'중복 산정 방지 적용':'원문 확인 필요'),list.join(' · ')))
@@ -325,11 +356,13 @@
    box.replaceChildren(element('p','시간은 종정시 교시 기준이에요. 공동 분반과 동일과목은 전과 후 전공 인정 확정 근거가 아니에요.','hx-note'))
    if(names[term])box.append(element('p',r.scope[term]))
    for(const [code,name] of dictionary){
-    if(input&&!normalize(code+' '+name).includes(input))continue
-    const s=(r.sections[code]||[]).filter(x=>!names[term]||term===x.term)
+    const refs=(index.get(code)||[]).filter(relevant)
+    if(onlyBooks()&&!refs.length)continue
+    if(input&&!normalize(code+' '+name).includes(input)&&!refs.some(x=>normalize(x.title+' '+units(x.unit)).includes(input)))continue
+    const s=onlyBooks()?[]:(r.sections[code]||[]).filter(x=>!names[term]||term===x.term)
     if(term==='CROSS'&&!index.has(code)||term==='CHANGE'&&!mapped.has(code)||term==='SOURCE'&&!r.officialDescriptions[code])continue
     if(names[term]&&!s.length||term==='EQ'&&!groups.has(code)||term==='MISSING'&&!r.unknown[code]||term==='STUDY'&&!r.lessons[code])continue
-    matches.push([code,name,s])
+    matches.push([code,term.startsWith('BOOK-')&&refs[0]?.title||name,s])
    }
    box.append(element('h3','조회 결과 '+matches.length+'과목'))
    for(const row of matches.slice(0,more)){
