@@ -56,7 +56,7 @@ test('선택 트랙 외 전공은 일선으로 집계하고 배정 전 공통 �
  const change=ctx.details12({...plan,tracks:['창업','공공행정']},{...m,codes:[a,b]})
  assert.deepEqual([change.now.free,change.after.free,change.after.tracks[0].required,change.after.tracks[1].total],[0,0,3,3])
 })
-test('일선 개인 목표를 비워도 겨울학기 예상 학점은 보이고 목표 설정 시 달성률만 바뀐다',()=>{
+test('일선·일교는 학번별 참고 목표를 쓰고 개인 목표가 우선하며 판정 자료는 바꾸지 않는다',()=>{
  const home=readFileSync(new URL('../ui11/views.js',import.meta.url),'utf8')
  const source=home.slice(home.indexOf('const labels='),home.indexOf("document.addEventListener('submit',e=>{",home.indexOf('function radar(')))
  const profile={},env={state:{profile},rules12:()=>rules,hasUnknownResults:()=>false}
@@ -64,10 +64,24 @@ test('일선 개인 목표를 비워도 겨울학기 예상 학점은 보이고 
  const empty={basic:0,dist:0,areas:new Set(),free:0}
  const model={m:{},basis:true,rows:[],detail12:{now:empty,after:{...empty,free:6}}}
  const a=chart(model)
- assert.match(a.markup,/취득 0학점 · 계획 포함 6학점/)
- assert.equal(a.rows[4].target,null)
+ assert.equal(a.rows[4].target,21)
+ assert.equal(a.rows[4].personal,false)
+ assert.match(a.markup,/일선·일교 28.6%/)
+ assert.match(a.markup,/130 − 31 − 39 − 39 = 21학점/)
+ const original=structuredClone(model)
+ env.rules12=()=>makeRules(2022)
+ assert.match(chart(model).markup,/일선·일교 25%/)
+ assert.equal(chart(model).rows[4].target,24)
+ const track={id:'track1',target:42,earned:12,expected:15}
+ assert.equal(chart({...model,rows:[track]}).rows[4].target,21)
+ env.rules12=()=>({})
+ assert.equal(chart(model).rows[4].target,null)
+ assert.match(chart(model).markup,/취득 0학점 · 계획 포함 6학점/)
+ env.rules12=()=>rules
  profile.freeGoal11=12
  const b=chart(model)
  assert.equal(b.rows[4].expected,6)
  assert.match(b.markup,/일선·일교 50%/)
+ assert.ok(b.rows[4].personal)
+ assert.deepEqual(model,original)
 })

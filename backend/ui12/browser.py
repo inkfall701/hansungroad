@@ -6,7 +6,8 @@ files=json.load(open('dist/portal-web.json'))['files']
 def run(js):
  return subprocess.check_output(['node','--input-type=module','-e',js],text=True)
 info=run("""import {material,describe,makeRules,tracks,categories} from './school.mjs'
-console.log(JSON.stringify({items:material().map(describe),tracks,categories,rules:{2025:makeRules(2025)},account:'fixture',rev:1,body:null}))""")
+import externalFeed from './external-activities.json' with {type:'json'}
+console.log(JSON.stringify({externalFeed,items:material().map(describe),tracks,categories,rules:{2025:makeRules(2025)},account:'fixture',rev:1,body:null}))""")
 feed=run("""import {viewProgram} from './programs.mjs';import data from './programs-live.json' with {type:'json'};console.log(JSON.stringify(data.rows.map(x=>viewProgram({...x,listed:true},data.syncedAt))))""")
 files['src/program-data.js']='const NOTICE_META={},NOTICE_ROWS='+feed+',PROGRAMS=NOTICE_ROWS,PROGRAM_BY_ID=Object.fromEntries(PROGRAMS.map(p=>[p.id,p])),PROGRAM_SNAPSHOT="2026-12-22";'
 files['src/core.js']=files['src/core.js'].replace('function render(){','function render(){campusStore.rules(state.profile.entry);')
@@ -152,11 +153,12 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as w:
  p.evaluate("navigate('outside')")
  points=p.evaluate('metrics(plan()).points')
  p.evaluate("plan().aim='마케팅';render()")
- assert '마케팅' in p.locator('.out17').last.locator('b').first.inner_text()
- p.click('[data-out17=use]')
+ assert '진로 맞춤 교외활동' in p.locator('.out17-ideas').inner_text()
+ p.locator('[data-out17=use]').first.click()
+ name=p.input_value('#add17 input')
  p.click('#add17 button')
  assert p.locator('[data-out17=toggle]').count()==1
- p.fill('#add17 input','브랜드 마케팅 공모전')
+ p.fill('#add17 input',name)
  p.click('#add17 button')
  assert p.locator('[data-out17=toggle]').count()==1
  p.click('[data-out17=toggle]')
@@ -166,7 +168,7 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as w:
  assert p.locator('.out17 textarea[readonly]').input_value().splitlines()[1:]==['테스트 0','테스트 1','테스트 2']
  assert points==p.evaluate('metrics(plan()).points')
  p.evaluate("plan().aim='웹 개발';render()")
- assert '해커톤' in p.locator('.out17').last.locator('b').first.inner_text()
+ assert p.locator('.out17-ideas .ext-links17 a').count()>0
  for width in [375,768,1440]:
   p.set_viewport_size(dict(width=width,height=970))
   assert p.evaluate('document.documentElement.scrollWidth')<=width

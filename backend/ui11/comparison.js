@@ -29,7 +29,7 @@ function overlap16(a,b){
  const list=labels.map((l,i)=>'<tr><th scope="row">'+l+'</th><td>'+pct(a.ratios[i])+'</td><td>'+pct(b.ratios[i])+'</td></tr>').join('')
  return `<div class="plot16"><svg viewBox="0 -6 330 290" aria-hidden="true"><g class="grid16">${grid+axes}</g>${series(a.ratios,'before16')+series(b.ratios,'after16')}</svg>
  <div><table aria-label="계획을 포함한 예상 충족률"><thead><tr><th>HSU HEXA</th><th>━ 현재</th><th>┄ 변경 후</th></tr></thead><tbody>${list}</tbody></table>
- <small>각 계획의 예상 학점·포인트 기준이에요. —는 기준이나 이력이 없어 비교할 수 없는 항목이에요. 일선·일교는 개인 목표예요.</small></div></div>`
+ <small>각 계획의 예상 학점·포인트 기준이에요. —는 기준이나 이력이 없어 비교할 수 없는 항목이에요. 일선·일교는 개인 목표 또는 자동 계산한 참고 목표로 비교해요. 졸업 판정에는 사용하지 않아요.</small></div></div>`
 }
 function timeline16(a,b){
  const start=Math.floor(state.profile.current)

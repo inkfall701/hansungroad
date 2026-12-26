@@ -29,6 +29,10 @@ function roadmap(full){
  const d=part(full?all():road()),h=d.querySelector('.heading')
  h.querySelector('h1').textContent='나의 진로로드맵'
  d.querySelector('[data-action="nav:all"]')?.remove()
+ if(state.setupDone&&planned17(plan()).length){
+  if(full)d.insertAdjacentHTML('beforeend',roadActivities17(plan()))
+  else for(const el of d.querySelectorAll('.road-semester'))el.insertAdjacentHTML('beforeend',roadActivities17(plan(),Number(el.dataset.term)))
+ }
  if(full){
   h.querySelector('[data-action="nav:road"]')?.remove()
   d.querySelectorAll('[data-action="openyear"]').forEach(b=>{
@@ -53,7 +57,8 @@ workspaceViews.activity=()=>{
  return d.innerHTML
 }
 workspaceViews.outside=()=>{
- return heading('교외활동','참여한 활동을 기록하고 학교의 인정 기준을 확인하세요.')+outside17()+sourceNote()
+ if(typeof queueMicrotask==='function'&&feed17()&&Date.now()-lastCheck17>=3600000)queueMicrotask(refreshExternal17)
+ return heading('교외활동','진로에 맞는 공고를 찾고 참여한 활동을 기록하세요.')+outside17()+sourceNote()
 }
 const labels=['교양필수','선필교','제1트랙','제2트랙','일선·일교','비교과 포인트']
 function values(model){
@@ -62,7 +67,14 @@ function values(model){
  const get=id=>rows.find(x=>x.id===id)||{}
  const group=(key,target,types)=>({earned:d.now[key],expected:d.after[key],target:basis?target:null,
   unknown:model.gap||model.retake||hasUnknownResults(m,c=>!c||types.includes(c.base))})
- return [group('basic',r.minBasic,['교필']),group('dist',r.distribution,['선필교']),get('track1'),get('track2'),group('free',Number(state.profile.freeGoal11)||null,['일선','일교','일반선택','일반교양','교양']),get('points')]
+ const targets=[get('track1').target??r.trackMin,get('track2').target??r.trackMin]
+ const auto=[r.minTotalCredits,r.minGeneralCredits,...targets].every(x=>Number.isFinite(x)&&x>0)?
+  r.minTotalCredits-r.minGeneralCredits-targets[0]-targets[1]:0
+ const goal=Number(state.profile.freeGoal11)
+ const personal=goal>0&&goal<=300
+ const free={...group('free',personal?goal:auto>0?auto:null,['일선','일교','일반선택','일반교양','교양']),personal,
+  formula:auto>0?[r.minTotalCredits,r.minGeneralCredits,...targets].join(' − ')+' = '+auto+'학점':''}
+ return [group('basic',r.minBasic,['교필']),group('dist',r.distribution,['선필교']),get('track1'),get('track2'),free,get('points')]
 }
 roadmapChart20=model=>({rows:values(model),markup:radar(model)})
 function radar(model){
@@ -84,11 +96,11 @@ function radar(model){
  const detail=rows.map((r,i)=>{
   const v=pct(r,'earned'),w=pct(r,'expected'),unit=i===5?'pt':'학점'
   const info=r.unknown?'이력 확인 필요':r.earned==null?'—':freeCount(r,i)?'취득 '+r.earned+'학점 · 계획 포함 '+r.expected+'학점':r.earned+' / '+(r.target||'—')+unit+' · 예상 '+r.expected+unit
-  return `<button data-action="nav:${['grad','grad','track','track','grad','activity'][i]}" ${model?'':'disabled'}><b>${['교양필수','선택필수교양','제1트랙','제2트랙','일반선택·일반교양','비교과 포인트'][i]}</b><span>${info}${model&&i===1&&rules12().minAreas?' · '+model.detail12.now.areas.size+'/'+rules12().minAreas+'영역':''}${i===4&&r.target?' · 개인 목표':''}${model&&i>=2&&i<=3&&(r.detailPending||r.actualRatio!==100)?' · 세부 요건 확인':''}</span><strong>${freeCount(r,i)?'목표 미설정':fmt(v)}</strong><i><u style="width:${w??0}%"></u><u style="width:${v??0}%"></u></i></button>`
+  return `<button data-action="nav:${['grad','grad','track','track','grad','activity'][i]}" ${model?'':'disabled'}><b>${['교양필수','선택필수교양','제1트랙','제2트랙','일반선택·일반교양','비교과 포인트'][i]}</b><span>${info}${model&&i===1&&rules12().minAreas?' · '+model.detail12.now.areas.size+'/'+rules12().minAreas+'영역':''}${i===4&&r.target?(r.personal?' · 개인 목표':' · 참고 목표'):''}${model&&i>=2&&i<=3&&(r.detailPending||r.actualRatio!==100)?' · 세부 요건 확인':''}</span><strong>${freeCount(r,i)?'목표 미설정':fmt(v)}</strong><i><u style="width:${w??0}%"></u><u style="width:${v??0}%"></u></i></button>`
  }).join('')
  return `<div class="panel-head"><h2>HSU HEXA</h2><span class="key11">━ 취득　┄ 계획 포함</span></div>
  <div class="radar11"><svg viewBox="0 0 420 396" role="img" aria-label="항목별 학점과 포인트 달성률. 상세 수치는 목록에서 확인하세요."><g fill="none" stroke="#cedbeb">${grid}</g>${series('expected')}${series('earned')}${names}</svg><div>${detail}</div></div>
- ${model?`<details><summary>계산 기준과 개인 목표 설정</summary><p>눈금 한 칸은 20%예요. 계획에는 유효한 수강·예정 내역이 포함돼요. 일선·일교 목표가 없으면 달성률 대신 계획 포함 학점을 표시해요. 선필교는 배분이수 학점 기준이며 영역 수와 전공 필수과목은 졸업요건에서 따로 확인하세요.</p><form id="goal11"><label>일반선택·일반교양 개인 목표 <input type="number" min="1" max="300" value="${Number(state.profile.freeGoal11)||''}" placeholder="미설정"> 학점</label> <button class="btn sm">저장</button> <small>졸업 판정에는 영향을 주지 않아요.</small></form></details>`:''}`
+ ${model?`<details><summary>계산 기준과 개인 목표 설정</summary><p>눈금 한 칸은 20%예요. 계획에는 유효한 수강·예정 내역이 포함돼요. 일선·일교는 개인 목표를 우선 사용해요. ${rows[4].formula?'비워 두면 졸업 총학점에서 교양과 두 트랙의 최소학점을 뺀 참고 목표를 사용해요. ('+rows[4].formula+')':'기준이 없으면 학점만 표시해요.'} 일교는 교양에도 포함될 수 있어요. 참고 목표는 졸업 필수 요건이 아니에요. 선필교는 배분이수 학점 기준이며 영역 수와 전공 필수과목은 졸업요건에서 따로 확인하세요.</p><form id="goal11"><label>일반선택·일반교양 개인 목표 <input type="number" min="1" max="300" value="${Number(state.profile.freeGoal11)||''}" placeholder="${rows[4].formula?'자동 계산':'미설정'}"> 학점</label> <button class="btn sm">저장</button> <small>졸업 판정에는 영향을 주지 않아요.</small></form></details>`:''}`
 }
 document.addEventListener('submit',e=>{
  if(e.target.id!=='goal11')return
