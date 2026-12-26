@@ -35,14 +35,29 @@ function outside17(){
  <button class="btn sm">기록 저장</button></form>
  ${Array.isArray(r.notes)&&r.notes.length===3?'<label>자기소개서에 옮겨 쓸 메모<textarea readonly rows="4">'+esc([r.name,...r.notes].join('\n'))+'</textarea></label>':''}</details>`:''}`).join('')
  const completed=records.filter(x=>x.done).length
- return `<section class="card out17"><h2>참여 중인 교외활동</h2>
- <form id="add17"><input aria-label="교외활동 이름" placeholder="참여 중인 활동명" maxlength="80" required><button class="btn primary">활동 기록</button></form>
- ${rows(false)||'<p>참여 중인 대회나 프로젝트가 있다면 이름을 입력해 주세요.</p>'}
- <details><summary>완료한 활동 · 자기소개서 소재 ${completed}건</summary>${rows(true)||'<p>완료한 활동에서 역할과 성과를 정리할 수 있어요.</p>'}</details>
- <small>개인 기록은 학교의 비교과 포인트에 반영되지 않아요.</small></section>
- <section class="card out17"><div class="out17-row"><h2>진로 맞춤 활동 아이디어</h2>${go('진로 목표 설정','goal','sm')}</div>
- <small>실시간 모집 공고가 아니에요. 활동 유형과 준비 방법을 참고하세요.</small>
- ${ideas.map((x,i)=>`<div class="out17-row"><div><b>${esc(x.name)}</b><small>${esc(x.why)}</small><p>${esc(x.tip)}</p></div>${button('참여 기록하기','use',i)}</div>`).join('')||'<p>지금 추천할 활동이 없어요. 진로 목표에 관심 직무를 적어 보세요.</p>'}</section>`
+ const active=records.length-completed
+ const links=EXTERNAL_CATEGORIES.map(category=>`<li><span>${esc(category)}</span>${recognition13(category)}</li>`).join('')
+ return `<div class="out17-layout">
+ <section class="card out17 out17-records">
+  <div class="out17-head"><h2>내 교외활동</h2>${btn('기존 활동 직접 등록','add','sm',`data-term="${state.profile.current}"`)}</div>
+  <form id="add17"><input aria-label="교외활동 이름" placeholder="공모전, 프로젝트 등 활동명 입력" maxlength="80" required><button class="btn primary">활동 기록</button></form>
+  <div class="out17-group"><h3>참여 중 <span>${active}</span></h3>
+  ${rows(false)||'<div class="out17-empty"><b>참여 중인 활동이 없어요.</b><p>위에 활동명을 입력하거나 아래 아이디어를 선택해 보세요.</p></div>'}</div>
+  <details class="out17-done"><summary>완료한 활동 <span>${completed}</span><small>자기소개서 소재 정리</small></summary>
+  ${rows(true)||'<p>활동을 완료하면 맡은 역할과 성과를 기록할 수 있어요.</p>'}</details>
+  <p class="out17-note">개인 기록은 비교과 포인트에 자동 반영되지 않아요.</p>
+ </section>
+ <section class="card out17 out17-guide">
+  <h2>교외비교과 인정 기준</h2>
+  <p>학교 포털에서 항목별 인정 조건과 증빙 서류를 확인하세요.</p>
+  <ul>${links}</ul>
+  <a class="out17-official" href="https://hsportal.hansung.ac.kr/ko/certificate/national" target="_blank" rel="noopener noreferrer">공식 인정 안내 ↗</a>
+ </section>
+ <section class="card out17 out17-ideas">
+  <div class="out17-head"><h2>진로 맞춤 활동 아이디어</h2>${go('진로 목표 설정','goal','sm')}</div>
+  <p>목표와 트랙에 맞는 활동 예시예요. 실제 모집 여부는 주최 기관에서 확인하세요.</p>
+  <div class="out17-list">${ideas.map((x,i)=>`<article><h3>${esc(x.name)}</h3><small>${esc(x.why)}</small><p>${esc(x.tip)}</p>${button('참여 기록하기','use',i)}</article>`).join('')||'<p>진로 목표에 관심 직무를 적으면 관련 활동을 추천해 드려요.</p>'}</div>
+ </section></div>`
 }
 function update17(records,open=-1){
  state.outside17=records
