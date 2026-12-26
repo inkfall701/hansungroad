@@ -405,13 +405,15 @@ test('인정표 원문과 보류 내역은 학기·소속·학수번호 단위�
  const {handbooks,counts,departmentalNotes}=report11,h=counts.handbooks
  assert.equal(handbooks.length,9)
  assert.deepEqual([h.batchListed,h.batchReview,h.additionalListed,h.additionalReview],[1888,5,233,17])
- assert.deepEqual([h.totalListed,h.totalReview],[2321,28])
+ assert.deepEqual([h.totalListed,h.totalReview],[2355,28])
+ assert.deepEqual([h.supplementListed,h.referenceOnly,h.enrollmentNotes,h.guidanceUpdates],[34,40,8,14])
+ assert.deepEqual(h.followUp,{reviewed:28,resolved:0,remaining:28,byIssue:{category:19,missing:6,inactive:3}})
  assert.deepEqual(h.recheck,{reviewed:33,resolved:5,remaining:28,byIssue:{category:19,missing:6,inactive:3}})
  assert.equal(departmentalNotes.T022.order,2)
  const unique=new Set()
  for(const b of handbooks){
   assert.deepEqual(h.byTerm[b.year+'-'+b.term],{listed:b.listed.length,review:b.review.length})
-  for(const [u,k,c,p,title,value] of [...b.listed,...b.review]){
+  for(const [u,k,c,p,title,value] of [...b.listed,...b.review,...b.referenceOnly]){
    const key=[b.year,b.term,u,k].join('/')
    assert.ok(!unique.has(key)&&p>0&&c)
    unique.add(key)
@@ -419,6 +421,7 @@ test('인정표 원문과 보류 내역은 학기·소속·학수번호 단위�
    else assert.ok(value.length>0)
   }
  }
+ assert.equal(unique.size,2423)
  const first=handbooks.find(b=>b.year===2021)
  assert.equal(first.listed.find(([u,k])=>u==='V031'&&k==='V040017')[3]+first.offset,166)
  const endpoints={}
@@ -433,6 +436,11 @@ test('중복된 인정 근거, 변경된 과목명·학점은 재대조 전 게�
  const books=load('handbooks.json'),curriculum=load('curriculum-2026.json')
  const sections=load('academic-evidence.json').sections
  const check=()=>indexHandbooks(books,report11.spring2026,curriculum,sections)
+ const added=sections.find(([t,k,,s,,u])=>t==='SPRING'&&k==='V030051'&&s==='A'&&u.includes('V031'))
+ const original=added[4]
+ added[4]='목4~50'
+ assert.throws(check,/Recheck supplement/)
+ added[4]=original
  const slot=sections.find(([t,k,,,time])=>t==='SPRING'&&k==='T028014'&&time.includes('화2~4M'))
  const time=slot[4]
  slot[4]='다른 시간'
@@ -478,11 +486,30 @@ test('학교 설명과 기본 정보 및 학과 공지를 구분한다',()=>{
  assert.ok(codes.every(k=>names[k]))
  const prior=JSON.parse(readFileSync(new URL('academic-evidence.json',import.meta.url)))
  assert.ok(Object.keys(prior.officialDescriptions).every(k=>officialDescriptions[k]||officialCards[k]))
- assert.equal(Object.keys(departmentalNotes).length,23)
+ assert.equal(Object.keys(departmentalNotes).length,34)
  for(const code of Object.keys(officialCards))assert.ok(names[code]&&!officialDescriptions[code])
  for(const {url,text} of Object.values(departmentalNotes))assert.ok(text&&['hansung.ac.kr','www.hansung.ac.kr'].includes(new URL(url).hostname))
+ assert.ok(departmentalNotes.P018.additional.text.includes('복학'))
+ assert.equal(report11.enrollmentNotes.R012011.page,43)
  assert.equal(prerequisites.Y040011,'Y040006')
  assert.ok(officialDescriptions.Y040011)
+})
+test('두 번째 보류 검토는 원래 보류만 포함하고 참고용 행은 자동 인정과 분리한다',()=>{
+ const all=report11.handbooks.flatMap(b=>b.rechecked)
+ assert.deepEqual(JSON.parse(JSON.stringify(all)),all)
+ const checks=all.filter(a=>a.followUp)
+ assert.equal(checks.length,28)
+ assert.ok(checks.every(a=>a.status==='review'&&a.followUp.note&&a.followUp.issue===a.issue))
+ assert.match(checks.find(a=>a.code==='T02A006').followUp.note,/2학점.*3학점/)
+ assert.match(checks.find(a=>a.code==='T020038').followUp.note,/월10.*목10/)
+ for(const b of report11.handbooks)for(const row of b.supplement){
+  const {year,unit,code,status}=row
+  const evidence=enrichItem({kind:'COURSE',code}).recognitionEvidence
+  assert.equal(evidence.find(a=>a.year===year&&a.term==='SPRING'&&a.unit===unit).status,status)
+  if(status==='referenceOnly'&&year===2026)
+   assert.equal(sectionFilter(code,{catalogYear:year,assignments:[{unit,term:'SPRING'}]}).assignments[0].scheduled,false)
+  if(unit==='D142')assert.match(row.limit,/학부제/)
+ }
 })
 test('과거와 현행 인정 근거를 구분하고 불일치 소속에 전공 학점을 자동 배정하지 않는다',()=>{
  const run=(code,slot,owner,target)=>{
