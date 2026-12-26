@@ -85,3 +85,52 @@ test('일선·일교는 학번별 참고 목표를 쓰고 개인 목표가 우�
  assert.ok(b.rows[4].personal)
  assert.deepEqual(model,original)
 })
+
+function gradParts51(){
+ const {files}=JSON.parse(readFileSync(new URL('../dist/portal-web.json',import.meta.url),'utf8'))
+ const home=files['src/home.js']
+ const ctx={state,fmtNum:String,esc:s=>String(s).replaceAll('<','&lt;'),percentText:v=>v+'%',
+  panel:runInNewContext(files['src/workspace.js'].split('\n').find(l=>l.startsWith('const panel='))+'\npanel')}
+ const slice=(from,to)=>home.slice(home.indexOf(from),home.indexOf(to,home.indexOf(from)))
+ runInNewContext(slice('function graduationPanel(', "document.addEventListener('change'")+
+  slice('function summary18(', 'function warnings18(')+slice('function ratio20(', 'function selectGrad51('),ctx)
+ return ctx
+}
+test('종합분석의 여섯 축은 취득과 계획을 구분하고 일선은 판정에서 분리한다',()=>{
+ const ctx=gradParts51()
+ const rows=Array.from({length:6},()=>({target:39,earned:18,expected:21}))
+ rows[0].unknown=true
+ rows[1].expected=41
+ rows[4]={target:21,earned:0,expected:6,formula:'130 − 31 − 39 − 39 = 21학점'}
+ const original=structuredClone(rows)
+ const html=ctx.chart51(rows,'<svg></svg>')
+ assert.equal((html.match(/data-grad-axis=/g)||[]).length,6)
+ assert.match(html,/교양필수 취득 —, 계획 포함 — 상세 보기/)
+ assert.match(html,/선필교 취득 46.2%, 계획 포함 100%/)
+ assert.match(html,/일선·일교 취득 0%, 계획 포함 28.6%/)
+ assert.match(html,/참고 목표.*0 → 6 \/ 21학점/)
+ assert.match(html,/졸업 판정에 사용하지 않아요/)
+ assert.deepEqual(rows,original)
+ const model={m:{},graduation:[{},{}],detail12:{checks:[['교양필수',1,1,8],['선택필수교양',0,3,7],['제1트랙 전공필수',3,6,15]]},
+  rows:['total','general','track1','track2','points'].map(id=>({id,label:id,unit:'학점',actualRatio:10,projectedRatio:50,short:12,earned:3,expected:15,target:27}))}
+ const panel=ctx.summary18(model)
+ assert.equal((panel.match(/<section id="requirement-/g)||[]).length,5)
+ assert.equal((panel.match(/data-grad-check=/g)||[]).length,2)
+ assert.equal((panel.match(/data-grad-review/g)||[]).length,2)
+ assert.match(panel,/전필 9학점 포함/)
+ assert.doesNotMatch(panel,/참고 목표|일선·일교/)
+})
+test('트랙 심사는 확인 상태와 증빙을 구별하고 중복 기준을 한 번만 보여준다',()=>{
+ const ctx=gradParts51()
+ const block={track:'웹공학',summary:'같은 설명',checks:[{label:'캡스톤',status:'이수 기록 없음',detail:'같은 설명'},
+  {label:'산학협력',status:'교과 이수 확인'},{label:'서류',status:'학부 확인'}],links:[['종합정보시스템','https://example.org/portal'],['학부 공지','https://example.org/notice']]}
+ const html=ctx.graduationPanel({graduation:[block,{track:'<트랙>',summary:'기준 확인',checks:[],links:[]}],p:{graduationMonth:'2028-08'}})
+ assert.equal((html.match(/같은 설명/g)||[]).length,1)
+ assert.match(html,/review-state51 missing">이수 기록 없음/)
+ assert.match(html,/review-state51 met">교과 이수 확인/)
+ assert.match(html,/review-state51 verify">학부 확인/)
+ assert.match(html,/value="2028-08" selected/)
+ assert.match(html,/id="review-track2"[\s\S]+&lt;트랙>[\s\S]+기준 확인/)
+ assert.match(html,/학부 공지 ↗/)
+ assert.match(html,/종합정보시스템 ↗/)
+})
