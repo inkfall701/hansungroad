@@ -1,0 +1,26 @@
+@media (prefers-reduced-motion:no-preference){
+ .hub-bar,.hub-credit strong,.brand small,.brandmark,.program-thumb{position:relative}
+ .hub-credit strong,.brand small{display:inline-block}
+ .hub-bar,.program-thumb{overflow:hidden}
+ .hub-bar::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(105deg,transparent 36%,#ffffff65 50%,transparent 64%);
+  animation:hexaShimmer .85s ease-in-out both;
+ }
+ @keyframes hexaShimmer{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+ .radar11 svg :is(.earned,.expected) {transform-box:view-box;transform-origin:50% 48%}
+ .brandmark:hover::after{
+  content:"";position:absolute;inset:0;margin:auto;width:4px;height:4px;border-radius:50%;
+  background:currentColor;animation:hexaOrbit 1s linear 2;pointer-events:none;
+ }
+ @keyframes hexaOrbit{from{transform:rotate(0deg) translateX(15px)}to{transform:rotate(360deg) translateX(15px)}}
+ .program-thumb svg{transition:translate .16s ease-out;translate:var(--hx-shift,0px) 0}
+ .program-thumb{animation:hexaReveal .32s ease-out both}
+ @keyframes hexaReveal{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+}
+.hx-overlay{position:fixed;pointer-events:none;z-index:10000;overflow:hidden;contain:strict}
+.hx-overlay i{position:absolute;border-radius:50%;background:#54baff55}
+@media (prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;animation-delay:0s!important;transition-delay:0s!important;scroll-behavior:auto!important}
+}
+@media (prefers-reduced-motion:reduce){.hx-overlay{display:none}}
