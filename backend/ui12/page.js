@@ -5,12 +5,12 @@ const sem=t=>calendarLabel(t).split('년 ')[1]
 function slots13(p){
  return ALL_TERMS.filter(t=>visibleTerm13(t,state.profile.current,planBlocked(p,t),state.unverifiedGap))
 }
-function list12(p,model,t){
+function list12(p,model,t,group=category){
  const d=model.detail12.after,rule=rules12(),job=job35(p),used=new Set()
  const key=k=>enrollmentKey13(record12(k)||{code:k})
  for(const k of [...model.m.codes,...model.m.audit.current.keys(),...model.m.audit.held.keys(),...p.entries.map(x=>x.code),...model.m.audit.pending.map(x=>x.code)])used.add(key(k))
  const result=[]
- if(category!=='비교과')for(const c of C){
+ if(group!=='비교과')for(const c of C){
   const data=record12(c.id)
   if(!c.cr||used.has(key(c.id))||c.pre.some(k=>!model.m.codes.includes(k)))continue
   const offering=offering13(data,year12(t),term12(t))
@@ -47,11 +47,11 @@ function list12(p,model,t){
   if(tracks.length>1)reasons.push('한 트랙에만 인정')
   if(model.rows.some(r=>r.id==='total'&&r.short))reasons.push('졸업학점 보완')
   if(job?.job[2].test(c.name)){tags.add('진로');score+=30;reasons.push(job.job[0]+' 관련')}
-  if(category!=='전체'&&!tags.has(category))continue
+  if(group!=='전체'&&!tags.has(group))continue
   if(c.pre.length){score+=15;reasons.push('선수과목 연계')}
   result.push({c,score,reasons,tags,kinds})
  }
- if(category==='비교과'||category==='전체')for(const x of PROGRAMS){
+ if(group==='비교과'||group==='전체')for(const x of PROGRAMS){
   if(!catalog[x.id]||used.has(key(x.id))||programTerm(x)!==t||!programCanPlan(x,p))continue
   result.push({c:catalog[x.id],activity:x,score:programRank(x,state.profile,Math.max(0,demoRules.points-model.m.points)).score,reasons:[programReason(x)],tags:['비교과'],kinds:['비교과']})
  }
@@ -212,4 +212,89 @@ workspaceViews.grad=()=>{
  parent?.insertAdjacentHTML('afterend',review)
  return d.innerHTML
 }
+// Keep selection out of the saved plan and the independent course finder.
+const axes20=['교양필수','선필교','제1트랙','제2트랙','일반선택·교양','비교과']
+let axis20=null,term20=null,owner20=null,both20=false
+function picks20(m,t){
+ if(!m.basis||!slots13(m.p).includes(t))return []
+ const out=[]
+ for(const x of list12(m.p,m,t,axes20[axis20])){
+  if(x.activity||!batchReason(x.c,m.p,t))out.push(x)
+  if(out.length===3)break
+ }
+ return out
+}
+function editor20(m){
+ const {rows,markup}=roadmapChart20(m)
+ const gap=r=>r.unknown||!r.target||!Number.isFinite(r.expected)?null:Math.max(0,r.target-r.expected)
+ if(axis20==null)axis20=[2,3,0,1,5,4].find(i=>gap(rows[i])>0)??2
+ const r=rows[axis20],unit=axis20===5?'pt':'학점',left=gap(r)
+ const el=part(markup),svg=el.querySelector('svg')
+ svg.setAttribute('aria-hidden','true')
+ svg.querySelectorAll('text').forEach(n=>n.remove())
+ const controls=rows.map((x,i)=>{
+  const pct=gap(x)==null?'—':Math.min(100,Math.round(1000*x.expected/x.target)/10)+'%'
+  const label=['교양필수','선필교','제1트랙','제2트랙','일선·일교','비교과'][i]
+  return `<button type="button" data-axis20="${i}" aria-pressed="${i===axis20}" aria-label="${label} 계획 포함 ${pct} 추천 보기">${label}<b>${pct}</b></button>`
+ }).join('')
+ const title=axis20===2||axis20===3?axes20[axis20]+' · '+m.p.tracks[axis20-2]:axes20[axis20]
+ const status=left===null?'기준 확인 필요':left?left+unit+' 부족':'목표량 도달'
+ const summary=r.unknown||!Number.isFinite(r.earned)||!Number.isFinite(r.expected)?'이수 기록을 먼저 확인해 주세요.':'취득 '+r.earned+unit+' → 계획 포함 '+r.expected+unit+(r.target?' / '+r.target+unit:'')
+ const chart=`<div class="panel-head"><h2>HSU HEXA</h2><span class="key11">━ 취득　┄ 계획 포함</span></div>
+ <div class="radar11 map20">${svg.outerHTML}${controls}</div><p class="caption20">계획 포함 달성률이에요. 영역을 눌러 추천을 확인하세요.</p>
+ <div class="focus20"><b>${esc(title)}</b><strong>${status}</strong><small>${summary}${axis20===4?' · 개인 목표':''}</small></div>
+ ${el.querySelector('details')?.outerHTML||''}`
+ const options=picks20(m,term20)
+ let empty='조건에 맞는 추가 과목이 없어요. 다른 영역을 선택해 보세요.'
+ if(!m.basis)empty='입학 연도와 트랙 기준을 확인해 주세요.'
+ else if(!slots13(m.p).includes(term20))empty='현재 계획을 추가할 수 없는 학기예요.'
+ else if(axis20===5)empty='이 학기에 신청할 수 있는 비교과 활동이 없어요.'
+ else if(!options.length&&!C.some(c=>offering13(record12(c.id),year12(term20),term12(term20))))empty='이 학기의 개설 정보가 아직 없어요. 이전 과목은 추천에서 제외했어요.'
+ const suggestions=options.map(({c,activity,reasons})=>`<div class="pick20"><div><b>${esc(c.name)}</b><small>${activity?(activity.points??'—')+'pt':c.cr+'학점'} · ${esc(reasons[0]||title+' 관련')}</small></div>
+ <button type="button" class="btn sm" data-pick20="${esc(c.id)}" aria-label="${esc(c.name)} ${calendarLabel(term20)}에 담기">＋ 담기</button></div>`).join('')
+ return {chart,suggestions:`<div class="ideas20"><strong>${esc(title)} 추천</strong> · ${calendarLabel(term20)}${suggestions||'<p>'+empty+'</p>'}${axis20===5?'<small>계획에 담아도 실제 신청은 별도로 해야 해요.</small>':''}</div>`}
+}
+// Preserve explicit semester links from the overview and current-term shortcut.
+document.addEventListener('click',e=>{
+ const action=e.target.closest('[data-action]')?.dataset
+ if(action?.action!=='openyear'&&action?.action!=='roadcurrent')return
+ if(owner20!==plan())axis20=null
+ owner20=plan()
+ term20=Number(action.action==='roadcurrent'?state.profile.current:action.term)
+ both20=false
+},true)
+const baseRoad20=workspaceViews.road
+workspaceViews.road=()=>{
+ const d=part(baseRoad20()),board=d.querySelector('.road31-board')
+ if(!state.setupDone||!board)return d.innerHTML
+ const p=plan(),terms=[...board.querySelectorAll('.road-semester')].map(el=>Number(el.dataset.term))
+ if(!terms.length)return d.innerHTML
+ if(owner20!==p){owner20=p;term20=axis20=null;both20=false}
+ if(!terms.includes(term20))term20=terms.find(t=>slots13(p).includes(t))??terms[0]
+ const tabs=terms.map(t=>`<button data-term20="${t}" aria-pressed="${t===term20}">${calendarLabel(t).replace(/^.*년 /,'')}${planBlocked(p,t)?' · 휴학':''}</button>`).join('')
+ const {chart,suggestions}=editor20(requirementModel())
+ const wrapper=document.createElement('div')
+ wrapper.className='layout20'+(both20?' both20':'')
+ wrapper.innerHTML=`<aside class="card chart20">${chart}</aside><div class="right20"><div class="terms20">${tabs}<button data-both20 aria-pressed="${both20}">학기 비교</button></div>${suggestions}</div>`
+ board.before(wrapper)
+ if(!both20)board.querySelectorAll('.road-semester').forEach(el=>{if(Number(el.dataset.term)!==term20)el.remove()})
+ wrapper.querySelector('.right20').append(board)
+ return d.innerHTML
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-axis20],[data-term20],[data-both20],[data-pick20]')
+ if(!b||page!=='road')return
+ const k=b.dataset
+ if(k.pick20){
+  const p=plan(),before=clone(p.entries)
+  if(!picks20(requirementModel(),term20).some(x=>x.c.id===k.pick20))return toast('학기와 개설 정보를 다시 확인해 주세요.')
+  if(!addCode(k.pick20,term20))return
+  rememberRoadEdit(p,before)
+ }else if(k.axis20!=null)axis20=Number(k.axis20)
+ else if(k.term20!=null){term20=Number(k.term20);both20=false}
+ else both20=!both20
+ render()
+ const selector=k.both20!=null?'[data-both20]':k.term20!=null?'[data-term20][aria-pressed=true]':'[data-axis20][aria-pressed=true]'
+ document.querySelector(selector)?.focus({preventScroll:true})
+})
 })()
