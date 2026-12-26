@@ -195,9 +195,13 @@ test('수강 중인 학점 과목만 불러오고 분반 선택으로 저장한�
  assert.equal(state.weekly29.classes[0],other)
  assert.equal(state.weekly29.events[0],event)
  assert.equal(history[0].status,'doing')
+ sections.A.push({term:'FALL',mode:'합',section:'7',time:'공학관201 금5~6'})
+ select('2')
+ assert.match(panel.outerHTML,/aria-label="금요일 교시"><button[^>]+><b>과목A<\/b><span>5~6교시<\/span><span>공학관201/)
+ assert.doesNotMatch(panel.outerHTML,/class="w29-block class/)
  p.id='other'
  select('0')
- assert.equal(saves,2)
+ assert.equal(saves,3)
 })
 
 test('겨울학기 실제 14개 분반은 공휴일을 빼고 강의실 시간과 집중수업 기간을 반영한다',()=>{

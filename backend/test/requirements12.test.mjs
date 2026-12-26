@@ -37,3 +37,37 @@ test('future year never inherits previous autumn confirmation',()=>{
  const input=structuredClone(state);input.plans[0].entries=[{code:id,term:6}]
  assert.equal(progress(input,[real.get(id)],rules).projected,0)
 })
+test('선택 트랙 외 전공은 일선으로 집계하고 배정 전 공통 과목은 중복 산입하지 않는다',()=>{
+ const a=course('전필',3,['창업']),b=course('전선',3,['공공행정'])
+ const shared=course('전선',3,tracks),both=course('전필',3,tracks),alias=course('전필',3,['창업'])
+ for(const k of [a,b,shared,both,alias]){
+  const c=real.get(k)
+  c.assignments=c.tracks.map(track=>({track,category:catalog[k].base,active:true,term:'WINTER'}))
+ }
+ real.get(a).equivalenceGroup=real.get(alias).equivalenceGroup='test-alias'
+ const plan={...p,entries:[{code:both,term:4.5,assignedTrack:'B'}]}
+ const m={doneCodes:[b],codes:[b,a,shared,both,alias],audit:{done:new Map([[b,{term:4.5,credit:3}]]),accepted:new Map([a,shared,both,alias].map(k=>[k,{term:4.5}]))}}
+ const d=ctx.details12(plan,m)
+ assert.deepEqual([d.now.free,d.after.free,d.after.tracks[0].total,d.after.tracks[1].total],[3,6,0,3])
+ ctx.trackRules={A:{credits:39,required:[]},B:{credits:39,required:[]}}
+ const rows=ctx.recordedAllocation12(plan,m)
+ assert.deepEqual([...rows[1].codes],[both])
+ assert.equal(rows[0].n,0)
+ const change=ctx.details12({...plan,tracks:['창업','공공행정']},{...m,codes:[a,b]})
+ assert.deepEqual([change.now.free,change.after.free,change.after.tracks[0].required,change.after.tracks[1].total],[0,0,3,3])
+})
+test('일선 개인 목표를 비워도 겨울학기 예상 학점은 보이고 목표 설정 시 달성률만 바뀐다',()=>{
+ const home=readFileSync(new URL('../ui11/views.js',import.meta.url),'utf8')
+ const source=home.slice(home.indexOf('const labels='),home.indexOf("document.addEventListener('submit',e=>{",home.indexOf('function radar(')))
+ const profile={},env={state:{profile},rules12:()=>rules,hasUnknownResults:()=>false}
+ const chart=runInNewContext('let roadmapChart20;'+source+'\nroadmapChart20',env)
+ const empty={basic:0,dist:0,areas:new Set(),free:0}
+ const model={m:{},basis:true,rows:[],detail12:{now:empty,after:{...empty,free:6}}}
+ const a=chart(model)
+ assert.match(a.markup,/취득 0학점 · 계획 포함 6학점/)
+ assert.equal(a.rows[4].target,null)
+ profile.freeGoal11=12
+ const b=chart(model)
+ assert.equal(b.rows[4].expected,6)
+ assert.match(b.markup,/일선·일교 50%/)
+})
