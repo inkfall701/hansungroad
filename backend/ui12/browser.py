@@ -43,20 +43,20 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as w:
  p.wait_for_timeout(560)
  assert p.locator('.hub-credit strong').inner_text()==str(p.evaluate('metrics(plan()).earned'))
  p.evaluate("navigate('track')")
- switch=p.get_by_role('switch',name='미이수 과목 보기')
+ switch=p.get_by_role('switch',name='미수강 과목 보기')
  assert switch.get_attribute('aria-checked')=='false'
- assert not p.locator('.state13.planned,.state13.unearned,.track23-required').count()
+ assert not p.locator('.state13.untaken,.track23-required').count()
  assert p.locator('.general-history-group .state13.done').count()
  fingerprint=p.evaluate('JSON.stringify([plan(),state.history])')
  p.click('[data-action=trackscope][data-value=track1]')
  assert p.locator('.hx-overlay').count()
  switch.click()
  assert switch.get_attribute('aria-checked')=='true'
- assert p.locator('.state13.unearned').count()
+ assert p.locator('.state13.untaken').count()
  assert p.locator('[data-action=trackscope][data-value=track1]').get_attribute('aria-pressed')=='true'
  switch.press('Space')
  assert switch.get_attribute('aria-checked')=='false'
- assert not p.locator('.state13.planned,.state13.unearned').count()
+ assert not p.locator('.state13.untaken').count()
  assert p.evaluate('JSON.stringify([plan(),state.history])')==fingerprint
  p.emulate_media(reduced_motion='reduce')
  p.evaluate("navigate('home')")
@@ -78,6 +78,8 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as w:
   assert p.locator('.before16,.after16').count()==2
   if tab=='simleave':
    assert p.locator('.pause16').count()
+   assert p.locator('.leave-groups55').count() or '이동하는 과목이 없어요' in p.locator('.leave-moves55').inner_text()
+   assert p.locator('.leave-actions55 details:not([open])').count()==1
    assert '복학 예정' in p.locator('.line16').inner_text()
    assert '아직 계산' in p.locator('#simpreview > .sim-full').inner_text()
   else:
@@ -216,9 +218,15 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as w:
  assert '선택필수교양' in p.locator('#requirement-general').inner_text()
  p.locator('#requirement-elective summary').click()
  assert '졸업 판정에 사용하지 않아요' in p.locator('#requirement-elective').inner_text()
+ assert not p.locator('#requirement-general details[open]').count()
  desktop=p.viewport_size
  p.set_viewport_size(dict(width=375,height=812))
  p.locator('#requirement-track1 summary').click()
+ assert not p.locator('#requirement-elective[open]').count()
+ p.locator('#requirement-track2 summary').click()
+ assert not p.locator('#requirement-track1 details[open]').count()
+ p.locator('#requirement-track1 summary').click()
+ assert p.locator('.grad18 details[open]').count()==1
  assert '전공필수' in p.locator('#requirement-track1').inner_text()
  assert p.locator('.grad18').evaluate('el=>el.scrollWidth<=el.clientWidth')
  jump=p.locator('#requirement-track1 [data-grad-review]')

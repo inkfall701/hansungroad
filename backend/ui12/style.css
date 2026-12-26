@@ -14,7 +14,50 @@
 .state13{display:inline-flex;align-items:center;white-space:nowrap;gap:5px;font-size:12px;font-weight:700;line-height:1.6;border-radius:6px;padding:3px 8px}
 .state13.done{background:#dcf6e7;color:#14633c}
 .state13.doing{background:#e0efff;color:#164d91}
-.state13.unearned{background:#eef1f5;color:#485768}
+.state13.untaken{background:#eef1f5;color:#485768}
+.state13.failed{background:#ffebeb;color:#ad302d}
+.state13.pending{background:#fff3de;color:#855308}
+.transcript55 .tablewrap table{min-width:0;width:100%;font-variant-numeric:tabular-nums}
+.transcript55 .tablewrap table thead{position:static;clip-path:none;width:auto;height:auto;overflow:visible}
+.transcript55 .tablewrap :is(td,th):not(:first-child){text-align:center}
+.transcript55 .tablewrap td:nth-child(3){word-break:keep-all;overflow-wrap:normal;font-size:12px;line-height:1.5;color:#45617e}
+.transcript55 .tablewrap td:last-child{white-space:normal}
+.transcript55 .tablewrap td .btn{margin:2px 0 2px 5px}
+.transcript55 tr:has([data-course55]){cursor:pointer}
+.transcript55 tr:has([data-course55]):hover td{background:#f3f8ff}
+.course-link55{border:0;padding:2px 0;background:transparent;text-align:left;color:#194e8a;font:inherit;font-size:14px;font-weight:650;cursor:pointer;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}
+.course-link55:after{content:'›';margin-left:4px;color:#58799c;font-weight:700}
+.course-link55:hover{text-decoration:underline;text-underline-offset:3px}
+.course-link55:focus-visible{outline:2px solid #195daa;outline-offset:2px;border-radius:4px}
+.transcript55 :is(.track23-panel,.history-common54,.general-history-group){container-type:inline-size}
+@container(max-width:540px){
+ .transcript55 .tablewrap table{table-layout:fixed}
+ .transcript55 .tablewrap :is(th,td):nth-child(2){width:38px}
+ .transcript55 .tablewrap :is(th,td):nth-child(3){width:24%}
+ .transcript55 .tablewrap :is(th,td):last-child{width:78px}
+ .transcript55 .tablewrap td .btn{display:block;margin:4px auto 0}
+ .transcript55 .tablewrap th,.transcript55 .tablewrap td{padding:7px 4px!important;font-size:12px}
+ .transcript55 .tablewrap .compact-course-name small{overflow-wrap:anywhere}
+}
+@container(max-width:340px){
+ .transcript55 .tablewrap :is(th,td):last-child{width:66px}
+ .transcript55 .tablewrap :is(th,td):nth-child(2){width:32px}
+ .transcript55 .tablewrap td:nth-child(3){overflow-wrap:anywhere}
+ .transcript55 .tablewrap .state13{font-size:11px;padding:3px 5px}
+ .transcript55 .course-link55{font-size:13px}
+}
+.modal:has(.course-detail55){max-width:540px;overflow-wrap:anywhere}
+.modal:has(.course-detail55) h2{flex:1;min-width:0}
+.course-detail55{color:#223f62;font-size:14px;font-variant-numeric:tabular-nums;word-break:keep-all}
+.detail-state55{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.detail-state55 button{margin-left:auto}
+.course-detail55 dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:16px 0 21px;background:#f4f8fd;border-radius:10px;padding:16px;gap:16px}
+.course-detail55 dt{font-size:12px;color:#526c88}
+.course-detail55 dd{margin:5px 0 0;font-weight:650;line-height:1.45;overflow-wrap:anywhere}
+.course-detail55 h3{font-size:15px;margin:0 0 8px}
+.course-detail55 ul{margin:0;padding:0;list-style:none}
+.course-detail55 li{display:grid;align-items:center;grid-template-columns:1.3fr 1fr auto;gap:8px;border-top:1px solid #e0e8f1;padding:13px 0;font-size:13px}
+.course-detail55 li b{min-width:30px;text-align:right}
 .state13.planned{background:#f0eaff;color:#5f3c9d}
 .history-note54{display:block;font-size:11px;line-height:1.5;margin-top:3px;color:#875116}
 .history-empty54{padding:18px 12px;margin:12px 0;border-radius:8px;text-align:center;font-size:14px;color:#4e6580;background:#f6f9fd}

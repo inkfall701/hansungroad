@@ -4,8 +4,20 @@ function simView(result=''){
  if(!state.setupDone)return title+currentLine()
  const available=track?Object.keys(trackNames).length>=2:futureTerms(p).length>0
  if(!available)return title+currentLine()+panel('조건 선택','<p class="empty">'+(track?'변경 가능한 다른 트랙이 없어요.':'휴학을 계획할 수 있는 미래 학기가 없어요.')+'</p>')
- const empty=panel('변경 전후 비교','<div class="empty">'+(track?'변경할 트랙과 새 트랙':'휴학 시작 학기와 기간')+'을 선택하고 변경 결과를 확인하세요.</div>')
- return title+currentLine()+'<div class="sim-layout">'+simulation()+'<div id="simpreview" tabindex="-1">'+(result||empty)+'</div></div>'+sourceNote()
+ const empty=track?panel('변경 전후 비교','<div class="empty">변경할 트랙과 새 트랙을 선택하고 변경 결과를 확인하세요.</div>'):
+  panel('휴학 전후 비교',leaveIntro55(p))
+ return title+currentLine()+'<div class="sim-layout'+(track?'':' leave-layout55')+'">'+simulation()+'<div id="simpreview" tabindex="-1">'+(result||empty)+'</div></div>'+sourceNote()
+}
+function leaveIntro55(p){
+ const current=state.profile.current,last=Math.max(current,...p.entries.map(x=>x.term))
+ return `<div class="leave-intro55">
+  <div class="leave-dates55"><div><small>현재 학기</small><b>${esc(calendarLabel(current))}</b></div>
+  <div><small>마지막 계획 학기</small><b>${esc(calendarLabel(last))}</b></div></div>
+  <h3>휴학하면 어떤 점이 달라질까요?</h3>
+  <p>휴학 시작 학기와 기간을 선택한 뒤 <b>변경 결과 보기</b>를 누르세요.</p>
+  <ul><li>복학 예정 학기와 졸업 타임라인</li><li>학기별로 이동하는 과목과 예상 학점</li></ul>
+  <small>결과를 확인하는 동안 현재 로드맵은 유지돼요.</small>
+ </div>`
 }
 
 // Earned rows come from the same de-duplicated ledger as the summary.

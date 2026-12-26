@@ -119,6 +119,27 @@ document.addEventListener('click',e=>{
  else{category=b.dataset.filter12;limit=8}
  render()
 })
+// The transcript dialog is read-only, including courses without a roadmap entry.
+document.addEventListener('click',event=>{
+ if(!['track','history'].includes(page))return
+ const road=event.target.closest('[data-road55]')
+ if(road){
+  closeModal()
+  workspaceAction('openyear',road)
+  return
+ }
+ const direct=event.target.closest('[data-course55]')
+ if(!direct&&event.target.closest('a,button,input,select,label'))return
+ const trigger=direct||event.target.closest('.transcript55 tbody tr')?.querySelector('[data-course55]')
+ if(!trigger)return
+ const original=catalog[trigger.dataset.course55]
+ if(!original?.cr)return
+ const {p,m}=requirementModel()
+ const course=transcriptCourse13(original,m)
+ const row={...course,progress:transcriptStatus54(course,p,m)}
+ trigger.focus({preventScroll:true})
+ showModal(row.name,courseDetails55(row,p,m,trigger.dataset.track55))
+})
 function graduationPanel(model){
  if(!model.graduation.length)return ''
  const first=Math.max(new Date().getFullYear(),Number(state.profile.entry)),last=first+10
@@ -156,7 +177,7 @@ function electiveNote53(free){
  const goal=free.personal?'개인 목표':free.target?'참고 목표':'목표 미설정'
  const amount=free.unknown?'이력 확인 필요':fmtNum(free.earned)+' → '+fmtNum(free.expected)+(free.target?' / '+fmtNum(free.target):'')+'학점'
  const rule=free.personal?'직접 설정한 목표예요.':free.formula?'졸업 총학점에서 교양과 두 트랙의 최소학점을 뺀 값이에요. ('+esc(free.formula)+')':'개인 목표를 설정할 수 있어요.'
- return '<details class="elective53" id="requirement-elective"><summary><b>일선·일교</b><span>'+goal+'</span><strong>'+amount+'</strong></summary>'+
+ return '<details class="elective53" id="requirement-elective" name="graduation-requirements"><summary><b>일선·일교</b><span>'+goal+'</span><strong>'+amount+'</strong></summary>'+
   '<p>취득 → 계획 포함'+(free.target?' / 목표':'')+' 순서예요. '+rule+' 일교는 교양학점에도 포함될 수 있어요. 이 목표는 졸업 판정에 사용하지 않아요.</p></details>'
 }
 function summary18(model,free){
@@ -192,7 +213,7 @@ function summary18(model,free){
   const row=`<span class="label53"><b>${esc(r.label)}</b>${details.length?'<small>'+esc(summary||'세부 이수 기준')+'</small>':''}</span>
    ${amount('취득',r.earned)}${amount('계획 포함',r.expected)}${amount('졸업 기준',r.target)}
    <span class="progress53">${meter}</span><span class="tag ${tone}">${esc(tag)}</span>`
-  const body=details.length?`<details><summary class="line18">${row}</summary>
+  const body=details.length?`<details name="graduation-requirements"><summary class="line18">${row}</summary>
     <div class="checks53"><small>취득 → 계획 포함 / 기준${index>=0?' · 전공기초와 전공필수는 트랙 합계에 포함돼요.':''}</small>
     <ul>${details.join('')}</ul>${jump}</div></details>`:`<div class="line18">${row}</div>${jump}`
   return `<section id="requirement-${r.id}" tabindex="-1">${body}</section>`

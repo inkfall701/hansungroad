@@ -104,7 +104,7 @@ test('졸업요건 종합분석은 레이더 없이 취득, 계획 포함, 기�
  assert.match(note,/졸업 판정에 사용하지 않아요/)
  assert.match(ctx.electiveNote53({...free,unknown:true}),/이력 확인 필요/)
  assert.match(ctx.electiveNote53({...free,personal:true}),/개인 목표/)
- const model={m:{},graduation:[{},{}],detail12:{checks:[['교양필수',1,1,8],['선택필수교양',0,3,7],['제1트랙 전공필수',3,6,15]]},
+ const model={m:{},graduation:[{},{}],detail12:{checks:[['교양필수',1,1,8],['선택필수교양',0,3,7],['제1트랙 전공필수',3,6,15],['제2트랙 전공필수',3,6,15]]},
   rows:['total','general','track1','track2','points'].map(id=>({id,label:id,unit:'학점',actualRatio:10,projectedRatio:50,short:12,earned:3,expected:15,target:27}))}
  const original=structuredClone(model)
  const panel=ctx.summary18(model,free)
@@ -117,6 +117,7 @@ test('졸업요건 종합분석은 레이더 없이 취득, 계획 포함, 기�
  assert.match(panel,/교양필수[\s\S]+선택필수교양/)
  assert.equal((panel.match(/<section id="requirement-/g)||[]).length,5)
  assert.equal((panel.match(/data-grad-review/g)||[]).length,2)
+ assert.equal((panel.match(/name="graduation-requirements"/g)||[]).length,4)
  assert.match(panel,/전필 9학점 포함/)
  assert.ok(panel.indexOf('일선·일교')>panel.lastIndexOf('</section>'))
 })

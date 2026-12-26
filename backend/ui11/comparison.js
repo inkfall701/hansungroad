@@ -33,18 +33,71 @@ function overlap16(a,b){
 }
 function timeline16(a,b){
  const start=Math.floor(state.profile.current)
- const last=Math.max(Math.floor(a.end),Math.floor(b.end),...ALL_TERMS.filter(t=>Number.isInteger(t)&&(planBlocked(a.p,t)||planBlocked(b.p,t))).map(t=>t+1))
+ const last=Math.max(Math.floor(a.end),Math.floor(b.end),b.p.leaveScenario.start+b.p.leaveScenario.duration,...ALL_TERMS.filter(t=>Number.isInteger(t)&&(planBlocked(a.p,t)||planBlocked(b.p,t))).map(t=>t+1))
  if(last===start&&!a.valid&&!b.valid)return '<h3>졸업 타임라인</h3><p>현재 학기 이후에 배치된 과목이 없어요. 로드맵에 수강 계획을 추가하면 학기별로 비교할 수 있어요.</p>'
  const dates=Array.from({length:last-start+1},(_,i)=>start+i)
  function band(x,name){
   return '<tr><th scope="row">'+name+'</th>'+dates.map(t=>{
    const leave=planBlocked(x.p,t),end=t===Math.floor(x.end)
    const text=leave?'휴학':planBlocked(x.p,t-1)?'복학 예정':end&&x.end>t?'계절 포함':end&&x.valid?'요건 충족 예상':t===start?'현재':x.p.entries.some(e=>Math.floor(e.term)===t)?'계획':'—'
-   return '<td class="'+(leave?'pause16':end&&x.end>start?'end16':'')+'">'+text+'</td>'
+   return '<td class="'+(leave?'pause16':text==='복학 예정'?'return55':end&&x.end>start?'end16':'')+'">'+text+'</td>'
   }).join('')+'</tr>'
  }
- return `<h3>졸업 타임라인</h3><div class="line16" tabindex="0" role="region" aria-label="학기별 계획 비교"><table><thead><tr><th>계획</th>${dates.map(t=>'<th>'+year12(t)+'-'+(t%2?1:2)+'</th>').join('')}</tr></thead><tbody>${band(a,'현재')+band(b,'변경 후')}</tbody></table></div>
- <p>${!a.valid&&!b.valid?'졸업 예상 시기는 아직 계산할 수 없어요.':'졸업 예상　'+esc(a.estimate)+' → '+esc(b.estimate)}</p>`
+ return `<h2>졸업 타임라인</h2><div class="line16" tabindex="0" role="region" aria-label="학기별 계획 비교"><table><thead><tr><th>계획</th>${dates.map(t=>'<th>'+year12(t)+'-'+(t%2?1:2)+'</th>').join('')}</tr></thead><tbody>${band(a,'현재')+band(b,'변경 후')}</tbody></table></div>
+ <p>${!a.valid&&!b.valid?'아직 계산할 수 있는 졸업 예정 시기가 없어요. 이수 기록과 남은 졸업요건을 확인하세요.':'졸업 예상 시기는 현재 계획에 따른 참고값이에요.'}</p>`
+}
+// Group actual entry moves, including seasonal terms. Do not infer moves from the leave duration.
+function leaveGroups55(p,q){
+ const after=new Map(q.entries.map(e=>[e.id,e])),groups=new Map()
+ for(const entry of p.entries){
+  const dest=after.get(entry.id)
+  if(!dest||entry.term===dest.term)continue
+  const key=entry.term+'-'+dest.term
+  if(!groups.has(key))groups.set(key,{from:entry.term,to:dest.term,items:[]})
+  groups.get(key).items.push(entry)
+ }
+ return [...groups.values()].sort((x,y)=>x.from-y.from||x.to-y.to)
+}
+function leaveMoves55(groups,issues){
+ const cards=groups.map(g=>{
+  const list=g.items.map(e=>{
+   const c=catalog[e.code]
+   const check=issues.some(x=>x.id&&x.id===e.id)
+   return `<li><div><b>${esc(c?.name||e.code)}</b><small>${esc(e.code)}</small></div>
+    ${check?'<span class="tag orange">확인 필요</span>':''}<strong>${c?.cr?esc(c.cr)+'학점':c?.pt?esc(c.pt)+'pt':'—'}</strong></li>`
+  }).join('')
+  return `<article><h3><span>${esc(calendarLabel(g.from))}</span> → <b>${esc(calendarLabel(g.to))}</b></h3><ul>${list}</ul></article>`
+ }).join('')
+ const count=groups.reduce((n,g)=>n+g.items.length,0)
+ const checks=issues.length?'<details class="leave-checks55"><summary>검증 확인 사항 '+issues.length+'건</summary><ul>'+issues.map(x=>'<li>'+esc(x.text)+'</li>').join('')+'</ul></details>':''
+ return `<section class="compare16 leave-moves55"><h2>휴학으로 이동하는 과목 <span>${count}건</span></h2>
+  ${cards?'<div class="leave-groups55">'+cards+'</div>':'<p>이번 휴학으로 이동하는 과목이 없어요.</p>'}
+  ${checks}</section>`
+}
+function leaveComparison55(a,b,leave,metrics,decision){
+ const shift=Math.floor(b.end)-Math.floor(a.end)
+ const timing=shift?'마지막 계획이 '+Math.abs(shift)+'학기 '+(shift>0?'뒤로 밀려요.':'앞당겨져요.'):
+  a.end===b.end?'마지막 계획 학기는 같아요.':'마지막 계획이 같은 학기 안에서 이동해요.'
+ const date=t=>esc(calendarLabel(t))
+ const changed=b.m.audit.issues.length
+ const message=changed?'검증 확인 사항 '+changed+'건을 적용 전에 확인하세요.':'실제 휴학 신청과 복학 처리는 학교에서 진행하세요.'
+ const groups=leaveGroups55(a.p,b.p)
+ return `<section class="compare16 sim-summary leave-summary55" id="sim-summary" tabindex="-1" aria-labelledby="sim-summary-title">
+  <div class="leave-head55"><h2 id="sim-summary-title">휴학 전후 한눈에 보기</h2><span>${esc(leave.type)} · ${leave.duration}학기</span></div>
+  <div class="leave-dates55"><div><small>휴학 시작</small><b>${date(leave.start)}</b></div><div><small>복학 예정</small><b>${date(leave.start+leave.duration)}</b></div></div>
+  <div class="leave-pairs55"><div><span>마지막 계획 학기</span><b>${date(a.end)} → ${date(b.end)}</b></div>
+   <div><span>졸업 예상</span><b>${!a.valid&&!b.valid?'산정 보류':esc(a.estimate)+' → '+esc(b.estimate)}</b></div></div>
+  <div class="stats16">${metrics}</div>
+  <div class="explain16"><p>${timing} ${message}</p></div>
+ </section>
+ <div class="sim-full">
+  <section class="compare16 leave-timeline55">${timeline16(a,b)}</section>
+  ${leaveMoves55(groups,b.m.audit.issues)}
+  <section class="compare16 leave-actions55">
+   <details><summary>HSU HEXA 달성률 비교</summary>${overlap16(a,b)}</details>
+   ${decision}
+  </section>
+ </div>`
 }
 function comparison16(p,q){
  const a=snapshot16(p),b=snapshot16(q)
@@ -54,51 +107,33 @@ function comparison16(p,q){
   return '<div><small>'+label+'</small><strong>'+from+' → '+to+unit+'</strong><span>'+diff(to-from,unit)+'</span></div>'
  }
  const leave=page==='simleave'&&q.leaveScenario
- const message=leave?calendarLabel(leave.start)+'부터 '+leave.duration+'학기 휴학하면 '+calendarLabel(leave.start+leave.duration)+'에 복학할 예정이에요.':
-  '트랙 변경　'+p.tracks.join(' · ')+' → '+q.tracks.join(' · ')+'.'
- const shift=Math.floor(b.end)-Math.floor(a.end)
- const delta=b.m.earnedMajor-a.m.earnedMajor
- const timing=delta?'전공으로 인정되는 학점이 '+Math.abs(delta)+'학점 '+(delta>0?'늘어요.':'줄어요.')+(a.m.earned===b.m.earned?' 총 취득학점은 그대로예요.':''):shift?'마지막 계획이 '+Math.abs(shift)+'학기 '+(shift>0?'뒤로 밀려요.':'앞당겨져요.'):a.end>state.profile.current?'마지막 계획 학기는 같아요.':''
- const help=b.m.audit.issues.length?'아래 검증 확인 사항에서 보류 사유를 먼저 확인하세요.':!leave?'트랙별 인정 학점과 과목 변경은 아래에서 확인하세요.':!b.valid?'졸업 시기를 보려면 남은 요건과 이수 기록을 확인하세요.':'졸업 예상은 계획에 따른 참고용이에요.'
+ const metrics=metric(leave?'전공 인정':'계획상 전공 인정','earnedMajor','학점')+metric('전체 예상','expected','학점')+metric('검증 보류','held','학점')+metric('확인 사항',null,'건',x=>x.m.audit.issues.length)
+ const decision=` <div class="sim-decision"><small>‘${esc(p.name)}’에만 적용해요. 이전 계획은 자동 백업되며 실제 학적과 이수 기록은 그대로예요.</small>
+ <div class="row">${btn('취소','cancelsim')}${btn('현재 계획에 적용','savesim','primary')}</div></div>`
+ if(leave)return leaveComparison55(a,b,leave,metrics,decision)
+ const message='트랙 변경　'+p.tracks.join(' · ')+' → '+q.tracks.join(' · ')+'.'
+ const help=b.m.audit.issues.length?'아래 검증 확인 사항에서 보류 사유를 먼저 확인하세요.':'트랙별 인정 학점과 과목 변경은 아래에서 확인하세요.'
  return `<section class="compare16 sim-summary" id="sim-summary" tabindex="-1" aria-labelledby="sim-summary-title"><h2 id="sim-summary-title">변경 전후 한눈에 보기</h2>
- <div class="stats16">${metric(leave?'전공 인정':'계획상 전공 인정','earnedMajor','학점')+metric('전체 예상','expected','학점')+metric('검증 보류','held','학점')+metric('확인 사항',null,'건',x=>x.m.audit.issues.length)}</div>
- <div class="explain16"><p>${esc(message)} ${leave?esc(timing):'<span class="sim-credit-change">이수 당시 편성 기준에 따라 전공 인정 학점이 달라질 수 있어요.</span>'} ${esc(help)}</p>${leave?'':'<div id="hx-transfer-preview" data-plan-major="'+b.m.earnedMajor+'" aria-live="polite"></div>'}</div>
+ <div class="stats16">${metrics}</div>
+ <div class="explain16"><p>${esc(message)} <span class="sim-credit-change">이수 당시 편성 기준에 따라 전공 인정 학점이 달라질 수 있어요.</span> ${esc(help)}</p><div id="hx-transfer-preview" data-plan-major="${b.m.earnedMajor}" aria-live="polite"></div></div>
  </section>
  <div class="sim-full">
  <section class="compare16" aria-label="졸업요건 비교">
- ${overlap16(a,b)}${leave?timeline16(a,b):''}
- <div class="sim-decision"><small>‘${esc(p.name)}’에만 적용해요. 이전 계획은 자동 백업되며 실제 학적과 이수 기록은 그대로예요.</small>
- <div class="row">${btn('취소','cancelsim')}${btn('현재 계획에 적용','savesim','primary')}</div></div>
+ ${overlap16(a,b)}
+ ${decision}
  </section>
- ${simulationDetails16(p,q,a,b,leave)}
+ ${simulationDetails16(p,q,a,b)}
  </div>`
 }
-
-function simulationDetails16(p,q,a,b,leave){
+function simulationDetails16(p,q,a,b){
  const issues=b.m.audit.issues
  const checks=issues.length?'<details><summary>검증 확인 사항 '+issues.length+'건</summary>'+table(['확인 사항'],issues.map(x=>[esc(x.text)]))+'</details>':''
- if(!leave){
-  const term=a.end===b.end?calendarLabel(a.end)+' · 변동 없음':calendarLabel(a.end)+' → '+calendarLabel(b.end)
-  const cards='<div id="track-course-changes">'+trackImpactCards16(p,q,null,{},[a.m.confirmed121,b.m.confirmed121])+'</div>'
-  return `<section class="sim-track-results" aria-labelledby="sim-tracks-title">
-   <h2 id="sim-tracks-title">트랙별 학점 및 과목 변경</h2>
-   ${cards}
-   <div class="card sim-track-checks"><p class="sim-last-term">마지막 계획 학기　${esc(term)}</p>${checks}</div>
-  </section>`
- }
- const rows=[
-  ['트랙',esc(p.tracks.join(' · ')),esc(q.tracks.join(' · '))],
-  ['취득 인정 전공학점',a.m.earnedMajor,b.m.earnedMajor],
-  ['검증 후 예상학점',a.m.expected,b.m.expected],
-  ['보류 학점',a.m.held,b.m.held],
-  ['확인 사항',a.m.audit.issues.length+'건',b.m.audit.issues.length+'건'],
-  ['마지막 계획 학기',calendarLabel(a.end),calendarLabel(b.end)],
-  ['복학 예정','해당 없음',calendarLabel(leave.start+leave.duration)+' · '+termName(studyAt(p,leave.start))]
- ]
- const comparison=table(['항목','현재 계획','변경 후'],rows)
-  .replace('<table','<table class="track-credit-table" aria-label="학점과 학기 상세 비교"')
- const count=changes(p,q).length
- const movement='<div id="track-course-changes"><p class="track-change-note">이동 및 변경 항목 '+count+'개</p>'+diffHtml(p,q)+'</div>'
- return panel('학점과 학기 상세 비교',comparison)+panel('휴학으로 이동하는 과목',movement+checks)
+ const term=a.end===b.end?calendarLabel(a.end)+' · 변동 없음':calendarLabel(a.end)+' → '+calendarLabel(b.end)
+ const cards='<div id="track-course-changes">'+trackImpactCards16(p,q,null,{},[a.m.confirmed121,b.m.confirmed121])+'</div>'
+ return `<section class="sim-track-results" aria-labelledby="sim-tracks-title">
+  <h2 id="sim-tracks-title">트랙별 학점 및 과목 변경</h2>
+  ${cards}
+  <div class="card sim-track-checks"><p class="sim-last-term">마지막 계획 학기　${esc(term)}</p>${checks}</div>
+ </section>`
 }
 workspaceViews.simtrack=workspaceViews.simleave=()=>simView(simResult?comparison16(plan(),simResult):'')
