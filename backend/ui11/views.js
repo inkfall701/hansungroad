@@ -1,4 +1,4 @@
-let roadmapChart20;
+let roadmapChart20,creditRows20;
 (()=>{
 const side=sidebarHTML,road=workspaceViews.road,all=workspaceViews.all,home=workspaceViews.home,empty=renderEmpty
 const svg=path=>'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="'+path+'"/></svg>'
@@ -76,6 +76,7 @@ function values(model){
   formula:auto>0?[r.minTotalCredits,r.minGeneralCredits,...targets].join(' − ')+' = '+auto+'학점':''}
  return [group('basic',r.minBasic,['교필']),group('dist',r.distribution,['선필교']),get('track1'),get('track2'),free,get('points')]
 }
+creditRows20=values
 roadmapChart20=model=>({rows:values(model),markup:radar(model)})
 function radar(model){
  const rows=values(model)
