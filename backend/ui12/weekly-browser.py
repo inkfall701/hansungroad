@@ -27,7 +27,11 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as w:
  assert p.locator('#week29').count()==1
  assert '2026.12.21' in p.locator('#week29').inner_text()
  assert p.locator('select[data-enroll39]').count()==0
- assert p.locator('.enroll39').count()==1
+ assert p.locator('.enroll39:not([open])').count()==1
+ assert p.locator('#week29 .w29-table,#week29 [data-w29="class"]').count()==0
+ p.locator('.enroll39 summary').click()
+ assert p.locator('.enroll39[open]').count()==1
+ p.locator('.enroll39 summary').click()
  assert p.locator('.w29-slot').count()==96
  assert p.locator('.w29-block.class').count()==1
  assert '09:00~11:00' in p.locator('.w29-block.class').inner_text()
