@@ -86,6 +86,13 @@ export function apply12(path,s){
   s=s.replaceAll('rows.every(r=>r.actualRatio===100)',"rows.every(r=>r.status==='취득 충족')").replaceAll('rows.every(r=>r.projectedRatio===100)',"rows.every(r=>['취득 충족','계획상 충족'].includes(r.status))")
   return edit(s,'return {rows,basis,gap,retake,m,p};','return adjust12({rows,basis,gap,retake,m,p});').replace('학점·필수과목 중 낮은 값','학점 비율 표시 · 세부 기준은 판정에 별도 반영')
  case 'src/road-ui.js':
+  // The add dialog already includes regular, extra and seasonal terms.
+  s=replaceBlock(s,"${btn('현재 학기','roadcurrent'","${btn('실행 취소','roadundo'",'')
+  s=edit(s,"btn('실행 취소','roadundo'","btn('되돌리기','roadundo'")
+  s=edit(s,'학기를 이동했습니다. 실행 취소할 수 있습니다.','학기를 이동했습니다. 되돌릴 수 있어요.')
+  s=edit(s,'항목 추가 · 실행 취소 가능','항목 추가 · 되돌리기 가능')
+  s=edit(s,'다른 변경이 있어 실행 취소할 수 없습니다.','다른 변경이 있어 되돌릴 수 없습니다.')
+  s=edit(s,'직전 계획 편집을 취소했습니다.','직전 계획 변경을 되돌렸어요.')
   s=edit(s,'function editIssue(p,q,id){const before=audit(p),after=audit(q)', 'function editIssue(p,q,id,before=audit(p)){const after=audit(q)')
   s=edit(s,'function batchReason(c,p,t){','function batchReason(c,p,t,before){')
   s=edit(s,"if(audit(p).pending.some(h=>h.code===c.id))return '지난 이수 결과 확인 필요';const q=clone(p),id='__batch_probe__';q.entries.push({id,code:c.id,term:t});return editIssue(p,q,id);",
@@ -132,6 +139,8 @@ export function apply12(path,s){
   s=edit(s,"const missing32=r=>","const missing32=r=>r.subMissing||")
   return edit(s,"${B(fav?'★ 현재 메뉴 해제':'☆ 현재 메뉴 저장','star')}",'')
  case 'src/home.js':
+  s=edit(s,"let preview=false,section='now'","let preview=false,section='chart'")
+  s=edit(s,"[['now','이번 학기'],['chart','학기별 학점']","[['chart','학기별 학점'],['now','이번 학기']")
   s=edit(s,"ex.actualRatio+'%'", "Number(ex.actualRatio.toFixed(1))+'%'")
   s=edit(s,"k===(page==='all'?'road':page)","k===planMenuParent(page)")
   s=edit(s,"else if(!r.required?.length)note.textContent=","else if(r.track)note.textContent=majorText(r,projected);else if(!r.required?.length)note.textContent=")
