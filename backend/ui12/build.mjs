@@ -18,20 +18,31 @@ function replaceBlock(s,start,end,replacement){
 export function apply12(path,s){
  switch(path){
  case 'src/core.js':
+  // Field events already persist real drafts. Browsing alone must not enqueue a server write.
+  s=edit(s,'function navigate(p){captureDraft();persistUi();','function navigate(p){captureDraft();')
+  s=edit(s,'simType=type;simResult=null;persistUi();','simType=type;simResult=null;')
+  s=edit(s,'if(!target&&!state.drafts[g[0]])return;', 'if(!target&&(!state.drafts[g[0]]||JSON.stringify(vals)===JSON.stringify(state.drafts[g[0]])))return;')
+  s=replaceBlock(s,'function historyModal(i){','function eventAction(a,b){',asset('history-picker.js')+'\n')
+  s=edit(s,"case 'savehistory':{let code=$('hcode').value,", "case 'savehistory':{if(!$('hcode').value||$('hterm').disabled&&!$('hterm').value)return toast('과목과 학기를 선택하세요.');let code=$('hcode').value,")
+  s=edit(s,'<input type="number" id="pcalsem" min="1" max="2" value="${Math.floor(s.current)%2?1:2}" required>',
+   '<select id="pcalsem" required><option value="1" ${Math.floor(s.current)%2?"selected":""}>1학기</option><option value="2" ${Math.floor(s.current)%2?"":"selected"}>2학기</option></select>')
+  s=edit(s,"$('simterm')?.nextElementSibling?.dataset.valid==='true'","!!$('simterm')?.value")
   s=edit(s,"function addModal(t){showModal('과목·활동 추가',","function addModal(t){const historyOnly=['activity','outside'].includes(page);showModal(historyOnly?'기존 활동을 계획에 추가':'과목·활동 추가',")
   s=edit(s,'<label>배치 학기</label><select id="addtarget">','<label for="addtarget">배치 학기</label><select id="addtarget">')
   s=edit(s,'<label>검색</label><input id="addsearch" placeholder="과목명 · 과목코드 · 활동명">', `<label for="addsearch">검색</label><input id="addsearch" placeholder="\${historyOnly?'활동명 · 활동 코드':'과목명 · 과목코드 · 활동명'}">`)
   s=edit(s,"$('addresults').innerHTML=C.filter(c=>!PROGRAM_BY_ID[c.id]","$('addresults').innerHTML=C.filter(c=>(!['activity','outside'].includes(page)||!c.cr)&&!PROGRAM_BY_ID[c.id]")
   s=edit(s,'const allowed=[...el.options].map',` // Short selection lists in dialogs share one calendar label, including seasonal terms.
- if(['addtarget','moveterm','hterm'].includes(id)){
+ if(['addtarget','moveterm','hterm','actualleave','simterm'].includes(id)){
   el.dataset.numericPicker='1'
   const label=el.closest('.field')?.querySelector('label')
   if(label)label.htmlFor=id
   for(const option of el.options)option.textContent=calendarLabel(Number(option.value))
+  if(id==='simterm')simTerm=el.value?Number(el.value):null
+  if(id==='actualleave')actualLeaveTerm=el.value?Number(el.value):null
   if(!el.options.length){
    el.innerHTML='<option value="">선택 가능한 학기가 없습니다</option>'
    el.disabled=true
-   const action={addtarget:'addchosen',moveterm:'move',hterm:'savehistory'}[id]
+   const action={addtarget:'addchosen',moveterm:'move',hterm:'savehistory',actualleave:'actualleave',simterm:'runsim'}[id]
    for(const b of document.querySelectorAll('[data-action="'+action+'"]'))b.disabled=true
   }
   continue
@@ -56,6 +67,7 @@ export function apply12(path,s){
   s=replaceBlock(s,"case 'restore':{const v=p.versions","default:return false;}}","case 'restore':restorePlan(Number(d.index));return true;\n ")
   s=replaceBlock(s,"p.versions.unshift({reason:'통합 수정안","p.entries=clone(r.entries);","p.versions.unshift(planSnapshot(p,'통합 수정안 · '+events.length+'건 검토'));")
   s=applyTrackSimulation22(s)
+  s=edit(s,'휴학 시작 실제 학기 (계획 연차 기준)','휴학 시작 학기')
   s=edit(s,"actual?'시연 취득 기준 충족':met?'계획상 충족 예상'","actual?'학점 기준 도달 · 세부 요건 확인':met?'계획 학점 도달 · 세부 요건 확인'")
   s=edit(s,'if(!x.ongoing&&c.season',`if(!x.ongoing&&c.cr&&availability12(c.id,x.term))why.push(['unverified12',availability12(c.id,x.term)+' · 예상 학점 제외']);if(!x.ongoing&&!record12(c.id)?.assignments&&c.season`)
   s=edit(s,'function metrics(p){','function originalMetrics121(p){')
@@ -91,6 +103,7 @@ export function apply12(path,s){
   s=replaceBlock(s,'function missingView(){','function simView(){',"function missingView(){return heading('내게 맞는 과목 찾기','')}\n")
   s=edit(s,"history:()=>historyView()","history:()=>records13?historyView():trackCourseView()")
   s=edit(s,'page===id||id==="track"','planMenuParent(page)===id||id==="track"')
+  s=edit(s,'${page===id?\'aria-current="page"\'','${planMenuParent(page)===id?\'aria-current="page"\'')
   s=replaceBlock(s,'function simView(){','function leaveView(){',asset('simulation-view.js')+'\n')
   return edit(s,"case 'trackfilter':trackCourseFilter=d.value;","case 'trackfilter':trackGroupFilter='all';")
  case 'src/career.js':
@@ -104,6 +117,10 @@ export function apply12(path,s){
   s=edit(s,'href="https://hsportal.hansung.ac.kr/" target="_blank" rel="noopener noreferrer">공식 인정 안내','href="https://hsportal.hansung.ac.kr/ko/certificate/national" target="_blank" rel="noopener noreferrer">공식 인정 안내')
   return s+'\n'+asset('links.js')
  case 'src/decision.js':
+  s=edit(s,'state.stars32??=[];state.recent32??=[]',asset('recent.js'))
+  s=edit(s,'const quick32=ids=>','const quick32=(ids=recent42)=>')
+  s=edit(s,'quick32(state.recent32)','quick32()')
+  s=edit(s,'state.recent32=[id,...(state.recent32||[]).filter(k=>k!==id)].slice(0,3);','rememberMenu42(id);')
   s=edit(s,"push('졸업 시기와 남은 학기 비교','simcompare')","push('휴학 시 졸업 시기 확인','simleave')")
   s=edit(s,"heading('비교안 보관함'","heading('저장한 계획 비교'")
   s=edit(s,"go('비교로 돌아가기','simcompare','sm')","go('로드맵 보관함','saved','sm')")
@@ -115,11 +132,12 @@ export function apply12(path,s){
   s=edit(s,"const missing32=r=>","const missing32=r=>r.subMissing||")
   return edit(s,"${B(fav?'★ 현재 메뉴 해제':'☆ 현재 메뉴 저장','star')}",'')
  case 'src/home.js':
+  s=edit(s,"ex.actualRatio+'%'", "Number(ex.actualRatio.toFixed(1))+'%'")
   s=edit(s,"k===(page==='all'?'road':page)","k===planMenuParent(page)")
   s=edit(s,"else if(!r.required?.length)note.textContent=","else if(r.track)note.textContent=majorText(r,projected);else if(!r.required?.length)note.textContent=")
   s=edit(s,'트랙은 학점과 필수과목 중 낮은 달성률을 표시해요.','전공학점 달성률과 전필 학점을 표시해요. 별도 심사는 졸업요건에서 확인하세요.')
-  return s+'\n;'+asset('page.js')+'\n;'+asset('plan-tabs.js')+'\n;'+asset('motion.js')+'\n;'+weeklyBrowser29()+'\n;'+asset('weekly.js')
- case 'src/home.css':return s+'\n'+asset('style.css')+'\n'+asset('motion.css')+'\n'+asset('weekly.css')+'\n'+asset('road-add.css')
+  return s+'\n;'+asset('page.js')+'\n;'+asset('plan-tabs.js')+'\n;'+asset('motion.js')+'\n;'+asset('responsive.js')+'\n;'+weeklyBrowser29()+'\n;'+asset('weekly.js')
+ case 'src/home.css':return s+'\n'+asset('style.css')+'\n'+asset('motion.css')+'\n'+asset('weekly.css')+'\n'+asset('road-add.css')+'\n'+asset('responsive.css')
  default:return s
  }
 }
