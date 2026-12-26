@@ -1,5 +1,9 @@
 let status11='any'
-const statusControls11=()=>'<label class="filter11">모집 상태 <select id="status11">'+programOptions([['any','전체'],['open','모집 중'],['soon','마감 임박 · 7일 이내'],['running','운영 중'],['closed','모집 종료']],status11)+'</select></label>'
+const statusControls11=()=>{
+ const choices=[['any',programTab==='catalog'?'마감 제외':'전체'],['open','모집 중'],['soon','마감 임박 · 7일 이내'],['running','운영 중']]
+ if(programTab!=='recommend')choices.push(['closed','모집 종료'])
+ return '<label class="filter11">모집 상태 <select id="status11">'+programOptions(choices,status11)+'</select></label>'
+}
 document.addEventListener('change',e=>{
  if(e.target.id!=='status11')return
  programSearch=$('programsearch').value.trim()
@@ -17,6 +21,7 @@ function programList(){
  const job=job35(plan()),missing=Math.max(0,demoRules.points-metrics(plan()).points)
  return PROGRAMS.filter(x=>{
   const s=programStatus(x),open=s==='snapshot-open'
+  if(programTab==='catalog'&&status11!=='closed'&&s==='closed')return false
   if(programTab==='recommend'&&(!open||!programCanPlan(x)))return false
   if(programTab==='favorite'&&!favorites().includes(x.id))return false
   if(status11==='open'&&!open||status11==='soon'&&!(open&&Date.parse(x.end)-Date.now()<=604800000)||

@@ -62,43 +62,31 @@ function comparison16(p,q){
  const help=b.m.audit.issues.length?'아래 검증 확인 사항에서 보류 사유를 먼저 확인하세요.':!b.valid?'졸업 시기를 보려면 남은 요건과 이수 기록을 확인하세요.':'졸업 예상은 계획에 따른 참고용이에요.'
  return `<section class="compare16"><h2>변경 전후 한눈에 보기</h2>
  <div class="stats16">${metric('전공 인정','earnedMajor','학점')+metric('전체 예상','expected','학점')+metric('검증 보류','held','학점')+metric('확인 사항',null,'건',x=>x.m.audit.issues.length)}</div>
- <p class="explain16">${esc(message+' '+timing+' '+help)}</p>${overlap16(a,b)+timeline16(a,b)}</section>`
+ <p class="explain16">${esc(message+' '+timing+' '+help)}</p>
+ <div class="sim-decision"><small>‘${esc(p.name)}’에만 적용해요. 이전 계획은 자동 백업되며 실제 학적과 이수 기록은 그대로예요.</small>
+ <div class="row">${btn('취소','cancelsim')}${btn('현재 계획에 적용','savesim','primary')}</div></div>
+ ${leave?timeline16(a,b):''}</section>
+ ${simulationDetails16(p,q,a,b,leave)}
+ <details class="card sim-charts"><summary>졸업요건 충족률${leave?'':'과 학기별 계획'} 비교</summary>
+ <div class="compare16">${overlap16(a,b)+(leave?'':timeline16(a,b))}</div></details>`
 }
-for(const id of ['simtrack','simleave']){
- const original=workspaceViews[id]
- workspaceViews[id]=()=>{
-  const html=original()
-  if(!simResult)return html
-  const d=part(html),preview=d.querySelector('#simpreview')
-  if(!preview)return html
-  const title=preview.querySelector('h2')
-  const table=preview.querySelector('table')
-  if(id==='simtrack'){
-   if(title)title.textContent='학점과 학기 상세 비교'
-   if(table){
-    table.classList.add('track-credit-table')
-    table.setAttribute('aria-label','학점과 학기 상세 비교')
-   }
-   // Keep the existing plan diff visible even while the curriculum lookup is pending.
-   const movement=preview.querySelector('details')
-   if(movement?.querySelector('summary')?.textContent.includes('이동 및 변경 항목')){
-    const visible=document.createElement('div')
-    visible.id='track-course-changes'
-    const lead=document.createElement('p')
-    lead.className='track-change-note'
-    lead.textContent=movement.querySelector('summary').textContent
-    movement.querySelector('summary').remove()
-    visible.append(lead,...movement.childNodes)
-    movement.replaceWith(visible)
-   }
-  }else if(table){
-   if(title)title.textContent='세부 수치와 비교안 저장'
-   const details=document.createElement('details')
-   details.innerHTML='<summary>학점과 학기 상세 비교</summary>'
-   table.before(details)
-   details.append(table)
-  }
-  preview.insertAdjacentHTML('afterbegin',comparison16(plan(),simResult))
-  return d.innerHTML
- }
+
+function simulationDetails16(p,q,a,b,leave){
+ const rows=[
+  ['트랙',esc(p.tracks.join(' · ')),esc(q.tracks.join(' · '))],
+  ['취득 인정 전공학점',a.m.earnedMajor,b.m.earnedMajor],
+  ['검증 후 예상학점',a.m.expected,b.m.expected],
+  ['보류 학점',a.m.held,b.m.held],
+  ['확인 사항',a.m.audit.issues.length+'건',b.m.audit.issues.length+'건'],
+  ['마지막 계획 학기',calendarLabel(a.end),calendarLabel(b.end)]
+ ]
+ if(leave)rows.push(['복학 예정','해당 없음',calendarLabel(leave.start+leave.duration)+' · '+termName(studyAt(p,leave.start))])
+ const comparison=table(['항목','현재 계획','변경 후'],rows)
+  .replace('<table','<table class="track-credit-table" aria-label="학점과 학기 상세 비교"')
+ const count=changes(p,q).length
+ const movement='<div id="track-course-changes"><p class="track-change-note">이동 및 변경 항목 '+count+'개</p>'+diffHtml(p,q)+'</div>'
+ const issues=b.m.audit.issues
+ const checks=issues.length?'<details><summary>검증 확인 사항 '+issues.length+'건</summary>'+table(['확인 사항'],issues.map(x=>[esc(x.text)]))+'</details>':''
+ return panel('학점과 학기 상세 비교',comparison)+panel(leave?'휴학으로 이동하는 과목':'세부 변경',movement+checks)
 }
+workspaceViews.simtrack=workspaceViews.simleave=()=>simView(simResult?comparison16(plan(),simResult):'')
