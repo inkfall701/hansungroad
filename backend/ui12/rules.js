@@ -20,6 +20,38 @@ function availability12(code,t){
  if(!matching&&!r.offeredTerms?.includes(term12(t)))return '개설 미확정'
  return ''
 }
+// Both the HEXA totals and the course list use the actual offering and recorded
+// assignment. A course eligible for two tracks needs an explicit allocation.
+function creditPlacement12(p,m,k){
+ const done=m.audit.done.get(k),slot=(done||m.audit.accepted.get(k))?.term
+ const historical=done&&m.confirmed121?.historicalCourses?.[k]
+ const c=historical?{...catalog[k],...historical}:catalog[k],real=record12(k)
+ const parts=historical?[]:real?.assignments?.filter(x=>x.active&&x.term===term12(slot))||[]
+ const major=x=>['전기','전필','전선'].includes(x.category)
+ const targets=p.tracks.filter(t=>parts.length?parts.some(x=>x.track===t&&major(x)):c.tracks.includes(t))
+ const choice=done?.assignedTrack||state.history.find(h=>h.code===k&&h.term===slot)?.assignedTrack||
+  p.entries.find(x=>x.code===k&&x.term===slot)?.assignedTrack
+ const owner=targets.length===1?targets[0]:targets.includes(choice)?choice:null
+ const kind=parts.find(x=>x.track===owner&&major(x))?.category||c.byTrack?.[owner]||c.base
+ const outside=!targets.length&&(parts.length?parts.every(major):
+  c.tracks.length>0&&['전기','전필','전선'].includes(c.base))
+ return {owner,kind,credits:done?.credit??c.cr,outside,base:c.base}
+}
+function recordedAllocation12(p,m){
+ const rows=p.tracks.map(t=>({t,goal:trackRules[t].credits,required:trackRules[t].required,n:0,earned:0,codes:[],earnedCodes:[]}))
+ const seen=new Set()
+ for(const code of m.codes){
+  const id=record12(code)?.equivalenceGroup||code
+  if(!catalog[code]?.cr||seen.has(id))continue
+  seen.add(id)
+  const {owner,credits}=creditPlacement12(p,m,code)
+  const row=rows.find(r=>r.t===owner)
+  if(!row)continue
+  row.n+=credits;row.codes.push(code)
+  if(m.audit.done.has(code)){row.earned+=credits;row.earnedCodes.push(code)}
+ }
+ return rows
+}
 function details12(p,m){
  const r=rules12(), tracks=p.tracks
  function calculate(keys){
@@ -28,19 +60,15 @@ function details12(p,m){
    const c=catalog[k],real=record12(k),id=real?.equivalenceGroup||k
    if(!c?.cr||seen.has(id))continue
    seen.add(id)
-   const e=m.audit.done.get(k)||m.audit.accepted.get(k),slot=e?.term
-   const history=state.history.find(h=>h.code===k&&h.term===slot)
-   const parts=real?.assignments?.filter(x=>x.active&&x.term===term12(slot))||[]
-   const targets=tracks.filter(t=>parts.length?parts.some(x=>x.track===t&&['전필','전선','전기'].includes(x.category)):c.tracks.includes(t))
-   const assigned=targets.length===1?targets[0]:history?.assignedTrack||p.entries.find(x=>x.code===k&&x.term===slot)?.assignedTrack
-   if(targets.includes(assigned)){
-    const bucket=a.tracks[tracks.indexOf(assigned)],kind=parts.find(x=>x.track===assigned)?.category||c.byTrack?.[assigned]||c.base
-    bucket.total+=c.cr
-    if(kind==='전기')bucket.foundation+=c.cr
-    if(kind==='전필')bucket.required+=c.cr
-   }else if(c.base==='교필'&&!(state.profile.entry<2024&&k==='GEN0924'))a.basic+=c.cr
-   else if(c.base==='선필교'){a.dist+=c.cr;if(real?.area)areas.add(real.area)}
-   else if(['일선','일교','일반선택','일반교양'].includes(c.base))a.free+=c.cr
+   const {owner,kind,credits,outside,base}=creditPlacement12(p,m,k)
+   if(owner){
+    const bucket=a.tracks[tracks.indexOf(owner)]
+    bucket.total+=credits
+    if(kind==='전기')bucket.foundation+=credits
+    if(kind==='전필')bucket.required+=credits
+   }else if(outside||['일선','일교','일반선택','일반교양','교양'].includes(base))a.free+=credits
+   else if(base==='교필'&&!(state.profile.entry<2024&&k==='GEN0924'))a.basic+=credits
+   else if(base==='선필교'){a.dist+=credits;if(real?.area)areas.add(real.area)}
   }
   return a
  }

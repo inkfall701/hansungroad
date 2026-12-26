@@ -18,6 +18,7 @@ function replaceBlock(s,start,end,replacement){
 export function apply12(path,s){
  switch(path){
  case 'src/core.js':
+  s=edit(s,'function trackAllocation(p,m){','function trackAllocation(p,m){if(m.confirmed121)return recordedAllocation12(p,m);')
   // Keep every activity visible in the semester groups, including the fallback view.
   s=edit(s,"filter='전체',simResult=null","simResult=null")
   s=edit(s,"else if(id==='filter'){filter=e.target.value;render()}","")

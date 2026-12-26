@@ -23,6 +23,12 @@
 .w29-pending{color:var(--ink);background:var(--surface);padding:5px 8px;border-radius:4px;overflow-wrap:anywhere}
 .w29-board{border:1px solid #d6e0ee;border-radius:9px;max-height:76vh;isolation:isolate;scroll-padding:50px 0 0 65px;overflow:auto}
 .w29-grid{--hour:68px;display:grid;min-width:834px;grid-template-columns:64px repeat(7,minmax(0,1fr));grid-template-rows:44px calc(var(--hours)*var(--hour));background:white;font-variant-numeric:tabular-nums}
+.w29-grid.with-periods{grid-template-rows:44px auto calc(var(--hours)*var(--hour))}
+.w29-period-label,.w29-period-day{padding:4px;border-bottom:1px solid #d8e3f1;border-left:1px solid #e1e8f1}
+.w29-period-label{position:sticky;left:0;z-index:3;display:grid;place-items:center;background:#f5f8fc;color:#506480;font-size:12px}
+.w29-period-day .w29-pending{display:grid;gap:3px;width:100%;font-size:12px;text-align:left}
+.w29-period-day .w29-pending+.w29-pending{margin-top:4px}
+.w29-period-day span{font-size:11px;font-weight:500}
 .w29-rail,.w29-day-head{position:sticky;background:#f5f8fc}
 .w29-day-head{top:0;z-index:4;display:flex;align-items:center;justify-content:center;gap:5px;border-bottom:1px solid #d8e3f1;border-left:1px solid #e1e8f1;color:#536982;font-size:12px}
 .w29-day-head b{font-size:14px;color:#263f5c}
