@@ -1,8 +1,8 @@
 import {readFileSync} from 'node:fs'
 const asset=n=>readFileSync(new URL(n,import.meta.url),'utf8')
 export function enhance(path,s){
- if(path==='src/home.css')return s+'\n'+asset('style.css')
- if(path==='src/home.js')return s+'\n;'+asset('views.js')
+ if(path==='src/home.css')return s+'\n'+asset('style.css')+'\n'+asset('comparison.css')
+ if(path==='src/home.js')return s+'\n;'+asset('views.js').replace('function radar(model){',()=>asset('comparison.js')+'\nfunction radar(model){')
  if(path==='src/core.js')return s.replace("['activity','비교과·교외활동']","['activity','비교과 활동'],['outside','교외활동']")
  if(path==='src/workspace.js')return s
   .replace("function allView(){const p=plan(),ts=", "function allView(){const p=plan(),totals=new Map(semesterModel(p).map(r=>[r.term,r])),ts=")
