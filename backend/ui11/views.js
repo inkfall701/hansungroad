@@ -1,3 +1,4 @@
+let roadmapChart20;
 (()=>{
 const side=sidebarHTML,road=workspaceViews.road,all=workspaceViews.all,home=workspaceViews.home,empty=renderEmpty
 const svg=path=>'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="'+path+'"/></svg>'
@@ -72,6 +73,7 @@ function values(model){
   unknown:model.gap||model.retake||hasUnknownResults(m,c=>!c||types.includes(c.base))})
  return [group('basic',r.minBasic,['교필']),group('dist',r.distribution,['선필교']),get('track1'),get('track2'),group('free',Number(state.profile.freeGoal11)||null,['일선','일교','일반선택','일반교양']),get('points')]
 }
+roadmapChart20=model=>({rows:values(model),markup:radar(model)})
 function radar(model){
  const rows=values(model)
  const xy=(i,v)=>[210+128*v*Math.sin(i*Math.PI/3),190-128*v*Math.cos(i*Math.PI/3)]

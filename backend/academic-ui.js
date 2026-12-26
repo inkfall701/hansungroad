@@ -77,6 +77,7 @@
      if(n!==seq||!note||(note.order&&note.order!==+order))return
      const section=summary('학과 추가 안내 · 적용 시기 확인',note.text)
      section.append(link('학교 원문',note.url));out.append(section)
+     if(note.additional)section.append(element('p',note.additional.text),link('추가 공지',note.additional.url))
     }).catch(()=>{if(n===seq)out.append(element('p','학과 추가 안내를 불러오지 못했어요.'))})
    }catch{if(n===seq)out.replaceChildren(element('p','심사 조건을 불러오지 못했어요.'));}
   }
@@ -145,11 +146,14 @@
        const matches=([u,k])=>u===destination&&result.rows.some(row=>row.code===k&&row.term===book.term)
        const explicit=book.listed.filter(row=>matches(row)&&result.rows.some(x=>x.term===book.term&&x.code===row[1]&&x.after===row[2]&&+x.credits===row[5]))
        const pending=book.review.filter(matches)
-       if(!explicit.length&&!pending.length)continue
+       const extra=(book.referenceOnly||[]).filter(matches)
+       if(!explicit.length&&!pending.length&&!extra.length)continue
        const list=element('details')
        list.append(element('summary',bookLabel(book)+' 변경 전공 인정표 · 일치 '+explicit.length+'건 · 보류 '+pending.length+'건'))
-       for(const [,code,cat,page,name,status] of [...explicit,...pending]){
-        const flag=typeof status==='string'?' · 보류 ('+status+')':''
+       if(extra.length)list.append(element('p','참고 전용 '+extra.length+'건은 자동 인정에서 제외합니다.'))
+       for(const [,code,cat,page,name,status] of [...explicit,...pending,...extra]){
+        const source=book.supplement?.find(s=>s.unit===destination&&s.code===code)
+        const flag=typeof status==='string'?(source?.reason?' · 참고 전용 (':' · 보류 (')+status+')':source?.limit?' · '+source.limit:''
         const row=element('p',name+' · '+code+' · 책자 '+cat+flag+' ')
         row.append(pageLink(book,page));list.append(row)
        }
@@ -238,6 +242,12 @@
    books.append(element('summary','학기별 인정표 · '+handbooks.length+'개 학기 · 일치 '+h.totalListed+'건 · 보류 '+h.totalReview+'건'))
    books.append(element('p','확보한 범위만 표시합니다. 한 학기·소속·학수번호를 한 건으로 세며, 미수록 과목의 인정 여부는 학교 확인이 필요해요.'))
    books.append(button('보류 재검증 '+h.recheck.reviewed+'건 · 확인 '+h.recheck.resolved+'건 · 보류 유지 '+h.recheck.remaining+'건',()=>jumpToCourse('','RECHECK')))
+    if(h.followUp){
+     books.append(button('2차 재검증 '+h.followUp.reviewed+'건 · 보류 유지 '+h.followUp.remaining+'건',()=>jumpToCourse('','FOLLOWUP')),
+      button('추가 일치 '+h.supplementListed+'건',()=>jumpToCourse('','ADDED')),
+      button('참고 전용 '+h.referenceOnly+'건 · 자동 인정 제외',()=>jumpToCourse('','REF')),
+      button('2026년 2학기 수강 유의사항 '+h.enrollmentNotes+'개 코드',()=>jumpToCourse('','ENROLL')))
+    }
    books.append(element('p','2017~2020년, 2021년 1학기, 2022년의 학기별 상호인정표는 아직 확보하지 못했습니다.'))
    for(const b of handbooks)books.append(button(bookLabel(b)+' · 일치 '+b.listed.length+'건 · 보류 '+b.review.length+'건',()=>jumpToCourse('',bookKey(b))))
    report.append(books)
@@ -290,12 +300,13 @@
   const groups=new Map(),dictionary=new Map(Object.entries(r.names))
   const school=r.spring2026
   const index=new Map()
-  for(const book of r.handbooks)for(const part of ['listed','review']){
-   for(const [unit,code,cat,page,title,value] of book[part]){
+  for(const book of r.handbooks)for(const part of ['listed','review','referenceOnly']){
+   for(const [unit,code,cat,page,title,value] of book[part]||[]){
     if(!index.has(code))index.set(code,[])
     const check=book.rechecked.find(a=>a.unit===unit&&a.code===code)
-    index.get(code).push({book,unit,cat,page,title,check,reason:part==='review'?value:''})
-    if(title&&!dictionary.has(code))dictionary.set(code,title)
+    const source=book.supplement?.find(a=>a.unit===unit&&a.code===code)
+    index.get(code).push({book,unit,cat,page,title,check,source,part,reason:part==='listed'?'':value})
+    if(title&&!dictionary.has(code))dictionary.set(code,source?.catalogName||title)
    }
   }
   const mapped=new Set(school.replacements.flatMap(x=>x.slice(1,3)))
@@ -311,12 +322,14 @@
   }
   for(const code of Object.keys(r.unknown))dictionary.set(code,'과목명 확인 필요')
   const filters=[['ALL','모든 자료'],...Object.entries(names),['CROSS','전체 학기 인정표'],['REVIEW','인정 보류'],['RECHECK','보류 재검증 내역'],...r.handbooks.map(b=>[bookKey(b),bookLabel(b)+' 인정표']),['CHANGE','2026년 1학기 구·신 과목'],['EQ','동일 교과목'],['SOURCE','학교 과목 소개'],['CARD','학교 과목 기본 정보'],['MISSING','과목명 미확인'],['STUDY','학습 내용']]
-  filters.push(['DIRECTORY','학교 교육과정표'])
+  filters.push(['DIRECTORY','학교 교육과정표'],['FOLLOWUP','2차 재검증'],['ADDED','추가 일치'],['REF','참고 전용'],['ENROLL','수강 유의사항'])
+  for(const code of Object.keys(r.enrollmentNotes||{}))if(!dictionary.has(code))dictionary.set(code,r.names[code]||(code==='V041007'?'머신러닝 (폐지)':'과목명 확인 필요'))
   controls.append(label,select('자료 · '+r.year+'년 분반',filters,term,v=>{term=v;more=15;paint()}))
   const normalize=s=>s.toLowerCase().replaceAll(' ','')
-  const onlyBooks=()=>term.startsWith('BOOK-')||['CROSS','REVIEW','RECHECK'].includes(term)
-  const relevant=({book,reason,check})=>term==='RECHECK'?!!check:term.startsWith('BOOK-')?term===bookKey(book):
-   term==='REVIEW'?!!reason:names[term]?book.year===r.year&&term===book.term:term!=='CHANGE'
+  const onlyBooks=()=>term.startsWith('BOOK-')||['CROSS','REVIEW','RECHECK','FOLLOWUP','ADDED','REF'].includes(term)
+  const relevant=({book,part,check,source})=>term==='RECHECK'?!!check:term.startsWith('BOOK-')?term===bookKey(book):
+   term==='FOLLOWUP'?!!check?.followUp:term==='REF'?part==='referenceOnly':term==='ADDED'?source?.status==='listed':
+   term==='REVIEW'?part==='review':names[term]?book.year===r.year&&term===book.term:term!=='CHANGE'
   function detail(code,name,sections){
    const box=element('details'),head=element('summary',name+' · '+code+(sections.length?' · '+sections.length+'개 분반':''))
    box.append(head)
@@ -330,16 +343,27 @@
     const row=element('p',label+' ')
     row.append(link('학교 시간표 '+page+'쪽',school.pageBase+'#page='+page));box.append(row)
    }
-   for(const {book,unit,cat,page,title,reason,check} of (index.get(code)||[]).filter(relevant)){
+   const guidance=r.enrollmentNotes?.[code]
+   if(guidance&&!onlyBooks()&&(!names[term]||term===guidance.term)){
+    const b=r.handbooks.find(x=>x.year===guidance.year&&x.term===guidance.term)
+    if(b)box.append(element('p',bookLabel(b)+' 수강 안내 · '+guidance.text),pageLink(b,guidance.page))
+   }
+   for(const {book,unit,cat,page,title,reason,check,source,part} of (index.get(code)||[]).filter(relevant)){
     const row=element('p',bookLabel(book)+' · '+units(unit)+' · '+(title&&title!==name?title+' · ':'')+'책자 '+cat+
-     (reason?' · 보류 ('+reason+')':' · 편성 일치')+' ',reason?'hx-warning':'')
+     (part==='referenceOnly'?' · 참고 전용 (자동 인정 제외) · '+reason:reason?' · 보류 ('+reason+')':' · 편성 일치')+' ',reason?'hx-warning':'')
     row.append(pageLink(book,page))
+    if(source?.limit)row.append(element('span',' · '+source.limit))
+    if(source?.section)row.append(element('span',' · 책자 '+source.section+'분반 '+(source.time||'시간 미표기')))
     if(check){
      row.append(element('span',' · 재검증 '+(reason?'보류':'확인')+' · '+
       (check.corrected?'원문 '+check.originalCode+' → '+code+' · ':'')+check.note+' '))
      if(check.checkPage)row.append(pageLink(book,check.checkPage))
      if(check.url)row.append(link(check.corrected?'다른 판본 76쪽':'학과 교육과정',check.url))
      if(check.directory)row.append(link('학과 교육과정',check.directory))
+     if(check.followUp){
+      row.append(element('span',' · 2차 재검증 · '+check.followUp.note+' '))
+      if(check.followUp.url)row.append(link('추가 대조 원문',check.followUp.url))
+     }
     }
     box.append(row)
    }
@@ -376,6 +400,7 @@
     if(onlyBooks()&&!refs.length)continue
     if(input&&!normalize(code+' '+name).includes(input)&&!refs.some(x=>normalize(x.title+' '+units(x.unit)+' '+(x.check?.originalCode||'')+' '+(x.check?.sourceName||'')).includes(input)))continue
     if(term==='CARD'&&!r.officialCards[code])continue
+    if(term==='ENROLL'&&!r.enrollmentNotes?.[code])continue
     if(term==='DIRECTORY'&&!r.officialDirectory[code])continue
     const s=onlyBooks()?[]:(r.sections[code]||[]).filter(x=>!names[term]||term===x.term)
     if(term==='CROSS'&&!index.has(code)||term==='CHANGE'&&!mapped.has(code)||term==='SOURCE'&&!r.officialDescriptions[code])continue
