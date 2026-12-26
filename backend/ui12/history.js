@@ -77,19 +77,26 @@ function transcriptTerm55(c){
 function courseButton55(c,track){
  return `<button type="button" class="course-link55" data-course55="${esc(c.id)}" data-track55="${esc(track||'')}" aria-haspopup="dialog">${esc(c.name)}</button>`
 }
+function transcriptOffering57(c){
+ const record=record12(c.id)
+ const terms={SPRING:'1학기',SUMMER:'여름 계절학기',FALL:'2학기',WINTER:'겨울 계절학기'}
+ const offered=Object.keys(terms).filter(k=>record?.offeredTerms?.includes(k)).map(k=>terms[k])
+ if(offered.length)return (record.catalogYear?record.catalogYear+'년 ':'')+offered.join(' · ')
+ return c.season?c.season+'학기':'정보 없음'
+}
 function courseDetails55(c,p,m,track){
  const s=c.progress,done=m.audit.done.get(c.id),attempts=state.history.filter(h=>h.code===c.id).sort((a,b)=>b.term-a.term)
- const field=(label,value)=>`<div><dt>${label}</dt><dd>${esc(String(value))}</dd></div>`
+ const field=(label,value)=>`<div class="listrow"><span>${label}</span><b>${esc(String(value))}</b></div>`
  const own=done?.assignedTrack||attempts.find(h=>h.term===s.term)?.assignedTrack||p.entries.find(x=>x.code===c.id&&x.term===s.term)?.assignedTrack
  const matches=p.tracks.filter(t=>c.tracks.includes(t))
  const focus=matches.includes(track)?track:matches.includes(own)?own:matches[0]
  const category=focus?trackKind13(c,focus,m):classify(c,p)
- const type=courseTypes[category]?.[1]||category
- const fields=[field('학수번호',c.id),field('과목 학점',(done?.credit??c.cr)+'학점'),field('이수구분',type),
-  field(s.key==='planned'?'계획 학기':'수강 학기',transcriptTerm55(c))]
- if(matches.length)fields.push(field('해당 트랙',matches.join(' · ')))
+ const fields=[field('과목 코드',c.id),field('학점 / 포인트',(done?.credit??c.cr)+'학점 · '+(c.pt??0)+'pt'),
+  field('기본 이수구분',c.base),field('내 계획 인정 구분',category),
+  field('인정 트랙',c.tracks.map(t=>trackNames[t]||t).join(', ')||'공통 / 해당 없음')]
  if(matches.length>1)fields.push(field('배정 트랙',own||'배정 확인 필요'))
- if(c.pre?.length)fields.push(field('선수과목',c.pre.map(id=>catalog[id]?.name||id).join(' · ')))
+ fields.push(field('개설 학기',transcriptOffering57(c)),field('선수과목',c.pre?.map(id=>catalog[id]?.name||id).join(', ')||'없음'))
+ if(Number.isFinite(s.term))fields.push(field(s.key==='planned'?'계획 학기':'수강 학기',transcriptTerm55(c)))
  const lines=attempts.map(h=>{
   const result=failedAttempt55(h)?'미취득':h.status==='cancelled'?'수강 취소':
    h.status==='doing'?(m.audit.current.get(c.id)?.term===h.term?'수강 중':'결과 확인 필요'):h.status==='done'?'이수완료':'확인 필요'
@@ -100,8 +107,8 @@ function courseDetails55(c,p,m,track){
  if(next)lines.unshift(`<li><span>${esc(semester55(next))}</span><span>계획 중${m.audit.held.has(c.id)?' · 예상 학점 제외':''}</span><b>—</b></li>`)
  const history=lines.length?'<h3>학기별 기록</h3><ul>'+lines.join('')+'</ul>':'<p>수강 기록이 없어요.</p>'
  const link=Number.isFinite(s.term)?`<button type="button" class="btn sm" data-road55 data-term="${s.term}">로드맵에서 학기 보기</button>`:''
- return `<div class="course-detail55"><div class="detail-state55">${progressMark(s)}${link}</div>
-  <dl>${fields.join('')}</dl>${history}</div>`
+ return `<div class="course-detail55"><div class="row">${progressMark(s)}<span class="tag blue">교과</span></div>
+  ${fields.join('')}${history}${link}</div>`
 }
 function compactTrackRows(items,p,m,track){
  return items.map(c=>{
@@ -111,7 +118,7 @@ function compactTrackRows(items,p,m,track){
   const required=track&&basisAvailable(p)&&trackRules[track]?.required.includes(c.id)
   const title=`<div class="compact-course-name">${courseButton55(c,track)}<small>${esc(c.id)}${shared?' · '+(owner?esc(owner)+' 배정':'공통 인정 후보'):''}</small>${required?'<span class="req-flag">필수요건</span>':''}</div>`
   const canAdd=['new','failed'].includes(s.key)&&!p.entries.some(e=>e.code===c.id&&!['failed','cancelled'].includes(status(e)))&&!state.history.some(h=>h.code===c.id&&['done','doing'].includes(h.status))
-  const action=canAdd?btn('추가','trackadd','sm',`data-code="${esc(c.id)}"`):actionKey==='pending'?go('확인','confirm','sm'):actionKey==='held'?go('점검','recover','sm'):''
+  const action=canAdd?btn('추가','trackadd','sm',`data-code="${esc(c.id)}"`):actionKey==='pending'?go('확인','confirm','sm'):''
   return [title,actual?.credit??c.cr,esc(transcriptTerm55(c)),progressMark(s)+action]
  })
 }

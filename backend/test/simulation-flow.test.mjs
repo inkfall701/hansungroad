@@ -91,6 +91,10 @@ test('both built views show results, course changes and in-place controls with n
   })
   runInNewContext(viewCode,ctx)
   const render=ctx.workspaceViews[ctx.page]
+  if(type==='leave'){
+   assert.doesNotMatch(ctx.simulation(),/복학 예정|returnslot/)
+   assert.doesNotMatch(core,/returnslot/)
+  }
   assert.match(render(),/변경 결과 보기/)
   assert.doesNotMatch(render(),/현재 계획에 적용/)
   ctx.createSim()
@@ -98,16 +102,17 @@ test('both built views show results, course changes and in-place controls with n
   assert.match(result,/id="sim-summary"[\s\S]*?class="explain16"[\s\S]*?<\/section>\s*<div class="sim-full">/)
   const full=result.slice(result.indexOf('<div class="sim-full">'))
   assert.doesNotMatch(full,/id="hx-transfer-preview"/)
+  assert.match(full,/^<div class="sim-full">\s*<section class="compare16" aria-label="졸업요건 비교">\s*<div class="plot16"><svg/)
+  assert.doesNotMatch(result.slice(0,result.indexOf('class="plot16"')),/<details\b/)
   if(type==='track'){
    assert.match(full,/<div class="plot16"><svg[\s\S]*?현재 계획에 적용[\s\S]*?id="track-course-changes"/)
-   assert.doesNotMatch(result.slice(0,result.indexOf('class="plot16"')),/<details\b/)
    assert.doesNotMatch(full,/졸업 타임라인|학점과 학기 상세 비교|세부 변경|class="line16"/)
    assert.match(full,/트랙별 학점 및 과목 변경[\s\S]*?제1트랙[\s\S]*?웹공학 → 빅데이터[\s\S]*?제2트랙[\s\S]*?기업경영 · 유지/)
    assert.equal(full.match(/class="card track23-panel"/g).length,2)
    assert.match(full,/class="sim-track-results"[\s\S]*?class="track23-grid"[\s\S]*?class="card sim-track-checks"/)
    assert.doesNotMatch(full,/sim-ledgers/)
   }else{
-   assert.match(full,/졸업 타임라인[\s\S]*?휴학으로 이동하는 과목[\s\S]*?과목명[\s\S]*?HSU HEXA 달성률 비교[\s\S]*?현재 계획에 적용/)
+   assert.match(full,/<div class="plot16"><svg[\s\S]*?현재 계획에 적용[\s\S]*?졸업 타임라인[\s\S]*?휴학으로 이동하는 과목[\s\S]*?과목명/)
    assert.match(full,/<span>5<\/span> → <b>6<\/b>/)
    assert.match(result,/복학 예정<\/small><b>6<\/b>/)
    assert.doesNotMatch(full,/학점과 학기 상세 비교/)

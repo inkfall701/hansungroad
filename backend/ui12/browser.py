@@ -74,12 +74,12 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as w:
    p.select_option('#simtrack2',p.evaluate('Object.keys(trackNames).find(t=>!plan().tracks.includes(t))'))
   p.click('[data-action=runsim]')
   assert p.locator('.stats16 strong').count()==4
+  assert p.locator('#simpreview > .sim-full > section:first-child > .plot16 > svg').is_visible()
   assert p.locator('.plot16 tbody tr').count()==6
   assert p.locator('.before16,.after16').count()==2
   if tab=='simleave':
    assert p.locator('.pause16').count()
    assert p.locator('.leave-groups55').count() or '이동하는 과목이 없어요' in p.locator('.leave-moves55').inner_text()
-   assert p.locator('.leave-actions55 details:not([open])').count()==1
    assert '복학 예정' in p.locator('.line16').inner_text()
    assert '아직 계산' in p.locator('#simpreview > .sim-full').inner_text()
   else:

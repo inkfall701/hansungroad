@@ -169,9 +169,8 @@
 .leave-layout55>.card h2{font-size:18px;padding-bottom:12px;border-bottom:1px solid #e4ebf3}
 .leave-layout55 .field label{color:#2a4867;font-size:14px;font-weight:650}
 .leave-layout55 :is(#leavetype,#leaveduration,#simterm){width:100%;border:1px solid #cad9e9;border-radius:8px;padding:9px 11px;font:inherit;font-size:14px;color:#1c3d60;background:white}
-.leave-layout55 #leaveinfo,.leave-layout55 #returnslot{border:0;border-radius:8px;padding:10px 12px;font-size:13px;line-height:1.6;word-break:keep-all;overflow-wrap:anywhere}
+.leave-layout55 #leaveinfo{border:0;border-radius:8px;padding:10px 12px;font-size:13px;line-height:1.6;word-break:keep-all;overflow-wrap:anywhere}
 .leave-layout55 #leaveinfo{background:#f5f8fc;color:#516682}
-.leave-layout55 #returnslot{background:#e8f8f3;color:#146451;font-weight:650}
 .leave-layout55 [data-action=runsim]{margin-top:auto;width:100%;min-height:42px}
 .leave-intro55{flex:1;display:flex;flex-direction:column;justify-content:center;gap:15px;padding:clamp(16px,3vw,34px);color:#355371;line-height:1.65;word-break:keep-all}
 .leave-intro55 :is(h3,p,ul){margin:0}
@@ -223,7 +222,6 @@
 .leave-checks55{margin-top:16px;padding:13px 15px;border:1px solid #f2dfc5;border-radius:9px;background:#fffbf5}
 .leave-layout55 .leave-checks55 summary{color:#884909}
 .leave-checks55 ul{margin:10px 0 2px;padding-left:18px;line-height:1.7;font-size:14px;overflow-wrap:anywhere}
-.leave-actions55 .plot16{margin-top:15px}
 @container(max-width:720px){.leave-groups55{grid-template-columns:minmax(0,1fr)}}
 @container(max-width:440px){
  .leave-layout55 #simpreview .stats16,.leave-dates55{gap:8px}

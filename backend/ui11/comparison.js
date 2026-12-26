@@ -86,7 +86,7 @@ function leaveMoves55(groups,issues){
   ${cards?'<div class="leave-groups55">'+cards+'</div>':'<p>이번 휴학으로 이동하는 과목이 없어요.</p>'}
   ${checks}</section>`
 }
-function leaveComparison55(a,b,leave,metrics,decision){
+function leaveComparison55(a,b,leave,metrics,comparisonPanel){
  const shift=Math.floor(b.end)-Math.floor(a.end)
  const timing=shift?'마지막 계획이 '+Math.abs(shift)+'학기 '+(shift>0?'뒤로 밀려요.':'앞당겨져요.'):
   a.end===b.end?'마지막 계획 학기는 같아요.':'마지막 계획이 같은 학기 안에서 이동해요.'
@@ -103,12 +103,9 @@ function leaveComparison55(a,b,leave,metrics,decision){
   <div class="explain16"><p>${timing} ${message}</p></div>
  </section>
  <div class="sim-full">
+  ${comparisonPanel}
   <section class="compare16 leave-timeline55">${timeline16(a,b)}</section>
   ${leaveMoves55(groups,b.m.audit.issues)}
-  <section class="compare16 leave-actions55">
-   <details><summary>HSU HEXA 달성률 비교</summary>${overlap16(a,b)}</details>
-   ${decision}
-  </section>
  </div>`
 }
 function comparison16(p,q){
@@ -120,9 +117,12 @@ function comparison16(p,q){
  }
  const leave=page==='simleave'&&q.leaveScenario
  const metrics=metric(leave?'전공 인정':'계획상 전공 인정','earnedMajor','학점')+metric('전체 예상','expected','학점')+metric('검증 보류','held','학점')+metric('확인 사항',null,'건',x=>x.m.audit.issues.length)
- const decision=` <div class="sim-decision"><small>‘${esc(p.name)}’에만 적용해요. 이전 계획은 자동 백업되며 실제 학적과 이수 기록은 그대로예요.</small>
- <div class="row">${btn('취소','cancelsim')}${btn('현재 계획에 적용','savesim','primary')}</div></div>`
- if(leave)return leaveComparison55(a,b,leave,metrics,decision)
+ const comparisonPanel=`<section class="compare16" aria-label="졸업요건 비교">
+  ${overlap16(a,b)}
+  <div class="sim-decision"><small>‘${esc(p.name)}’에만 적용해요. 이전 계획은 자동 백업되며 실제 학적과 이수 기록은 그대로예요.</small>
+  <div class="row">${btn('취소','cancelsim')}${btn('현재 계획에 적용','savesim','primary')}</div></div>
+ </section>`
+ if(leave)return leaveComparison55(a,b,leave,metrics,comparisonPanel)
  const message='트랙 변경　'+p.tracks.join(' · ')+' → '+q.tracks.join(' · ')+'.'
  const help=b.m.audit.issues.length?'아래 검증 확인 사항에서 보류 사유를 먼저 확인하세요.':'트랙별 인정 학점과 과목 변경은 아래에서 확인하세요.'
  return `<section class="compare16 sim-summary" id="sim-summary" tabindex="-1" aria-labelledby="sim-summary-title"><h2 id="sim-summary-title">변경 전후 한눈에 보기</h2>
@@ -130,10 +130,7 @@ function comparison16(p,q){
  <div class="explain16"><p>${esc(message)} <span class="sim-credit-change">이수 당시 편성 기준에 따라 전공 인정 학점이 달라질 수 있어요.</span> ${esc(help)}</p><div id="hx-transfer-preview" data-plan-major="${b.m.earnedMajor}" aria-live="polite"></div></div>
  </section>
  <div class="sim-full">
- <section class="compare16" aria-label="졸업요건 비교">
- ${overlap16(a,b)}
- ${decision}
- </section>
+ ${comparisonPanel}
  ${simulationDetails16(p,q,a,b)}
  </div>`
 }
