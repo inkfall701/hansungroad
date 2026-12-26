@@ -81,7 +81,9 @@ test('both built views show results, course changes and in-place controls with n
   assert.doesNotMatch(render(),/현재 계획에 적용/)
   ctx.createSim()
   const result=render()
-  assert.match(result,/<\/p>\s*<div class="plot16"><svg[\s\S]*?졸업 타임라인[\s\S]*?현재 계획에 적용[\s\S]*?학점과 학기 상세 비교/)
+  assert.match(result,/<\/div>\s*<div class="plot16"><svg[\s\S]*?졸업 타임라인[\s\S]*?현재 계획에 적용[\s\S]*?학점과 학기 상세 비교/)
+  assert.equal(result.match(/id="hx-transfer-preview"/g)?.length||0,type==='track'?1:0)
+  if(type==='track')assert.match(result,/class="explain16"><p>.*<\/p><div id="hx-transfer-preview" data-plan-major="3"/)
   assert.equal(result.match(/class="plot16"/g)?.length,1)
   assert.doesNotMatch(result.slice(0,result.indexOf('class="plot16"')),/<details\b/)
   assert.match(result,/현재 계획에 적용/)
@@ -92,6 +94,15 @@ test('both built views show results, course changes and in-place controls with n
   ctx.cancelSimulation()
   assert.doesNotMatch(render(),/현재 계획에 적용/)
  }
+})
+test('earned-course details suppress duplicate totals but keep different estimates and pending evidence',()=>{
+ const src=readFileSync(new URL('../academic-ui.js',import.meta.url),'utf8')
+ const impact=runInNewContext(src.slice(src.indexOf('function earnedImpact('),src.indexOf('function transfer(preview='))+'\nearnedImpact')
+ const report={recognized:21,converted:3,majorGap:57,additional:3,pending:0,unknown:0}
+ assert.doesNotMatch(impact(report,21),/전공 인정|확인 필요|미확인 이력/)
+ assert.match(impact(report,21),/일반선택 전환 3학점.*남은 전공 57학점.*추가 이수 필요 3학점/)
+ assert.match(impact({...report,pending:3,unknown:1},24),/이수 당시 편성 기준 전공 인정 21학점.*인정 확인 필요 3학점.*미확인 이력 1건/)
+ assert.doesNotMatch(src,/취득 과목 기준 · 변경 후 예상/)
 })
 test('stale previews, protected courses and failed saves cannot overwrite the plan',()=>{
  const {ctx,state,p}=fixture()
