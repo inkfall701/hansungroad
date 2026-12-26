@@ -3,6 +3,7 @@ import {statusOf} from '../programs.mjs'
 import {offering13,enrollmentKey13,visibleTerm13} from './eligibility.mjs'
 import {readFileSync} from 'node:fs'
 import {applyTrackSimulation22} from './track-sim.mjs'
+import {weeklyBrowser29} from './weekly-model.mjs'
 const asset=name=>readFileSync(new URL(name,import.meta.url),'utf8')
 function edit(s,from,to){
  if(!s.includes(from))throw Error('V1.3 UI integration needs review: '+from)
@@ -54,6 +55,7 @@ export function apply12(path,s){
   s=edit(s,'href="https://hsportal.hansung.ac.kr/" target="_blank" rel="noopener noreferrer">공식 인정 안내','href="https://hsportal.hansung.ac.kr/ko/certificate/national" target="_blank" rel="noopener noreferrer">공식 인정 안내')
   return s+'\n'+asset('links.js')
  case 'src/decision.js':
+  s=edit(s,"m.m.audit.issues.length?' · 충돌 확인':m.rows.some(missing32)","!m.m.audit.issues.length&&m.rows.some(missing32)")
   s=edit(s,"'계획 후 남은 전필':basis?names32(left32(requirementModel(p)))","'계획 후 남은 전필':basis?remainingMajor(rows)")
   s=s.replaceAll('rows.every(r=>r.projectedRatio===100)',"rows.every(r=>['취득 충족','계획상 충족'].includes(r.status))").replaceAll("r.actualRatio===100?'충족 완료':r.projectedRatio===100?", "r.status==='취득 충족'?'충족 완료':r.status==='계획상 충족'?")
   s=replaceBlock(s,'function rank32(', 'const kinds32=', '')
@@ -63,8 +65,8 @@ export function apply12(path,s){
  case 'src/home.js':
   s=edit(s,"else if(!r.required?.length)note.textContent=","else if(r.track)note.textContent=majorText(r,projected);else if(!r.required?.length)note.textContent=")
   s=edit(s,'트랙은 학점과 필수과목 중 낮은 달성률을 표시해요.','전공학점 달성률과 전필 학점을 표시해요. 별도 심사는 졸업요건에서 확인하세요.')
-  return s+'\n;'+asset('page.js')+'\n;'+asset('motion.js')
- case 'src/home.css':return s+'\n'+asset('style.css')+'\n'+asset('motion.css')
+  return s+'\n;'+asset('page.js')+'\n;'+asset('motion.js')+'\n;'+weeklyBrowser29()+'\n;'+asset('weekly.js')
+ case 'src/home.css':return s+'\n'+asset('style.css')+'\n'+asset('motion.css')+'\n'+asset('weekly.css')
  default:return s
  }
 }
