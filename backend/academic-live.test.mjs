@@ -400,6 +400,60 @@ test('공식 인정표는 같은 학기와 목적 전공에만 사용하고 구�
  const old=fixtureTransfer([earned7('V024004',1)],['웹공학','기업경영'])
  assert.doesNotMatch(transferCredits({...old,targets:q.targets}).details[0].reason,/84쪽/)
 })
+import {indexHandbooks} from './handbooks.mjs'
+test('인정표 원문과 보류 내역은 학기·소속·학수번호 단위로 중복 없이 공개한다',async()=>{
+ const {handbooks,counts,departmentalNotes}=report11,h=counts.handbooks
+ assert.equal(handbooks.length,9)
+ assert.deepEqual([h.batchListed,h.batchReview,h.additionalListed,h.additionalReview],[1888,5,233,17])
+ assert.deepEqual([h.totalListed,h.totalReview],[2316,33])
+ assert.equal(departmentalNotes.T022.order,2)
+ const unique=new Set()
+ for(const b of handbooks){
+  assert.deepEqual(h.byTerm[b.year+'-'+b.term],{listed:b.listed.length,review:b.review.length})
+  for(const [u,k,c,p,title,value] of [...b.listed,...b.review]){
+   const key=[b.year,b.term,u,k].join('/')
+   assert.ok(!unique.has(key)&&p>0&&c)
+   unique.add(key)
+   if(typeof value==='number')assert.ok(title&&value>0)
+   else assert.ok(value.length>0)
+  }
+ }
+ const first=handbooks.find(b=>b.year===2021)
+ assert.equal(first.listed.find(([u,k])=>u==='V031'&&k==='V040017')[3]+first.offset,166)
+ const endpoints={}
+ mountEvidence({get:(k,v)=>endpoints[k]=v},{$queryRaw:async()=>[{data:report11}]},material())
+ const res={set(){return this},json(x){this.data=x}}
+ await endpoints['/api/v1/public/academics/evidence']({query:{summary:'1'}},res)
+ assert.deepEqual(res.data.counts.handbooks,h)
+ assert.equal(res.data.handbooks,undefined)
+})
+test('중복된 인정 근거, 변경된 과목명·학점은 재대조 전 게시하지 않는다',()=>{
+ const load=name=>JSON.parse(readFileSync(new URL(name,import.meta.url)))
+ const books=load('handbooks.json'),curriculum=load('curriculum-2026.json')
+ const check=()=>indexHandbooks(books,report11.spring2026,curriculum)
+ books[0].rows.push(books[0].rows[0])
+ assert.throws(check,/Invalid handbook row/)
+ books[0].rows.pop()
+ const ref=curriculum.courses.V024003.find(([t,u])=>t==='FALL'&&u==='V022')
+ ref[4]++
+ assert.throws(check,/Recheck handbook/)
+})
+test('과거와 현행 인정 근거를 구분하고 불일치 소속에 전공 학점을 자동 배정하지 않는다',()=>{
+ const run=(code,slot,owner,target)=>{
+  const q=fixtureTransfer([{...earned7(code,slot),assignedTrack:owner}],[owner,'기업경영'])
+  q.state.profile.current=10
+  q.stats=progress(q.state,q.items,q.rules)
+  q.targets=[target,'R019']
+  const result=transferCredits(q)
+  assert.deepEqual(JSON.parse(JSON.stringify(browserTransfer(q))),JSON.parse(JSON.stringify(result)))
+  return result.details[0]
+ }
+ assert.match(run('V024004',3,'웹공학','V021').reason,/82쪽/)
+ assert.match(run('V024003',10,'웹공학','V022').reason,/79쪽/)
+ assert.equal(run('V023005',10,'웹공학','V044').status,'review')
+ assert.match(run('V023005',10,'웹공학','V021').reason,/77쪽/)
+ assert.equal(run('V031014',7,'전자','V035').status,'review')
+})
 test('수업 시간표의 해당 소속 분반을 확인해야 기본 추천 허용',()=>{
  const item=k=>catalog.find(x=>x.code===k)
  const h=offering13(item('V020010'),2026,'WINTER')

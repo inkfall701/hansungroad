@@ -1,21 +1,15 @@
 import {readFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
 import {jobs} from './guide.mjs'
+import {indexHandbooks,departmentalNotes} from './handbooks.mjs'
 
 const file=name=>JSON.parse(readFileSync(new URL(name,import.meta.url),'utf8'))
 const raw=file('academic-evidence.json')
 const curriculum=file('curriculum-2026.json')
 const {year,asOf,scope,identical,unknown,held,spring2026,officialDescriptions}=raw
 // A dated registrar table is not a blanket transfer entitlement for another year.
-const crossIndex=new Map(),regularSections=new Map()
-for(const [status,rows] of [['listed',spring2026.recognition],['review',spring2026.disputed]]){
- for(const [unit,code,category,page] of rows){
-  if(status==='listed'&&!curriculum.courses[code]?.some(([t,u,,c,,,active])=>t==='SPRING'&&u===unit&&category===c&&active))
-   throw Error('Stale course reference '+code)
-  if(!crossIndex.has(code))crossIndex.set(code,[])
-  crossIndex.get(code).push({unit,category,page,year:2026,term:'SPRING',status})
- }
-}
+const regularSections=new Map()
+const {crossIndex,handbooks,counts:handbookCounts}=indexHandbooks(file('handbooks.json'),spring2026,curriculum)
 for(const [code,url] of Object.entries(officialDescriptions)){
  if(!curriculum.courses[code]||!/^https:\/\/(www\.)?hansung\.ac\.kr\/curriculum\/Engineering\/\d+\/\d+\/artclView\.do$/.test(url))
   throw Error('Invalid course URL '+code)
@@ -170,13 +164,13 @@ export function buildEvidence(items){
  for(const [code,keys] of Object.entries(unknown)){
   if(!/^[A-Z0-9]{7}$/.test(code)||!keys.length||keys.some(k=>!/^20\d{2}-[A-Z]+:[A-Z0-9]{4}$/.test(k)))throw Error('Invalid title review')
  }
- const counts={recognition:spring2026.recognition.length,disputed:spring2026.disputed.length,replacements:spring2026.replacements.length,
+ const counts={handbooks:handbookCounts,recognition:spring2026.recognition.length,disputed:spring2026.disputed.length,replacements:spring2026.replacements.length,
   units:new Set(spring2026.recognition.map(row=>row[0])).size,officialDescriptions:Object.keys(officialDescriptions).length,
   sections:unique.size,byUnit:raw.sections.reduce((n,r)=>n+r[5].length,0),multi:raw.sections.filter(r=>r[5].length>1).length,
   terms:Object.fromEntries(Object.keys(scope).map(t=>[t,raw.sections.filter(r=>r[0]===t).length])),
   identical:Object.keys(identical).length,applied:new Set(Object.values(groups)).size,unresolved:Object.keys(unknown).length,
   held:held.length,lessons:Object.keys(lessons).length,edges:edges.length,careers:careers.length}
- const data={asOf,year,counts,scope,sources,sections,spring2026,officialDescriptions,names,lessons,edges,careers,gates,identical,groups,unknown,held,
+ const data={asOf,year,counts,scope,sources,sections,spring2026,handbooks,departmentalNotes,officialDescriptions,names,lessons,edges,careers,gates,identical,groups,unknown,held,
   limits:{regular:18,carryMax:3,warning:15,seasonal:6}}
  const revision=asOf+'-'+createHash('sha256').update(JSON.stringify(data)).digest('hex').slice(0,14)
  return {revision,...data}
