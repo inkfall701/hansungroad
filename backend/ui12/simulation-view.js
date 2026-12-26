@@ -49,51 +49,83 @@ function trackChangeRows(report,p,q,termNames){
  return rows
 }
 
-function trackImpactCards16(p,q,report=null,termNames={}){
- const rows=trackChangeRows(report,p,q,termNames)
+// Show the earned-credit goal from the same ledger as the two totals.
+// The marker preserves the original position even when credits decrease.
+function trackMeter16(a,b){
+ const ratio=t=>t?.goal>0&&Number.isFinite(t.earned)?Math.min(100,Math.max(0,Math.round(1000*t.earned/t.goal)/10)):null
+ const before=ratio(a),after=ratio(b)
+ if(before==null||after==null)return ''
+ return `<div class="track23-meter"><span>전공학점 충족률 · 목표 ${esc(b.goal)}학점</span>
+  <b>${before}% → ${after}%</b>
+  <div class="dual-progress" aria-hidden="true">
+   <i class="confirmed" style="width:${after}%"></i>${before!==after?`<i class="sim-origin" style="left:${before}%"></i>`:''}
+  </div></div>`
+}
+
+function trackSummary16(from,to,i,a,b,count){
+ const delta=b?b.earned-a.earned:null
+ const title=from===to?from+' · 유지':from+' → '+to
+ const countLabel=count?count+'과목':b?'과목 변경 없음':''
+ function stat(label,value,tone=''){
+  return `<div class="${tone}"><small>${label}</small><strong>${value==null?'—':esc(value)+'<em>학점</em>'}</strong></div>`
+ }
+ const breakdown=b?[['전공기초','foundation'],['전공필수','req'],['남은 전공','gap']].map(([name,key])=>
+  `<span>${name} <b>${esc(a[key])} → ${esc(b[key])}학점</b></span>`).join(''):''
+ return `<section class="card track23-panel" data-slot="${i+1}">
+  <div class="track23-heading"><span class="track-number track${i+1}">제${i+1}트랙</span><h2>${esc(title)}</h2>${countLabel?'<small>'+countLabel+'</small>':''}</div>
+  <div class="track23-stats">${stat('변경 전',a?.earned)}${stat('변경 후',b?.earned)}${stat('증감',delta>0?'+'+delta:delta,delta>0?'sim-up':delta<0?'sim-down':'')}</div>
+  ${trackMeter16(a,b)}
+  ${breakdown?'<div class="sim-credit-detail">'+breakdown+'</div>':''}
+ </section>`
+}
+
+function trackLedger16(items,index){
+ if(!items.length)return ''
  const kinds=[
   ['loss','전공 미인정 예상'],['gain','전공 인정 추가'],['change','트랙·이수구분 변경'],
   ['review','확인 필요'],['plan','계획 과목 변경']
  ]
- function course(row,index){
+ const name=index<0?'트랙 배정 미확정':'제'+(index+1)+'트랙 변경 과목'
+ const categories={전필:'major-required',전선:'major-elective',전기:'major-foundation',일반선택:'free'}
+ function category(text){
+  const kind=text.split(' ').at(-1)
+  if(!Object.hasOwn(categories,kind))return esc(text)
+  return esc(text.slice(0,-kind.length))+`<span class="sim-kind ct-${categories[kind]}">${kind}</span>`
+ }
+ function course(row){
   const moved=row.fromIndex>=0&&row.toIndex>=0&&row.fromIndex!==row.toIndex
   const direction=moved?(index===row.fromIndex?'제'+(row.toIndex+1)+'트랙으로 이동':'제'+(row.fromIndex+1)+'트랙에서 이동'):''
-  return `<article class="track-change-item">
-   <div><b>${esc(row.name)} · ${esc(row.credits)}학점</b><small>${esc(row.code)} · ${esc(row.when)}</small></div>
-   <div>${direction?'<b>'+direction+'</b><br>':''}${esc(row.before)} → <strong>${esc(row.after)}</strong><small>${esc(row.reason||'')}</small></div>
-  </article>`
+  return `<tr class="track-change-item">
+   <th scope="row"><b>${esc(row.name)}</b><small>${esc(row.code)} · ${esc(row.when)}</small></th>
+   <td class="sim-cr">${esc(row.credits)}<span>학점</span></td>
+   <td class="sim-from">${category(row.before)}</td>
+   <td class="sim-to">${category(row.after)}</td>
+   <td class="sim-evidence">${direction?'<b>'+direction+'</b>':''}${esc(row.reason||'')}</td>
+  </tr>`
  }
- function groups(items,index){
-  return kinds.map(([kind,title])=>{
-   const group=items.filter(row=>row.kind===kind)
-   if(!group.length)return ''
-   return `<section class="track-change-group tc-${kind}"><h3>${title}<span>${group.length}과목</span></h3>
-    ${group.map(row=>course(row,index)).join('')}</section>`
-  }).join('')
- }
- function stat(label,value){
-  return `<div><small>${label}</small><strong>${value==null?'—':esc(value)+'<em>학점</em>'}</strong></div>`
- }
- const panels=p.tracks.map((from,i)=>{
-  const to=q.tracks[i],a=report?.before[i],b=report?.after[i]
-  const delta=report?b.earned-a.earned:null
-  const title=from===to?from+' · 유지':from+' → '+to
-  const items=rows.filter(r=>r.fromIndex===i||r.toIndex===i)
-  const breakdown=report?[['전공기초','foundation'],['전공필수','req'],['남은 전공','gap']].map(([name,key])=>
-   `<span>${name} <b>${esc(a[key])} → ${esc(b[key])}학점</b></span>`).join(''):''
-  const empty=report?'변경된 과목이 없어요.':'취득 학점은 학사 기준 조회 후 표시돼요.'
-  return `<section class="card track23-panel">
-   <div class="track23-heading"><span class="track-number track${i+1}">제${i+1}트랙</span><h2>${esc(title)}</h2></div>
-   <div class="track23-stats">${stat('변경 전',a?.earned)}${stat('변경 후',b?.earned)}${stat('증감',delta>0?'+'+delta:delta)}</div>
-   ${breakdown?'<div class="sim-credit-detail">'+breakdown+'</div>':''}
-   <div class="track-change-list">${items.length?groups(items,i):'<p class="track-change-note">'+empty+'</p>'}</div>
-  </section>`
+ const groups=kinds.map(([kind,title])=>{
+  const group=items.filter(row=>row.kind===kind)
+  if(!group.length)return ''
+  return `<tbody class="tc-${kind}">
+   <tr><th colspan="5" scope="rowgroup"><div class="track-type-title">${title}<span>${group.length}과목</span></div></th></tr>
+   ${group.map(course).join('')}</tbody>`
  }).join('')
+ return `<section class="sim-ledger" data-slot="${index+1}">
+  <h3>${name}</h3>
+  <table aria-label="${name}"><thead><tr><th scope="col">교과목</th><th scope="col">학점</th><th scope="col">변경 전</th><th scope="col">변경 후</th><th scope="col">변경 근거</th></tr></thead>${groups}</table>
+ </section>`
+}
+
+function trackImpactCards16(p,q,report=null,termNames={}){
+ const rows=trackChangeRows(report,p,q,termNames)
+ const byTrack=p.tracks.map((_,i)=>rows.filter(r=>r.fromIndex===i||r.toIndex===i))
+ const panels=p.tracks.map((from,i)=>trackSummary16(from,q.tracks[i],i,report?.before[i],report?.after[i],byTrack[i].length)).join('')
  const other=rows.filter(r=>r.fromIndex<0&&r.toIndex<0)
- const notes=['이수 당시 기준으로 인정되는 전공학점을 비교해요.']
+ const notes=[report?'이수 당시 기준으로 인정되는 전공학점을 비교해요.':'취득 학점은 학사 기준 조회 후 표시돼요.']
  if(report?.converted)notes.push('일반선택으로 바뀌어도 총 취득학점은 그대로예요.')
  if(report?.pending||report?.unknown)notes.push('확인 중인 학점은 변경 후 인정 학점에서 제외했어요.')
  if(rows.some(r=>r.fromIndex>=0&&r.toIndex>=0&&r.fromIndex!==r.toIndex))notes.push('트랙을 옮긴 과목은 양쪽에 표시하고 한 번만 인정해요.')
- return `<p class="track-change-note">${notes.join(' ')}</p><div class="track23-grid">${panels}</div>`+
-  (other.length?`<section class="sim-unassigned"><h3>트랙 배정 미확정</h3><div class="track-change-list">${groups(other,-1)}</div></section>`:'')
+ return `<p class="track-change-note">${notes.join(' ')}</p>
+  <div class="track23-grid">${panels}</div>
+  <div class="sim-ledgers">${byTrack.map(trackLedger16).join('')}${trackLedger16(other,-1)}</div>`
 }

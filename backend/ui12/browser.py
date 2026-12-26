@@ -75,6 +75,10 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as w:
   for width in [375,768,1440]:
    p.set_viewport_size(dict(width=width,height=970))
    assert p.evaluate('document.documentElement.scrollWidth')<=width
+   if tab=='simtrack':
+    assert p.locator('#track-course-changes .track23-stats').count()==2
+    assert p.locator('#track-course-changes').evaluate('e=>e.scrollWidth<=e.clientWidth+1')
+    assert p.locator('#track-course-changes .sim-ledger').evaluate_all('els=>els.every(e=>e.scrollWidth<=e.clientWidth+1)')
    layout=p.locator('.sim-layout').bounding_box()
    form=p.locator('.sim-layout > .card').bounding_box()
    summary=p.locator('#sim-summary').bounding_box()
