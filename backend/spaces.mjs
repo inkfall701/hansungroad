@@ -1,5 +1,6 @@
 import { randomBytes, createHash } from 'node:crypto';
 import { passwordHash,passwordMatches } from './dist/auth.js';
+import { validWeekly29 } from './ui12/weekly-model.mjs';
 const domain='@demo.invalid';
 // Numeric IDs are still isolated in the virtual-only domain. They cannot be registered publicly.
 const allowed=/^(?:demo-[a-z0-9]{4,18}|[0-9]{7})$/;
@@ -52,7 +53,7 @@ export function validState(s){
   const okEntry=e=>typeof e?.code==='string'&&/^[A-Za-z0-9._-]{1,60}$/.test(e.code)&&Number.isFinite(e.term)&&e.term>0&&e.term<100;
   return s===null||!!(s&&typeof s==='object'&&s.profile&&Number.isInteger(s.profile.entry)&&
     Number.isFinite(s.profile.current)&&Array.isArray(s.history)&&s.history.length<=1000&&s.history.every(okEntry)&&
-    Array.isArray(s.plans)&&s.plans.length>0&&s.plans.length<=50&&s.plans.every(p=>typeof p?.id==='string'&&Array.isArray(p.leave)&&Array.isArray(p.tracks)&&p.tracks.length===2&&p.tracks.every(t=>typeof t==='string')&&Array.isArray(p.entries)&&p.entries.length<=550&&p.entries.every(okEntry))&&s.plans.some(p=>p.id===s.active));
+    Array.isArray(s.plans)&&s.plans.length>0&&s.plans.length<=50&&s.plans.every(p=>typeof p?.id==='string'&&Array.isArray(p.leave)&&Array.isArray(p.tracks)&&p.tracks.length===2&&p.tracks.every(t=>typeof t==='string')&&Array.isArray(p.entries)&&p.entries.length<=550&&p.entries.every(okEntry))&&s.plans.some(p=>p.id===s.active)&&validWeekly29(s.weekly29));
 }
 export async function writeSpace(db,u,b){
   if(!b||b.account!==u.name||!Number.isSafeInteger(b.rev)||!validState(b.body))return {error:'계정이나 입력 형식을 확인하세요.',status:400};

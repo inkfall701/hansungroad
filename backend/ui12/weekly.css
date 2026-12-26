@@ -1,0 +1,32 @@
+/* Persistent weekly timetable on the overview. */
+.week29{margin:12px 0 16px;padding:16px;min-width:0}
+.w29-head,.w29-actions,.w29-nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.w29-head{justify-content:space-between;align-items:flex-start}
+.w29-head h2{font-size:18px;margin:0 0 4px}
+.w29-head p,.w29-help{font-size:13px;color:#52647b;margin:6px 0;line-height:1.6;overflow-wrap:anywhere}
+.w29-nav{margin:10px 0}
+.w29-nav label{display:flex;gap:6px;align-items:center;font-size:13px}
+.w29-nav input{max-width:155px;padding:6px;border:1px solid #cad6e5;border-radius:5px}
+.w29-scroll{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+.w29-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));min-width:720px;border:1px solid #dbe5f1;border-radius:8px;overflow:hidden}
+.w29-day{min-width:0;border-right:1px solid #e2eaf4;min-height:112px;padding:5px;background:#fff}
+.w29-day:last-child{border-right:0}
+.w29-day-head{background:#f2f6fc;border-radius:4px;padding:6px 3px;text-align:center;color:#405c7c;font-size:12px}
+.w29-day-head.today{background:#dceaff;color:#174f9e}
+.w29-block{display:flex;flex-direction:column;gap:3px;border-radius:5px;padding:7px 6px;margin-top:5px;line-height:1.35;overflow-wrap:anywhere}
+.w29-block.class{background:#e7f0ff;color:#1e4b82;border-left:3px solid #6d9ce0}
+.w29-block.activity{background:#e5f4ec;color:#226443;border-left:3px solid #65ad85}
+.w29-block.collision{outline:1px solid #a86628}
+.w29-block b{font-size:13px}
+.w29-block small{font-size:11px}
+.w29-empty{font-size:13px;color:#748196;text-align:center;padding:8px}
+.w29-table{width:100%;min-width:680px;border-collapse:collapse;font-size:13px;table-layout:auto}
+.w29-table th,.w29-table td{padding:8px;text-align:left;vertical-align:top;border-bottom:1px solid #e1e8f2;white-space:normal;overflow-wrap:anywhere}
+.w29-table th{background:#f2f6fc;color:#294b71}
+.w29-table td small{display:block;font-size:12px;color:#586b81;margin-top:3px}
+.w29-alert,.w29-table td .w29-alert{color:#9b4b19}
+.week29 h3{font-size:15px;margin:14px 0 8px}
+.w29-preview{padding:10px;background:#edf5ff;border-radius:6px;font-size:13px;overflow-wrap:anywhere}
+#week-class29 [hidden]{display:none!important}
+#week-class29 textarea,#week-event29 textarea{width:100%;resize:vertical}
+@media(max-width:650px){.week29{padding:12px}.w29-head h2{font-size:16px}.w29-head .w29-actions{width:100%}.w29-head .w29-actions .btn{font-size:12px}.w29-grid{min-width:680px}}
