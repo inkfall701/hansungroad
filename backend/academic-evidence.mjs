@@ -6,14 +6,32 @@ import {indexHandbooks,departmentalNotes} from './handbooks.mjs'
 const file=name=>JSON.parse(readFileSync(new URL(name,import.meta.url),'utf8'))
 const raw=file('academic-evidence.json')
 const curriculum=file('curriculum-2026.json')
-const {year,asOf,scope,identical,unknown,held,spring2026,officialDescriptions}=raw
+const {year,asOf,scope,identical,unknown,held,spring2026}=raw
+const officialDescriptions={},officialCards={},officialDirectory={}
+const courseSources=file('course-sources.json')
+const normalized=s=>s.normalize('NFKC').replace(/[^가-힣a-z0-9]/gi,'').toLowerCase()
+const sourceLinks=new Set()
+for(const [group,out] of [['descriptions',officialDescriptions],['cards',officialCards],['directory',officialDirectory]]){
+ for(const [code,[title,credits,url]] of Object.entries(courseSources[group])){
+  const allowed=group==='directory'
+   ?/^https:\/\/(?:www\.)?hansung\.ac\.kr\/(?:Engineering|Design|SclScn|HmnArt|CreCon|futureplus)\/\d+\/subview\.do$/
+   :/^https:\/\/(?:www\.)?hansung\.ac\.kr\/curriculum\/(?:Engineering|Design|SclScn|HmnArt|CreCon|futureplus)\/\d+\/\d+\/artclView\.do$/
+  if(!allowed.test(url)||officialDescriptions[code]||officialCards[code]||sourceLinks.has(url)||!normalized(title)||!(credits>0)||
+    !curriculum.courses[code]?.some(([,,name,,points])=>normalized(name)===normalized(title)&&credits===points))
+   throw Error('Recheck course source '+code)
+  out[code]=url
+  if(group!=='directory')sourceLinks.add(url)
+ }
+}
+// Descriptive prerequisites provide context and never control registration or graduation.
+const prerequisites={Y040011:'Y040006'}
+for(const [code,before] of Object.entries(prerequisites)){
+ if(!officialDescriptions[code]||!curriculum.courses[before]?.some(r=>r[2]==='암호학의 기초'))
+  throw Error('Recheck prerequisite '+code)
+}
 // A dated registrar table is not a blanket transfer entitlement for another year.
 const regularSections=new Map()
-const {crossIndex,handbooks,counts:handbookCounts}=indexHandbooks(file('handbooks.json'),spring2026,curriculum)
-for(const [code,url] of Object.entries(officialDescriptions)){
- if(!curriculum.courses[code]||!/^https:\/\/(www\.)?hansung\.ac\.kr\/curriculum\/Engineering\/\d+\/\d+\/artclView\.do$/.test(url))
-  throw Error('Invalid course URL '+code)
-}
+const {crossIndex,handbooks,counts:handbookCounts}=indexHandbooks(file('handbooks.json'),spring2026,curriculum,raw.sections)
 const sources={
  time:'https://info.hansung.ac.kr/jsp_21/student/kyomu/siganpyo_aui.jsp',
  groups:'https://info.hansung.ac.kr/jsp_21/student/kyomu/kyokwamok_aui.jsp',
@@ -166,11 +184,12 @@ export function buildEvidence(items){
  }
  const counts={handbooks:handbookCounts,recognition:spring2026.recognition.length,disputed:spring2026.disputed.length,replacements:spring2026.replacements.length,
   units:new Set(spring2026.recognition.map(row=>row[0])).size,officialDescriptions:Object.keys(officialDescriptions).length,
+  officialCards:Object.keys(officialCards).length,officialDirectory:Object.keys(officialDirectory).length,prerequisites:Object.keys(prerequisites).length,
   sections:unique.size,byUnit:raw.sections.reduce((n,r)=>n+r[5].length,0),multi:raw.sections.filter(r=>r[5].length>1).length,
   terms:Object.fromEntries(Object.keys(scope).map(t=>[t,raw.sections.filter(r=>r[0]===t).length])),
   identical:Object.keys(identical).length,applied:new Set(Object.values(groups)).size,unresolved:Object.keys(unknown).length,
   held:held.length,lessons:Object.keys(lessons).length,edges:edges.length,careers:careers.length}
- const data={asOf,year,counts,scope,sources,sections,spring2026,handbooks,departmentalNotes,officialDescriptions,names,lessons,edges,careers,gates,identical,groups,unknown,held,
+ const data={asOf,year,counts,scope,sources,sections,spring2026,handbooks,departmentalNotes,officialDescriptions,officialCards,officialDirectory,prerequisites,names,lessons,edges,careers,gates,identical,groups,unknown,held,
   limits:{regular:18,carryMax:3,warning:15,seasonal:6}}
  const revision=asOf+'-'+createHash('sha256').update(JSON.stringify(data)).digest('hex').slice(0,14)
  return {revision,...data}

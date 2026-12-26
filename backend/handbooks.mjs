@@ -1,7 +1,10 @@
 import {createHash} from 'node:crypto'
+import {readFileSync} from 'node:fs'
 import {previousAssignments} from './academic-history.mjs'
 
+const {departments,audit}=JSON.parse(readFileSync(new URL('recheck.json',import.meta.url),'utf8'))
 export const departmentalNotes={
+ ...departments,
  V035:{url:'https://hansung.ac.kr/bbs/Engineering/1557/222699/artclView.do',
   text:'전공 39학점(기초 3, 필수 15, 선택 21). 2026년부터 전자종합설계와 별도로 1학기 시스템반도체캡스톤디자인을 이수하고, 놓친 경우 2학기 SoC캡스톤디자인을 이수합니다. 전국 경진대회 수상 대체는 교수회의 결정이 필요합니다. 변경 전에 충족한 요건에는 소급하지 않습니다.'},
  P01C:{url:'https://hansung.ac.kr/HmnArt/5618/subview.do',
@@ -14,10 +17,11 @@ export const departmentalNotes={
 
 // A row is scoped to the exact semester and destination unit. Keep the printed
 // category separate from the registrar category, including when they conflict.
-export function indexHandbooks(archive,spring,curriculum){
- const crossIndex=new Map(),handbooks=[],seen=new Set()
+export function indexHandbooks(archive,spring,curriculum,sections){
+ const crossIndex=new Map(),handbooks=[],seen=new Set(),published=new Set()
+ const recheck={reviewed:0,resolved:0,remaining:0,byIssue:{category:0,missing:0,inactive:0}}
  const counts={batchListed:0,batchReview:0,additionalListed:0,additionalReview:0,
-  totalListed:0,totalReview:0,byTerm:{},departmentalNotes:Object.keys(departmentalNotes).length}
+  totalListed:0,totalReview:0,byTerm:{},recheck,departmentalNotes:Object.keys(departmentalNotes).length}
  const current={year:2026,term:'SPRING',pageBase:spring.pageBase,offset:0,rows:spring.recognition,
   review:spring.disputed.map(r=>[...r,'disputed']),added:[],addedReview:[]}
  for(const book of [...archive,current].sort((a,b)=>b.year-a.year||a.term.localeCompare(b.term))){
@@ -27,8 +31,8 @@ export function indexHandbooks(archive,spring,curriculum){
     counts.byTerm[id]||offset!==(year===2021?3:0)||
     !/^https:\/\/(?:www\.hansung\.ac\.kr\/bbs\/hansung\/\d+\/\d+\/download\.do|learn\.hansung\.ac\.kr\/pluginfile\.php\?file=[\w%.+-]+\.pdf)$/.test(pageBase))
    throw Error('Invalid handbook '+id)
-  const listed=[],pending=[],references=[]
-  for(const [status,entries] of [['listed',rows],['review',review],['listed',added],['review',addedReview]]){
+  const listed=[],pending=[],references=[],rechecked=[]
+  for(const [originalStatus,entries] of [['listed',rows],['review',review],['listed',added],['review',addedReview]]){
    for(const [unit,code,category,page,issue,sourceName] of entries){
     const key=[id,unit,code].join(':')
     if(seen.has(key)||!/^[A-Z0-9]{4}$/.test(unit)||!/^[A-Z0-9]{7}$/.test(code)||
@@ -40,17 +44,49 @@ export function indexHandbooks(archive,spring,curriculum){
     references.push(value)
     const [name,cat,credits,active]=value??[]
     const problem=!ref?'missing':!active?'inactive':cat!==category?'category':sourceName&&sourceName!==name?'title':null
+    let publishedCode=code,status=originalStatus
     if(status==='listed'){
      if(problem||issue||!name||name==='null'||name==='과목명 확인 필요'||!(credits>0))throw Error('Stale listing '+key)
      listed.push([unit,code,category,page,name,credits])
     }else{
      if(!problem||(issue!==problem&&issue!=='disputed'))throw Error('Review changed '+key)
-     const reason={missing:'해당 소속 편성표에 같은 코드 없음',inactive:'편성표 비운영',
-      category:'편성표 '+cat,title:'편성표 과목명 ‘'+name+'’'}[problem]
-     pending.push([unit,code,category,page,sourceName||name||'',reason])
+     const check=audit[key]
+     if(!check||check.page!==page||check.issue!==problem||check.category!==category||!check.note)
+      throw Error('Recheck handbook review '+key)
+     recheck.reviewed++
+     // Preserve the original catalog hash and only publish the specific identity corroborated in both sources.
+     if(check.corrected){
+      const next=check.corrected
+      const rows=curriculum.courses[next]?.filter(([t,u])=>t===term&&u===unit)??[]
+      const slots=sections.filter(([t,c,,,,units])=>t===term&&c===next&&units.includes(unit))
+      if(key!=='2026-SPRING:T026:TO28014'||next!=='T028014'||rows.length!==1||
+        rows[0][2]!==check.expected||rows[0][3]!==category||rows[0][4]!==3||!rows[0][6]||
+        slots.length!==2||!['A','B'].every((s,i)=>slots.some(([,,mode,label,time])=>
+         mode==='주'&&label===s&&time===['창의관604 화2~4M','창의관604 화6~8M'][i])))
+       throw Error('Recheck handbook correction '+key)
+      publishedCode=next
+      listed.push([unit,next,category,page,check.expected,3])
+      status='listed'
+     }else if(check.checkPage){
+      if(id!=='2021-FALL'||problem!=='title'||check.expected!==name||check.sourceName!==sourceName||
+        !active||category!==cat||credits!==3)throw Error('Recheck handbook title '+key)
+      listed.push([unit,code,category,page,name,credits])
+      status='listed'
+     }else{
+      const reason={missing:'해당 소속 편성표에 같은 코드 없음',inactive:'편성표 비운영',category:'편성표 '+cat}[problem]
+      if(!reason)throw Error('Unclassified review '+key)
+      pending.push([unit,code,category,page,sourceName||name||'',reason])
+      recheck.byIssue[problem]++
+     }
+     if(status==='listed')recheck.resolved++
+     else recheck.remaining++
+     rechecked.push({...check,unit,originalCode:code,code:publishedCode,status})
     }
-    if(!crossIndex.has(code))crossIndex.set(code,[])
-    crossIndex.get(code).push({unit,category,page,year,term,status})
+    const resultKey=[id,unit,publishedCode].join(':')
+    if(published.has(resultKey))throw Error('Duplicate corrected row '+resultKey)
+    published.add(resultKey)
+    if(!crossIndex.has(publishedCode))crossIndex.set(publishedCode,[])
+    crossIndex.get(publishedCode).push({unit,category,page,year,term,status})
    }
   }
   if(book!==current){
@@ -64,7 +100,9 @@ export function indexHandbooks(archive,spring,curriculum){
   counts.byTerm[id]={listed:listed.length,review:pending.length}
   counts.totalListed+=listed.length
   counts.totalReview+=pending.length
-  handbooks.push({year,term,pageBase,offset,listed,review:pending})
+  handbooks.push({year,term,pageBase,offset,listed,review:pending,rechecked})
  }
+ if(recheck.reviewed!==Object.keys(audit).length||recheck.remaining!==counts.totalReview)
+  throw Error('Incomplete handbook recheck')
  return {handbooks,crossIndex,counts}
 }
