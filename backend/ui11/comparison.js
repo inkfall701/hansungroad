@@ -63,12 +63,11 @@ function comparison16(p,q){
  return `<section class="compare16"><h2>변경 전후 한눈에 보기</h2>
  <div class="stats16">${metric('전공 인정','earnedMajor','학점')+metric('전체 예상','expected','학점')+metric('검증 보류','held','학점')+metric('확인 사항',null,'건',x=>x.m.audit.issues.length)}</div>
  <p class="explain16">${esc(message+' '+timing+' '+help)}</p>
+ ${overlap16(a,b)}${timeline16(a,b)}
  <div class="sim-decision"><small>‘${esc(p.name)}’에만 적용해요. 이전 계획은 자동 백업되며 실제 학적과 이수 기록은 그대로예요.</small>
  <div class="row">${btn('취소','cancelsim')}${btn('현재 계획에 적용','savesim','primary')}</div></div>
- ${leave?timeline16(a,b):''}</section>
- ${simulationDetails16(p,q,a,b,leave)}
- <details class="card sim-charts"><summary>졸업요건 충족률${leave?'':'과 학기별 계획'} 비교</summary>
- <div class="compare16">${overlap16(a,b)+(leave?'':timeline16(a,b))}</div></details>`
+ </section>
+ ${simulationDetails16(p,q,a,b,leave)}`
 }
 
 function simulationDetails16(p,q,a,b,leave){
