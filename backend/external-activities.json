@@ -1,0 +1,19 @@
+{
+  "checked": "2026-12-27",
+  "rows": [
+    {"id":"HS24634","name":"반도체 직무와 취업 전략 온라인 교육","org":"한남대학교","type":"교육","end":"2027-01-13T23:59","eligibility":"15~34세 미취업 청년 · 선착순","tags":"전자 반도체 설계 기계 공학 취업","url":"https://career.hansung.ac.kr/ko/recruitment/activity/contest/view/24634"},
+    {"id":"HS24630","name":"AI 인사이트 캠퍼스 2기","org":"현대그룹","type":"교육","end":"2026-12-27","eligibility":"교육 기간 참여 가능 여부 확인 · 조기 마감 가능","tags":"AI 데이터 분석 개발 웹 엔지니어","url":"https://career.hansung.ac.kr/ko/recruitment/activity/program/view/24630"},
+    {"id":"HS24605","name":"고용노동부 AI캠퍼스 실무 프로젝트","org":"한국사립대학총장협의회 · 솔데스크","type":"교육","end":"2026-12-28","eligibility":"과정별 훈련 자격 확인","tags":"클라우드 AI 개발 웹 풀스택 로봇 데이터 MLOps","url":"https://career.hansung.ac.kr/ko/recruitment/activity/program/view/24605"},
+    {"id":"HS24588","name":"메타넷그룹 AI 인프라·플랫폼 엔지니어 과정","org":"KOSA","type":"교육","end":"2026-12-27","eligibility":"졸업·졸업예정자 등 · 고용보험 가입 조건 확인","tags":"AI 서비스 개발 인프라 플랫폼","minStudy":7,"url":"https://career.hansung.ac.kr/ko/recruitment/activity/contest/view/24588"},
+    {"id":"HS24551","name":"제17회 DB보험금융공모전","org":"DB김준기문화재단","type":"공모전","end":"2027-02-28","eligibility":"대학생·대학원생 · 개인 또는 2인","tags":"경제 금융 보험 경영 분석 기획","url":"https://career.hansung.ac.kr/ko/recruitment/activity/contest/view/24551"},
+    {"id":"HS24638","name":"2027년 상반기 체험형 청년인턴","org":"주택도시보증공사","type":"인턴","end":"2026-12-31T14:00","eligibility":"모집 분야별 지원 조건 확인","tags":"공공 행정 금융 주택","url":"https://career.hansung.ac.kr/ko/recruitment/alba/intern/view/24638"},
+    {"id":"HS24633","name":"2027년 상반기 JTI Korea Traineeship","org":"JTI코리아","type":"인턴","end":"2027-01-04T23:59","eligibility":"학부 3·4학년 또는 졸업생 · 한국어·영어 역량","tags":"커뮤니케이션 마케팅 영어","minStudy":5,"url":"https://career.hansung.ac.kr/ko/recruitment/alba/intern/view/24633"},
+    {"id":"HS24631","name":"채용연계형 인턴 모집","org":"LS메탈플러스","type":"인턴","end":"2026-12-30","eligibility":"직무별 인턴 지원 요건 확인","tags":"제조 금속 산업","url":"https://career.hansung.ac.kr/ko/recruitment/alba/intern/view/24631"},
+    {"id":"HS24628","name":"2027년 상반기 체험형 청년인턴","org":"서울물재생시설공단","type":"인턴","end":"2026-12-31T18:00","eligibility":"직무별 자격 요건 확인","tags":"환경 공공 행정 시설","url":"https://career.hansung.ac.kr/ko/recruitment/alba/intern/view/24628"},
+    {"id":"HS24616","name":"2027년 상반기 정보보안 채용형 인턴","org":"한국산업기술보호협회","type":"인턴","end":"2027-01-13T15:00","eligibility":"정보보안 직무의 세부 자격 확인","tags":"보안 정보보호 네트워크","url":"https://career.hansung.ac.kr/ko/recruitment/alba/intern/view/24616"},
+    {"id":"HS24597","name":"에브리데이사업부 인턴사원","org":"이마트","type":"인턴","end":"2026-12-28T23:59","eligibility":"2027년 1월 입사 가능자 · 세부 조건 확인","tags":"경영 유통 영업 상품 재고","url":"https://career.hansung.ac.kr/ko/recruitment/alba/intern/view/24597"},
+    {"id":"HS24589","name":"2027년 국내 청년 동포기업 인턴십","org":"재외동포청","type":"인턴","end":"2026-12-31T23:59","eligibility":"만 34세 이하 · 4학기 이상 수료 또는 졸업(예정)","tags":"무역 마케팅 행정 디자인 글로벌","minStudy":4.5,"url":"https://career.hansung.ac.kr/ko/recruitment/alba/intern/view/24589"},
+    {"id":"HS24582","name":"미국 조지아 물류사무 인턴","org":"FNS SCM","type":"인턴","end":"2026-12-31","eligibility":"미국 근무 및 지원 자격 확인","tags":"글로벌 물류 무역","url":"https://career.hansung.ac.kr/ko/recruitment/alba/intern/view/24582"},
+    {"id":"BDAI2027","name":"제2회 Vision AI 해커톤","org":"Superb AI · BDAI","type":"해커톤","end":"2027-01-10","eligibility":"개인 또는 최대 4인 · 비회원 가능","tags":"AI 데이터 개발 비전 제조 설계 물류 로봇","url":"https://gcontest.co.kr/front/m/comp/view/38408"}
+  ]
+}

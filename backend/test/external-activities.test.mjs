@@ -1,0 +1,92 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {runInNewContext} from 'node:vm'
+import {activeExternal,parseExternal,deadline,nextCheck,validLink} from '../external-activities.mjs'
+import {validState} from '../spaces.mjs'
+import seed from '../external-activities.json' with {type:'json'}
+const now=Date.parse('2026-12-27T00:00:00+09:00')
+const link=(id,title,posted='12-24')=>'<a class="tab-text" href="/ko/recruitment/activity/program/view/'+id+'"><span class="tit">'+title+'</span><span class="date">'+posted+'</span></a>'
+test('외부 공고는 학교 첫 화면의 원문 링크와 제목 내 마감일만 사용한다',()=>{
+ const html=link(24630,'[현대] AI 인사이트 캠퍼스 2기 교육생 모집 안내 (~12/27)')+
+  link(34567,'[주최] 웹 개발 해커톤 (~1/4, 14:00)')+link(34567,'[주최] 웹 개발 해커톤 (~1/4, 14:00)')+
+  link(24620,'[기관] 상충하는 마감일 (~1/2)')+link(24627,'[기관] 상충하는 연도 (~1/31)')+
+  link(34568,'[기관] 교육 (1/18~1/20,총10시간)')+link(34569,'[기관] 종료 (~12/26)')+
+  link(34570,'[기관] 날짜 오류 (~2/30)')+link(34571,'[기관] 외부 링크 (~1/3)').replace('/ko/','https://example.com/ko/')
+ const rows=activeExternal(parseExternal(html,now),now)
+ assert.deepEqual(rows.map(x=>x.id),['HS24630','HS34567'])
+ assert.equal(rows[1].end,'2027-01-04T14:00')
+ assert.equal(rows[1].type,'해커톤')
+ assert.equal(rows[1].org,'주최')
+ assert.equal(activeExternal(rows,Date.parse('2027-01-04T14:00:00+09:00')).length,0)
+ assert.throws(()=>parseExternal('<html>일시 점검</html>',now))
+ assert.equal(activeExternal(seed.rows,now).length,14)
+ assert.equal(activeExternal(seed.rows,Date.parse('2027-03-01T00:00:00+09:00')).length,0)
+ assert.ok(seed.rows.every(x=>validLink(x.id,x.url)))
+})
+test('한국 시간 오전 6시에 갱신하며 마감 시각과 날짜를 구별한다',()=>{
+ assert.equal(nextCheck(now),now+6*3600000)
+ assert.equal(nextCheck(now+6*3600000),now+30*3600000)
+ assert.equal(deadline('2026-12-27'),now+86400000-1)
+ assert.equal(deadline('2026-12-27T14:00'),now+14*3600000)
+ assert.ok(Number.isNaN(deadline('2026-12-27T25:00')))
+})
+function view(){
+ const p={id:'p',name:'진로 계획',tracks:['웹공학','기업경영'],entries:[],leave:[6]}
+ const state={profile:{studyTerm:4.5,entry:2025,current:4.5},setupDone:true,history:[],plans:[p],active:'p'}
+ const listeners={},toasts=[],panel={}
+ let modal='',writes=0
+ const ctx={state,plan:()=>p,goal32:()=> 'AI 서비스 개발',catalog:{a:{cr:3,name:'자료 분석'}},metrics:()=>({doneCodes:['a']}),
+  go:()=>'',esc:String,campusStore:{data:{externalFeed:seed},flush:async()=>{}},page:'outside',existingActivityButton39:()=>'',EXTERNAL_CATEGORIES:[],
+  calendarLabel:t=>'학기 '+t,ALL_TERMS:[3,4,4.5,5,5.5,6],planBlocked:(p,t)=>p.leave.includes(t),visibleTerm13:(t,c,b)=>t>=c&&!b,
+  save:()=>{writes++;return true},render(){},closeModal(){},showModal:(_,s)=>modal=s,toast:s=>toasts.push(s),confirm:()=>true,
+  document:{addEventListener:(k,f)=>(listeners[k]??=[]).push(f),querySelector:s=>s==='.out17-ideas'?panel:null}}
+ const file=readFileSync(new URL('../ui11/outside.js',import.meta.url),'utf8')
+ runInNewContext('Date.now=()=>'+now+';\n'+file,ctx)
+ const click=(out17,ref)=>listeners.click.forEach(fn=>fn({target:{closest:()=>({dataset:{out17,ref}})}}))
+ const submit=(ref,term,plan='p')=>listeners.submit.forEach(fn=>fn({target:{id:'external-plan17',matches:()=>false,dataset:{ref,plan},elements:{term:{value:term}}},preventDefault(){}}))
+ return {p,state,ctx,click,submit,panel,modal:()=>modal,writes:()=>writes}
+}
+test('진로와 학기에 맞는 실공고를 3개씩 보여 주고 닫으면 첫 세 건이 남는다',()=>{
+ const {p,state,ctx,click,panel}=view(),initial=ctx.outside17()
+ assert.match(initial,/진로 맞춤 교외활동/)
+ assert.doesNotMatch(initial,/활동 아이디어|HS24588|HS24633/)
+ assert.equal((initial.match(/<article>/g)||[]).length,3)
+ assert.match(initial,/공고 원문/)
+ click('more')
+ assert.ok((panel.innerHTML.match(/<article>/g)||[]).length>3)
+ assert.match(panel.innerHTML,/닫기/)
+ click('more')
+ assert.equal((panel.innerHTML.match(/<article>/g)||[]).length,3)
+ state.profile.studyTerm=4
+ const all={rows:[seed.rows.find(x=>x.id==='HS24589')]}
+ assert.equal(ctx.ranked17(p,[],all).length,0)
+ state.profile.studyTerm=4.5
+ assert.equal(ctx.ranked17(p,[],all).length,1)
+ state.profile.studyTerm=7
+ assert.ok(ctx.ranked17(p,[]).some(x=>x.id==='HS24588'))
+ const first=ctx.ranked17(p,[])[0]
+ assert.ok(!ctx.ranked17(p,[{name:first.name}]).some(x=>x.id===first.id))
+ assert.equal(ctx.ranked17(p,[],seed,deadline('2027-03-01')).length,0)
+})
+test('교외활동을 선택한 계획과 학기에만 저장하고 이수내역, 포인트 및 교과목은 변경하지 않는다',()=>{
+ const {p,state,ctx,click,submit,modal,writes}=view(),ref='BDAI2027'
+ const before=structuredClone(state)
+ click('plan',ref)
+ assert.match(modal(),/배치 학기/)
+ assert.doesNotMatch(modal(),/value="6"|value="3"/)
+ submit(ref,6);submit(ref,5,'other');submit('HS24588',5)
+ assert.equal(writes(),0)
+ submit(ref,5.5);submit(ref,4.5)
+ assert.equal(writes(),1)
+ assert.equal(p.external17[0].term,5.5)
+ assert.match(ctx.roadActivities17(p,5.5),/Vision AI 해커톤/)
+ assert.equal(ctx.roadActivities17(p,5),'')
+ assert.equal(validState(state),true)
+ assert.equal(validState({...state,plans:[{...p,external17:[{...p.external17[0],url:'javascript:alert(1)'}]}]}),false)
+ assert.equal(validState({...state,plans:[{...p,external17:[...p.external17,...p.external17]}]}),false)
+ click('unplan',ref)
+ assert.equal(p.external17.length,0)
+ delete p.external17
+ assert.deepEqual(state,before)
+})

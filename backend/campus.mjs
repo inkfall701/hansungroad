@@ -4,6 +4,7 @@ import {current,issue,signIn,readSpace,writeSpace} from './spaces.mjs';
 import {sources,tracks,years,describe,categories,makeRules,material} from './school.mjs';
 import {mountEvidence,evidenceBrowser} from './academic-evidence.mjs';
 import {mountAcademic} from './academics.mjs';
+import {mountExternal} from './external-activities.mjs';
 import {mountPrograms,asActivity} from './programs.mjs';
 import {progress,recommend} from './guide.mjs';
 import {selectAdvice13} from './ui12/eligibility.mjs';
@@ -101,6 +102,7 @@ export function mountCampus(app,ui,index,assets){
  let cache=null;
  mountAcademic(api,db);
  mountEvidence(api,db,material());
+ const external=mountExternal(api,db);
  const notices=mountPrograms(api,db,assets,()=>{cache=null;});
  async function common(){
   if(cache&&cache.until>Date.now())return cache;
@@ -118,7 +120,7 @@ export function mountCampus(app,ui,index,assets){
   if(!u)return res.type('html').send(login);
   const [space,reference]=await Promise.all([readSpace(db,u),common()]);
   const kept=new Set([...(space.body?.history||[]),...(space.body?.plans||[]).flatMap(p=>p.entries)].map(x=>x.code));
-  const data={account:u.name,manager:u.manager,rev:space.rev,body:space.body,...reference,
+  const data={account:u.name,manager:u.manager,rev:space.rev,body:space.body,...reference,externalFeed:external(),
     items:reference.items.filter(c=>!c.retired||(u.manager&&c.kind==='COURSE')||kept.has(c.code))};
   res.type('html').send(html.replace('<body>',()=>'<body><script type="application/json" id="campusData">'+safe(data)+'</script>'));
  });

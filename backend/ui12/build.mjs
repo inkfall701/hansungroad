@@ -92,6 +92,8 @@ export function apply12(path,s){
   s=s.replaceAll('rows.every(r=>r.actualRatio===100)',"rows.every(r=>r.status==='취득 충족')").replaceAll('rows.every(r=>r.projectedRatio===100)',"rows.every(r=>['취득 충족','계획상 충족'].includes(r.status))")
   return edit(s,'return {rows,basis,gap,retake,m,p};','return adjust12({rows,basis,gap,retake,m,p});').replace('학점·필수과목 중 낮은 값','학점 비율 표시 · 세부 기준은 판정에 별도 반영')
  case 'src/road-ui.js':
+  s=edit(s,'year,...p.entries.map(e=>yearOf(e.term))','year,...(p.external17||[]).map(e=>yearOf(e.term)),...p.entries.map(e=>yearOf(e.term))')
+  s=edit(s,'year*2-1,year*2,...p.entries.map(e=>e.term)','year*2-1,year*2,...(p.external17||[]).map(e=>e.term),...p.entries.map(e=>e.term)')
   // The add dialog already includes regular, extra and seasonal terms.
   s=replaceBlock(s,'<select id="filter" aria-label="활동 유형">',"${btn('실행 취소','roadundo'",'')
   s=edit(s,",shown=arr.filter(e=>filter==='전체'||kind(catalog[e.code])===filter)","")

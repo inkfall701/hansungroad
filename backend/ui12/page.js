@@ -235,18 +235,18 @@ function editor20(m){
  svg.setAttribute('aria-hidden','true')
  svg.querySelectorAll('text').forEach(n=>n.remove())
  const controls=rows.map((x,i)=>{
-  const pct=gap(x)!=null?Math.min(100,Math.round(1000*x.expected/x.target)/10)+'%':
+  const pct=gap(x)!=null?(x.expected>=x.target?100:Math.min(99.9,Math.round(1000*x.expected/x.target)/10))+'%':
    i===4&&!x.unknown&&Number.isFinite(x.expected)?x.expected+'학점':'—'
   const label=['교양필수','선필교','제1트랙','제2트랙','일선·일교','비교과'][i]
   return `<button type="button" data-axis20="${i}" aria-pressed="${i===axis20}" aria-label="${label} 계획 포함 ${pct} 추천 보기">${label}<b>${pct}</b></button>`
  }).join('')
  const title=axis20===2||axis20===3?axes20[axis20]+' · '+m.p.tracks[axis20-2]:axes20[axis20]
  const freeWithoutGoal=axis20===4&&!r.unknown&&!r.target&&Number.isFinite(r.expected)
- const status=freeWithoutGoal?'개인 목표 미설정':left===null?'기준 확인 필요':left?left+unit+' 부족':'목표량 도달'
+ const status=freeWithoutGoal?'개인 목표 미설정':left===null?'기준 확인 필요':left?axis20===4?'목표까지 '+left+unit:left+unit+' 부족':'목표량 도달'
  const summary=r.unknown||!Number.isFinite(r.earned)||!Number.isFinite(r.expected)?'이수 기록을 먼저 확인해 주세요.':'취득 '+r.earned+unit+' → 계획 포함 '+r.expected+unit+(r.target?' / '+r.target+unit:'')
  const chart=`<div class="panel-head"><h2>HSU HEXA</h2><span class="key11">━ 취득　┄ 계획 포함</span></div>
- <div class="radar11 map20">${svg.outerHTML}${controls}</div><p class="caption20">계획 포함 기준이에요. 영역을 눌러 추천을 확인하세요.</p>
- <div class="focus20"><b>${esc(title)}</b><strong>${status}</strong><small>${summary}${axis20===4&&r.target?' · 개인 목표':''}</small></div>
+ <div class="radar11 map20">${svg.outerHTML}${controls}</div><p class="caption20">계획 포함 기준이에요. ${rows[4].target&&!rows[4].personal?'일선·일교는 참고 목표 기준이에요. ':''}영역을 눌러 추천을 확인하세요.</p>
+ <div class="focus20"><b>${esc(title)}</b><strong>${status}</strong><small>${summary}${axis20===4&&r.target?(r.personal?' · 개인 목표':' · 참고 목표'):''}</small></div>
  ${el.querySelector('details')?.outerHTML||''}`
  const context=JSON.stringify([m.p.id,m.p.tracks,term20,axis20])
  if(context!==pickContext27){pickContext27=context;pickLimit27=pickStep27}
