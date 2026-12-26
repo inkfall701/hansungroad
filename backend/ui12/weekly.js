@@ -45,7 +45,7 @@
   }).join('')
   const rows=[...v.rows,...v.notes].map(r=>'<tr><td>'+h(r.date||r.from+' ~ '+r.to)+'</td><td>'+h(r.kind)+'</td><td><b>'+h(r.title)+'</b>'+(r.section?'<small>'+h(r.section)+'</small>':'')+'</td><td>'+h(r.time)+(r.conflict?'<small class="w29-alert">시간 겹침</small>':'')+'</td><td>'+h(r.source)+(r.detail?'<small>'+h(r.detail)+'</small>':'')+'</td><td>'+(r.id?btn29('수정','edit-event','btn sm','data-event29="'+h(r.id)+'"'):'—')+'</td></tr>').join('')
   const empty=rows?'':'<p class="w29-empty">등록된 일정이 없어요. 진로로드맵의 과목 시간을 설정하거나 비교과 일정을 추가해 주세요.</p>'
-  return '<section class="card week29" id="week29" aria-label="주간 시간표"><div class="w29-head"><div><h2>'+(current===week?'이번 주 시간표는 다음과 같습니다.':'선택한 주의 시간표')+'</h2><p>'+week.replaceAll('-','.')+' ~ '+v.dates[6].replaceAll('-','.')+' · '+h(plan().name)+' 기준</p></div><div class="w29-actions">'+btn29('엑셀 다운로드','export','btn primary')+btn29('수업 시간 설정','class')+btn29('＋ 일정 추가','event')+'</div></div>'+
+  return '<section class="card week29" id="week29" aria-label="주간 시간표"><div class="w29-head"><div><h2>'+(current===week?'이번 주 시간표':'선택한 주의 시간표')+'</h2><p>'+week.replaceAll('-','.')+' ~ '+v.dates[6].replaceAll('-','.')+' · '+h(plan().name)+' 기준</p></div><div class="w29-actions">'+btn29('엑셀 다운로드','export','btn primary')+btn29('수업 시간 설정','class')+btn29('＋ 일정 추가','event')+'</div></div>'+
    '<div class="w29-nav">'+btn29('‹ 이전 주','prev')+btn29('이번 주','today')+btn29('다음 주 ›','next')+'<label>날짜 선택 <input type="date" id="w29-date" min="1901-01-01" max="2199-12-31" value="'+week+'"></label></div>'+
    '<div class="w29-scroll" tabindex="0" role="region" aria-label="요일별 일정"><div class="w29-grid">'+cells+'</div></div>'+
    '<p class="w29-help">수업은 선택한 분반과 등록한 수업 기간을 기준으로 표시해요. 비교과는 계획에 담은 공고의 운영일을 기준으로 하며 실제 참여 확정과는 달라요. 학교 교시는 원문 표기 그대로 표시합니다.</p>'+
@@ -55,18 +55,16 @@
  }
  function paint29(){
   const el=document.getElementById('week29')
-  if(el&&page==='home'&&state.setupDone)el.outerHTML=weekCard29()
+  if(el&&page==='timetable'&&state.setupDone)el.outerHTML=weekCard29()
  }
- const baseHome29=workspaceViews.home
- workspaceViews.home=()=>{
-  const html=baseHome29()
-  if(!state.setupDone)return html
-  const d=part(html),anchor=d.querySelector('.hub-top')||d.querySelector('.heading')
-  anchor?.insertAdjacentHTML('afterend',weekCard29())
-  return d.innerHTML
+ workspaceViews.timetable=()=>{
+  const title=heading('개인시간표','수업과 비교과·교외활동 일정을 주별로 확인하고 관리할 수 있어요.',go('종합현황으로 돌아가기','home'))
+  if(!state.setupDone)return title+currentLine()
+  void refreshFeed29()
+  return title+currentLine()+weekCard29()
  }
  async function refreshFeed29(){
-  if(!sameOrigin()||document.hidden||page!=='home'||feedLoad||Date.now()-lastFeed<3600000)return
+  if(!sameOrigin()||document.hidden||page!=='timetable'||feedLoad||Date.now()-lastFeed<3600000)return
   lastFeed=Date.now()
   feedLoad=fetch('/api/v1/public/programs',{credentials:'omit',cache:'no-store'}).then(r=>{if(!r.ok)throw Error('feed');return r.json()}).then(data=>{
    if(!Array.isArray(data.programs))return
@@ -220,9 +218,9 @@
    void store29({...v,events:[...v.events.filter(x=>x.id!==id||x.planId!==row.planId),row]},'일정을 저장했어요.')
   }
  })
- // Only the open dashboard is refreshed; previous-week navigation is never overwritten.
- function tick29(){if(!state.setupDone||page!=='home'||document.hidden)return;if(!chosenWeek&&shownWeek!==monday29(today29()))paint29();void refreshFeed29()}
+ // Only the open timetable is refreshed; previous-week navigation is never overwritten.
+ function tick29(){if(!state.setupDone||page!=='timetable'||document.hidden)return;if(!chosenWeek&&shownWeek!==monday29(today29()))paint29();void refreshFeed29()}
  document.addEventListener('visibilitychange',tick29)
  if(sameOrigin())setInterval(tick29,60000)
- if(page==='home'&&state.setupDone){render();void refreshFeed29()}
+ if(page==='timetable')render()
 })()

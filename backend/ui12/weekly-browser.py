@@ -20,6 +20,10 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as w:
  p.add_init_script("Date.now=()=>Date.parse('2026-12-22T12:00:00+09:00')")
  p.goto((Path(folder)/'index.html').as_uri())
  p.evaluate("""()=>{const s=seed();Object.assign(s.profile,{entry:2025,current:4,studyTerm:4,track1:'웹공학',track2:'기업경영',name:'테스트'});s.timelineBase=2025;s.setupDone=true;s.plans[0].tracks=['웹공학','기업경영'];window.loadAcademicState(s);state.history=[{code:'REQ0311',term:4,status:'doing'}];render()}""")
+ assert p.locator('#week29').count()==0
+ assert p.locator('.hub-top + .hexa-panel').count()==1
+ p.get_by_role('button',name='학업 관리',exact=True).click()
+ p.get_by_role('button',name='개인시간표',exact=True).click()
  assert p.locator('#week29').count()==1
  assert '2026.12.21' in p.locator('#week29').inner_text()
  p.click('[data-w29="class"]')
@@ -36,6 +40,10 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as w:
  p.fill('#w29-event-end','10:30')
  p.click('#week-event29 button[type="submit"]')
  assert p.locator('.w29-block.activity').count()==1
+ assert p.locator('.w29-block.collision').count()==2
+ p.locator('#main [data-action="nav:home"]').click()
+ assert p.locator('#week29').count()==0 and p.locator('.hub-top + .hexa-panel').count()==1
+ p.evaluate("navigate('timetable')")
  assert p.locator('.w29-block.collision').count()==2
  p.click('[data-w29="next"]')
  assert p.locator('.w29-block').count()==0

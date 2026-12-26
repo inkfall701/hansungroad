@@ -24,7 +24,7 @@ function trackChangeRows(report,p,q,termNames){
   else continue
   const before=label(d.from,d.previous)||'기존 구분 확인 필요'
   const after=kind==='loss'?'일반선택':kind==='review'?'확인 필요':label(d.to,d.category)
-  const when=d.year?d.year+'년 '+(termNames[d.term]||d.term):'수강 연도 미확인'
+  const when=trackTerm16(d,termNames)
   rows.push({kind,name:d.name,code:d.code,credits:d.credits,when,before,after,reason:d.reason,fromIndex,toIndex})
  }
  const next=new Map(q.entries.map(x=>[x.id,x]))
@@ -62,12 +62,38 @@ function trackMeter16(a,b){
   </div></div>`
 }
 
-function trackPanel16(from,to,i,a,b,items,provisional){
+function trackTerm16(d,termNames){
+ return d.year?d.year+'년 '+(termNames[d.term]||d.term):'수강 연도 미확인'
+}
+
+// Only the earned ledger knows which track actually received a shared course.
+function retainedLedger16(rows,index,termNames){
+ if(!rows.length)return ''
+ const groups=[['전필','전공필수','required'],['전선','전공선택','elective'],['전기','전공기초','foundation']]
+ const body=groups.map(([kind,label,tone])=>{
+  const group=rows.filter(d=>d.category===kind).sort((a,b)=>a.name.localeCompare(b.name,'ko'))
+  if(!group.length)return ''
+  const credits=group.reduce((sum,d)=>sum+d.credits,0)
+  const courses=group.map(d=>`<tr>
+   <th scope="row"><b>${esc(d.name)}</b><small>${esc(d.code)} · ${esc(trackTerm16(d,termNames))}</small></th>
+   <td>${esc(d.credits)}</td><td><span class="state13 done">인정 유지</span></td>
+  </tr>`).join('')
+  return `<tbody class="ct-major-${tone}">
+   <tr><th scope="rowgroup" colspan="3"><div class="track-type-title">${label} (${kind})<span>${group.length}과목 · ${esc(credits)}학점</span></div></th></tr>
+   ${courses}</tbody>`
+ }).join('')
+ return `<table class="sim-retained" aria-label="제${index+1}트랙 인정 유지 과목">
+  <thead><tr><th scope="col">교과목</th><th scope="col">학점</th><th scope="col">인정 상태</th></tr></thead>
+  ${body}</table>`
+}
+
+function trackPanel16(from,to,i,a,b,items,kept,termNames,provisional){
  const before=a?.earned??provisional?.[0]?.credit?.[i]
  const after=b?.earned??provisional?.[1]?.credit?.[i]
  const delta=Number.isFinite(before)&&Number.isFinite(after)?after-before:null
  const title=from===to?from+' · 유지':from+' → '+to
- const countLabel=items.length?items.length+'과목':''
+ const countLabel=[items.length?'변경 '+items.length+'과목':'',kept.length?'유지 '+kept.length+'과목':''].filter(Boolean).join(' · ')
+ const empty=from===to?'인정이 유지되는 이수 과목이 없어요.':'과목 변경 없음'
  function stat(label,value,tone=''){
   return `<div class="${tone}"><small>${label}</small><strong>${value==null?'—':esc(value)+'<em>학점</em>'}</strong></div>`
  }
@@ -78,7 +104,8 @@ function trackPanel16(from,to,i,a,b,items,provisional){
   <div class="track23-stats">${stat('변경 전',before)}${stat('변경 후',after)}${stat('증감',delta>0?'+'+delta:delta,delta>0?'sim-up':delta<0?'sim-down':delta===0?'sim-even':'')}</div>
   ${trackMeter16(a,b)}
   ${breakdown?'<div class="sim-credit-detail">'+breakdown+'</div>':''}
-  ${items.length?trackLedger16(items,i):b?'<p class="sim-no-changes">과목 변경 없음</p>':''}
+  ${trackLedger16(items,i)}${retainedLedger16(kept,i,termNames)}
+  ${b&&!items.length&&!kept.length?'<p class="sim-no-changes">'+empty+'</p>':''}
  </section>`
 }
 
@@ -123,7 +150,11 @@ function trackImpactCards16(p,q,report=null,termNames={},provisional=null){
  const rows=trackChangeRows(report,p,q,termNames)
  const panels=p.tracks.map((from,i)=>{
   const items=rows.filter(r=>r.fromIndex===i||r.toIndex===i)
-  return trackPanel16(from,q.tracks[i],i,report?.before[i],report?.after[i],items,provisional)
+  const to=q.tracks[i]
+  const kept=from===to?(report?.details||[]).filter(d=>
+   d.status==='major'&&d.from===from&&d.to===to&&d.previous===d.category
+  ):[]
+  return trackPanel16(from,to,i,report?.before[i],report?.after[i],items,kept,termNames,provisional)
  }).join('')
  const other=rows.filter(r=>r.fromIndex<0&&r.toIndex<0)
  const notes=[report?'이수 당시 기준으로 인정되는 전공학점을 비교해요.':provisional?.every(t=>t?.credit)?'로드맵 기준 임시 집계예요. 이수 당시 학사 기준 확인 후 갱신돼요.':'취득 학점은 학사 기준 조회 후 표시돼요.']
