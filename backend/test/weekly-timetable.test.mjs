@@ -204,7 +204,7 @@ test('수강 중인 학점 과목만 불러오고 분반 선택으로 저장한�
  assert.equal(saves,3)
 })
 
-test('겨울학기 실제 14개 분반은 공휴일을 빼고 강의실 시간과 집중수업 기간을 반영한다',()=>{
+test('종정시 겨울학기 14개 분반은 과목별 공지에 덮어쓰지 않고 같은 학사일정을 따른다',()=>{
  const {sections}=JSON.parse(readFileSync(new URL('../academic-evidence.json',import.meta.url),'utf8'))
  const winter=sections.filter(r=>r[0]==='WINTER').map(([term,code,mode,section,raw])=>({
   ...course,term,code,mode,section,raw,source:'school',from:'2026-12-21',to:'2027-01-12'
@@ -213,15 +213,24 @@ test('겨울학기 실제 14개 분반은 공휴일을 빼고 강의실 시간�
  const all=['2026-12-21','2026-12-28','2027-01-04','2027-01-11'].flatMap(w=>weeklyRows29(w,winter,[],[]).rows)
  const blocks=code=>all.filter(r=>r.code===code)
  assert.ok(all.every(r=>r.start!=null&&r.end>r.start&&!['2026-12-25','2027-01-01'].includes(r.date)))
- for(const row of winter)assert.equal(blocks(row.code).length,row.code.startsWith('Y07')?5:15,row.code)
- for(const [code,from,to] of [['Y070008','2026-12-21','2026-12-28'],['Y070010','2026-12-29','2027-01-05'],['Y070006','2027-01-06','2027-01-12']]){
+ for(const row of winter)assert.equal(blocks(row.code).length,15,row.code)
+ for(const [code,start,end,clock] of [['Y070008',540,720,'1~3M'],['Y070010',720,900,'4~6M'],['Y070006',900,1080,'7~9M']]){
   const group=blocks(code)
-  assert.deepEqual([group[0].date,group.at(-1).date],[from,to])
-  assert.ok(group.every(r=>r.start===540&&r.end===1140))
+  assert.deepEqual([group[0].date,group.at(-1).date],['2026-12-21','2027-01-12'])
+  assert.ok(group.every(r=>r.start===start&&r.end===end&&r.time.includes(clock+'교시')&&r.source==='종정시 분반'))
  }
  for(const [code,start,end] of [['GEN0778',660,750],['GEN0966',540,660],['GEN0951',780,870],['R010119',600,780]]){
   assert.ok(blocks(code).every(r=>r.start===start&&r.end===end&&!r.place.includes('온라인')))
  }
+})
+test('같은 코드라도 변경된 종정시 교시 및 강의실이 시간표와 충돌 판정의 기준이다',()=>{
+ const c={...course,code:'Y070008',term:'WINTER',source:'school',raw:'미래관101 월4~6M'}
+ const later={...event,id:'later',start:'13:00',end:'14:00'}
+ const rows=weeklyRows29('2026-12-21',[c],[event,later],[]).rows
+ assert.deepEqual(rows.map(r=>[r.start,r.end,!!r.conflict]),[[570,630,false],[720,900,true],[780,840,true]])
+ assert.equal(rows[1].place,'미래관101')
+ const summer={...c,term:'SUMMER',from:'2026-06-23',to:'2026-07-13',raw:'상상관701 화1~3M'}
+ assert.equal(weeklyRows29('2026-06-22',[summer],[],[]).rows[0].time,'09:00~12:00 · 1~3M교시')
 })
 test('단일 분반 자동 표시와 선택 과목 정보는 읽기 전용이며 시간표를 열어도 계정이 바뀌지 않는다',async()=>{
  const views={},listeners={},panel={},details={},p={id:'p',name:'계획',entries:[]}
@@ -249,15 +258,16 @@ test('단일 분반 자동 표시와 선택 과목 정보는 읽기 전용이며
  assert.match(html,/2개 반영/)
  assert.match(html,/해당 학기 분반 정보 없음/)
  assert.doesNotMatch(html,/수업 시간 설정|직접 입력|수업 수정|data-enroll39|09:00~10:15/)
- assert.equal((html.match(/class="w29-block class/g)||[]).length,4)
- assert.match(html,/Y070008 · 09:00~19:00/)
- assert.doesNotMatch(html,/Y070010 · 09:00~19:00/)
+ assert.equal((html.match(/class="w29-block class/g)||[]).length,8)
+ assert.match(html,/Y070008 · 09:00~12:00 · 1~3M교시/)
+ assert.match(html,/Y070010 · 12:00~15:00 · 4~6M교시/)
+ assert.doesNotMatch(html,/09:00~19:00|집중수업/)
  click({w29:'class-info',key29:JSON.stringify(['p',2026,'WINTER','Y070010'])})
  assert.doesNotMatch(modal+details.innerHTML,/textarea|<input|직접 입력|수정|시간표 저장/)
- assert.match(details.innerHTML,/12.29 ~ 01.05/)
- assert.match(details.innerHTML,/09:00~19:00/)
+ assert.match(details.innerHTML,/12.21 ~ 01.12 · 종정시 기준/)
+ assert.match(details.innerHTML,/12:00~15:00 · 4~6M교시/)
  click({w29:'course-week'})
- assert.match(panel.outerHTML,/Y070010 · 09:00~19:00/)
+ assert.match(panel.outerHTML,/Y070010 · 12:00~15:00/)
  assert.equal(saves,0)
  assert.deepEqual(state,before)
 })

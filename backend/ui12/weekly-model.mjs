@@ -28,26 +28,19 @@ export function periods29(day){
  }))
 }
 export function hm29(minute){return [Math.floor(minute/60),minute%60].map(x=>String(x).padStart(2,'0')).join(':')}
-// 2026 winter notice, including the three intensive sections and public holidays.
-// https://hansung.ac.kr/bbs/hansung/2127/65041/download.do
-export function intensive29(c){
- if(c.year!==2026||c.term!=='WINTER'||c.section!=='A'||c.source!=='school')return null
- const dates={Y070008:['2026-12-21','2026-12-28'],Y070010:['2026-12-29','2027-01-05'],
-  Y070006:['2027-01-06','2027-01-12']}[c.code]
- return Array.isArray(dates)?{from:dates[0],to:dates[1]}:null
-}
+// Use the selected registrar section for every course. Notices must not replace
+// its weekday, period, room or term with a course-specific schedule.
 export function withClock29(slot,c){
  if(c.source!=='school'||c.year!==2026)return slot
  if(c.term==='WINTER'||c.term==='SUMMER'){
   if(slot.day>4||/온라인/.test(slot.place))return slot
-  if(intensive29(c))return {...slot,start:540,end:1140,time:'09:00~19:00 · 점심시간 포함'}
-  // Only convert known classroom blocks. Special summer programs use separate schedules.
-  if(c.term==='SUMMER'&&['Y070004','Y070008','GEN1030','W080034'].includes(c.code))return slot
-  const span={'1~2M':[540,660],'2~3M':[600,720],'2~4M':[600,780],'3~4':[660,750],
-   '3~4M':[660,780],'5~6':[780,870],'5~7M':[780,960]}[slot.time.replace('교시','')]
-  if(!span)return slot
-  const [start,end]=span
-  return {...slot,start,end,time:hm29(start)+'~'+hm29(end)}
+  // In the 2026 seasonal timetable each period starts on the hour from 09:00.
+  // A final M includes the second half of the last period. Keep unmapped slots as printed.
+  const range=slot.time.match(/^([1-9])[~-]([1-9])(M?)교시$/)
+  if(!range||Number(range[1])>Number(range[2]))return slot
+  const start=540+(Number(range[1])-1)*60
+  const end=540+(Number(range[2])-1)*60+(range[3]?60:30)
+  return {...slot,start,end,time:hm29(start)+'~'+hm29(end)+' · '+slot.time}
  }
  if(!['SPRING','FALL'].includes(c.term))return slot
  const [a,b]=slot.time.replace('교시','').split(/[~-]/),list=periods29(slot.day)
@@ -138,10 +131,9 @@ export function validWeekly29(v){
 }
 export function weeklyRows29(week,classes,events,programs){
  const dates=Array.from({length:7},(_,i)=>shiftDay29(week,i)),last=dates[6],rows=[],notes=[]
- for(const entry of classes){
-  const intensive=intensive29(entry),c=intensive?{...entry,...intensive}:entry
+ for(const c of classes){
   if(c.from>last||c.to<week)continue
-  const slots=classSlots29(c),base={kind:'수업',year:c.year,term:c.term,title:c.title,code:c.code,section:[c.mode,c.section].filter(Boolean).join(' '),source:c.source==='school'?(intensive?'학교 집중수업 공지':'학교 분반'):'이전 입력 내역',detail:slots.length?'':c.raw,from:c.from,to:c.to}
+  const slots=classSlots29(c),base={kind:'수업',year:c.year,term:c.term,title:c.title,code:c.code,section:[c.mode,c.section].filter(Boolean).join(' '),source:c.source==='school'?'종정시 분반':'이전 입력 내역',detail:slots.length?'':c.raw,from:c.from,to:c.to}
   if(!slots.length){notes.push({...base,date:'',time:/온라인/.test(c.raw)?'온라인 · 시간 미지정':'요일·시간 미표기'});continue}
   for(const slot of slots){
    const date=dates[slot.day]
@@ -211,4 +203,4 @@ export function xlsx29(sheets){
  for(const part of [...local,...central,end]){result.set(part,cursor);cursor+=part.length}
  return result
 }
-export const weeklyBrowser29=()=>[validDate29,shiftDay29,today29,monday29,clock29,periods29,hm29,intensive29,withClock29,lanes29,slots29,classSlots29,classKey29,validWeekly29,weeklyRows29,xml29,xlsx29].map(f=>f.toString()).join('\n')
+export const weeklyBrowser29=()=>[validDate29,shiftDay29,today29,monday29,clock29,periods29,hm29,withClock29,lanes29,slots29,classSlots29,classKey29,validWeekly29,weeklyRows29,xml29,xlsx29].map(f=>f.toString()).join('\n')
