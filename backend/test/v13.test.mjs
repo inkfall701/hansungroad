@@ -60,7 +60,7 @@ function transcriptFixture(){
  const m={doneCodes:[...done.keys()],audit:{done,current,accepted,held,proposed,pending}}
  const state={history:[{code:'failed',term:1,status:'failed'},{code:'retake',term:1,status:'failed'},
   {code:'elective',term:1,status:'done',grade:'F'},{code:'unrecognized',term:2,status:'cancelled'}]}
- const ctx={state,catalog,C,esc:String,calendarLabel:t=>'학기'+t,record12:()=>null,
+ const ctx={state,catalog,C,trackNames:{},esc:String,calendarLabel:t=>'학기'+t,record12:()=>null,
   table:(_,rows)=>rows.flat().join(' '),classify:c=>c.tracks.length?'일반선택':c.base}
  runInNewContext(files['src/course-ui.js'],ctx)
  return {ctx,p,m}
@@ -109,7 +109,7 @@ test('과목 조회는 영역과 미수강 스위치를 독립적으로 적용�
  const before=structuredClone([model,ctx.state])
  const noop=()=>''
  Object.assign(ctx,{requirementModel:()=>model,record12:()=>null,term12:()=>'',trackNames:{},trackRules:{},
-  heading:(title,hint)=>title+hint,go:noop,btn:noop,basisAvailable:()=>false,sourceNote:noop,currentLine:noop,
+  heading:(title,hint)=>title+hint,go:label=>label,btn:noop,basisAvailable:()=>false,sourceNote:noop,currentLine:noop,
   panel:(title,body)=>title+body,basisNotice:noop,status:()=> 'planned'})
  const print=(scope,filter)=>runInNewContext('trackGroupFilter='+JSON.stringify(scope)+';trackCourseFilter='+JSON.stringify(filter)+';trackCourseView()',ctx)
  const first=ctx.trackCourseView()
@@ -128,9 +128,29 @@ test('과목 조회는 영역과 미수강 스위치를 독립적으로 적용�
  assert.match(active,/class="state13 failed">미취득/)
  assert.match(print('track1','all'),/class="state13 untaken">미수강/)
  assert.match(active,/예상 학점 제외/)
+ assert.doesNotMatch(active,/점검/)
  assert.match(print('common','taken'),/retake/)
  assert.equal(print('all','taken'),first)
  assert.deepEqual([model,ctx.state],before)
+})
+test('이수내역 상세는 로드맵과 같은 행에 개설 학기와 실제 수강 학기를 분리해 표시한다',()=>{
+ const {ctx,p,m}=transcriptFixture()
+ const {general,major}=ctx.transcriptRows54(p,m,true)
+ ctx.record12=()=>({offeredTerms:['SPRING','WINTER'],catalogYear:2026})
+ ctx.term12=String
+ ctx.trackNames.C='타 트랙'
+ const before=structuredClone([p,m,ctx.state])
+ const html=ctx.courseDetails55(general.find(c=>c.id==='summer'),p,m)
+ const labels=[...html.matchAll(/class="listrow"><span>([^<]+)<\/span>/g)].map(x=>x[1])
+ assert.deepEqual(labels,['과목 코드','학점 / 포인트','기본 이수구분','내 계획 인정 구분','인정 트랙','개설 학기','선수과목','수강 학기'])
+ assert.match(html,/2026년 1학기 · 겨울 계절학기/)
+ assert.match(html,/수강 학기<\/span><b>2026년 겨울 계절학기/)
+ assert.doesNotMatch(html,/data-action=|<select|<input|<dl>/)
+ const other=ctx.courseDetails55(general.find(c=>c.id==='outside'),p,m)
+ assert.match(other,/기본 이수구분<\/span><b>전선[\s\S]*내 계획 인정 구분<\/span><b>일반선택[\s\S]*인정 트랙<\/span><b>타 트랙/)
+ const unused=ctx.courseDetails55(major.find(c=>c.id==='unused'),p,m,'A')
+ assert.doesNotMatch(unused,/수강 학기|data-road55/)
+ assert.deepEqual([p,m,ctx.state],before)
 })
 test('재수강 계획만 세운 F 과목은 미취득으로 남고 수강 후에는 최신 이수 결과를 보여준다',()=>{
  const {ctx,p,m}=transcriptFixture()

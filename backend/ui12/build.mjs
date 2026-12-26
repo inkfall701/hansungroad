@@ -32,7 +32,6 @@ export function apply12(path,s){
   s=edit(s,"case 'savehistory':{let code=$('hcode').value,", "case 'savehistory':{if(!$('hcode').value||$('hterm').disabled&&!$('hterm').value)return toast('과목과 학기를 선택하세요.');let code=$('hcode').value,")
   s=edit(s,'<input type="number" id="pcalsem" min="1" max="2" value="${Math.floor(s.current)%2?1:2}" required>',
    '<select id="pcalsem" required><option value="1" ${Math.floor(s.current)%2?"selected":""}>1학기</option><option value="2" ${Math.floor(s.current)%2?"":"selected"}>2학기</option></select>')
-  s=edit(s,"$('simterm')?.nextElementSibling?.dataset.valid==='true'","!!$('simterm')?.value")
   s=edit(s,"function addModal(t){showModal('과목·활동 추가',","function addModal(t){if(page==='road')return batchModal(t);const historyOnly=['activity','outside'].includes(page);showModal(historyOnly?'기존 활동을 계획에 추가':'과목·활동 추가',")
   s=edit(s,'<label>배치 학기</label><select id="addtarget">','<label for="addtarget">배치 학기</label><select id="addtarget">')
   s=edit(s,'<label>검색</label><input id="addsearch" placeholder="과목명 · 과목코드 · 활동명">', `<label for="addsearch">검색</label><input id="addsearch" placeholder="\${historyOnly?'활동명 · 활동 코드':'과목명 · 과목코드 · 활동명'}">`)
@@ -63,6 +62,11 @@ export function apply12(path,s){
    "function simulation(){const p=plan();return `<div class=\"card\"><h2>${simType==='track'?'트랙 선택':'휴학 기간 선택'}</h2>")
   s=replaceBlock(s,"${btn('비교안 생성','runsim'",'function invalidateSim(){',
    "${btn('변경 결과 보기','runsim','primary')}</div>`}\n")
+  // The return date belongs to the computed summary and timeline, not the input form.
+  s=replaceBlock(s,'<p class="small muted" id="returnslot">',"`}${btn('변경 결과 보기'",'')
+  s=replaceBlock(s,"if($('returnslot')){const valid=",'\n','}')
+  s=edit(s,"if($('returnslot'))$('returnslot').textContent='복귀 예정 계획 슬롯: 선택 불가'",'')
+  s=edit(s,'복무·복학 예정 기간 직접 입력','복무 기간을 학기 단위로 입력하세요')
   s=edit(s,"조건이 변경되었습니다. 비교안을 다시 생성하세요.","조건이 바뀌었어요. 변경 결과를 다시 확인하세요.")
   s=edit(s,"function createSim(){const p=plan(),b=clone(p);","function createSim(){const p=plan(),b=clone({...p,versions:[]});")
   // Previews are transient. Don't serialize a second roadmap or revive an old preview.
