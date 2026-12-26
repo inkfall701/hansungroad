@@ -21,7 +21,7 @@ sidebarHTML=function(){
 }
 const navigate11=navigate
 navigate=function(id){
- if(id==='activity'&&programTab==='external')programTab='recommend'
+ if(id==='activity'&&programTab==='external')programTab='catalog'
  navigate11(id)
 }
 function roadmap(full){
@@ -58,7 +58,8 @@ workspaceViews.outside=()=>{
   const d=part(programActivityView())
   d.querySelector('.program-tabs')?.remove()
   d.querySelector('.program-summary')?.remove()
-  d.querySelector('.heading').outerHTML=heading('교외활동','활동 유형별 인정 조건과 제출할 증빙을 확인하세요.')
+  d.querySelector('.heading').outerHTML=heading('교외활동','참여 중인 활동을 기록하고 진로와 연결해 보세요.')
+  d.querySelector('.heading').insertAdjacentHTML('afterend',outside17())
   return d.innerHTML
  }finally{programTab=before}
 }
