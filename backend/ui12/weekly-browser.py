@@ -33,13 +33,21 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as w:
  p.fill('#w29-class-to','2026-12-23')
  p.click('#week-class29 button[type="submit"]')
  assert p.locator('.w29-block.class').count()==1
- p.click('[data-w29="event"]')
+ p.locator('[data-w29="slot"][data-date29="2026-12-22"][data-start29="18:55"]').click()
+ assert p.input_value('#w29-event-date')=='2026-12-22'
+ assert p.input_value('#w29-event-start')=='18:55'
+ assert p.input_value('#w29-event-end')=='19:45'
+ assert p.input_value('#w29-event-kind')=='개인 일정'
+ p.select_option('#w29-event-kind','비교과')
  p.fill('#w29-event-title','테스트 비교과')
  p.fill('#w29-event-date','2026-12-21')
  p.fill('#w29-event-start','09:30')
  p.fill('#w29-event-end','10:30')
  p.click('#week-event29 button[type="submit"]')
  assert p.locator('.w29-block.activity').count()==1
+ assert p.locator('.w29-overlap').count()==2
+ assert p.locator('.w29-day').count()==7
+ assert '테스트 강의실' in p.locator('.w29-block.class').inner_text()
  assert p.locator('.w29-block.collision').count()==2
  p.locator('#main [data-action="nav:home"]').click()
  assert p.locator('#week29').count()==0 and p.locator('.hub-top + .hexa-panel').count()==1
