@@ -55,6 +55,8 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as w:
  for tab in ['simleave','simtrack']:
   p.evaluate('t=>navigate(t)',tab)
   if tab=='simtrack':
+   own=p.evaluate('[state.profile.track1,state.profile.track2]')
+   assert [p.locator('#simtrack1').input_value(),p.locator('#simtrack2').input_value()]==own
    p.select_option('#simtrack2',p.evaluate('Object.keys(trackNames).find(t=>!plan().tracks.includes(t))'))
   p.click('[data-action=runsim]')
   assert p.locator('.stats16 strong').count()==4
@@ -64,6 +66,9 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as w:
    assert p.locator('.pause16').count()
    assert '복학 예정' in p.locator('.line16').inner_text()
    assert '아직 계산' in p.locator('#simpreview > .sim-full').inner_text()
+  else:
+   assert '졸업 타임라인' not in p.locator('#simpreview').inner_text()
+   assert p.locator('#track-course-changes .track23-panel').count()==2
   assert p.locator('#simpreview [data-action=savesim]').is_visible()
   assert p.locator('#simpreview [data-action=cancelsim]').is_visible()
   assert p.evaluate('JSON.stringify([plan(),state.history])')==original
@@ -100,14 +105,17 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as w:
  p.select_option('#simtrack2',alternatives[1])
  p.click('[data-action=runsim]')
  assert p.evaluate('simResult.tracks')==alternatives[:2]
+ assert [p.locator('#simtrack1').input_value(),p.locator('#simtrack2').input_value()]==alternatives[:2]
+ p.click('[data-action=cancelsim]')
+ assert [p.locator('#simtrack1').input_value(),p.locator('#simtrack2').input_value()]==own
+ p.select_option('#simtrack1',alternatives[0])
  p.evaluate("navigate('home');navigate('simtrack')")
- assert p.locator('#simtrack1').input_value()==alternatives[0]
- assert p.locator('#simtrack2').input_value()==alternatives[1]
- assert p.locator('#simpreview > .compare16').count()==1
+ assert [p.locator('#simtrack1').input_value(),p.locator('#simtrack2').input_value()]==own
+ assert not p.locator('#simpreview > .compare16').count()
  for width in [375,768,1440]:
   p.set_viewport_size(dict(width=width,height=970))
   assert p.evaluate('document.documentElement.scrollWidth')<=width
- print('PASS single or dual track changes, swapped tracks, invalid pairs, original protected, selections retained')
+ print('PASS single or dual track changes, swapped tracks, invalid pairs, original protected, profile defaults restored')
  print('PASS simulation overlay, timeline, protected plan, responsive widths')
  p.evaluate("navigate('activity')")
  assert p.locator('.program-tabs button').all_text_contents()[:2]==['전체 프로그램','맞춤 추천']

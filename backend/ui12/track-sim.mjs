@@ -1,4 +1,4 @@
-// Independent track choices; keep legacy draft migration and original plan isolation.
+// Independent track choices; keep a selection only for the current visit to the simulator.
 function normalizeTargets22(current,choices,names){
  return current.map((t,i)=>typeof choices?.[i]==='string'&&Object.hasOwn(names,choices[i])?choices[i]:t)
 }
@@ -10,24 +10,11 @@ function trackTargetError22(current,chosen,names){
  return ''
 }
 
-function simOwnerKey22(p){return JSON.stringify([p.id,p.tracks])}
-
-function restoredTargets22(p,draft,names,stamp){
- if(draft?.active!==p.id)return [...p.tracks]
- if(draft.simOwner22===simOwnerKey22(p)&&Array.isArray(draft.simChoices22))return normalizeTargets22(p.tracks,draft.simChoices22,names)
- if(draft.simType==='track'&&draft.simResult?.simStamp===stamp&&Array.isArray(draft.simResult.tracks))return normalizeTargets22(p.tracks,draft.simResult.tracks,names)
- if(draft.simType==='track'&&typeof draft.simTrack==='string'&&Object.hasOwn(names,draft.simTrack)&&!p.tracks.includes(draft.simTrack)){
-  const choices=[...p.tracks]
-  choices[draft.simSlot===0?0:1]=draft.simTrack
-  return choices
- }
- return [...p.tracks]
-}
-
 function syncSimTargets22(p){
- const key=simOwnerKey22(p)
+ const own=[state.profile.track1,state.profile.track2]
+ const key=JSON.stringify([p.id,p.tracks,own])
  if(simState22!==state||simOwner22!==key){
-  simChoices22=restoredTargets22(p,state.uiDraft,trackNames,recoveryStamp(p))
+  simChoices22=own[0]!==own[1]&&own.every(t=>t&&Object.hasOwn(trackNames,t))?own:[...p.tracks]
   simState22=state
   simOwner22=key
  }else simChoices22=normalizeTargets22(p.tracks,simChoices22,trackNames)
@@ -40,7 +27,7 @@ function simFields22(p){
  const fields=p.tracks.map((current,i)=>{
   const missing=!Object.hasOwn(trackNames,simChoices22[i])
   const options=(missing?'<option value="" selected disabled>트랙 선택</option>':'')+names.map(t=>`<option value="${esc(t)}"${t===simChoices22[i]?' selected':''}>${esc(trackNames[t]||t)}${t===current?' (유지)':''}</option>`).join('')
-  return `<div class="field"><label for="simtrack${i+1}">제${i+1}트랙</label><select id="simtrack${i+1}">${options}</select><span class="tiny muted">현재: ${esc(trackNames[current]||current||'미설정')}</span></div>`
+  return `<div class="field"><label for="simtrack${i+1}">제${i+1}트랙</label><select id="simtrack${i+1}">${options}</select><span class="tiny muted">현재 로드맵: ${esc(trackNames[current]||current||'미설정')}</span></div>`
  }).join('')
  const duplicate=simChoices22[0]&&simChoices22[0]===simChoices22[1]
  return fields+`<p class="small ${duplicate?'notice info':'muted'}" role="status">${duplicate?'서로 다른 트랙을 선택하세요.':'한 트랙만 바꾸거나 두 트랙을 함께 변경할 수 있어요. 현재 트랙을 선택하면 유지돼요.'}</p>`
@@ -52,7 +39,8 @@ function applyTrackSimulation22(s){
   s=s.replaceAll(from,()=>to)
  }
  once("simType='track',simTrack=Object.keys(trackNames).find(t=>![state.profile.track1,state.profile.track2].includes(t))||state.profile.track2,simTerm=","simType='track',simChoices22=null,simOwner22=null,simState22=null,simTerm=")
- once('active:state.active,simType,simTrack,simTerm','active:state.active,simType,simChoices22,simOwner22,simTerm',2)
+ once('active:state.active,simType,simTrack,simTerm','active:state.active,simType,simTerm',2)
+ once("const type=p==='simtrack'?'track':'leave';","const type=p==='simtrack'?'track':'leave';if(type==='track'){simOwner22=null;simResult=null;}")
  once('({simType,simTrack,simTerm','({simType,simTerm')
  const a=s.indexOf('`<div class="field"><label>제2트랙 변경</label><select id="simtrack">')
  const b=s.indexOf('`:`<div class="field"><label>휴학 시작 실제 학기',a)
@@ -61,7 +49,7 @@ function applyTrackSimulation22(s){
  once("let tr=$('simtrack').value;if(!Object.hasOwn(trackNames,tr)||p.tracks.includes(tr))return toast('현재와 다른 트랙을 선택하세요.');b.tracks=[p.tracks[0],tr];b.name=p.name+' · '+tr+' 비교안';","const chosen=[$('simtrack1')?.value,$('simtrack2')?.value];const problem=trackTargetError22(p.tracks,chosen,trackNames);if(problem)return toast(problem);syncSimTargets22(p);simChoices22=[...chosen];b.tracks=[...chosen];b.name=p.name+' · '+chosen.join(' · ')+' 비교안';")
  once("if(!Object.hasOwn(trackNames,simTrack)||p.tracks.includes(simTrack))simTrack=Object.keys(trackNames).find(t=>!p.tracks.includes(t))||p.tracks[1];","syncSimTargets22(p);")
  once("else if(id==='simtrack'){simTrack=e.target.value;invalidateSim()}","else if(id==='simtrack1'||id==='simtrack2'){syncSimTargets22(plan());simChoices22=simChoices22.map((t,i)=>i===(id==='simtrack1'?0:1)?e.target.value:t);invalidateSim();render();$(id)?.focus({preventScroll:true})}")
- return [normalizeTargets22,trackTargetError22,simOwnerKey22,restoredTargets22,syncSimTargets22,simFields22].map(fn=>fn.toString()).join('\n')+'\n'+s
+ return [normalizeTargets22,trackTargetError22,syncSimTargets22,simFields22].map(fn=>fn.toString()).join('\n')+'\n'+s
 }
 
-export {normalizeTargets22,trackTargetError22,simOwnerKey22,restoredTargets22,applyTrackSimulation22}
+export {normalizeTargets22,trackTargetError22,applyTrackSimulation22}

@@ -69,7 +69,7 @@ test('both built views show results, course changes and in-place controls with n
  for(const type of ['track','leave']){
   const {ctx}=fixture(type)
   Object.assign(ctx,{
-   NAV:[],esc:String,workspaceViews:{},currentLine:()=>'',sourceNote:()=>'',simTerm:5,leaveDuration:1,
+   NAV:[],esc:String,catalog:{},workspaceViews:{},currentLine:()=>'',sourceNote:()=>'',simTerm:5,leaveDuration:1,
    termOptions:()=>'',leaveTypes:['일반휴학'],leaveInfo:()=>'',studyAt:()=>5,termName:String,year12:String,
    requirementModel:()=>({m:{held:0,expected:3,earned:3,earnedMajor:3,audit:{issues:[]}}}),
    labels:['a','b','c','d','e','f'],values:()=>Array(6).fill({target:1,expected:0}),report32:()=>({'졸업 예상':'산정 보류'}),
@@ -84,18 +84,25 @@ test('both built views show results, course changes and in-place controls with n
   assert.match(result,/id="sim-summary"[\s\S]*?class="explain16"[\s\S]*?<\/section>\s*<div class="sim-full">/)
   const full=result.slice(result.indexOf('<div class="sim-full">'))
   assert.doesNotMatch(full,/id="hx-transfer-preview"/)
-  assert.match(full,/<div class="plot16"><svg[\s\S]*?졸업 타임라인[\s\S]*?현재 계획에 적용[\s\S]*?학점과 학기 상세 비교[\s\S]*?id="track-course-changes"/)
+  assert.match(full,/<div class="plot16"><svg[\s\S]*?현재 계획에 적용[\s\S]*?id="track-course-changes"/)
+  if(type==='track'){
+   assert.doesNotMatch(full,/졸업 타임라인|학점과 학기 상세 비교|세부 변경|class="line16"/)
+   assert.match(full,/트랙별 학점 및 과목 변경[\s\S]*?제1트랙[\s\S]*?웹공학 → 빅데이터[\s\S]*?제2트랙[\s\S]*?기업경영 · 유지/)
+   assert.equal(full.match(/class="card track23-panel"/g).length,2)
+  }else{
+   assert.match(full,/졸업 타임라인[\s\S]*?학점과 학기 상세 비교[\s\S]*?휴학으로 이동하는 과목[\s\S]*?과목명/)
+   assert.doesNotMatch(full,/track23-panel/)
+  }
   assert.equal(result.match(/id="hx-transfer-preview"/g)?.length||0,type==='track'?1:0)
   if(type==='track')assert.match(result,/class="explain16"><p>.*<\/p><div id="hx-transfer-preview" data-plan-major="3"/)
   assert.equal(result.match(/class="plot16"/g)?.length,1)
   assert.doesNotMatch(result.slice(0,result.indexOf('class="plot16"')),/<details\b/)
   assert.match(result,/현재 계획에 적용/)
   assert.match(result,/data-action="cancelsim"/)
-  assert.match(result,/학점과 학기 상세 비교/)
-  assert.match(result,/id="track-course-changes".*과목명/)
   assert.doesNotMatch(result,/비교안 보관|비교안 생성|비교안 저장/)
   ctx.cancelSimulation()
   assert.doesNotMatch(render(),/현재 계획에 적용/)
+  if(type==='track')assert.deepEqual(Array.from(ctx.simChoices22),ctx.plan().tracks)
  }
 })
 test('earned-course details suppress duplicate totals but keep different estimates and pending evidence',()=>{

@@ -70,3 +70,14 @@
 .line16 .end16{color:#124e93;background:#dcecff;font-weight:700}
 @container(max-width:670px){.sim-summary>.stats16{grid-template-columns:repeat(2,minmax(0,1fr))}.plot16{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:no-preference){.after16{animation:compareIn .38s ease-out;transform-origin:165px 136px}@keyframes compareIn{from{opacity:0;transform:scale(.9)}}}
+#track-course-changes .track23-grid{align-items:stretch}
+#track-course-changes .track23-panel{container-type:inline-size;margin:0;overflow-wrap:anywhere}
+#track-course-changes .track23-heading h2{line-height:1.45;word-break:keep-all}
+#track-course-changes .track23-stats strong{font-size:clamp(18px,5cqw,23px);font-variant-numeric:tabular-nums}
+#track-course-changes .track-change-list{margin-top:14px}
+.sim-credit-detail{display:flex;flex-wrap:wrap;gap:4px 14px;padding:10px 12px;background:#f4f7fb;border-radius:8px;color:#50657e;font-size:13px}
+.sim-credit-detail span{white-space:nowrap}
+.sim-credit-detail b{color:#233e64}
+.sim-unassigned{border-top:1px solid #d9e2ef;margin-top:16px;padding-top:14px}
+.sim-last-term{padding:0 16px 10px;font-size:13px;color:#50657e}
+@container(max-width:680px){#track-course-changes .track23-grid{grid-template-columns:minmax(0,1fr)}}
