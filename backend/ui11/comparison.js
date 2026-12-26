@@ -32,18 +32,30 @@ function overlap16(a,b){
  <small>각 계획의 예상 학점·포인트 기준이에요. —는 기준이나 이력이 없어 비교할 수 없는 항목이에요. 일선·일교는 개인 목표 또는 자동 계산한 참고 목표로 비교해요. 졸업 판정에는 사용하지 않아요.</small></div></div>`
 }
 function timeline16(a,b){
- const start=Math.floor(state.profile.current)
- const last=Math.max(Math.floor(a.end),Math.floor(b.end),b.p.leaveScenario.start+b.p.leaveScenario.duration,...ALL_TERMS.filter(t=>Number.isInteger(t)&&(planBlocked(a.p,t)||planBlocked(b.p,t))).map(t=>t+1))
+ const start=state.profile.current
+ const last=Math.max(a.end,b.end,b.p.leaveScenario.start+b.p.leaveScenario.duration,...ALL_TERMS.filter(t=>Number.isInteger(t)&&(planBlocked(a.p,t)||planBlocked(b.p,t))).map(t=>t+1))
  if(last===start&&!a.valid&&!b.valid)return '<h3>졸업 타임라인</h3><p>현재 학기 이후에 배치된 과목이 없어요. 로드맵에 수강 계획을 추가하면 학기별로 비교할 수 있어요.</p>'
- const dates=Array.from({length:last-start+1},(_,i)=>start+i)
- function band(x,name){
-  return '<tr><th scope="row">'+name+'</th>'+dates.map(t=>{
-   const leave=planBlocked(x.p,t),end=t===Math.floor(x.end)
-   const text=leave?'휴학':planBlocked(x.p,t-1)?'복학 예정':end&&x.end>t?'계절 포함':end&&x.valid?'요건 충족 예상':t===start?'현재':x.p.entries.some(e=>Math.floor(e.term)===t)?'계획':'—'
-   return '<td class="'+(leave?'pause16':text==='복학 예정'?'return55':end&&x.end>start?'end16':'')+'">'+text+'</td>'
-  }).join('')+'</tr>'
+ // Keep the current term and scheduled summer/winter courses separate from regular semesters.
+ const dates=new Set([start,a.end,b.end])
+ for(let t=Math.ceil(start);t<=last;t++)dates.add(t)
+ for(const e of [...a.p.entries,...b.p.entries])if(e.term>=start&&e.term<=last)dates.add(e.term)
+ function cell(x,t){
+  const leave=planBlocked(x.p,t),end=t===x.end
+  const returning=Number.isInteger(t)&&t>start&&planBlocked(x.p,t-1)&&!leave
+  const text=leave?'휴학':returning?'복학 예정':end&&x.valid?'요건 충족 예상':t===start?'현재':x.p.entries.some(e=>e.term===t)?'계획':'—'
+  const style=leave?'pause16':returning?'return55':end&&t>start?'end16':''
+  return '<td class="'+style+'">'+text+'</td>'
  }
- return `<h2>졸업 타임라인</h2><div class="line16" tabindex="0" role="region" aria-label="학기별 계획 비교"><table><thead><tr><th>계획</th>${dates.map(t=>'<th>'+year12(t)+'-'+(t%2?1:2)+'</th>').join('')}</tr></thead><tbody>${band(a,'현재')+band(b,'변경 후')}</tbody></table></div>
+ const rows=[...dates].sort((x,y)=>x-y).map(t=>({
+  term:esc(calendarLabel(t)).replace('년 ','년<br>'),before:cell(a,t),after:cell(b,t)
+ }))
+ const band=(label,key)=>'<tr><th scope="row">'+label+'</th>'+rows.map(r=>r[key]).join('')+'</tr>'
+ return `<h2>졸업 타임라인</h2><div class="line16" tabindex="0" role="region" aria-label="학기별 계획 비교">
+  <table class="terms-across55"><thead><tr><th>학기</th>${rows.map(r=>'<th scope="col">'+r.term+'</th>').join('')}</tr></thead>
+   <tbody>${band('변경 전','before')+band('변경 후','after')}</tbody></table>
+  <table class="terms-down55"><thead><tr><th scope="col">학기</th><th scope="col">변경 전</th><th scope="col">변경 후</th></tr></thead>
+   <tbody>${rows.map(r=>'<tr><th scope="row">'+r.term+'</th>'+r.before+r.after+'</tr>').join('')}</tbody></table>
+ </div>
  <p>${!a.valid&&!b.valid?'아직 계산할 수 있는 졸업 예정 시기가 없어요. 이수 기록과 남은 졸업요건을 확인하세요.':'졸업 예상 시기는 현재 계획에 따른 참고값이에요.'}</p>`
 }
 // Group actual entry moves, including seasonal terms. Do not infer moves from the leave duration.

@@ -57,6 +57,20 @@ for(const [type,slot] of [['track',0],['track',1],['track',2],['leave',0]]){
   for(const k of ['tracks','leave','entries','appliedEvents'])assert.deepEqual(p[k],changed[k])
  })
 }
+test('leave timeline keeps current winter, planned summer and regular return dates distinct on both layouts',()=>{
+ const home=files['src/home.js']
+ const ctx={state:{timelineBase:2025,profile:{current:4.5}},ALL_TERMS:[4,4.5,5,5.5,6,6.5,7],esc:String,planBlocked:(p,t)=>p.leave.includes(t)}
+ runInNewContext(line('calendarLabel')+'\n'+home.slice(home.indexOf('function timeline16('),home.indexOf('function leaveGroups55(')),ctx)
+ const a={end:5.5,p:{entries:[{term:4},{term:4.5},{term:5.5}],leave:[]}}
+ const b={end:6.5,p:{entries:[{term:4},{term:4.5},{term:6.5}],leave:[5,5.5],leaveScenario:{start:5,duration:1}}}
+ const html=ctx.timeline16(a,b)
+ assert.doesNotMatch(html,/2026년<br>2학기/)
+ assert.equal(html.match(/2026년<br>겨울 계절학기/g).length,2)
+ assert.match(html,/2027년<br>여름 계절학기<\/th><td class="end16">계획<\/td><td class="pause16">휴학/)
+ assert.match(html,/2027년<br>2학기<\/th><td class="">—<\/td><td class="return55">복학 예정/)
+ assert.match(html,/2027년<br>겨울 계절학기<\/th><td class="">—<\/td><td class="end16">계획/)
+ assert.equal(html.match(/>복학 예정</g).length,2)
+})
 test('both built views show results, course changes and in-place controls with no separate save step',()=>{
  const workspace=files['src/workspace.js'],home=files['src/home.js']
  const viewCode=[
