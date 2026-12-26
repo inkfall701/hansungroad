@@ -51,6 +51,23 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as w:
  p.emulate_media(reduced_motion='no-preference')
  p.evaluate('state.history=[];render()')
  print('PASS count, wipe, shared tab, reduced motion')
+ original=p.evaluate('JSON.stringify([plan(),state.history])')
+ for tab in ['simleave','simtrack']:
+  p.evaluate('t=>navigate(t)',tab)
+  p.click('[data-action=runsim]')
+  assert p.locator('.stats16 strong').count()==4
+  assert p.locator('.plot16 tbody tr').count()==6
+  assert p.locator('.before16,.after16').count()==2
+  if tab=='simleave':
+   assert p.locator('.pause16').count()
+   assert '복학 예정' in p.locator('.line16').inner_text()
+   assert '아직 계산' in p.locator('.compare16').inner_text()
+  assert p.locator('#simpreview [data-action=savesim]').is_visible()
+  assert p.evaluate('JSON.stringify([plan(),state.history])')==original
+  for width in [375,768,1440]:
+   p.set_viewport_size(dict(width=width,height=970))
+   assert p.evaluate('document.documentElement.scrollWidth')<=width
+ print('PASS simulation overlay, timeline, protected plan, responsive widths')
  p.evaluate("navigate('missing')")
  assert p.locator('h2').all_text_contents()==['졸업요건별 추천']
  print('PASS single section and sidebar')

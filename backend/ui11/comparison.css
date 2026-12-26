@@ -1,0 +1,30 @@
+#simpreview{min-width:0}
+.compare16{container-type:inline-size;box-sizing:border-box;background:white;border:1px solid #d9e2ef;border-radius:12px;padding:clamp(12px,1.6vw,22px);margin-bottom:14px;color:#17365b}
+.compare16 h2,.compare16 h3{margin:0 0 14px;font-size:18px}
+.compare16 h3{margin-top:16px;font-size:16px}
+.stats16,.plot16{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.stats16>div{border-left:3px solid #98b8e4;padding-left:10px}
+.stats16 strong{display:block;font-size:clamp(16px,2.45cqw,22px);margin:4px 0}
+.stats16 span,.compare16 small{font-size:13px;color:#50657e;line-height:1.55}
+.compare16 p{line-height:1.65;font-size:14px;margin:12px 0 0;word-break:keep-all}
+.compare16 .explain16{padding:11px 14px;background:#edf5ff;border-radius:7px;margin-bottom:16px}
+.plot16{grid-template-columns:1fr 1.15fr;align-items:center}
+.plot16 svg{width:100%;max-width:360px;justify-self:center;fill:none;stroke-width:2.5}
+.grid16{stroke:#d0ddec;stroke-width:1}
+.grid16 text{stroke:none;fill:#344f6f;text-anchor:middle;font-size:13px;font-weight:600}
+.before16{stroke:#1558af;fill:#1966ce1c}
+.after16{stroke:#b65204;fill:#ff8f121f;stroke-dasharray:5 4}
+.plot16 circle{stroke-dasharray:none;fill:white}
+.after16 circle{fill:#b65204}
+.compare16 table{width:100%;min-width:0;border-collapse:collapse;white-space:nowrap;font-variant-numeric:tabular-nums}
+.compare16 :is(td,th){font-size:13px;padding:7px 6px;text-align:center;border-bottom:1px solid #e1e7ef}
+.plot16 :is(td,th):first-child{text-align:left}
+.plot16 :is(td,th):nth-child(2){color:#1558af}
+.plot16 :is(td,th):last-child{color:#a24604;font-weight:700}
+.plot16 small{display:block;margin-top:9px}
+.line16{overflow:auto}
+.line16 th:first-child{position:sticky;left:0;background:#f0f5fb}
+.line16 .pause16{color:#944704;background:#fff1dc}
+.line16 .end16{color:#124e93;background:#dcecff;font-weight:700}
+@container(max-width:670px){.stats16{grid-template-columns:1fr 1fr}.plot16{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:no-preference){.after16{animation:compareIn .38s ease-out;transform-origin:165px 136px}@keyframes compareIn{from{opacity:0;transform:scale(.9)}}}
