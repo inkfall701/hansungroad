@@ -247,7 +247,10 @@ function selectGrad51(button){
  line?.classList.add('is-active51')
  const spot=line||more?.querySelector('summary')||target
  spot.focus({preventScroll:true})
- spot.scrollIntoView({block:'nearest',inline:'nearest'})
+ // Keep the expanded details and the review link visible, including in the stacked layout.
+ const fits=target.getBoundingClientRect().height+105<=window.innerHeight
+ const region=fits?target:spot
+ region.scrollIntoView({block:fits?'nearest':'start',inline:'nearest'})
 }
 document.addEventListener('click',event=>{
  if(page!=='grad')return
