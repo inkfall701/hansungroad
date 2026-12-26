@@ -18,6 +18,7 @@ function replaceBlock(s,start,end,replacement){
 export function apply12(path,s){
  switch(path){
  case 'src/core.js':
+  s=edit(s,"['all','전체 로드맵'],['history','이수내역 조회']","['all','전체 로드맵'],['timetable','개인시간표'],['history','이수내역 조회']")
   // These screens remain addressable from their parent pages and old shortcuts.
   s=edit(s,",['simcompare','비교안 보관함']","")
   s=replaceBlock(s," ['학적 및 경로 관리','recover',"," ['로드맵 탐색','library',",'')

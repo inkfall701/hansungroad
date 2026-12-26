@@ -1,4 +1,4 @@
-/* Persistent weekly timetable on the overview. */
+/* Personal timetable in the academic management menu. */
 .week29{margin:12px 0 16px;padding:16px;min-width:0}
 .w29-head,.w29-actions,.w29-nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .w29-head{justify-content:space-between;align-items:flex-start}

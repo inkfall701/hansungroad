@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
-import {Script} from 'node:vm'
+import {Script,runInNewContext} from 'node:vm'
 import {readFileSync} from 'node:fs'
 import {validDate29,shiftDay29,today29,monday29,slots29,validWeekly29,weeklyRows29,xlsx29,weeklyBrowser29} from '../ui12/weekly-model.mjs'
 const course={planId:'p',year:2026,term:'FALL',code:'COURSE1',section:'A',mode:'주',source:'manual',raw:'월 09:00~10:15 / 강의실\n수 09:00~10:15',from:'2026-12-21',to:'2026-12-22',title:'수업'}
@@ -61,7 +61,35 @@ test('엑셀 파일에 실제 ZIP 헤더와 문자열 셀이 있고 수식 주�
  assert.equal(view.getUint32(zip.length-22,true),0x06054b50)
  new Script(weeklyBrowser29())
  const {files}=JSON.parse(readFileSync(new URL('../dist/portal-web.json',import.meta.url),'utf8'))
- assert.match(files['src/home.js'],/이번 주 시간표는 다음과 같습니다/)
+ assert.match(files['src/home.js'],/이번 주 시간표/)
  assert.match(files['src/home.js'],/function xlsx29/)
  assert.match(files['src/home.css'],/\.w29-grid/)
+})
+
+test('개인시간표는 학업 관리에서 열고 종합현황 상단 요약 다음에 HSU HEXA를 표시한다',()=>{
+ const {files}=JSON.parse(readFileSync(new URL('../dist/portal-web.json',import.meta.url),'utf8'))
+ const core=files['src/core.js'],home=files['src/home.js']
+ const menus=runInNewContext(core.slice(core.indexOf('const GROUPS ='),core.indexOf('const C=[...dataset.courses'))+'\n;({GROUPS,NAV})')
+ assert.equal(menus.GROUPS.find(([name])=>name==='학업 관리')[2].filter(([id,name])=>id==='timetable'&&name==='개인시간표').length,1)
+ assert.equal(menus.NAV.filter(([id])=>id==='timetable').length,1)
+ assert.match(home,/class="hub-top".*?<\/div><section class="card hexa-panel"/)
+ const open={},listeners={},panel={},p={id:'p',name:'내 계획',entries:[]}
+ const state={setupDone:true,profile:{current:4},history:[],weekly29:{classes:[],events:[event]}}
+ const original=structuredClone(state)
+ const ctx={workspaceViews:open,state,page:'home',plan:()=>p,sourceAttempts:()=>[],location:{protocol:'file:'},
+  heading:name=>name,go:()=>'',currentLine:()=>'',document:{getElementById:()=>panel,addEventListener:(key,fn)=>listeners[key]=fn}}
+ const start=home.indexOf('// Weekly schedule stays')
+ assert.ok(start>0)
+ runInNewContext("Date.now=()=>Date.parse('2026-12-22T00:00:00Z');\n"+weeklyBrowser29()+'\n;'+home.slice(start),ctx)
+ assert.equal(open.home,undefined)
+ ctx.page='timetable'
+ assert.match(open.timetable(),/개인시간표[\s\S]*?2026\.12\.21[\s\S]*?활동/)
+ const click=w29=>listeners.click({target:{closest:()=>({dataset:{w29}})}})
+ click('next')
+ assert.match(panel.outerHTML,/2026\.12\.28/)
+ click('today')
+ assert.match(panel.outerHTML,/2026\.12\.21/)
+ assert.deepEqual(state,original)
+ state.setupDone=false
+ assert.doesNotMatch(open.timetable(),/id="week29"/)
 })

@@ -71,7 +71,9 @@ test('트랙 순서 교체 시 같은 과목의 이동을 양쪽에 표시하고
  assert.equal(html.match(/<b>알고리즘<\/b>/g).length,2)
  assert.doesNotMatch(html,/전공 미인정 예상|전공 인정 추가/)
  const same=render(plan(['웹공학','경영']),plan(['웹공학','기업경영']),{before:[stats(3),stats(0)],after:[stats(3),stats(0)],details})
- assert.equal(same.match(/과목 변경 없음/g).length,2)
+ assert.equal(same.match(/과목 변경 없음/g).length,1)
+ assert.match(same,/제1트랙 인정 유지 과목[\s\S]*?알고리즘/)
+ assert.doesNotMatch(html,/인정 유지 과목/)
 })
 test('계획 과목과 이수 과목의 변경은 중복되지 않고 공통 과목은 보류한다',()=>{
  const entries=['계획','공통','유지'].map(c=>entry(c))
@@ -88,7 +90,7 @@ test('제1트랙만 변경 시 과목 표는 첫 번째 카드 안에 있고 제
  assert.match(html,/100% → 100%/)
  assert.equal(html.match(/<table /g).length,1)
  assert.match(html,/<div class="track23-grid">[\s\S]*?data-slot="1">[\s\S]*?<table aria-label="제1트랙 변경 과목"[\s\S]*?<\/table>\s*<\/section>\s*<\/section><section class="card track23-panel" data-slot="2">/)
- assert.match(html,/제2트랙[\s\S]*?과목 변경 없음/)
+ assert.match(html,/제2트랙[\s\S]*?인정이 유지되는 이수 과목이 없어요/)
  assert.doesNotMatch(html,/sim-ledgers/)
  assert.match(html,/교과목.*학점.*변경 전.*변경 후.*변경 근거/)
  assert.match(html,/전공 미인정 예상[\s\S]*?자료구조[\s\S]*?ct-major-required[\s\S]*?일반선택[\s\S]*?동일 코드 없음/)
@@ -101,11 +103,28 @@ test('제2트랙 변경 표는 제1트랙 아래로 넘어가지 않는다',()=>
  const details=[course('과목A','converted',{from:'경영'})]
  const html=render(plan(['웹공학','경영']),plan(['웹공학','기업경영']),{before:[stats(6),stats(3)],after:[stats(6),stats(0)],details})
  const [,first,second]=html.split('class="card track23-panel"')
- assert.match(first,/과목 변경 없음/)
+ assert.match(first,/인정이 유지되는 이수 과목이 없어요/)
  assert.doesNotMatch(first,/과목A|<table /)
  assert.match(second,/제2트랙[\s\S]*?증감.*-3<em>학점[\s\S]*?<table aria-label="제2트랙 변경 과목"[\s\S]*?과목A[\s\S]*?<\/table>\s*<\/section>\s*<\/section>\s*<\/div>/)
 })
 
+test('유지한 트랙의 취득 과목은 이수구분별로 표시하고 추가 인정과 확인 필요는 구분한다',()=>{
+ const same=(code,category)=>course(code,'major',{from:'경영',to:'경영',previous:category,category})
+ const details=[same('기초','전기'),same('필수','전필'),same('<선택>','전선'),
+  course('공통이동','major',{to:'경영',category:'전선'}),course('보류','review',{from:'경영'}),
+  course('구분변경','major',{from:'경영',to:'경영',previous:'전필',category:'전선'})]
+ const html=render(plan(['웹공학','경영']),plan(['데이터','경영']),{before:[stats(3),stats(15)],after:[stats(0),stats(15)],details},{SPRING:'1학기'})
+ const [,first,second]=html.split('class="card track23-panel"')
+ assert.doesNotMatch(first,/인정 유지 과목/)
+ const [changes,kept]=second.split('aria-label="제2트랙 인정 유지 과목"')
+ assert.match(changes,/공통이동/)
+ assert.match(changes,/구분변경/)
+ assert.match(changes,/보류/)
+ assert.match(changes,/증감<\/small><strong>0<em>학점/)
+ assert.doesNotMatch(kept,/공통이동|구분변경|보류|과목 변경 없음|<선택>/)
+ assert.match(kept,/전공필수 \(전필\)[\s\S]*?필수 · 2026년 1학기[\s\S]*?전공선택 \(전선\)[\s\S]*?&lt;선택>[\s\S]*?전공기초 \(전기\)/)
+ assert.equal(kept.match(/>인정 유지<\/span>/g).length,3)
+})
 const academic=readFileSync(new URL('../academic-ui.js',import.meta.url),'utf8')
 const directory=runInNewContext(academic.slice(academic.indexOf('function transferDirectory('),academic.indexOf('function updateEarnedSummary('))+'\ntransferDirectory')
 test('모든 등록 트랙과 비표준 학과명, 과거 편성, 동명 학부의 편성 코드를 찾는다',()=>{
@@ -136,6 +155,15 @@ test('컴퓨터공학부와 글로컬역사 조합은 학부제 편성표를 합
  assert.equal(r.recognized,r.after.reduce((sum,t)=>sum+t.earned,0))
  assert.equal(r.details.find(x=>x.code==='CTE0002').status,'converted')
  assert.equal(r.details.find(x=>x.code==='V020004').status,'major')
+ for(const [newTracks,index,expected] of [[['컴퓨터공학부','기업경영'],1,1],[['웹공학','글로컬역사'],0,4]]){
+  const report=transferCredits({...args,targets:directory(policies,2025,newTracks).ids})
+  const html=render(p,plan(newTracks),report,{SPRING:'1학기',FALL:'2학기'})
+  const card=html.split('class="card track23-panel"')[index+1]
+  assert.ok(card.includes('제'+(index+1)+'트랙 인정 유지 과목'))
+  assert.equal(card.match(/>인정 유지<\/span>/g).length,expected)
+  assert.equal(report.before[index].earned,report.after[index].earned)
+  assert.doesNotMatch(card,/과목 변경 없음|<details/)
+ }
  const legacy=transferCredits({...args,targets:['K170','P015']})
  assert.equal(legacy.details.find(x=>x.code==='CTE0002').status,'major')
  assert.equal(legacy.details.find(x=>x.code==='V020004').status,'converted')
