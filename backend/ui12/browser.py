@@ -145,6 +145,18 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as w:
  assert p.locator('[data-term20="4"][aria-pressed=true]').count()
  assert p.locator('[data-axis20]').count()==6
  p.click('[data-term20="4"]')
+ add=p.locator('.road-semester[data-term="4"] > .road-sem-summary + .road-add-bottom')
+ assert add.count()==1
+ assert add.get_attribute('data-action')=='roadbatch'
+ assert add.get_attribute('data-term')=='4'
+ assert add.get_attribute('data-scope')=='all'
+ assert p.locator('.road-semester[data-term="4"] .road-add-bottom').count()==1
+ before_entries=p.evaluate('JSON.stringify(plan().entries)')
+ add.click()
+ assert p.locator('#addsearch').is_visible()
+ assert p.evaluate("Number($('addtarget').value)")==4
+ p.evaluate('closeModal()')
+ assert p.evaluate('JSON.stringify(plan().entries)')==before_entries
  p.click('[data-axis20="1"]')
  before=p.evaluate('metrics(plan()).expected')
  pts=p.locator('.map20 .expected').inner_html()
@@ -158,6 +170,11 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as w:
  assert p.evaluate('metrics(plan()).expected')==before
  p.click('[data-both20]')
  assert p.locator('.road-semester').count()>=2
+ assert p.evaluate("""[...document.querySelectorAll('.road-semester')].every(s=>{
+  const buttons=s.querySelectorAll(':scope > .road-add-bottom')
+  return s.dataset.editable==='true'?buttons.length===1&&s.querySelector(':scope > .road-sem-summary + .road-add-bottom')===buttons[0]:buttons.length===0
+ })""")
+ print('PASS add action above course groups in single and comparison views')
  p.click('[data-term20="4"]')
  assert p.locator('.road-semester').count()==1
  p.click('.road-years [data-year="3"]')

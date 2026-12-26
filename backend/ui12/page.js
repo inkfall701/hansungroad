@@ -267,6 +267,11 @@ const baseRoad20=workspaceViews.road
 workspaceViews.road=()=>{
  const d=part(baseRoad20()),board=d.querySelector('.road31-board')
  if(!state.setupDone||!board)return d.innerHTML
+ // Keep the existing add action with its own semester, before the course groups.
+ for(const semester of board.querySelectorAll('.road-semester[data-editable="true"]')){
+  const summary=semester.querySelector(':scope > .road-sem-summary'),add=semester.querySelector(':scope > .road-add-bottom')
+  if(summary&&add)summary.after(add)
+ }
  const p=plan(),terms=[...board.querySelectorAll('.road-semester')].map(el=>Number(el.dataset.term))
  if(!terms.length)return d.innerHTML
  if(owner20!==p){owner20=p;term20=axis20=null;both20=false}
