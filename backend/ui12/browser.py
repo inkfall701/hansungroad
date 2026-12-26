@@ -54,6 +54,8 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as w:
  original=p.evaluate('JSON.stringify([plan(),state.history])')
  for tab in ['simleave','simtrack']:
   p.evaluate('t=>navigate(t)',tab)
+  if tab=='simtrack':
+   p.select_option('#simtrack2',p.evaluate('Object.keys(trackNames).find(t=>!plan().tracks.includes(t))'))
   p.click('[data-action=runsim]')
   assert p.locator('.stats16 strong').count()==4
   assert p.locator('.plot16 tbody tr').count()==6
@@ -67,17 +69,36 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as w:
   for width in [375,768,1440]:
    p.set_viewport_size(dict(width=width,height=970))
    assert p.evaluate('document.documentElement.scrollWidth')<=width
- for slot in (0,1):
-  p.select_option('#simslot',str(slot))
+ current=p.evaluate('plan().tracks')
+ alternatives=p.evaluate('Object.keys(trackNames).filter(t=>!plan().tracks.includes(t))')
+ assert len(alternatives)>=2
+ for choices in ([alternatives[0],current[1]],[current[0],alternatives[1]],alternatives[:2],current[::-1]):
+  p.select_option('#simtrack1',choices[0])
+  p.select_option('#simtrack2',choices[1])
   assert not p.locator('.compare16').count()
-  choice=p.locator('#simtrack').input_value()
   p.click('[data-action=runsim]')
-  tracks=p.evaluate('plan().tracks')
-  tracks[slot]=choice
-  assert p.evaluate('simResult.tracks')==tracks
+  assert p.evaluate('simResult.tracks')==choices
   assert p.evaluate('JSON.stringify([plan(),state.history])')==original
   assert p.locator('.compare16').count()==1
- print('PASS switch either track and invalidate stale preview')
+ for choices in ([alternatives[0],alternatives[0]],current):
+  p.select_option('#simtrack1',choices[0])
+  p.select_option('#simtrack2',choices[1])
+  p.click('[data-action=runsim]')
+  assert not p.locator('.compare16').count()
+  assert p.evaluate('simResult===null')
+  assert p.evaluate('JSON.stringify([plan(),state.history])')==original
+ p.select_option('#simtrack1',alternatives[0])
+ p.select_option('#simtrack2',alternatives[1])
+ p.click('[data-action=runsim]')
+ assert p.evaluate('simResult.tracks')==alternatives[:2]
+ p.evaluate("navigate('home');navigate('simtrack')")
+ assert p.locator('#simtrack1').input_value()==alternatives[0]
+ assert p.locator('#simtrack2').input_value()==alternatives[1]
+ assert p.locator('.compare16').count()==1
+ for width in [375,768,1440]:
+  p.set_viewport_size(dict(width=width,height=970))
+  assert p.evaluate('document.documentElement.scrollWidth')<=width
+ print('PASS single or dual track changes, swapped tracks, invalid pairs, original protected, selections retained')
  print('PASS simulation overlay, timeline, protected plan, responsive widths')
  p.evaluate("navigate('activity')")
  assert p.locator('.program-tabs button').all_text_contents()[:2]==['전체 프로그램','맞춤 추천']
@@ -144,6 +165,8 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as w:
  p.click('[data-action=roadcurrent]')
  assert p.locator('[data-term20="4"][aria-pressed=true]').count()
  assert p.locator('[data-axis20]').count()==6
+ assert p.locator('.left28 > .chart20 + .ideas20').count()==1
+ assert p.locator('.right20 > .terms20 + .road31-board').count()==1
  p.click('[data-term20="4"]')
  add=p.locator('.road-semester[data-term="4"] > .road-sem-summary + .road-add-bottom')
  assert add.count()==1
@@ -157,6 +180,20 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as w:
  assert p.evaluate("Number($('addtarget').value)")==4
  p.evaluate('closeModal()')
  assert p.evaluate('JSON.stringify(plan().entries)')==before_entries
+ # Inspect the selected track and reveal the next eligible ranked courses, when available.
+ p.click('[data-axis20="2"]')
+ assert p.locator('[data-pick20]').count()<=3
+ first=p.locator('[data-pick20]').evaluate_all('nodes=>nodes.map(n=>n.dataset.pick20)')
+ if p.locator('[data-more-picks27]').count():
+  p.click('[data-more-picks27]')
+  expanded=p.locator('[data-pick20]').evaluate_all('nodes=>nodes.map(n=>n.dataset.pick20)')
+  assert len(expanded)>len(first) and expanded[:len(first)]==first
+  assert len(expanded)==len(set(expanded))
+  assert len(expanded)<=6
+  p.click('[data-axis20="3"]')
+  assert p.locator('[data-pick20]').count()<=3
+  p.click('[data-axis20="2"]')
+  assert p.locator('[data-pick20]').count()<=3
  p.click('[data-axis20="1"]')
  before=p.evaluate('metrics(plan()).expected')
  pts=p.locator('.map20 .expected').inner_html()
@@ -170,6 +207,8 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as w:
  assert p.evaluate('metrics(plan()).expected')==before
  p.click('[data-both20]')
  assert p.locator('.road-semester').count()>=2
+ assert p.locator('.left28 > .chart20 + .ideas20').count()==1
+ assert p.locator('.right20 > .terms20 + .road31-board').count()==1
  assert p.evaluate("""[...document.querySelectorAll('.road-semester')].every(s=>{
   const buttons=s.querySelectorAll(':scope > .road-add-bottom')
   return s.dataset.editable==='true'?buttons.length===1&&s.querySelector(':scope > .road-sem-summary + .road-add-bottom')===buttons[0]:buttons.length===0
