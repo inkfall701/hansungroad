@@ -89,7 +89,16 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as w:
  print('PASS 2026 catalog plan and credit update')
  p.evaluate("navigate('grad')")
  assert not p.locator('[data-add12]').count()
- assert '세부 이수 기준' in p.inner_text('main')
+ assert p.locator('.grad18 section').count()==5
+ assert p.locator('.grad18 details').count()==3
+ p.locator('#requirement-track1 summary').click()
+ assert '전공필수' in p.locator('#requirement-track1').inner_text()
+ p.evaluate('''()=>{window.before18=structuredClone(plan().entries)
+ plan().entries.push(...['REQ0311','GEN0941'].map((code,i)=>({code,term:5,id:'check18'+i})))
+ render()}''')
+ assert p.locator('.issue18').count()>=2
+ assert '2건 개설 미확정' in p.inner_text('main')
+ p.evaluate('plan().entries=window.before18;render()')
  p.evaluate("navigate('road')");p.click('.tabs11 [data-action="nav:all"]');p.click('[data-action=openyear]')
  assert p.locator('.road31').count()
  p.evaluate("navigate('activity')");p.click('[data-value=catalog]');p.select_option('#status11','soon')

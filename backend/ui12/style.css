@@ -38,3 +38,22 @@
 .grad-tracks footer{margin-top:auto;font-size:13px}
 .grad-tracks a{color:#124dad;text-decoration:underline;text-underline-offset:3px}
 #graduationMonth{max-width:100%;padding:7px 10px;border-radius:8px;border:1px solid #bacce5;background:white;color:#183459}
+
+.grad18{padding:12px 18px 4px;container-type:inline-size}
+.grad18 small{color:#53677e;line-height:1.6}
+.grad18 section{padding:15px 0;border-top:1px solid #e3eaf2}
+.grad18>small{display:block;margin-bottom:10px}
+.line18{display:grid;grid-template-columns:1.3fr 1fr 1.4fr minmax(145px,1fr);gap:14px;align-items:center;font-variant-numeric:tabular-nums}
+.line18 .tag{justify-self:end;text-align:center;white-space:normal}
+.line18 .dual-progress{margin:0}
+.grad18 summary,.card:has(.issue18) summary{cursor:pointer;color:#225798;padding:7px 0 0;font-size:14px}
+.grad18 ul{margin:8px 0;padding:8px 12px;background:#f5f8fc;border-radius:6px;list-style:none}
+.grad18 li,.issue18{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;flex-wrap:wrap}
+.card:has(.issue18){padding:16px}
+.card:has(.issue18) h2{font-size:16px;margin:0 0 6px}
+@container(max-width:720px){
+ .line18{grid-template-columns:1fr auto;gap:8px}
+ .line18 .tag{grid-area:1/2;max-width:125px}
+ .line18>div{grid-column:1/-1}
+ .line18>span:nth-child(2){grid-column:1/-1}
+}

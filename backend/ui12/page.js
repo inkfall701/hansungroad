@@ -140,18 +140,76 @@ document.addEventListener('change',e=>{
  plan().graduationMonth=value
  save();render();$('graduationMonth')?.focus({preventScroll:true})
 })
-for(const id of ['grad']){
- const old=workspaceViews[id]
- workspaceViews[id]=()=>{
-  const d=part(old()),m=requirementModel()
-  const review=graduationPanel(m)
-  if(!m.basis){d.querySelector('.heading')?.insertAdjacentHTML('afterend',review);return d.innerHTML}
-  const rows=m.detail12.checks.map(([name,a,b,n])=>[name,String(a),String(b),String(n),m.gap||m.m.pending?'확인 필요':a>=n?'충족':b>=n?'충족 예상':(n-b)+(name.includes('영역')?'영역':'학점')+' 부족'])
-  const missing=m.m.confirmed121?.missing
-  const courses=missing?'<p class="note12">교양필수 과목 · '+(missing.length?'미이수 또는 확인 필요 '+esc(missing.join(', ')):'모두 이수')+'</p>':''
-  const section=panel('세부 이수 기준',courses+table(['구분','취득','계획 포함','기준','상태'],rows)+'<p class="note12">전공기초와 전공지정은 각 트랙 학점에 포함돼요. 공통 과목은 인정 트랙을 확인하세요. 예외는 학사 점검에서 확인하세요.</p>')
-  d.querySelector('.heading')?.insertAdjacentHTML('afterend',section+review)
+// Render one summary per requirement using the same totals and thresholds as adjust12.
+function summary18(model){
+ const missing=model.m.confirmed121?.missing||[]
+ const groups=model.rows.map(r=>{
+  const index=['track1','track2'].indexOf(r.id)
+  const checks=model.detail12.checks.filter(([name])=>index>=0?
+   name.startsWith('제'+(index+1)+'트랙')||name==='공통 전공기초':
+   r.id==='general'&&!/^(제|공통)/.test(name))
+  const known=r.actualRatio!=null&&r.projectedRatio!=null&&r.short!=null
+  const reasons=[],details=[]
+  for(const [name,a,b,n] of checks){
+   const label=name.replace(/^제[12]트랙 /,'')
+   const unit=name.includes('영역')?'영역':'학점'
+   if(known&&b<n){
+    const gap=n-b
+    reasons.push(label==='전공필수'&&gap<=r.short?'전필 '+gap+'학점 포함':label+' '+gap+unit+' 부족')
+   }
+   details.push('<li><span>'+esc(label)+'</span><b>'+a+' → '+b+' / '+n+unit+'</b></li>')
+  }
+  if(r.id==='general'&&missing.length){
+   if(!reasons.some(x=>x.startsWith('교양필수')))reasons.push('교양필수 '+missing.length+'과목 이수 확인')
+   details.push('<li>확인할 과목 · '+esc(missing.join(', '))+'</li>')
+  }
+  if(known&&r.required?.length>r.expectedRequired)reasons.push('지정 과목 '+(r.required.length-r.expectedRequired)+'개 부족')
+  const tag=!known?r.status:r.short>0?fmtNum(r.short)+r.unit+' 부족':
+   reasons.length?'세부 요건 확인':r.status
+  const tone=!known?'':r.short>0||reasons.length?'orange':r.status==='취득 충족'?'green':'blue'
+  const meter=known?`<div class="dual-progress" title="취득 ${percentText(r.actualRatio)} · 계획 포함 ${percentText(r.projectedRatio)}" role="img" aria-label="취득 ${percentText(r.actualRatio)}, 계획 포함 ${percentText(r.projectedRatio)}"><i class="projection" style="width:${r.projectedRatio}%"></i><i class="confirmed" style="width:${r.actualRatio}%"></i></div>`:''
+  const summary=reasons.length>2?reasons[0]+' 외 '+(reasons.length-1)+'건':reasons.join(' · ')
+  const sub=details.length?`<details><summary>${esc(summary||'세부 이수 기준')}</summary>
+   <ul>${details.join('')}</ul><small>취득 → 계획 포함 / 기준${index>=0?' · 전공기초와 전공필수는 트랙 합계에 포함돼요.':''}</small></details>`:''
+  return `<section id="requirement-${r.id}" tabindex="-1"><div class="line18"><b>${esc(r.label)}</b>
+   <span>${fmtNum(r.earned)} → <strong>${fmtNum(r.expected)}</strong> / ${r.target==null?'—':fmtNum(r.target)}${r.unit}</span>
+   <div>${meter}</div><span class="tag ${tone}">${esc(tag)}</span></div>${sub}</section>`
+ }).join('')
+ return '<div class="grad18"><small>취득 → 계획 포함 / 기준　·　진한 막대는 취득, 옅은 막대는 계획 포함</small>'+groups+'</div>'
+}
+function warnings18(issues){
+ const groups=new Map()
+ for(const q of issues){
+  const key=q.type==='unverified12'&&q.text.includes('개설 미확정')?q.term:null
+  if(key===null){groups.set(q,[q]);continue}
+  if(!groups.has(key))groups.set(key,[])
+  groups.get(key).push(q)
+ }
+ const action=q=>q.type==='past'?go('결과 입력','confirm','sm'):q.id?btn('상세','detail','sm','data-id="'+esc(String(q.id))+'"'):go('경로 재설계','recover','sm')
+ return [...groups].map(([key,rows])=>{
+  const grouped=typeof key==='number'&&rows.length>1
+  const items=rows.map(q=>'<div class="issue18"><span>'+esc(grouped?q.text.split(': 개설 미확정')[0]:calendarLabel(q.term)+' · '+q.text)+'</span>'+action(q)+'</div>').join('')
+  return grouped?'<details><summary>'+calendarLabel(key)+' · '+rows.length+'건 개설 미확정 · 예상 학점 제외</summary>'+items+'</details>':items
+ }).join('')
+}
+const originalGrad18=workspaceViews.grad
+workspaceViews.grad=()=>{
+ const d=part(originalGrad18()),m=requirementModel(),review=graduationPanel(m)
+ const wrap=d.querySelector('.requirements-table')
+ if(!wrap||!m.basis){
+  d.querySelector('.heading')?.insertAdjacentHTML('afterend',review)
   return d.innerHTML
  }
+ const parent=wrap.closest('.card')
+ wrap.outerHTML=summary18(m)
+ const caption=d.querySelector('.analysis-caption')
+ if(caption)caption.textContent='학점이 채워져도 세부 요건과 트랙별 심사는 별도로 확인하세요.'
+ const warning=[...d.querySelectorAll('h2')].find(h=>h.textContent.trim()==='검증 확인 사항')?.closest('.card')
+ if(warning){
+  if(m.m.audit.issues.length)warning.innerHTML='<h2>확인할 계획</h2>'+warnings18(m.m.audit.issues)
+  else warning.remove()
+ }
+ parent?.insertAdjacentHTML('afterend',review)
+ return d.innerHTML
 }
 })()
