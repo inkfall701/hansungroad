@@ -39,7 +39,7 @@ function outside17(){
  const links=EXTERNAL_CATEGORIES.map(category=>`<li><span>${esc(category)}</span>${recognition13(category)}</li>`).join('')
  return `<div class="out17-layout">
  <section class="card out17 out17-records">
-  <div class="out17-head"><h2>내 교외활동</h2>${btn('기존 활동 직접 등록','add','sm',`data-term="${state.profile.current}"`)}</div>
+  <div class="out17-head"><h2>내 교외활동</h2>${btn('기존 활동을 계획에 추가','add','sm',`data-term="${state.profile.current}"`)}</div>
   <form id="add17"><input aria-label="교외활동 이름" placeholder="공모전, 프로젝트 등 활동명 입력" maxlength="80" required><button class="btn primary">활동 기록</button></form>
   <div class="out17-group"><h3>참여 중 <span>${active}</span></h3>
   ${rows(false)||'<div class="out17-empty"><b>참여 중인 활동이 없어요.</b><p>위에 활동명을 입력하거나 아래 아이디어를 선택해 보세요.</p></div>'}</div>

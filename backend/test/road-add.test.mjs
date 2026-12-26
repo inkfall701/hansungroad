@@ -45,6 +45,16 @@ test('과목 추가는 목록 첫 30건만 검증하고, 검색과 페이지 이
  assert.equal(auditCalls.length,63)
  assert.match(road,/reason=batchReason\(c,q,t\)/)
 })
+
+test('기존 활동을 계획에 추가할 때 일반 교과목과 공고 목록을 제외한다',()=>{
+ const els={addsearch:{value:''},addtarget:{value:'4'},addresults:{}}
+ const ctx={$:k=>els[k],plan:()=>({tracks:[],entries:[]}),page:'outside',state:{history:[]},
+  PROGRAM_BY_ID:{LIVE:{}},classify:c=>c.base,esc:x=>x,btn:()=>'',
+  C:[{id:'COURSE',name:'일반 수업',tracks:[],cr:3},{id:'CLUB',name:'기존 활동',tracks:[],cr:0},{id:'LIVE',name:'모집 공고',tracks:[],cr:0}]}
+ runInNewContext(core.slice(core.indexOf('function addResults()'),core.indexOf('function addCode('))+'\naddResults()',ctx)
+ assert.match(els.addresults.innerHTML,/기존 활동/)
+ assert.doesNotMatch(els.addresults.innerHTML,/일반 수업|모집 공고/)
+})
 test('배치·이동·이수 기록은 선택 가능한 실제 학기를 한 개의 선택창으로 표시한다',()=>{
  const make=()=>({options:[4,4.5,5].map(value=>({value,remove(){this.removed=true}})),dataset:{},closest:()=>null})
  const controls={addtarget:make(),moveterm:make(),hterm:make()}
