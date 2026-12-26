@@ -87,3 +87,83 @@ export async function provisionShowcase(db,items){
  },{timeout:15000});
  console.log('HSU virtual student batch ready');
 }
+
+// 2026 winter registrar timetable, cross-checked with the revised section notice.
+// A's intensive blocks run Dec 21–28 and Dec 29–Jan 5. 'doing' denotes enrollment
+// for the current semester. The personal timetable remains independently editable.
+const winterCourses=[
+ ['Y070008','Y070010'],
+ ['GEN0966','GEN0778'],
+ ['R010119','GEN0951']
+];
+
+function winterState(body,index,byCode){
+ const {entry,tracks,name,terms}=examples[index];
+ const fall=(2026-entry)*2+2,winter=fall+0.5;
+ const next=structuredClone(body);
+ if(!next||!validState(next))throw Error('Invalid showcase state');
+ const {profile,history,plans}=next,plan=plans[0];
+ if(profile.name!==name||profile.entry!==entry||next.timelineBase!==entry||
+    profile.current!==fall||profile.studyTerm!==fall||next.drafts?.profile||
+    profile.track1!==tracks[0]||profile.track2!==tracks[1]||
+    plans.length!==1||plan.id!=='main'||next.active!==plan.id||next.representative!==plan.id||
+    plan.leave.length||!tracks.every((t,i)=>plan.tracks[i]===t))
+  throw Error('Showcase semester or plan changed');
+
+ const expected=terms[fall-1].split(' ').map(token=>token.split(':').pop());
+ const rows=history.filter(h=>h.term===fall&&!h.code.startsWith('XP'));
+ if(rows.length!==expected.length||expected.some(code=>!rows.some(h=>h.code===code))||
+    rows.some(h=>h.studyTerm!==fall||!['doing','done'].includes(h.status)||
+     (h.status==='doing'&&h.grade!=null)||!plan.entries.some(e=>e.term===fall&&e.code===h.code))||
+    history.some(h=>h.term>=winter||h.status==='doing'&&h.term!==fall)||
+    plan.entries.some(e=>e.term===winter&&!e.code.startsWith('XP')))
+  throw Error('Review changed showcase enrollments');
+ for(const h of rows)h.status='done';
+ for(const code of winterCourses[index]){
+  const c=byCode.get(code);
+  if(!c||c.inactive||c.legacy||c.credits!==3||
+     !c.assignments?.some(a=>a.active&&a.scheduled&&a.term===termOf(winter)&&a.credits===3)||
+     history.some(h=>h.code===code)||plan.entries.some(e=>e.code===code||e.id==='item-'+code))
+   throw Error('Check winter offering or duplicate '+code);
+  plan.entries.push({id:'item-'+code,code,term:winter,assignedTrack:''});
+  history.push({code,term:winter,studyTerm:winter,assignedTrack:'',status:'doing',
+   grade:null,recognitionVerified:false});
+ }
+ profile.current=profile.studyTerm=winter;
+ if(!validState(next))throw Error('Invalid winter showcase');
+ return next;
+}
+
+// One transaction for the original virtual class only. Never recreate accounts,
+// reset passwords, or reapply this transition after a student edits their plan.
+export async function advanceWinterShowcase(db,items){
+ return db.$transaction(async tx=>{
+  const [table]=await tx.$queryRaw`SELECT to_regclass('"VirtualClassImport"')::text AS name`;
+  if(!table?.name)return 0;
+  const added=await tx.$executeRaw`INSERT INTO "VirtualClassImport" (batch)
+   SELECT '2026-WINTER-HEXA' WHERE EXISTS (SELECT 1 FROM "VirtualClassImport" WHERE batch='2026-FALL-HEXA')
+   ON CONFLICT DO NOTHING`;
+  if(!added)return 0;
+  const students=await tx.$queryRaw`SELECT d.owner,d.body,d.rev
+   FROM "DemoSpace" d JOIN "User" u ON u.id=d.owner
+   JOIN "VirtualClassImport" b ON b.batch='2026-FALL-HEXA'
+   WHERE NOT d.manager AND u."createdAt" BETWEEN (b.created AT TIME ZONE 'UTC')
+     AND (b.created AT TIME ZONE 'UTC') + interval '15 seconds'
+     AND d.body#>>'{profile,name}' IN ('가상 학생 A','가상 학생 B','가상 학생 C')
+   ORDER BY d.owner FOR UPDATE OF d`;
+  if(students.length!==examples.length)throw Error('Incomplete virtual class');
+  const byCode=new Map(items.map(c=>[c.code,c]));
+  const changes=examples.map(({name},i)=>{
+   const row=students.find(s=>s.body.profile.name===name);
+   if(!row)throw Error('Missing virtual student');
+   return {...row,body:winterState(row.body,i,byCode)};
+  });
+  for(const {owner,rev,body} of changes){
+   const count=await tx.$executeRaw`UPDATE "DemoSpace"
+    SET body=${JSON.stringify(body)}::jsonb,rev=rev+1,updated=now()
+    WHERE owner=${owner}::uuid AND rev=${rev} AND NOT manager`;
+   if(count!==1)throw Error('Showcase changed during transition');
+  }
+  return changes.length;
+ },{timeout:15000});
+}
