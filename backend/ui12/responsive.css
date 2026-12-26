@@ -1,0 +1,92 @@
+/* Keep form controls consistent with the roadmap picker. */
+#main :is(.filter11,.select12) select,#main :is(#simterm,#actualleave,#pcalsem),.history42 :is(input[type=search],select){
+ min-width:0;max-width:100%;height:38px;padding:6px 10px;border:1px solid #cbd5e3;border-radius:6px;background:#fff;color:#203955;font:inherit;font-size:14px;font-weight:500
+}
+#main .filter11{display:flex;align-items:center;gap:10px}
+#main .select12 label{flex:0 1 auto}
+#main .select12 select{min-width:94px}
+#main :is(#simterm,#actualleave,#pcalsem),.history42 :is(input[type=search],select){width:100%}
+#main :is(.filter11,.select12) select:focus-visible,.history42 :is(input,select):focus-visible{outline:2px solid #2668b3;outline-offset:1px}
+.hr-content [role=status].hr-note{display:flex;align-items:center;gap:10px}
+.hr-content [role=status].hr-note:before{content:"";flex:none;width:14px;height:14px;border:2px solid #bad3eb;border-top-color:#195bad;border-radius:50%}
+@media(prefers-reduced-motion:no-preference){
+ .hr-content [role=status].hr-note:before{animation:spin42 .8s linear infinite}
+}
+@keyframes spin42{to{transform:rotate(360deg)}}
+
+/* Leave the heading and actions visible; allow only the long form body to scroll. */
+.modal:has(> :is(.history42,#week-class29,#week-event29)){display:flex;flex-direction:column;max-height:90dvh;width:min(600px,96vw);max-width:100%;padding:18px}
+.modal:has(> :is(.history42,#week-class29,#week-event29))>:is(.row,.divider){flex:none}
+#week-class29,#week-event29{overflow-y:auto;overscroll-behavior:contain;min-height:0;padding:2px 5px 0 2px;scroll-padding-bottom:76px}
+:is(#week-class29,#week-event29)>.w29-actions{position:sticky;bottom:0;z-index:2;background:white;border-top:1px solid #dee6ef;padding:12px 0 2px;justify-content:flex-end;box-shadow:0 -5px 10px #fff}
+.history42{display:flex;flex-direction:column;min-height:0;gap:9px;overflow:auto;font-size:14px}
+.history42>*{flex:none}
+.history42>label,.history42 .field label{font-weight:700;color:#29435f}
+.history42 .history-fields{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:12px}
+.history42 .field{margin:0;min-width:0}
+#history-choices{flex:1 1 auto;min-height:105px;max-height:320px;overflow-y:auto;overscroll-behavior:contain;border:1px solid #dce5ef;border-radius:7px}
+#history-choices label{display:flex;align-items:center;gap:12px;padding:10px 12px;border-bottom:1px solid #eef2f7;cursor:pointer;overflow-wrap:anywhere;line-height:1.4}
+#history-choices label:last-child{border:0}
+#history-choices label:is(:hover,:focus-within,:has(:checked)){background:#eef6ff;color:#1653a1}
+#history-choices input{flex:none;accent-color:#195bad;width:17px;height:17px;margin:0}
+#history-choices small{display:block;color:#536983;margin-top:3px;font-size:12px}
+.history-pages{display:flex;align-items:center;gap:10px;color:#526782;font-size:13px}
+.history-pages .btn{width:36px;height:34px;font-size:18px;padding:0}
+#history-total{margin-right:auto}
+#history-picked{min-height:34px;padding:8px 10px;background:#f0f6ff;border-radius:5px;color:#204e87;font-size:13px;overflow-wrap:anywhere}
+.history42>.btn{align-self:flex-end;min-height:38px}
+
+#programsearchform .toggle42{display:none}
+@media screen and (max-width:680px){
+ .modal:has(> :is(.history42,#week-class29,#week-event29)){padding:14px}
+ .history42>.btn{align-self:stretch}
+ #main .tabs11:has(>span){display:grid;grid-template-columns:repeat(4,auto);gap:0}
+ #main .tabs11:has(>span) button{font-size:clamp(11px,3.25vw,14px);padding:10px 2px;white-space:nowrap}
+ #main .tabs11>span{grid-column:1/-1;text-align:right;font-size:13px;padding:6px 2px}
+ #main .program-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;padding:10px 12px!important}
+ #main .program-summary>div{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;column-gap:3px;min-width:0;padding:0;border:0}
+ #main .program-summary strong{font-size:17px;margin:0}
+ #main .program-summary :is(.bar,.small){flex-basis:100%}
+ #main .program-tabs{display:flex;gap:1px;flex-wrap:nowrap;justify-content:space-between}
+ #main .program-tabs button{padding:10px 1px;font-size:clamp(10px,3.25vw,13px);white-space:nowrap}
+ #main .program-tabs+.context-strip{padding:6px 10px;margin-block:6px;font-size:12px}
+ #main .program-tabs+.context-strip small{font-size:11px;line-height:1.4}
+ #main .program-filters{padding:10px!important;margin-bottom:10px}
+ #main .filter11{font-size:13px;margin:0}
+ #main .filter11 select{flex:1}
+ #programsearchform{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:end;margin:8px 0 2px}
+ #programsearchform label:first-child{grid-column:auto}
+ #programsearchform .btn{display:inline-flex;align-items:center;justify-content:center;font-size:13px;height:36px;padding:6px 10px}
+ #programsearchform:not(.expanded42) label:not(:first-child){display:none}
+ #programsearchform.expanded42{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #programsearchform.expanded42 label:first-child{grid-column:1/-1}
+ #programsearchform.expanded42 .toggle42{grid-row:3;grid-column:2}
+ #programsearchform.expanded42 button[type=submit]{grid-column:1/-1;width:100%}
+ #main .select12 label{flex:1;font-size:13px;gap:5px}
+ #main .select12 select{flex:1;font-size:13px;padding:6px;min-width:0}
+}
+@media screen and (max-width:980px){
+ :is(.tablewrap,.w29-scroll):has(>table.cards42){container-type:inline-size;max-width:100%;width:100%;min-width:0}
+}
+@container (max-width:680px){
+ :is(#main,#modalroot) table.cards42{display:block;min-width:0;width:100%;max-width:100%;text-align:left;white-space:normal}
+ .cards42 thead{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+ .cards42 tbody{display:grid;gap:10px;padding:8px;background:#f4f7fb}
+ .cards42 tbody tr{display:grid;grid-template-columns:minmax(0,1fr);row-gap:7px;border-radius:8px;border:1px solid #dce5f0;padding:12px;background:#fff}
+ :is(#main,#modalroot) table.cards42 tbody td{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;min-width:0;padding:0;max-width:100%;width:auto;border:0;background:transparent;text-align:left;white-space:normal;overflow-wrap:anywhere;word-break:keep-all;font-size:13px;line-height:1.55}
+ .cards42 td:not([data-label=""])::before{content:attr(data-label);font-size:12px;color:#586e87;font-weight:500;flex:none;min-width:62px}
+ .cards42 td:not([data-label=""]):has(>button){align-items:center}
+ .cards42 td>*{max-width:100%;min-width:0;white-space:normal}
+ .cards42 td.title42{font-weight:700;color:#173d6b}
+ .cards42 td[data-label=""]:has(button){justify-content:flex-end}
+ .cards42 td.empty-cell{justify-content:center}
+ .cards42.semesters42 tbody tr{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 4px;align-items:center}
+ .cards42.semesters42 td:nth-child(1){grid-area:1/1/2/4;font-weight:700;color:#173d6b}
+ .cards42.semesters42 td:nth-child(2){grid-area:2/1/3/4}
+ .cards42.semesters42 td:nth-child(3){grid-column:1/-1}
+ .cards42.semesters42 td:nth-child(8){grid-area:2/4}
+ .cards42.semesters42 td:nth-child(9){grid-area:1/4}
+ .cards42.semesters42 td:is(:nth-child(1),:nth-child(3),:nth-child(8))::before{display:none}
+ :is(#main,#modalroot) table.semesters42 tbody td:nth-child(n+4):nth-child(-n+7){display:grid;justify-items:center;gap:0;background:#f3f7fc;padding:4px 0;border-radius:5px;font-weight:700}
+ .cards42.semesters42 td:nth-child(n+4):nth-child(-n+7)::before{min-width:0}
+}

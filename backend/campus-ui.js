@@ -126,9 +126,30 @@
    }
    search.oninput=kind.onchange=term.onchange=()=>{pageSize=20;fill()};fill();
  }
+ // A new view replaces the status node. Never append a late response to another tool.
+ async function analysis(text,params,trigger){
+   const progress=el('p',text,'hr-note');
+   progress.setAttribute('role','status');
+   box.append(progress);
+   const current=()=>dialog.open&&progress.parentNode===box;
+   if(trigger)trigger.disabled=true;
+   try{
+     await store.flush();
+     if(!current())return;
+     const result=await store.request('analysis',params);
+     if(current())return result;
+   }catch(error){
+     if(current())throw error;
+   }finally{
+     progress.remove();
+     if(trigger)trigger.disabled=false;
+   }
+ }
  async function auditPage(){
-   if(needSetup())return;start('학사 점검');await store.flush();
-   const {stats:s}=await store.request('analysis'),r=s.targets;
+   if(needSetup())return;start('학사 점검');
+   const result=await analysis('이수내역과 졸업요건을 확인하고 있어요.');
+   if(!result)return;
+   const {stats:s}=result,r=s.targets;
    if(!r){box.append(el('p','개인별 추정은 2017~2026학번 융합전공 I 기준입니다. 학사 기준 메뉴에서 다른 입학 연도도 확인하세요.'));return}
    const grid=el('div','','hr-grid');
    function tile(label,n,goal,unit='학점'){
@@ -156,8 +177,11 @@
  }
  async function suggest(goal=state.profile.goal){
   if(needSetup())return;start('AI 진로 추천');
-  const q=input(goal,'text',140);box.append(field('희망 직무',q),row('',button('다시 추천',()=>suggest(q.value),true)),el('p','목표와 직무 예시의 단어 유사도를 계산하고, 내 트랙과 이수·계획 내역에 맞게 골라요. 학교 외부 AI로 전송하지 않아요.'));
-  await store.flush();const {advice:a}=await store.request('analysis',{goal:q.value});
+  const q=input(goal,'text',140),retry=button('다시 추천',()=>suggest(q.value),true);
+  box.append(field('희망 직무',q),row('',retry),el('p','목표와 직무 예시의 단어 유사도를 계산하고, 내 트랙과 이수·계획 내역에 맞게 골라요. 학교 외부 AI로 전송하지 않아요.'));
+  const result=await analysis('목표와 이수내역에 맞는 과목과 활동을 찾고 있어요.',{goal:q.value},retry);
+  if(!result)return;
+  const {advice:a}=result;
   if(a.message){box.append(el('p',a.message));return}
   box.append(el('h3',a.job+' · 추천 트랙'),el('p',a.tracks.join(' / '),'hr-note'),el('h3','1. 전공 역량 쌓기'));
   if(!a.courses.length)box.append(el('p','현재 목록에 추가할 과목이 없어요.'));
