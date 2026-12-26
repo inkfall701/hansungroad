@@ -60,8 +60,8 @@ export function apply12(path,s){
  case 'src/home.js':
   s=edit(s,"else if(!r.required?.length)note.textContent=","else if(r.track)note.textContent=majorText(r,projected);else if(!r.required?.length)note.textContent=")
   s=edit(s,'트랙은 학점과 필수과목 중 낮은 달성률을 표시해요.','전공학점 달성률과 전필 학점을 표시해요. 별도 심사는 졸업요건에서 확인하세요.')
-  return s+'\n;'+asset('page.js')
- case 'src/home.css':return s+'\n'+asset('style.css')
+  return s+'\n;'+asset('page.js')+'\n;'+asset('motion.js')
+ case 'src/home.css':return s+'\n'+asset('style.css')+'\n'+asset('motion.css')
  default:return s
  }
 }
