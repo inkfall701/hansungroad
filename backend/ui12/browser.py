@@ -43,8 +43,21 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as w:
  p.wait_for_timeout(560)
  assert p.locator('.hub-credit strong').inner_text()==str(p.evaluate('metrics(plan()).earned'))
  p.evaluate("navigate('track')")
+ switch=p.get_by_role('switch',name='미이수 과목 보기')
+ assert switch.get_attribute('aria-checked')=='false'
+ assert not p.locator('.state13.planned,.state13.unearned,.track23-required').count()
+ assert p.locator('.general-history-group .state13.done').count()
+ fingerprint=p.evaluate('JSON.stringify([plan(),state.history])')
  p.click('[data-action=trackscope][data-value=track1]')
  assert p.locator('.hx-overlay').count()
+ switch.click()
+ assert switch.get_attribute('aria-checked')=='true'
+ assert p.locator('.state13.unearned').count()
+ assert p.locator('[data-action=trackscope][data-value=track1]').get_attribute('aria-pressed')=='true'
+ switch.press('Space')
+ assert switch.get_attribute('aria-checked')=='false'
+ assert not p.locator('.state13.planned,.state13.unearned').count()
+ assert p.evaluate('JSON.stringify([plan(),state.history])')==fingerprint
  p.emulate_media(reduced_motion='reduce')
  p.evaluate("navigate('home')")
  assert not p.locator('.hx-overlay,.hub-credit strong [aria-hidden=true]').count()
