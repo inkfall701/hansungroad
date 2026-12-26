@@ -70,10 +70,10 @@
 .enroll39 summary strong{margin:0 6px}
 .enroll39 summary span{font-size:12px;color:#245ca6;font-weight:600}
 .enroll-caption39{padding:0 13px 9px;font-size:12px;color:#52647b}
-.enroll-grid39{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:1px;background:#e2eaf3;border-top:1px solid #e2eaf3;border-radius:0 0 7px 7px;overflow:hidden}
-.enroll-item39{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) minmax(140px,1.6fr) auto;gap:10px;padding:8px 12px;background:white;overflow-wrap:anywhere}
+.enroll-grid39{display:flex;flex-wrap:wrap;background:#fff;border-top:1px solid #e2eaf3;border-radius:0 0 7px 7px;overflow:hidden}
+.enroll-item39{flex:1 0 min(100%,380px);min-width:0;box-shadow:0 1px #e2eaf3,1px 0 #e2eaf3;display:grid;align-items:center;grid-template-columns:minmax(0,1fr) minmax(140px,1.6fr) auto;gap:10px;padding:8px 12px;background:white;overflow-wrap:anywhere}
 .enroll-item39 b{font-size:13px;font-weight:650}
 .enroll-item39 select{display:block;max-width:100%;width:100%;min-width:0;height:34px;border:1px solid #cdd9e9;padding:4px 7px;font:inherit;color:#253d5c;background:#fff;border-radius:5px;text-overflow:ellipsis}
 .enroll-item39 .w29-link,.enroll-note39{font-size:12px;white-space:nowrap}
 .enroll-note39{overflow:hidden;text-overflow:ellipsis;color:#667c93}
-@media(max-width:560px){.enroll-item39{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}.enroll-item39 b{grid-column:1/-1}.enroll-grid39{grid-template-columns:1fr}}
+@media(max-width:560px){.enroll-item39{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}.enroll-item39 b{grid-column:1/-1}.enroll-item39{flex-basis:100%}}

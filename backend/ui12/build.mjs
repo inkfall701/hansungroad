@@ -18,6 +18,10 @@ function replaceBlock(s,start,end,replacement){
 export function apply12(path,s){
  switch(path){
  case 'src/core.js':
+  s=edit(s,"function addModal(t){showModal('과목·활동 추가',","function addModal(t){const historyOnly=['activity','outside'].includes(page);showModal(historyOnly?'기존 활동을 계획에 추가':'과목·활동 추가',")
+  s=edit(s,'<label>배치 학기</label><select id="addtarget">','<label for="addtarget">배치 학기</label><select id="addtarget">')
+  s=edit(s,'<label>검색</label><input id="addsearch" placeholder="과목명 · 과목코드 · 활동명">', `<label for="addsearch">검색</label><input id="addsearch" placeholder="\${historyOnly?'활동명 · 활동 코드':'과목명 · 과목코드 · 활동명'}">`)
+  s=edit(s,"$('addresults').innerHTML=C.filter(c=>!PROGRAM_BY_ID[c.id]","$('addresults').innerHTML=C.filter(c=>(!['activity','outside'].includes(page)||!c.cr)&&!PROGRAM_BY_ID[c.id]")
   s=edit(s,'const allowed=[...el.options].map',` // Short selection lists in dialogs share one calendar label, including seasonal terms.
  if(['addtarget','moveterm','hterm'].includes(id)){
   el.dataset.numericPicker='1'
