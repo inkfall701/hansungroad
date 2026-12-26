@@ -214,7 +214,9 @@ export function mountEvidence(api,db,items){
     return r.data
    })
    const data=await shared
-   res.set('Cache-Control','public, max-age=120').json(req.query?.summary==='1'?{revision,asOf,counts:data.counts,scope}:data)
+   const payload=req.query?.summary==='1'?{revision,asOf,counts:data.counts,scope}:
+    req.query?.sections==='1'?{revision,year:data.year,sections:data.sections}:data
+   res.set('Cache-Control','public, max-age=120').json(payload)
   }catch{shared=null;res.status(503).json({error:'이 버전의 학사 자료를 검증하는 중입니다.'})}
  })
 }

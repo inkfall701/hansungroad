@@ -61,8 +61,9 @@
 .w29-alert,.w29-table td .w29-alert{color:#bd2338}
 .week29 h3{font-size:15px;margin:14px 0 8px}
 .w29-preview{padding:10px;background:#edf5ff;border-radius:6px;font-size:13px;overflow-wrap:anywhere}
-#week-class29 [hidden]{display:none!important}
-#week-class29 textarea,#week-event29 textarea{width:100%;resize:vertical}
+#week-class29 [data-sections29]{margin-top:16px;font-size:14px;line-height:1.7}
+#week-class29 select{max-width:100%;width:100%;text-overflow:ellipsis}
+#week-event29 textarea{width:100%;resize:vertical}
 @media(max-width:650px){.week29{padding:12px}.w29-head h2{font-size:16px}.w29-head .w29-actions{width:100%}.w29-head .w29-actions .btn{font-size:12px}.w29-grid{min-width:804px;--hour:64px;grid-template-columns:55px repeat(7,minmax(0,1fr))}.w29-rail span{font-size:11px}.w29-board{max-height:72vh}.w29-nav{gap:6px}.w29-key{gap:6px 12px}}
 
 .enroll39{border:1px solid #dce5f1;border-radius:7px;margin:10px 0 14px;background:#f6f9fd;color:#243e60;font-size:13px}
@@ -74,6 +75,8 @@
 .enroll-item39{flex:1 0 min(100%,380px);min-width:0;box-shadow:0 1px #e2eaf3,1px 0 #e2eaf3;display:grid;align-items:center;grid-template-columns:minmax(0,1fr) minmax(140px,1.6fr) auto;gap:10px;padding:8px 12px;background:white;overflow-wrap:anywhere}
 .enroll-item39 b{font-size:13px;font-weight:650}
 .enroll-item39 select{display:block;max-width:100%;width:100%;min-width:0;height:34px;border:1px solid #cdd9e9;padding:4px 7px;font:inherit;color:#253d5c;background:#fff;border-radius:5px;text-overflow:ellipsis}
-.enroll-item39 .w29-link,.enroll-note39{font-size:12px;white-space:nowrap}
-.enroll-note39{overflow:hidden;text-overflow:ellipsis;color:#667c93}
+.enroll-item39 .w29-link{font-size:12px;white-space:nowrap}
+.enroll-item39 small{grid-column:1/-1;font-size:12px;color:#365981}
+.enroll-note39{white-space:normal;overflow-wrap:anywhere;line-height:1.55;color:#445e7b}
+.enroll-item39 .enroll-note39{font-size:12px}
 @media(max-width:560px){.enroll-item39{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}.enroll-item39 b{grid-column:1/-1}.enroll-item39{flex-basis:100%}}

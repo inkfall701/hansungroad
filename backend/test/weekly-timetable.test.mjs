@@ -185,7 +185,12 @@ test('수강 중인 학점 과목만 불러오고 분반 선택으로 저장한�
  assert.deepEqual([saved.from,saved.to,saved.code],['2026-08-31','2026-12-19','A'])
  select('1')
  assert.match(panel.outerHTML,/18:00~19:45/)
- assert.doesNotMatch(panel.outerHTML,/10:30~11:45/)
+ // All section times are visible in the picker. Only the selected one can appear on the board.
+ const board=panel.outerHTML.split('aria-label="요일별 일정"')[1]
+ assert.match(board,/18:00~19:45/)
+ assert.doesNotMatch(board,/10:30~11:45/)
+ assert.equal((board.match(/class="w29-block class/g)||[]).length,1)
+ assert.doesNotMatch(panel.outerHTML,/수업 수정|수업 직접 입력|수업 시간 설정/)
  assert.equal(state.weekly29.classes.length,2)
  assert.equal(state.weekly29.classes[0],other)
  assert.equal(state.weekly29.events[0],event)
@@ -193,4 +198,62 @@ test('수강 중인 학점 과목만 불러오고 분반 선택으로 저장한�
  p.id='other'
  select('0')
  assert.equal(saves,2)
+})
+
+test('겨울학기 실제 14개 분반은 공휴일을 빼고 강의실 시간과 집중수업 기간을 반영한다',()=>{
+ const {sections}=JSON.parse(readFileSync(new URL('../academic-evidence.json',import.meta.url),'utf8'))
+ const winter=sections.filter(r=>r[0]==='WINTER').map(([term,code,mode,section,raw])=>({
+  ...course,term,code,mode,section,raw,source:'school',from:'2026-12-21',to:'2027-01-12'
+ }))
+ assert.equal(winter.length,14)
+ const all=['2026-12-21','2026-12-28','2027-01-04','2027-01-11'].flatMap(w=>weeklyRows29(w,winter,[],[]).rows)
+ const blocks=code=>all.filter(r=>r.code===code)
+ assert.ok(all.every(r=>r.start!=null&&r.end>r.start&&!['2026-12-25','2027-01-01'].includes(r.date)))
+ for(const row of winter)assert.equal(blocks(row.code).length,row.code.startsWith('Y07')?5:15,row.code)
+ for(const [code,from,to] of [['Y070008','2026-12-21','2026-12-28'],['Y070010','2026-12-29','2027-01-05'],['Y070006','2027-01-06','2027-01-12']]){
+  const group=blocks(code)
+  assert.deepEqual([group[0].date,group.at(-1).date],[from,to])
+  assert.ok(group.every(r=>r.start===540&&r.end===1140))
+ }
+ for(const [code,start,end] of [['GEN0778',660,750],['GEN0966',540,660],['GEN0951',780,870],['R010119',600,780]]){
+  assert.ok(blocks(code).every(r=>r.start===start&&r.end===end&&!r.place.includes('온라인')))
+ }
+})
+test('단일 분반 자동 표시와 선택 과목 정보는 읽기 전용이며 시간표를 열어도 계정이 바뀌지 않는다',async()=>{
+ const views={},listeners={},panel={},details={},p={id:'p',name:'계획',entries:[]}
+ const history=['Y070008','Y070010','MISSING'].map(code=>({code,term:4.5,status:'doing'}))
+ const state={setupDone:true,profile:{current:4.5},history,weekly29:{classes:[{...course,term:'WINTER',code:'Y070008'}],events:[event]}}
+ const before=structuredClone(state)
+ const sections={}
+ const raw=JSON.parse(readFileSync(new URL('../academic-evidence.json',import.meta.url),'utf8'))
+ for(const [term,code,mode,section,time] of raw.sections)(sections[code]??=[]).push({term,mode,section,time})
+ const catalog=Object.fromEntries(history.map(({code})=>[code,{name:code,cr:3}]))
+ let form=null,modal='',saves=0
+ const ctx={workspaceViews:views,state,page:'home',plan:()=>p,sourceAttempts:()=>[],location:{protocol:'https:'},status:e=>e.status,
+  catalog,ALL_TERMS:[4.5],year12:()=>2026,term12:()=> 'WINTER',calendarLabel:()=>'겨울',
+  heading:name=>name,go:()=>'',currentLine:()=>'',persist:()=>++saves,toast:()=>{},setInterval:()=>{},
+  showModal:(_,body)=>{modal=body;form={dataset:{plan:'p'},elements:{term:{value:'4.5'},code:{value:'Y070010'}},querySelector:()=>details}},
+  closeModal:()=>{form=null},
+  fetch:async url=>({ok:true,json:async()=>url.includes('evidence')?{year:2026,sections}:{programs:[]}}),
+  document:{getElementById:id=>id==='week29'?panel:form,addEventListener:(key,fn)=>listeners[key]=fn}}
+ runInNewContext("Date.now=()=>Date.parse('2026-12-27T00:00:00Z');\n"+weeklyBrowser29()+'\n;'+readFileSync(new URL('../ui12/weekly.js',import.meta.url),'utf8'),ctx)
+ ctx.page='timetable'
+ const click=dataset=>listeners.click({target:{closest:()=>({dataset})}})
+ views.timetable()
+ await new Promise(setImmediate)
+ const html=panel.outerHTML
+ assert.match(html,/2개 반영/)
+ assert.match(html,/해당 학기 분반 정보 없음/)
+ assert.doesNotMatch(html,/수업 시간 설정|직접 입력|수업 수정|data-enroll39|09:00~10:15/)
+ assert.equal((html.match(/class="w29-block class/g)||[]).length,4)
+ assert.match(html,/Y070008 · 09:00~19:00/)
+ assert.doesNotMatch(html,/Y070010 · 09:00~19:00/)
+ click({w29:'class-info',key29:JSON.stringify(['p',2026,'WINTER','Y070010'])})
+ assert.doesNotMatch(modal+details.innerHTML,/textarea|<input|직접 입력|수정|시간표 저장/)
+ assert.match(details.innerHTML,/12.29 ~ 01.05/)
+ assert.match(details.innerHTML,/09:00~19:00/)
+ click({w29:'course-week'})
+ assert.match(panel.outerHTML,/Y070010 · 09:00~19:00/)
+ assert.equal(saves,0)
+ assert.deepEqual(state,before)
 })
