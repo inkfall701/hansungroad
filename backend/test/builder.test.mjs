@@ -44,6 +44,15 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
  assert.match(picker,/새 로드맵 만들기/)
  const target=ctx.actions.select91('edit',state.active)
  assert.equal(target.s.name,state.plans[0].name)
+ assert.equal(target.s.goal,state.plans[0].aim)
+ const legacyMarkup=ctx.actions.html87(target)
+ assert.equal(target.step,3)
+ assert.match(legacyMarkup,/학기별 설계/)
+ assert.match(legacyMarkup,/수정사항 저장/)
+ assert.doesNotMatch(legacyMarkup,/어떤 분야에 관심이 있나요/)
+ assert.ok(legacyMarkup.includes(state.plans[0].name))
+ assert.ok(legacyMarkup.includes(state.plans[0].aim))
+ assert.ok(target.rows.some(row=>state.plans[0].entries.some(e=>e.id===row.id&&e.term===row.term)))
  assert.equal(JSON.stringify(state),snapshot)
  const markup=ctx.actions.html87(ctx.actions.select91('new'))
  assert.match(markup,/어떤 분야에 관심이 있나요/)
@@ -200,6 +209,9 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
  const update=actions.select91('edit',targetId)
  assert.ok(update.ready)
  assert.match(actions.html87(update),/수정사항 저장/)
+ assert.equal(update.s.goal,editBefore.aim)
+ assert.equal(update.s.area,editBefore.career68.area)
+ assert.equal(update.s.interestTrack,editBefore.career68.interestTrack)
  const oldName=update.s.name
  update.s.name='수정한 로드맵'
  assert.equal(state.plans[1].name,oldName)
@@ -216,6 +228,38 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
  assert.equal(JSON.stringify(state.plans[0]),JSON.stringify(JSON.parse(snapshot).plans[0]))
  assert.equal(JSON.stringify(state.history),JSON.stringify(JSON.parse(snapshot).history))
  assert.equal(state.representative,JSON.parse(snapshot).representative)
+ run("page='builder';workspaceViews.builder.reset91()")
+ // A pre-wizard plan can be edited without copying a different plan's career.
+ const legacy=structuredClone(state.plans[0])
+ legacy.id='pre-wizard';legacy.name='저장한 학기별 계획'
+ delete legacy.aim
+ delete legacy.career68
+ legacy.external17=[{id:'out-92',name:'기존 교외활동',term:update.engine.available.at(-1),url:'https://www.hansung.ac.kr/',org:'한성대'}]
+ state.plans.push(legacy)
+ const current=JSON.stringify(state.plans[1])
+ const older=actions.select91('edit',legacy.id)
+ assert.equal(older.s.goal,'')
+ assert.equal(older.s.interestTrack,'')
+ assert.match(actions.html87(older),/기존 교외활동/)
+ assert.match(actions.html87(older),/희망 직무 미입력/)
+ older.mode='ai'
+ assert.match(actions.html87(older),/추천을 위한 진로 설정/)
+ actions.pathAction89(older,'changePath')
+ assert.equal(older.step,0)
+ actions.pathAction89(older,'resume')
+ assert.equal(older.step,3)
+ older.mode='manual'
+ older.s.name='기존 일정 수정'
+ await actions.store87(older)
+ assert.equal(state.plans.length,3)
+ assert.equal(state.plans[2].name,'기존 일정 수정')
+ assert.equal(state.plans[2].career68,undefined)
+ assert.equal(state.plans[2].aim,undefined)
+ assert.equal(JSON.stringify(state.plans[2].external17),JSON.stringify(legacy.external17))
+ assert.equal(JSON.stringify(state.plans[1]),current)
+ assert.equal(JSON.stringify(state.history),JSON.stringify(JSON.parse(snapshot).history))
+ state.plans.pop()
+ state.active=targetId
  run("page='builder';workspaceViews.builder.reset91()")
  const blocked=actions.select91('new')
  const profile=state.profile

@@ -1,8 +1,8 @@
 // Standalone draft editor. Never bind form fields to the current plan.
 const drafts=new WeakMap(),topicCache=new Map(),skills=new Map()
 let model,view
-function focus87(s){
- const [key,title,pattern]=area68(s.goal,plan().tracks,[],s.area)
+function focus87(s,tracks){
+ const [key,title,pattern]=area68(s.goal,tracks,[],s.area)
  return {key,title,pattern,role:role89(s)[2]}
 }
 function areaScore(name,key){
@@ -96,7 +96,7 @@ function setup87(p){
   limit:t=>termLimitHEXA(t),grade:studyAt,check:batchReason,offering,project:forecast89,valid:validate89,
   identity:k=>record12(k)?.equivalenceGroup||k,
   areaScore,skill,base:requirementModel(p).detail12.now,rules:rules12(),
-  credit:x=>catalog[x.code]?.cr||0,matchGoal:focus87,
+  credit:x=>catalog[x.code]?.cr||0,matchGoal:s=>focus87(s,p.tracks),
   coursePool(t,q){
    if(!pools.has(t))pools.set(t,C.filter(c=>c.cr>0&&(!c.tracks.length||c.tracks.some(k=>q.tracks.includes(k)))&&offered39(c,q,'all',calendar(t))))
    return pools.get(t)
@@ -110,7 +110,7 @@ function setup87(p){
 }
 function activities(v,kind,all=false){
  const {s,engine,term,rows}=v,q=engine.planOf(rows,s)
- const focus=focus87(s)
+ const focus=focus87(s,v.p.tracks)
  if(kind==='program'){
   const result=[]
   for(const x of Object.values(PROGRAM_BY_ID)){
@@ -137,6 +137,7 @@ const selected87=v=>v.engine.available.map(t=>[t,calendarLabel(t)])
 function controls(v){
  const {s,engine,p,mode}=v
  const ai=mode==='ai',trial=campusStore.data.trial
+ const missing=careerIssue92(s)
  const choices=engine.available.filter(t=>Number.isInteger(t)&&studyAt(engine.blank,t)<9)
  if(!choices.length&&engine.start)choices.push(engine.start)
  return `<section class="box87 inputs87">
@@ -144,11 +145,12 @@ function controls(v){
    ${choose87('mode','직접 만들기',!ai,'manual')}${choose87('mode','AI 추천으로 만들기',ai,'ai')}
   </div>
   <label for="name87">로드맵 이름</label>
-  <input id="name87" maxlength="48" value="${esc(s.name)}" placeholder="새 로드맵 이름">
-  <div class="focus89"><div class="line89"><b>${esc(title89(s.area))}</b><button type="button" data-make="changePath">진로 변경</button></div>
-   <strong>${esc(s.goal)}</strong><small>관심 전공·트랙 · ${esc(trackNames[s.interestTrack]||s.interestTrack)}</small>
+  <input id="name87" maxlength="48" value="${esc(s.name)}" placeholder="로드맵 이름">
+  <div class="focus89"><div class="line89"><b>${esc(title89(s.area)||'관심 분야 미선택')}</b><button type="button" data-make="changePath">${missing?'진로 설정':'진로 변경'}</button></div>
+   <strong>${esc(s.goal||'희망 직무 미입력')}</strong><small>관심 전공·트랙 · ${esc(s.interestTrack?(trackNames[s.interestTrack]||s.interestTrack):'미선택')}</small>
    <small>졸업 기준 · ${esc(p.tracks.filter(Boolean).join(' · ')||state.profile.admissionUnit||'트랙 선택 전')}</small></div>
-  ${ai?`<div class="pair87"><label>시작 학기<select id="start87">${options87(choices.map(t=>[t,short87(t)]),s.start)}</select></label>
+  ${ai&&missing?`<small role="status">${esc(missing)} 기존 일정은 유지돼요.</small>
+  <button type="button" class="btn primary generate87" data-make="changePath">추천을 위한 진로 설정</button>`:ai?`<div class="pair87"><label>시작 학기<select id="start87">${options87(choices.map(t=>[t,short87(t)]),s.start)}</select></label>
   <label>학기당 목표<select id="cap87">${options87([['auto','자동 조정'],...[9,12,15,18].map(n=>[n,n+'학점'])],s.autoCap?'auto':s.cap)}</select></label></div>
   <label class="summer89"><input type="checkbox" id="seasons89" ${s.seasons?'checked':''}>부족하면 계절학기 활용</label>
   <button type="button" class="btn primary generate87" data-make="generate" ${!s.start?'disabled':''}>${v.rows.some(x=>x.auto)?'다시 추천받기':'추천안 만들기'}</button>
@@ -332,20 +334,22 @@ function chooser91(){
   </section></div>`
 }
 function stamp91(p){
- return JSON.stringify([recoveryStamp(p),p.name,p.aim,p.career68,p.external17,state.profile.conditions,state.profile.admissionUnit])
+ return JSON.stringify([recoveryStamp(p),p.name,p.aim,p.job35,p.career68,p.external17,state.profile.conditions,state.profile.admissionUnit])
+}
+function careerIssue92(s){
+ if(!s.goal.trim()||!title89(s.area)||!s.interestTrack)return 'AI 추천을 받으려면 관심 분야와 희망 직무, 관심 트랙을 확인하세요.'
+ return routeError91(s)
 }
 function editDraft91(p){
  const v=setup87(p)
- v.editing=true
- v.s.name=p.name
+ // Opening an existing schedule never depends on completing the new-plan wizard.
+ // Older plans can lack career metadata. Do not substitute another plan's goal.
  const linked=p.career68||{}
- if(linked.area&&p.aim&&linked.interestTrack){
-  v.path={area:linked.area,goal:p.aim,interestTrack:linked.interestTrack}
-  if(!routeError91(v.path)){
-   Object.assign(v.s,v.path)
-   v.step=3;v.ready=true
-  }else v.path={area:'',goal:'',interestTrack:''}
- }
+ v.editing=true
+ v.ready=true
+ v.step=3
+ v.path={area:linked.area||'',goal:String(p.aim||p.job35||''),interestTrack:linked.interestTrack||''}
+ Object.assign(v.s,v.path,{name:p.name})
  const fixed=x=>state.history.some(h=>h.term===x.term&&h.code===x.code&&['done','doing'].includes(h.status))
  // Keep immutable records and previously scheduled items outside the editable range verbatim.
  v.locked=p.entries.filter(x=>fixed(x)||!v.engine.available.includes(x.term))
@@ -368,6 +372,7 @@ function select91(mode,id){
  if(msg)return toast(msg)
  const saved=drafts.get(p)?.[mode]
  view=saved&&saved.stamp===stamp91(p)?saved:mode==='edit'?editDraft91(p):setup87(p)
+ if(view.editing)view.step=3
  drafts.set(p,{...drafts.get(p),[mode]:view})
  return view
 }
@@ -381,8 +386,13 @@ function edited91(v,q){
  }
  // Copy history IDs only when they already belonged to the selected plan.
  const backup=planSnapshot(p,'진로로드맵 수정 전')
- return {...p,name:q.name,aim:q.aim,career68:{...p.career68,...q.career68},origin87:q.origin87,
-  entries,external17,versions:[backup,...(p.versions||[])]}
+ const edited={...p,name:q.name,entries,external17,versions:[backup,...(p.versions||[])]}
+ if(v.careerChanged){
+  edited.aim=q.aim
+  edited.career68={...p.career68,...q.career68}
+ }
+ if(q.origin87==='ai')edited.origin87='ai'
+ return edited
 }
 function render87(){
  const head=heading('진로로드맵 만들기','이수내역을 기준으로 학기별 계획을 설계하세요.',go('나의 진로로드맵','road','sm'))
@@ -408,7 +418,7 @@ document.addEventListener('click',e=>{
   if(!next)return
   $('maker87').outerHTML=html87(next)
  }
- $('prompt89')?.focus({preventScroll:true})
+ ;($('prompt89')||$('name87'))?.focus({preventScroll:true})
  $('maker87')?.scrollIntoView?.({block:'start'})
 })
 function paint87(v,reset=true){
@@ -457,9 +467,8 @@ function remove87(v,index){
 
 async function generate87(v){
  if(!v.ready||v.step!==3||!v.s.start||v.busy)return
- const reason=routeError91(v.s)||planError91(v.p)
+ const reason=planError91(v.p)||careerIssue92(v.s)
  if(reason)return toast(reason)
- if(!v.s.goal.trim()||!v.s.area||!v.s.interestTrack)return toast('진로 선택을 마쳐 주세요.')
  const root=$('maker87'),btn=root.querySelector('[data-make="generate"]')
  v.busy=true
  root.inert=true
@@ -502,7 +511,7 @@ async function generate87(v){
 async function store87(v){
  if(!v.ready||v.step!==3)return
  if(v.busy||!v.rows.length&&!v.editing)return
- const reason=routeError91(v.s)||planError91(v.p)
+ const reason=planError91(v.p)||((!v.editing||v.careerChanged||v.rows.some(r=>r.auto))&&careerIssue92(v.s))
  if(reason)return toast(reason)
  if(!v.s.name.trim()){toast('로드맵 이름을 입력하세요.');$('name87').focus();return}
  if(state.plans.some(p=>(!v.editing||p!==v.p)&&p.name===v.s.name.trim()))return toast('같은 이름의 계획이 있어요. 다른 이름을 입력하세요.')
