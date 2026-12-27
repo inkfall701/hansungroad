@@ -36,8 +36,9 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as w:
  assert p.locator('.w29-block.class').count()==1
  assert '09:00~11:00' in p.locator('.w29-block.class').inner_text()
  p.locator('.w29-block.class').click()
- assert p.locator('#week-class29 textarea,#week-class29 input').count()==0
- assert '09:00~11:00' in p.locator('#week-class29').inner_text()
+ assert p.locator('.course-detail55 textarea,.course-detail55 input,.course-detail55 select').count()==0
+ assert '09:00~11:00' in p.locator('#course-schedule58').inner_text()
+ assert '내 계획 인정 구분' in p.locator('.course-detail55').inner_text()
  p.click('[data-w29="course-week"]')
  p.locator('[data-w29="slot"][data-date29="2026-12-22"][data-start29="18:00"]').click()
  assert p.input_value('#w29-event-date')=='2026-12-22'

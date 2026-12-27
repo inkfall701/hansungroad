@@ -84,9 +84,13 @@ function transcriptOffering57(c){
  if(offered.length)return (record.catalogYear?record.catalogYear+'년 ':'')+offered.join(' · ')
  return c.season?c.season+'학기':'정보 없음'
 }
-function courseDetails55(c,p,m,track){
- const s=c.progress,done=m.audit.done.get(c.id),attempts=state.history.filter(h=>h.code===c.id).sort((a,b)=>b.term-a.term)
- const field=(label,value)=>`<div class="listrow"><span>${label}</span><b>${esc(String(value))}</b></div>`
+function courseField58(label,value){
+ return `<div class="listrow"><span>${esc(label)}</span><b>${esc(String(value))}</b></div>`
+}
+function courseDetails55(c,p,m,track,schedule='',actions){
+ const s=c.progress,pass=m.audit.done.get(c.id),done=pass?.term===s.term?pass:null
+ const attempts=state.history.filter(h=>h.code===c.id).sort((a,b)=>b.term-a.term)
+ const field=courseField58
  const own=done?.assignedTrack||attempts.find(h=>h.term===s.term)?.assignedTrack||p.entries.find(x=>x.code===c.id&&x.term===s.term)?.assignedTrack
  const matches=p.tracks.filter(t=>c.tracks.includes(t))
  const focus=matches.includes(track)?track:matches.includes(own)?own:matches[0]
@@ -106,9 +110,9 @@ function courseDetails55(c,p,m,track){
  const next=m.audit.proposed.get(c.id)
  if(next)lines.unshift(`<li><span>${esc(semester55(next))}</span><span>계획 중${m.audit.held.has(c.id)?' · 예상 학점 제외':''}</span><b>—</b></li>`)
  const history=lines.length?'<h3>학기별 기록</h3><ul>'+lines.join('')+'</ul>':'<p>수강 기록이 없어요.</p>'
- const link=Number.isFinite(s.term)?`<button type="button" class="btn sm" data-road55 data-term="${s.term}">로드맵에서 학기 보기</button>`:''
+ const link=actions??(Number.isFinite(s.term)?`<button type="button" class="btn sm" data-road55 data-term="${s.term}">로드맵에서 학기 보기</button>`:'')
  return `<div class="course-detail55"><div class="row">${progressMark(s)}<span class="tag blue">교과</span></div>
-  ${fields.join('')}${history}${link}</div>`
+  ${schedule}${fields.join('')}${history}${link}</div>`
 }
 function compactTrackRows(items,p,m,track){
  return items.map(c=>{

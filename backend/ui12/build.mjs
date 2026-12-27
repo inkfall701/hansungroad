@@ -33,6 +33,11 @@ export function apply12(path,s){
   s=edit(s,'<input type="number" id="pcalsem" min="1" max="2" value="${Math.floor(s.current)%2?1:2}" required>',
    '<select id="pcalsem" required><option value="1" ${Math.floor(s.current)%2?"selected":""}>1학기</option><option value="2" ${Math.floor(s.current)%2?"":"selected"}>2학기</option></select>')
   s=edit(s,"function addModal(t){showModal('과목·활동 추가',","function addModal(t){if(page==='road')return batchModal(t);const historyOnly=['activity','outside'].includes(page);showModal(historyOnly?'기존 활동을 계획에 추가':'과목·활동 추가',")
+  // Share course displays while preserving the roadmap's own move, delete and result controls.
+  s=edit(s,"const editable=s==='planned'&&x.term>=state.profile.current;showModal(c.name,",
+   "const editable=s==='planned'&&x.term>=state.profile.current;const present=(body,actions)=>c.cr?openCourse58(x,{actions}):showModal(c.name,body+actions);present(c.cr?'':")
+  s=edit(s,'</div>${editable?`<div class="field"><label>학기 이동','</div>`,`${editable?`<div class="field"><label>학기 이동')
+  s=edit(s,"case 'detail':detail(d.id);","case 'historycourse58':openCourse58({code:d.code,term:Number(d.term)},{actions:''});break;case 'detail':detail(d.id);")
   s=edit(s,'<label>배치 학기</label><select id="addtarget">','<label for="addtarget">배치 학기</label><select id="addtarget">')
   s=edit(s,'<label>검색</label><input id="addsearch" placeholder="과목명 · 과목코드 · 활동명">', `<label for="addsearch">검색</label><input id="addsearch" placeholder="\${historyOnly?'활동명 · 활동 코드':'과목명 · 과목코드 · 활동명'}">`)
   s=edit(s,"$('addresults').innerHTML=C.filter(c=>!PROGRAM_BY_ID[c.id]","$('addresults').innerHTML=C.filter(c=>(!['activity','outside'].includes(page)||!c.cr)&&!PROGRAM_BY_ID[c.id]")
@@ -96,6 +101,8 @@ export function apply12(path,s){
   s=s.replaceAll('rows.every(r=>r.actualRatio===100)',"rows.every(r=>r.status==='취득 충족')").replaceAll('rows.every(r=>r.projectedRatio===100)',"rows.every(r=>['취득 충족','계획상 충족'].includes(r.status))")
   return edit(s,'return {rows,basis,gap,retake,m,p};','return adjust12({rows,basis,gap,retake,m,p});').replace('학점·필수과목 중 낮은 값','학점 비율 표시 · 세부 기준은 판정에 별도 반영')
  case 'src/road-ui.js':
+  s=edit(s,"data-action=\"${e.historyOnly?'nav:history':'detail'}\"",
+   "data-action=\"${e.historyOnly?(c.cr?'historycourse58':'nav:history'):'detail'}\" data-code=\"${esc(e.code)}\" data-term=\"${e.term}\"")
   s=edit(s,'year,...p.entries.map(e=>yearOf(e.term))','year,...(p.external17||[]).map(e=>yearOf(e.term)),...p.entries.map(e=>yearOf(e.term))')
   s=edit(s,'year*2-1,year*2,...p.entries.map(e=>e.term)','year*2-1,year*2,...(p.external17||[]).map(e=>e.term),...p.entries.map(e=>e.term)')
   // The add dialog already includes regular, extra and seasonal terms.

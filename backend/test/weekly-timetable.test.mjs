@@ -199,6 +199,16 @@ test('주간표 위에 시간 미정 비교과만 요약하며 직접 연결한 
  assert.doesNotMatch(panel.outerHTML,/시간 미정 비교과|w29-unscheduled|HS-TED/)
 })
 
+function addCourseDetails(ctx){
+ const p=ctx.plan()
+ p.tracks=['웹공학','기업경영']
+ for(const [id,c] of Object.entries(ctx.catalog))Object.assign(c,{id,base:'전필',tracks:['창업'],pre:[]})
+ const current=new Map(ctx.state.history.filter(r=>r.status==='doing').map(r=>[r.code,r]))
+ const audit={current,done:new Map(),held:new Map(),proposed:new Map(),accepted:new Map(),pending:[]}
+ Object.assign(ctx,{requirementModel:()=>({p,m:{audit}}),record12:()=>null,trackNames:{},esc:String,classify:()=> '일반선택'})
+ const {files}=JSON.parse(readFileSync(new URL('../dist/portal-web.json',import.meta.url)))
+ runInNewContext(files['src/course-ui.js'],ctx)
+}
 test('수강 중인 학점 과목만 불러오고 분반 선택으로 저장한다. 날짜, 다른 계획과 학적은 보존한다',async()=>{
  const views={},listeners={},panel={},p={id:'p',name:'계획',entries:[{code:'A',term:4},{code:'B',term:4}]}
  const other={...course,code:'A',planId:'other'},history=['A','C','D','E','F'].map((code,i)=>({code,term:i===4?3:4,status:['doing','done','cancelled','doing','doing'][i]}))
@@ -250,6 +260,24 @@ test('수강 중인 학점 과목만 불러오고 분반 선택으로 저장한�
  assert.equal(history[0].status,'doing')
  let modal=''
  ctx.showModal=(_,body)=>modal=body
+ addCourseDetails(ctx)
+ sections.A[0].instructor='다른교수'
+ sections.A[2].instructor='선택교수'
+ const key29=JSON.stringify(['p',2026,'FALL','A'])
+ const inspect=()=>listeners.click({target:{closest:()=>({dataset:{w29:'class-info',key29}})}})
+ inspect()
+ assert.match(modal,/선택교수.*야 N분반.*화 18:00~19:45.*탐구관301/s)
+ assert.doesNotMatch(modal,/다른교수|<select|<input/)
+ assert.equal(saves,2)
+ const previous=state.weekly29.classes.pop()
+ runInNewContext("openCourse58({code:'A'})",ctx)
+ assert.match(modal,/분반별 수업 정보 2개.*다른교수.*선택교수.*수강 분반 미확인/s)
+ state.weekly29.classes.push(previous)
+ sections.A[2].instructor=null
+ sections.A[2].instructorLabel='강사'
+ inspect()
+ assert.match(modal,/강사 \(성명 미표기\)/)
+ assert.doesNotMatch(modal,/다른교수|선택교수/)
  listeners.click({target:{closest:()=>({dataset:{w29:'event'}})}})
  assert.match(modal,/data-term29="3".*다른 학기 과목 불러오기/)
  sections.A.push({term:'FALL',mode:'합',section:'7',time:'공학관201 금5~6'})
@@ -290,22 +318,24 @@ test('같은 코드라도 변경된 종정시 교시 및 강의실이 시간표�
  assert.equal(weeklyRows29('2026-06-22',[summer],[],[]).rows[0].time,'09:00~12:00 · 1~3M교시')
 })
 test('단일 분반 자동 표시와 선택 과목 정보는 읽기 전용이며 시간표를 열어도 계정이 바뀌지 않는다',async()=>{
- const views={},listeners={},panel={},details={},p={id:'p',name:'계획',entries:[]}
+ const views={},listeners={},panel={},p={id:'p',name:'계획',entries:[]}
  const history=['Y070008','Y070010','MISSING'].map(code=>({code,term:4.5,status:'doing'}))
  const state={setupDone:true,profile:{current:4.5},history,weekly29:{classes:[{...course,term:'WINTER',code:'Y070008'}],events:[event]}}
  const before=structuredClone(state)
  const sections={}
  const raw=JSON.parse(readFileSync(new URL('../academic-evidence.json',import.meta.url),'utf8'))
- for(const [term,code,mode,section,time] of raw.sections)(sections[code]??=[]).push({term,mode,section,time})
+ const faculty=JSON.parse(readFileSync(new URL('../section-instructors-2026.json',import.meta.url),'utf8'))
+ for(const [term,code,mode,section,time] of raw.sections)(sections[code]??=[]).push({term,mode,section,time,instructor:faculty.terms[term][code][mode+section]})
  const catalog=Object.fromEntries(history.map(({code})=>[code,{name:code,cr:3}]))
- let form=null,modal='',saves=0
+ let modal='',title='',saves=0
  const ctx={workspaceViews:views,state,page:'home',plan:()=>p,sourceAttempts:()=>[],location:{protocol:'https:'},status:e=>e.status,
   catalog,ALL_TERMS:[4.5],year12:()=>2026,term12:()=> 'WINTER',calendarLabel:()=>'겨울',
   heading:name=>name,go:()=>'',currentLine:()=>'',persist:()=>++saves,toast:()=>{},setInterval:()=>{},
-  showModal:(_,body)=>{modal=body;form={dataset:{plan:'p'},elements:{term:{value:'4.5'},code:{value:'Y070010'}},querySelector:()=>details}},
-  closeModal:()=>{form=null},
+  showModal:(name,body)=>{modal=body;title=name},
+  closeModal:()=>{modal=''},
   fetch:async url=>({ok:true,json:async()=>url.includes('evidence')?{year:2026,sections}:{programs:[]}}),
-  document:{getElementById:id=>id==='week29'?panel:form,addEventListener:(key,fn)=>listeners[key]=fn}}
+  document:{getElementById:id=>id==='week29'?panel:null,addEventListener:(key,fn)=>listeners[key]=fn}}
+ addCourseDetails(ctx)
  runInNewContext("Date.now=()=>Date.parse('2026-12-27T00:00:00Z');\n"+weeklyBrowser29()+'\n;'+readFileSync(new URL('../ui12/weekly.js',import.meta.url),'utf8'),ctx)
  ctx.page='timetable'
  const click=dataset=>listeners.click({target:{closest:()=>({dataset})}})
@@ -319,11 +349,21 @@ test('단일 분반 자동 표시와 선택 과목 정보는 읽기 전용이며
  assert.match(html,/Y070008 · 09:00~12:00 · 1~3M교시/)
  assert.match(html,/Y070010 · 12:00~15:00 · 4~6M교시/)
  assert.doesNotMatch(html,/09:00~19:00|집중수업/)
- click({w29:'class-info',key29:JSON.stringify(['p',2026,'WINTER','Y070010'])})
- assert.doesNotMatch(modal+details.innerHTML,/textarea|<input|직접 입력|수정|시간표 저장/)
- assert.match(details.innerHTML,/12.21 ~ 01.12 · 종정시 기준/)
- assert.match(details.innerHTML,/12:00~15:00 · 4~6M교시/)
- click({w29:'course-week'})
+ const key29=JSON.stringify(['p',2026,'WINTER','Y070010'])
+ click({w29:'class-info',key29})
+ assert.equal(title,'Y070010')
+ assert.doesNotMatch(modal,/textarea|<input|<select|직접 입력|수정|시간표 저장/)
+ assert.match(modal,/12.21 ~ 01.12 · 종정시 기준/)
+ assert.match(modal,/수강 중.*담당 교수.*신재호 · 김종찬.*주 A분반.*월~금 12:00~15:00 · 4~6M교시.*미래관B107.*과목 코드.*내 계획 인정 구분.*일반선택.*선수과목/s)
+ const shared=modal.slice(0,modal.indexOf('<div class="w29-actions">'))
+ for(const code of ["openCourse58({code:'Y070010'})","openCourse58({code:'Y070010',term:4.5},{actions:'이동'})"]){
+  runInNewContext(code,ctx)
+  assert.ok(modal.startsWith(shared))
+ }
+ click({w29:'class-info',key29:JSON.stringify(['p',2026,'WINTER','Y070008'])})
+ assert.match(modal,/공진우.*09:00~12:00.*상상관306/s)
+ assert.doesNotMatch(modal,/신재호|김종찬|미래관B107/)
+ click({w29:'course-week',key29})
  assert.match(panel.outerHTML,/Y070010 · 12:00~15:00/)
  assert.equal(saves,0)
  assert.deepEqual(state,before)

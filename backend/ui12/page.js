@@ -132,13 +132,8 @@ document.addEventListener('click',event=>{
  if(!direct&&event.target.closest('a,button,input,select,label'))return
  const trigger=direct||event.target.closest('.transcript55 tbody tr')?.querySelector('[data-course55]')
  if(!trigger)return
- const original=catalog[trigger.dataset.course55]
- if(!original?.cr)return
- const {p,m}=requirementModel()
- const course=transcriptCourse13(original,m)
- const row={...course,progress:transcriptStatus54(course,p,m)}
  trigger.focus({preventScroll:true})
- showModal(row.name,courseDetails55(row,p,m,trigger.dataset.track55))
+ openCourse58({code:trigger.dataset.course55},{track:trigger.dataset.track55})
 })
 function graduationPanel(model){
  if(!model.graduation.length)return ''
