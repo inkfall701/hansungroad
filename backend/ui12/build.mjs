@@ -6,7 +6,8 @@ import {applyTrackSimulation22} from './track-sim.mjs'
 import {admissions83} from '../admission.mjs'
 import {weeklyBrowser29} from './weekly-model.mjs'
 import {careerMatcher69} from './career-fit.mjs'
-import {pathInput69} from './career-model.mjs'
+import {builderEngine87} from './builder-engine.mjs'
+import {family69,courseMatcher69,pathInput69} from './career-model.mjs'
 import trained from './career-trained.json' with {type:'json'}
 const asset=name=>readFileSync(new URL(name,import.meta.url),'utf8')
 function edit(s,from,to){
@@ -95,6 +96,7 @@ export function apply12(path,s){
   continue
  }
  const allowed=[...el.options].map`)
+  s=edit(s,"['road','나의 진로로드맵']","['builder','진로로드맵 만들기'],['road','나의 진로로드맵']")
   s=edit(s,"['all','전체 로드맵'],['history','이수내역 조회']","['all','전체 로드맵'],['timetable','개인시간표'],['history','이수내역 조회']")
   // These screens remain addressable from their parent pages and old shortcuts.
   s=edit(s,",['simcompare','비교안 보관함']","")
@@ -233,7 +235,7 @@ export function apply12(path,s){
   // The activity helpers live in the home view closure. Pass those exact
   // validators to the planner rather than duplicating source and expiry rules.
   s=edit(s,'function ranked17(p,records,feed=feed17(),now=Date.now()){',
-   'careerFeed69={feed17,outsideRows17,key17,url17,limit17}\nfunction ranked17(p,records,feed=feed17(),now=Date.now()){')
+   'careerFeed69={feed17,outsideRows17,key17,url17,limit17,ranked17:(...args)=>ranked17(...args)}\nfunction ranked17(p,records,feed=feed17(),now=Date.now()){')
   s=edit(s,"let preview=false,section='now'","let preview=false,section='chart'")
   s=edit(s,"[['now','이번 학기'],['chart','학기별 학점']","[['chart','학기별 학점'],['now','이번 학기']")
   s=edit(s,"ex.actualRatio+'%'", "Number(ex.actualRatio.toFixed(1))+'%'")
@@ -241,8 +243,10 @@ export function apply12(path,s){
   s=edit(s,"else if(!r.required?.length)note.textContent=","else if(r.track)note.textContent=majorText(r,projected);else if(!r.required?.length)note.textContent=")
   s=edit(s,'트랙은 학점과 필수과목 중 낮은 달성률을 표시해요.','전공학점 달성률과 전필 학점을 표시해요. 별도 심사는 졸업요건에서 확인하세요.')
   s=s.replaceAll("go('진로 목표 설정','goal'","go('나의 진로 계획','goal'")
-  return (s+'\n;'+asset('page.js')+'\n;'+asset('plan-tabs.js')+'\n;'+asset('motion.js')+'\n;'+asset('responsive.js')+'\n;'+weeklyBrowser29()+'\n;'+asset('weekly.js')).replaceAll("go('학생 정보 설정','settings')","go('내 정보 등록','settings')")
- case 'src/home.css':return s+'\n'+asset('style.css')+'\n'+asset('motion.css')+'\n'+asset('weekly.css')+'\n'+asset('road-add.css')+'\n'+asset('responsive.css')+'\n'+asset('mypage.css')+'\n'+asset('career-pages.css')
+  const builder=[';(()=>{','const family69='+family69.toString(),courseMatcher69.toString(),builderEngine87.toString(),
+   'const training87='+JSON.stringify(trained.examples),asset('builder.js'),'})()'].join('\n')
+  return (s+'\n;'+asset('page.js')+'\n;'+asset('plan-tabs.js')+'\n;'+asset('motion.js')+'\n;'+asset('responsive.js')+'\n'+builder+'\n;'+weeklyBrowser29()+'\n;'+asset('weekly.js')).replaceAll("go('학생 정보 설정','settings')","go('내 정보 등록','settings')")
+ case 'src/home.css':return s+'\n'+asset('style.css')+'\n'+asset('motion.css')+'\n'+asset('weekly.css')+'\n'+asset('road-add.css')+'\n'+asset('responsive.css')+'\n'+asset('mypage.css')+'\n'+asset('career-pages.css')+'\n'+asset('builder.css')
  default:return s
  }
 }
