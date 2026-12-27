@@ -22,7 +22,7 @@
  head.append(title,button('닫기',()=>dialog.close()));dialog.setAttribute('aria-label','계정 도구');dialog.append(head,message,box);document.body.append(dialog);
  dialog.addEventListener('close',()=>{box.replaceChildren();message.textContent=''});
  function start(name){title.textContent=name;message.textContent='';box.replaceChildren();if(!dialog.open)dialog.showModal();dialog.scrollTop=0}
- function needSetup(){if(!state.setupDone){toast('학생 정보 설정을 먼저 완료하세요.');return true}return false}
+ function needSetup(){if(!state.setupDone){toast('상단 내 정보에서 먼저 등록해 주세요.');return true}return false}
  const grades=['A+','A0','B+','B0','C+','C0','D+','D0','P','F'];
  const termLabels={SPRING:'1학기',SUMMER:'여름',FALL:'2학기',WINTER:'겨울'};
  const termKey=n=>Number.isInteger(n)?n%2?'SPRING':'FALL':Math.floor(n)%2?'SUMMER':'WINTER';
@@ -221,7 +221,9 @@
    await store.request('logout');document.body.replaceChildren();location.replace('/');
  });
  const retry=button('저장 확인',async()=>{await store.flush();store.label('저장됨')});retry.replaceChildren(record);
- bar.append(el('b',account),retry,button('공통 목록',()=>list(false)),button('성적·활동',history),button('학사 점검',auditPage),button('AI 추천',()=>suggest(),true));
+ const identity=el('b',account)
+ identity.append(' ',button('내 정보',()=>navigate('settings')))
+ bar.append(identity,retry,button('공통 목록',()=>list(false)),button('성적·활동',history),button('학사 점검',auditPage),button('AI 추천',()=>suggest(),true));
  if(manager)bar.append(button('관리',()=>list(true)));
  bar.append(logout,err);document.querySelector('.topbar').after(bar);
  const quick=el('div','','hr-bar');quick.append(el('b',account),button('로그아웃',()=>logout.click()));
