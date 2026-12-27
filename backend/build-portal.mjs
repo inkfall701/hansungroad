@@ -98,13 +98,8 @@ function hosted(path, text) {
     .replace(/const saved\s*=\s*null;\s*isFresh=!saved;/, "const saved=typeof campusStore==='undefined'?null:campusStore.load();isFresh=!saved;")
     .replace('if(!state.setupDone){renderEmpty();return}', "if(!state.setupDone&&page==='home'){renderEmpty();return}")
     .replace("if(!state.setupDone&&$('setupform'))return;",'')
-    .replaceAll('한성로드 시작하기','학생 정보 설정')
+    .replaceAll('한성로드 시작하기','내 정보 등록')
     .replace("case 'setupstart':openSetup();break;", "case 'setupstart':navigate('settings');break;")
-    .replace("applyProfile(next);save(", `if(!state.setupDone){
-       for(const candidate of state.plans)if(candidate.tracks.every(t=>!t))candidate.tracks=[next.track1,next.track2];
-       state.profile.track1=next.track1;state.profile.track2=next.track2;
-       state.setupDone=true;delete state.drafts.setup;
-     }applyProfile(next);save(`)
     .replace("$('profilelabel').textContent=calendarLabel(", "$('profilelabel').textContent=!state.setupDone?'학생 정보 미설정':calendarLabel(")
     .replace("if(!basisAvailable(p)&&!['home'", "if(state.setupDone&&!basisAvailable(p)&&!['home'");
   if (path === 'src/analytics.js') return text.replace('function basisNotice(model){', 'function basisNotice(model){if(!state.setupDone)return "";');

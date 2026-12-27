@@ -34,8 +34,20 @@ export function apply12(path,s){
   s=edit(s,'if(!target&&!state.drafts[g[0]])return;', 'if(!target&&(!state.drafts[g[0]]||JSON.stringify(vals)===JSON.stringify(state.drafts[g[0]])))return;')
   s=replaceBlock(s,'function historyModal(i){','function eventAction(a,b){',asset('history-picker.js')+'\n')
   s=edit(s,"case 'savehistory':{let code=$('hcode').value,", "case 'savehistory':{if(!$('hcode').value||$('hterm').disabled&&!$('hterm').value)return toast('과목과 학기를 선택하세요.');let code=$('hcode').value,")
-  s=edit(s,'<input type="number" id="pcalsem" min="1" max="2" value="${Math.floor(s.current)%2?1:2}" required>',
-   '<select id="pcalsem" required><option value="1" ${Math.floor(s.current)%2?"selected":""}>1학기</option><option value="2" ${Math.floor(s.current)%2?"":"selected"}>2학기</option></select>')
+  s=edit(s,"['settings','학생 정보 설정']","['settings','마이페이지']")
+  s=edit(s,"<p class=\"empty-sync\">학사 정보가 연결되면 여기에 표시돼요.</p>",
+   "<p class=\"empty-sync\">입학 연도와 트랙을 입력하면 로드맵을 시작할 수 있어요.</p>'+go('내 정보 등록','settings','primary')+'")
+  s=replaceBlock(s,'function termPicker(t){','const views=',asset('profile.js')+'\n')
+  s=replaceBlock(s,"else if(['pyear','psemester','pexnum','pextra','pseason'].includes(id))","else if(id==='leavetype')",'')
+  s=replaceBlock(s,"if(e.target.id!=='profileform')return;","});let dragged=null;",
+   "if(e.target.id!=='profileform')return;e.preventDefault();saveProfile66()")
+  s=replaceBlock(s,'const profileFields=',"page==='portfolio'?['portfolio'",
+   "const profileFields=['pname','pentry','pcalyear','pcalsem','pcurrent','ptrack1','ptrack2'];\n"+
+   "function draftGroup(){return page==='profileEdit'||page==='settings'&&!state.setupDone?['profile',profileFields]:")
+  s=edit(s,"for(const [id,v] of Object.entries(vals)){const el=$(id);",
+   "for(const [id,v] of Object.entries(g[0]==='profile'?profileDraft66(vals):vals)){if(!g[1].includes(id))continue;const el=$(id);")
+  s=edit(s,"if(g[0]==='profile')refreshTerm();","")
+  s=edit(s,"case 'reset':showModal","case 'cancelProfile66':if(state.drafts.profile){delete state.drafts.profile;persist()}navigate('settings');break;case 'reset':showModal")
   s=edit(s,"function addModal(t){showModal('과목·활동 추가',","function addModal(t){if(page==='road')return batchModal(t);const historyOnly=['activity','outside'].includes(page);showModal(historyOnly?'기존 활동을 계획에 추가':'과목·활동 추가',")
   // Share course displays while preserving the roadmap's own move, delete and result controls.
   s=edit(s,"const editable=s==='planned'&&x.term>=state.profile.current;showModal(c.name,",
@@ -66,7 +78,7 @@ export function apply12(path,s){
   // These screens remain addressable from their parent pages and old shortcuts.
   s=edit(s,",['simcompare','비교안 보관함']","")
   s=replaceBlock(s," ['학적 및 경로 관리','recover',"," ['로드맵 탐색','library',",'')
-  s=edit(s,"...GROUPS.flatMap(g=>g[2])];","...GROUPS.flatMap(g=>g[2]),['simcompare','저장한 계획 비교'],['leave','휴학·복학 기록'],['changes','학업 변경사항'],['recover','경로 재설계'],['versions','계획 복원']];")
+  s=edit(s,"...GROUPS.flatMap(g=>g[2])];","...GROUPS.flatMap(g=>g[2]),['profileEdit','학적 정보 정정'],['simcompare','저장한 계획 비교'],['leave','휴학·복학 기록'],['changes','학업 변경사항'],['recover','경로 재설계'],['versions','계획 복원']];")
   s=replaceBlock(s,'function simulation(){',"${simType==='track'?`<div class=\"field\">",
    "function simulation(){const p=plan();return `<div class=\"card\"><h2>${simType==='track'?'트랙 선택':'휴학 기간 선택'}</h2>")
   s=replaceBlock(s,"${btn('비교안 생성','runsim'",'function invalidateSim(){',
@@ -136,6 +148,11 @@ export function apply12(path,s){
   return replaceBlock(s,'function progressMark(s){',null,asset('history.js'))
  case 'src/workspace.js':
   s='let records13=false;\n'+s
+  s=edit(s,'GROUPS.map(([name,ic,items],i)=>',"GROUPS.map(([name,ic,items],i)=>ic==='settings'?myMenu66():")
+  s=replaceBlock(s,'function settingsView(){','function exportView(){',asset('mypage.js')+'\n')
+  s=edit(s,'settings:settingsView,goal:goalView','settings:settingsView,profileEdit:settings,goal:goalView')
+  s=edit(s,"if(state.drafts.profile)state.drafts.profile.pgoal=v;","")
+  s=s.replaceAll('학생 정보 설정','내 정보 등록').replace("go('내 정보 등록','settings')","go('마이페이지','settings')")
   s=edit(s,"getPanel(recoveryPage(),'계획 변경 이력')","versionHistory65(plan())")
   s=replaceBlock(s,'function missingView(){','function simView(){',"function missingView(){return heading('내게 맞는 과목 찾기','')}\n")
   s=edit(s,"history:()=>historyView()","history:()=>records13?historyView():trackCourseView()")
@@ -165,7 +182,7 @@ export function apply12(path,s){
   s=edit(s,'state.stars32??=[];state.recent32??=[]',asset('recent.js'))
   s=edit(s,'const quick32=ids=>','const quick32=(ids=recent42)=>')
   s=edit(s,'quick32(state.recent32)','quick32()')
-  s=edit(s,'state.recent32=[id,...(state.recent32||[]).filter(k=>k!==id)].slice(0,3);','rememberMenu42(id);')
+  s=edit(s,'state.recent32=[id,...(state.recent32||[]).filter(k=>k!==id)].slice(0,3);',"rememberMenu42(id==='profileEdit'?'settings':id);")
   s=edit(s,"push('졸업 시기와 남은 학기 비교','simcompare')","push('휴학 시 졸업 시기 확인','simleave')")
   s=edit(s,"heading('비교안 보관함'","heading('저장한 계획 비교'")
   s=edit(s,"go('비교로 돌아가기','simcompare','sm')","go('로드맵 보관함','saved','sm')")
@@ -183,8 +200,8 @@ export function apply12(path,s){
   s=edit(s,"k===(page==='all'?'road':page)","k===planMenuParent(page)")
   s=edit(s,"else if(!r.required?.length)note.textContent=","else if(r.track)note.textContent=majorText(r,projected);else if(!r.required?.length)note.textContent=")
   s=edit(s,'트랙은 학점과 필수과목 중 낮은 달성률을 표시해요.','전공학점 달성률과 전필 학점을 표시해요. 별도 심사는 졸업요건에서 확인하세요.')
-  return s+'\n;'+asset('page.js')+'\n;'+asset('plan-tabs.js')+'\n;'+asset('motion.js')+'\n;'+asset('responsive.js')+'\n;'+weeklyBrowser29()+'\n;'+asset('weekly.js')
- case 'src/home.css':return s+'\n'+asset('style.css')+'\n'+asset('motion.css')+'\n'+asset('weekly.css')+'\n'+asset('road-add.css')+'\n'+asset('responsive.css')
+  return (s+'\n;'+asset('page.js')+'\n;'+asset('plan-tabs.js')+'\n;'+asset('motion.js')+'\n;'+asset('responsive.js')+'\n;'+weeklyBrowser29()+'\n;'+asset('weekly.js')).replaceAll("go('학생 정보 설정','settings')","go('내 정보 등록','settings')")
+ case 'src/home.css':return s+'\n'+asset('style.css')+'\n'+asset('motion.css')+'\n'+asset('weekly.css')+'\n'+asset('road-add.css')+'\n'+asset('responsive.css')+'\n'+asset('mypage.css')
  default:return s
  }
 }
