@@ -25,7 +25,7 @@ function goalView(){
  </form>
  ${old('이전에 작성한 졸업 후 계획',earlier)}${old('이전 계획 초안',draft!==earlier?draft:'')}
  </div>
- <section class="box68 future68" id="preview68">${careerPreview68(p,current)}</section>
+ <div id="preview68">${careerPreview68(p,current)}</div>
  </div>`
 }
 function boxHead68(iconName,label,extra=''){
@@ -55,20 +55,37 @@ function careerPlan68(p,choice){
  const area=area68(choice.goal,p.tracks,done,choice.area)
  const subject=done.find(name=>area[2]?.test(name))
  const route=routes68.find(x=>x[0]===choice.route)||routes68[0]
- const steps=careerSteps68(area,route[0],choice.goal.trim())
- return personalize69(p,{key:area[0],area:area[1],route:route[1],steps,subject,goal:choice.goal.trim()||area[1]})
+ const aim=choice.goal.trim()||area[1]
+ // Keep the typed goal intact. In an explicit field preview, a different known
+ // profession must not pull its jobs, skills or research topics into this plan.
+ const inferred=area68(aim,[],[],'')
+ const conflict=!!choice.area&&area[0]!=='explore'&&inferred[0]!=='explore'&&inferred[0]!==area[0]&&!area[2]?.test(aim)
+ const goal=conflict?area[1]:aim
+ const steps=careerSteps68(area,route[0],goal)
+ return personalize69(p,{key:area[0],area:area[1],route:route[1],steps,subject,goal,aim,conflict})
 }
-function steps68(steps,career){
- const advice=career?marketAdvice71(career):{}
- return '<ol class="steps68">'+steps.map(([title,action],i)=>`<li>
- <span class="year68">${i+1}년차</span><div><h3>${esc(title)}</h3><p>${esc(action)}</p>${advice[i]?'<p class="advice71">'+esc(advice[i])+'</p>':''}
- ${career?practiceGuide73(career,i):''}</div></li>`).join('')+'</ol>'
+function steps68(steps,career,screen=false){
+ const advice=marketAdvice71(career),years=journey74(career)
+ return '<ol class="steps68" aria-label="연차별 상세 계획">'+steps.map(([title,action],i)=>{
+  const next=years[i+1],year=years[i]
+  const jump=next?`<button type="button" data-year73="${i+1}">${i+2}년차로 이동 <span aria-hidden="true">↓</span></button>`:'<button type="button" data-year73="-1">5년 요약으로 ↑</button>'
+  const transition=next?`<span><b>다음 연차</b> ${esc(year.output)} → ${esc(next.output)}</span>`:`<span><b>5년차 마무리</b> ${esc(year.output)} · ${esc(year.move)}</span>`
+  return `<li><div class="yearHead74"><span class="year68">${i+1}년차</span><h3>${esc(title)}</h3><span class="result74">${esc(year.output)}</span></div>
+   <p class="goal74">${esc(action)}</p>${advice[i]?'<p class="advice71">'+esc(advice[i])+'</p>':''}
+   ${practiceGuide73(career,i,year)}
+   <div class="next74">${transition}${screen?jump:''}</div></li>`
+ }).join('')+'</ol>'
 }
 function careerPreview68(p,choice){
- const c=careerPlan68(p,choice),ai=selectedCareer69(p,c,true)
- return boxHead68('road','졸업 후 5년 계획','<span class="pill68">'+source69(c,ai)+'</span>')+
-  '<div class="focus68"><div><strong>'+esc(c.goal)+'</strong><span>'+esc([c.area!==c.goal?c.area:'',c.route].filter(Boolean).join(' · '))+'</span></div>'+
-  actions69(p,c,ai)+'</div>'+basis69(c,ai)+jumps73(c)+steps68(ai?.steps||c.steps,c)+marketPanel71(c)+opportunities69(p,c)
+ const c=careerPlan68(p,choice),ai=selectedCareer69(p,c,true),steps=ai?.steps||c.steps
+ const proof=c.market?.refs.length||c.market?.certs.length?'<button type="button" class="proof74" data-year73="5">추천 근거</button>':''
+ const sub=[c.area!==c.goal?c.area:'',c.route,c.conflict?'직접 선택한 관심 분야를 우선했어요.':''].filter(Boolean).join(' · ')
+ return `<section class="box68 future68">${boxHead68('road','졸업 후 5년 계획','<span class="pill68">'+source69(c,ai)+'</span>'+proof)}
+ <div class="focus68"><div><strong>${esc(c.goal)}</strong><span>${esc(sub)}</span></div>${actions69(p,c,ai)}</div>
+ ${basis69(c,ai)}${jumps73(c,steps)}</section>
+ <section class="journey74" aria-label="졸업 후 5년 실행 계획">
+ <div class="intro74"><h2>연차별 실행 계획</h2><span>각 연차의 시작부터 12개월을 기준으로 나눈 추천 일정이에요.</span></div>
+ ${steps68(steps,c,true)}${marketPanel71(c)}${opportunities69(p,c)}</section>`
 }
 function saveCareer68(p,choice){
  if(!state.setupDone||p!==plan()||storageDamage)return false
@@ -76,11 +93,11 @@ function saveCareer68(p,choice){
  const chosen=careerPlan68(p,choice)
  const selected=areas68.some(a=>a[0]===choice.area)?choice.area:''
  const isMain=p===representative68()
- p.aim=chosen.goal
+ p.aim=chosen.aim
  const ai=selectedCareer69(p,chosen,true)
  p.career68={area:selected,route:choice.route,...(ai?{ai}:{})}
  draftCareer69.delete(p)
- if(isMain){state.profile.goal=chosen.goal;delete state.drafts.goal}
+ if(isMain){state.profile.goal=chosen.aim;delete state.drafts.goal}
  delete state.drafts['career68:'+p.id]
  return save('진로 계획을 저장했어요.')
 }

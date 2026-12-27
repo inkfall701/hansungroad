@@ -228,6 +228,18 @@ test('16개 분야의 각 진로 방향에 5년 진행 순서와 실습 예시 1
   for(const route of ['work','research','startup']){
    const c=ctx.careerPlan68(p,{area,route,goal:''})
    const html=ctx.steps68(c.steps,c)
+   const years=ctx.journey74(c)
+   assert.equal(new Set(years.map(y=>y.output)).size,5)
+   assert.equal(years[0].prior,'')
+   for(const [i,y] of years.entries()){
+    assert.equal(y.route,route)
+    assert.ok(html.includes(y.task)&&html.includes(y.decision))
+    if(!i)continue
+    assert.equal(y.prior,years[i-1].output)
+    assert.ok(html.includes(i+'년차 결과물 · '+y.prior))
+    assert.ok(html.includes(y.prior+' → '+y.output))
+   }
+   for(const period of ['1~3개월','4~9개월','10~12개월'])assert.equal(html.split(period).length,6)
    assert.equal((html.match(/class="phases73"/g)||[]).length,5)
    assert.equal((html.match(/<h4><span>/g)||[]).length,15)
    assert.equal((html.match(/class="check73"/g)||[]).length,5)
@@ -262,4 +274,34 @@ test('시험은 검증한 출처와 직무에 맞게 한 번만 배치하고 갱
  assert.doesNotMatch(report,/정보처리기사|전산회계운용사2급|data-year73/)
  assert.match(report,/Associate Cloud Engineer/)
  assert.match(report,/AWS Certified Solutions Architect/)
+})
+test('선택한 분야가 희망 직무와 다를 때 기존 입력은 보관하고 선택한 분야로 계획과 출력을 통일한다',()=>{
+ const {ctx,p,state}=fixture()
+ const choice={area:'finance',route:'research',goal:'웹 서비스 기획과 백엔드 개발'}
+ const original=structuredClone(p),html=ctx.careerPreview68(p,choice)
+ assert.match(html,/직접 선택한 관심 분야/)
+ assert.match(html,/금융·회계 관련 논문/)
+ assert.match(html,/기업 공시 비교표 → 비용 증감 분석표/)
+ assert.match(html,/논문과 후속 연구/)
+ assert.doesNotMatch(html,/백엔드 개발 관련 논문|예약 API 시연본/)
+ assert.deepEqual(p,original)
+ assert.ok(ctx.saveCareer68(p,choice))
+ assert.equal(state.profile.goal,choice.goal)
+ assert.equal(p.aim,choice.goal)
+ assert.match(ctx.exportView(),/기업 공시 비교표 → 비용 증감 분석표/)
+ assert.doesNotMatch(ctx.exportView(),/data-year73|백엔드 개발 관련 논문/)
+ const auto=ctx.careerPreview68(p,{...choice,area:''})
+ assert.match(auto,/예약 API 시연본/)
+ assert.doesNotMatch(auto,/기업 공시 비교표/)
+})
+test('상단의 5년 요약과 연차 이동은 상세 계획과 순서가 같고 인쇄에는 이동 버튼이 없다',()=>{
+ const {ctx,p}=fixture(),preview=ctx.goalView(),report=ctx.printBody68(p,{career:true})
+ assert.ok(preview.indexOf('class="jump73"')<preview.indexOf('class="journey74"'))
+ const c=ctx.careerPlan68(p,ctx.careerSettings68(p))
+ for(const [i,y] of ctx.journey74(c).entries()){
+  assert.ok(preview.includes('data-year73="'+i+'"'))
+  assert.ok(preview.includes(y.output)&&report.includes(y.output))
+ }
+ assert.match(preview,/5년 요약으로/)
+ assert.doesNotMatch(report,/class="jump73"|data-year73/)
 })
