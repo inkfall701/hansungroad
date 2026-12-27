@@ -24,25 +24,24 @@ function personalize69(p,c){
  if(course)refs.push(['이수',course,a?.skill||c.area])
  if(b)refs.push(['활동',brief69(b.name),b.skill])
  if(record)refs.push(['프로젝트',record.name,d?.skill||'프로젝트 경험'])
- const [begin,practice,measure,team,lead]=c.steps
  const route=routes68.find(r=>r[1]===c.route)?.[0]
- const topic=areas68.find(r=>r[0]===c.key)
- const choices={begin,practice,measure,team,lead}
- if(a)choices.apply=[route==='work'?a.skill+' 실전 적용':practice[0]+' · '+a.skill,practice[1]+' '+a.action]
- if(b)choices.share=[team[0]+' · 결과 공유',team[1]+' ‘'+brief69(b.name,38)+'’ 경험을 살려 팀원에게 개선 과정을 설명하고 피드백을 받으세요.']
- if(d){
-  choices.extend=[route==='research'?'프로젝트에서 연구 질문 찾기':'기존 프로젝트 확장',
-   '‘'+d.name+'’ 경험에서 개선할 점을 골라 '+c.area+' 분야의 다음 과제로 발전시키세요. '+d.action]
-  choices.compare=['개선 효과 검증','이전 프로젝트를 기준으로 '+topic[4]+' 등 비교 기준을 정하고, 달라진 결과를 한 장으로 정리하세요.']
-  choices.transfer=route==='research'?['연구 재현성 높이기','다른 연구자가 같은 결과를 얻을 수 있도록 실험 조건과 분석 절차를 공유하고 재현 결과를 비교하세요.']:
-   ['팀에 노하우 전하기',topic[6]+' 문서를 만들고 동료가 같은 과제를 독립적으로 수행할 수 있는지 함께 확인하세요.']
- }else if(record){
-  lead[1]+=' ‘'+record.name+'’ 경험과 비교해 역할이 어떻게 달라졌는지 정리하세요.'
- }
+ // Use the learned sequence to personalize each year's brief without
+ // moving a domain milestone away from its prerequisite or deliverable.
  const sequence=matcher69.sequence(a,b,d,route)
- c.steps=sequence.map(key=>choices[key])
- if(course)c.steps[0][1]='‘'+course+'’에서 배운 내용을 응용해 '+c.steps[0][1]
- if(b&&!sequence.includes('share'))c.steps[3][1]+=' ‘'+brief69(b.name,38)+'’ 경험을 떠올려 발표 방식을 정하세요.'
+ const years=journey74(c)
+ c.steps=c.steps.map(([title,summary],i)=>{
+  const kind=sequence[i],year=years[i]
+  if(kind==='extend'&&d?.direct){
+   title+=' · 기존 프로젝트 확장'
+   summary+=' ‘'+d.name+'’에서 이미 만든 부분은 재사용하고 '+year.entry+'에 집중하세요. '+d.action
+  }
+  if(kind==='compare'&&d?.direct)summary+=' ‘'+d.name+'’에서 사용한 방법과 차이를 기록하세요. '+d.action
+  if(kind==='apply'&&a)summary+=' ‘'+a.name+'’에서 익힌 내용을 활용하세요. '+a.action
+  if(kind==='share'&&b)summary+=' ‘'+brief69(b.name,38)+'’에서 얻은 경험을 살려 '+year.review+' 과정을 동료와 진행하세요.'
+  if(kind==='transfer')summary+=' 다른 담당자가 ‘'+year.output+'’만 읽고 어디까지 판단할 수 있는지 확인하세요.'
+  if(i===0&&course)summary+=' 첫 자료는 ‘'+course+'’ 수업에서 했던 과제 중에 찾아보세요.'
+  return [title,summary]
+ })
  c.refs=refs
  c.tracks=p.tracks.map(t=>brief69(t))
  c.stamp=JSON.stringify([c.goal,c.area,c.route,c.tracks,...(c.conflict?[c.aim]:[])])
@@ -178,7 +177,7 @@ async function generateYears69(host,c,signal,progress){
   }
   for(const ref of c.refs)facts.evidence.push(await input(ref.join(' / ')))
   const path=journey74(c)
-  for(const [i,step] of c.steps.entries())facts.outline.push(await input([step[0],path[i].output,path[i].move].join(' / ')))
+  for(const [i,step] of c.steps.entries())facts.outline.push(await input([step[0],path[i].entry,path[i].task,path[i].review].join(' / ')))
   progress('졸업 후 1~5년차 목표와 실행 항목을 작성하고 있어요…')
   const prompt=[
    'You are a career coach. Generate a new progressive plan for the five years after graduation in English.',

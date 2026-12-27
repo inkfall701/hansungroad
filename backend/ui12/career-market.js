@@ -96,8 +96,9 @@ function careerMarket71(c,feed=feed71,now=Date.now()){
    stale:!!(issue71||refs.some(j=>j.stale)||certs[0]?.stale),partial:feed.status.some(x=>x.failed),busy:feed.busy}
 }
 function assignment71(skill,c){
- if(c.route==='진학·연구')return ' 관련 연구를 한 편 골라 재현하고 결과가 달라진 조건을 기록하세요.'
- if(c.route==='창업')return ' 적용 전후의 비용과 고객 반응을 비교하세요.'
+ const brief=briefs75[c.key]||briefs75.explore
+ if(c.route==='진학·연구')return ' 관련 선행 연구에서 ‘'+brief[3]+'’ 측정 방식과 비교할 만한 지표를 찾아보세요.'
+ if(c.route==='창업')return ' 도입 전후에 ‘'+brief[4]+'’ 항목이 실제로 달라지는지 고객과 확인하세요.'
  const samples=[
   [/^(?:Python|Java|Go|Kotlin|C\+\+|Rust|C#|PHP|Ruby)$/,c.key==='backend'?' 기반 API를 구현하고 동시 요청 테스트 결과를 남기세요.':' 예제 프로젝트를 완성하고 예외 처리와 테스트를 기록하세요.'],
   [/^(?:AWS|Azure|GCP)$/,'에 서비스를 올려 월 예상 비용과 복구 절차를 정리하세요.'],
@@ -110,7 +111,8 @@ function assignment71(skill,c){
   [/CAD|CATIA|SolidWorks|기구 설계|3D 모델링/,' 작업으로 부품 도면을 만들고 조립 간섭과 허용 오차를 점검하세요.'],
   [/Figma|Illustrator|Photoshop|Blender/,' 시안 두 가지를 제작해 피드백을 받고 수정 내역을 남기세요.'],
   [/네트워크|ISMS-P|SIEM|EDR|개인정보 보호/,' 운영 점검표를 작성하고 예시 기록으로 누락 항목을 확인하세요.'],
-  [/Excel|Tableau|Power BI|GA4|CRM|데이터 분석/,' 활용 보고서를 작성해 핵심 지표와 개선 제안을 함께 제시하세요.']
+  [/ERP|SAP|전표|결산/,' 예제 장부에서 매출 전표와 입금 기록을 대조하고 차액이 생긴 거래의 정정 절차를 시연하세요.'],
+  [/Excel|Tableau|Power BI|GA4|CRM|데이터 분석/,' 활용 보고서에 ‘'+brief[3]+'’ 항목을 넣고 기간별 차이를 설명하세요.']
  ]
  const prior=c.refs.some(r=>r.slice(1).some(v=>v.toLowerCase().includes(skill.toLowerCase())))
  return samples.find(([re])=>re.test(skill))?.[1]||(prior?' 관련 기존 작업을 개선하고 동료 검토 결과를 정리하세요.':' 활용 사례를 만들고 결과를 포트폴리오에 남기세요.')
