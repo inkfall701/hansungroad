@@ -108,18 +108,9 @@ function admissionFields83(v){
 }
 function refreshAdmission83(e){
  const id=e.target.id
- const timing=['pentry','pcalyear','pcalsem','pmanual94'].includes(id)
- if(!timing&&!['pcurrent','pcollege','punit','ptrack1'].includes(id)&&!id?.startsWith('pc91'))return
+ if(!['pentry','pcalyear','pcalsem','pcurrent','pcollege','punit','ptrack1'].includes(id)&&!id?.startsWith('pc91'))return
  const holder=$('admission83')
  if(!holder)return
- if(id==='pentry'&&!state.setupDone){
-  const entry=Number($('pentry').value),calendar=$('pcalyear')
-  if(admissions83(entry)&&entry>Number(calendar.value)){
-   calendar.value=String(entry)
-   $('pcalsem').value='1'
-  }
- }
- if(timing)syncStudy94()
  const values=Object.fromEntries(profileFields.map(k=>[k,$(k)?.value??'']))
  values.expand91=holder.querySelector('.checks91')?.open
  if(id==='pcollege'||id==='pentry')values.punit=''
@@ -131,9 +122,4 @@ function refreshAdmission83(e){
  holder.innerHTML=admissionFields83(values)
  if(['pcollege','punit','ptrack1'].includes(id)||id.startsWith('pc91'))$(id)?.focus({preventScroll:true})
 }
-if(typeof document!=='undefined'){
- document.addEventListener('input',e=>{
-  if(['pentry','pcalyear'].includes(e.target.id))syncStudy94()
- },true)
- document.addEventListener('change',refreshAdmission83,true)
-}
+if(typeof document!=='undefined')document.addEventListener('change',refreshAdmission83,true)

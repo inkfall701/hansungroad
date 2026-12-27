@@ -18,7 +18,6 @@ function setup(){
          {id:'b',name:'계획 B',tracks:['웹공학','기업경영']}]}
  const form={pcollege:'IT공과대학',punit:'IT공과대학',pc91shift:'주간',pc91CTE0001:'B0 이상',pc91CTE0002:'B0 이상',pname:'학생 <A>',pentry:'2025',pcalyear:'2026',pcalsem:'2.5',pcurrent:'4.5',ptrack1:'웹공학',ptrack2:'기업경영'}
  const fields=Object.fromEntries(Object.entries(form).map(([k,value])=>[k,{value}]))
- Object.assign(fields,{pmanual94:{type:'checkbox',checked:false},auto94:{},studyLabel94:{},admission83:{querySelector:()=>null}})
  const ctx={state,page:'settings',catalog:{},plan:()=>state.plans.find(p=>p.id===state.active),trackNames:{웹공학:'웹공학',기업경영:'기업경영',빅데이터:'빅데이터',test:'예시'},
   campusStore:{data:{tracks:['웹공학','기업경영','빅데이터']}},ALL_TERMS:Array.from({length:39},(_,i)=>1+i/2),
   $:id=>fields[id],esc:x=>String(x??'').replaceAll('<','&lt;'),icon:()=>'',btn:t=>t,go:(t,id)=>'<button data-action="nav:'+id+'">'+t+'</button>',
@@ -122,121 +121,31 @@ test('중복 트랙, 휴학 중인 학기, 이수내역보다 과거인 학기�
  assert.equal(ctx.writes,0)
 })
 
-test('신입생은 1학년 1학기로 시작하고 과거 입학 연도를 입력해도 현재 연도는 바뀌지 않는다',()=>{
- const {ctx,state,fields:f}=setup()
- state.setupDone=false
- state.timelineBase=2026
- Object.assign(state.profile,{current:1,entry:2026,studyTerm:1,track1:'',track2:''})
- const markup=ctx.settings()
- assert.match(markup,/현재 연도·학기/)
- assert.match(markup,/현재 학년·학기/)
- assert.match(markup,/1학년 1학기<\/strong><span>자동 계산/)
- assert.match(markup,/<select id="pcurrent"[^>]*hidden disabled/)
- assert.match(markup,/실제 학년·학기가 다르면 직접 수정/)
- assert.doesNotMatch(markup,/이수\s*학기/)
- const change=id=>ctx.refreshAdmission83({target:{id}})
- f.pcalyear.value='2026'
- f.pcalsem.value='1'
- f.pentry.value='2026'
- change('pentry')
- assert.equal(f.pcurrent.value,'1')
- assert.equal(f.pcurrent.hidden,true)
- f.pentry.value='2024'
- change('pentry')
- assert.equal(f.pcalyear.value,'2026')
- assert.equal(f.pcurrent.value,'5')
- assert.match(f.auto94.innerHTML,/3학년 1학기/)
- f.pcalsem.value='2'
- change('pcalsem')
- assert.equal(f.pcurrent.value,'6')
- for(const [sem,term,label] of [['1.5','5.5','3학년 여름 계절학기'],['2.5','6.5','3학년 겨울 계절학기']]){
-  f.pcalsem.value=sem
-  change('pcalsem')
-  assert.equal(f.pcurrent.value,term)
-  assert.ok(f.auto94.innerHTML.includes(label))
- }
- f.pentry.value='2027'
- change('pentry')
- assert.equal(f.pcalyear.value,'2027')
- assert.equal(f.pcalsem.value,'1')
- assert.equal(f.pcurrent.value,'1')
- assert.equal(ctx.writes,0)
-})
-test('직접 수정과 자동 계산 간 전환에 맞춰 트랙 배정 단계도 즉시 갱신한다',()=>{
- const {ctx,state,fields:f}=setup()
- state.setupDone=false
- f.pentry.value='2026'
- f.pcalyear.value='2027'
- f.pcalsem.value='1'
- const change=id=>ctx.refreshAdmission83({target:{id}})
- change('pcalyear')
- assert.equal(f.pcurrent.value,'3')
- assert.match(f.admission83.innerHTML,/id="ptrack1"/)
- f.pmanual94.checked=true
- change('pmanual94')
- assert.equal(f.pcurrent.disabled,false)
- assert.equal(f.auto94.hidden,true)
- f.pcurrent.value='2'
- change('pcurrent')
- assert.doesNotMatch(f.admission83.innerHTML,/id="ptrack1"/)
- f.pmanual94.checked=false
- change('pmanual94')
- assert.equal(f.pcurrent.value,'3')
- assert.equal(f.pcurrent.disabled,true)
- assert.match(f.admission83.innerHTML,/id="ptrack1"/)
-})
-test('22학번 엇학기의 실제 학년과 학적 정정 초안을 보존한다',()=>{
- const {ctx,state,fields:f}=setup()
+test('학년·학기는 등록과 정정 모두 직접 선택하고 입학 연도나 달력을 바꿔도 유지한다',()=>{
+ const {ctx,state,fields}=setup()
  state.setupDone=false
  state.plans=[{id:'a',tracks:['',''],entries:[],versions:[]}]
  Object.assign(state.profile,{track1:'',track2:''})
- f.pentry.value='2022'
- f.pcalyear.value='2027'
- f.pcalsem.value='1'
- f.pmanual94.checked=true
- f.pcurrent.value='6'
+ const html=ctx.settings()
+ assert.match(html,/현재 연도·학기/)
+ assert.match(html,/현재 학년·학기<\/label><select id="pcurrent" required>/)
+ assert.doesNotMatch(html,/자동 계산|pmanual94|이수\s*학기/)
+ fields.admission83={querySelector:()=>null}
+ fields.pcurrent.value='1'
+ fields.pentry.value='2022'
+ ctx.refreshAdmission83({target:{id:'pentry'}})
+ assert.equal(fields.pcalyear.value,'2026')
+ assert.equal(fields.pcurrent.value,'1')
+ fields.pcurrent.value='6'
+ fields.pcalyear.value='2027'
+ fields.pcalsem.value='1'
+ for(const id of ['pcalyear','pcalsem','pcurrent'])ctx.refreshAdmission83({target:{id}})
+ assert.equal(fields.pcurrent.value,'6')
+ assert.match(fields.admission83.innerHTML,/id="ptrack1"/)
  ctx.saveProfile66()
  assert.equal(ctx.error,undefined)
  assert.equal(state.profile.current,11)
  assert.equal(state.profile.studyTerm,6)
  assert.match(ctx.settingsView(),/현재 학년·학기.*3학년 2학기/)
- assert.match(ctx.settings(),/id="pmanual94"[^>]+checked/)
  assert.match(ctx.settings(),/value="6" selected>3학년 2학기/)
- ctx.page='profileEdit'
- state.drafts.profile={pmanual94:false,pcurrent:'1',pcalyear:'2027',pcalsem:'2'}
- ctx.restoreDraft()
- assert.equal(f.pcurrent.value,'12')
- assert.equal(f.pmanual94.checked,false)
- state.drafts.profile={pmanual94:true,pcurrent:'7',pcalyear:'2027',pcalsem:'2'}
- ctx.restoreDraft()
- assert.equal(f.pmanual94.checked,true)
- assert.equal(f.pcurrent.value,'7')
- assert.equal(state.profile.studyTerm,6)
-})
-test('실제로 등록한 휴학만 빼고 자동 계산하며 저장 시에도 숨겨진 값에 의존하지 않는다',()=>{
- const {ctx,state,fields:f}=setup()
- state.plans[0].leave=[2]
- state.eventLog=[{type:'leave',term:1,duration:1,cancelled:true},{type:'leave',term:3,duration:2}]
- assert.equal(ctx.autoStudy94(2025,2027,1),3)
- assert.equal(ctx.autoStudy94(2025,2027,1.5),3.5)
- assert.equal(ctx.autoStudy94(2025,2024,1),0)
- f.pcalyear.value='2027'
- f.pcalsem.value='1'
- f.pcurrent.value='12'
- ctx.saveProfile66()
- assert.equal(ctx.error,undefined)
- assert.equal(state.profile.studyTerm,3)
- assert.equal(state.profile.current,5)
- assert.equal(ctx.writes,1)
-})
-test('자동 계산 범위 밖의 학번은 임의의 학기로 저장하지 않는다',()=>{
- const {ctx,state,fields:f}=setup()
- state.setupDone=false
- f.pentry.value='2018'
- ctx.refreshAdmission83({target:{id:'pentry'}})
- assert.equal(f.pcurrent.value,'')
- assert.match(f.auto94.innerHTML,/직접 선택/)
- ctx.saveProfile66()
- assert.match(ctx.error,/직접 선택/)
- assert.equal(ctx.writes,0)
 })

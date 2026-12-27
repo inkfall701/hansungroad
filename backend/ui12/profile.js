@@ -5,45 +5,6 @@ function profileTracks66(){
  const s=state.profile,d=state.drafts.profile||{}
  return [...new Set([...options,s.track1,s.track2,d.ptrack1,d.ptrack2])].filter(t=>t&&Object.hasOwn(trackNames,t))
 }
-// The calendar stays fixed. Only confirmed leave, never a simulation, pauses study.
-function autoStudy94(entry,year,sem){
- if(!Number.isInteger(entry)||entry<2000||entry>2035||!Number.isInteger(year)||year<entry||year>2100||
-    ![1,1.5,2,2.5].includes(sem))return 0
- let term=(year-entry)*2+sem
- if(state.setupDone){
-  const current=calendarSlot(year,sem)
-  for(let t=1;t<Math.floor(current);t++)if(actualBlocked(t))term--
- }
- return term
-}
-function studyName94(term,sem){
- if(term%1&&sem%1&&Math.floor(term)%2!==Math.floor(sem)%2)
-  return termName(Math.floor(term))+' 후 '+(sem===1.5?'여름':'겨울')+' 계절학기'
- return termName(term)
-}
-function studyOptions94(value,sem){
- return '<option value="">학년·학기 선택</option>'+ALL_TERMS.filter(t=>t<=14&&(t%1===sem%1||t===value))
-  .map(t=>'<option value="'+t+'"'+(t===value?' selected':'')+'>'+esc(studyName94(t,sem))+'</option>').join('')
-}
-function studySummary94(term,sem){
- if(!term)return '입학 연도와 현재 학기를 확인하세요.'
- if(term>14)return '아래에서 학년·학기를 직접 선택하세요.'
- return '<strong>'+esc(studyName94(term,sem))+'</strong><span>자동 계산</span>'
-}
-function syncStudy94(){
- const check=$('pmanual94'),select=$('pcurrent'),summary=$('auto94')
- if(!check||!select||!summary)return
- const sem=Number($('pcalsem').value)
- const auto=autoStudy94(Number($('pentry').value),Number($('pcalyear').value),sem)
- const manual=check.checked
- const value=manual&&select.value?Math.floor(Number(select.value))+sem%1:auto
- $('studyLabel94').htmlFor=manual?'pcurrent':'auto94'
- summary.hidden=manual
- summary.innerHTML=studySummary94(auto,sem)
- select.hidden=select.disabled=!manual
- select.innerHTML=studyOptions94(value,sem)
- select.value=value>0&&value<=14?String(value):''
-}
 function profileDraft66(d){
  const next={...d}
  // Convert unsaved selections from the old year/semester/season checkboxes.
@@ -52,41 +13,27 @@ function profileDraft66(d){
   next.pcurrent=String(base+(d.pseason?0.5:0))
  }
  if(d.pcalseason&&Number.isInteger(Number(d.pcalsem)))next.pcalsem=String(Number(d.pcalsem)+0.5)
- const s=state.profile
- const sem=Number(next.pcalsem??((s.current-1)%2+1))
- const auto=autoStudy94(Number(next.pentry??s.entry),Number(next.pcalyear??year12(s.current)),sem)
- // Older saved profiles and drafts may already have an intentional offset.
- const prior=next.pcurrent??(state.setupDone?s.studyTerm:null)
- next.pmanual94=next.pmanual94??(prior!=null&&Number(prior)!==auto)
- next.pcurrent=next.pmanual94?String(prior??''):auto>0&&auto<=14?String(auto):''
  return next
 }
 function settings(){
  if(state.profile.tracksPending&&!state.profile.admissionPolicy)return settingsView()
  const s=state.profile,first=!state.setupDone,draft=profileDraft66(state.drafts.profile||{})
  const options=(pairs,current)=>pairs.map(([v,label])=>'<option value="'+esc(String(v))+'"'+(v===current?' selected':'')+'>'+esc(label)+'</option>').join('')
- const sem=Number(draft.pcalsem??((s.current-1)%2+1))
- const years=Number(draft.pcalyear??year12(s.current))
- const entry=Number(draft.pentry??s.entry)
- const manual=draft.pmanual94,study=Number(draft.pcurrent)
+ const sem=(s.current-1)%2+1
+ const years=year12(s.current)
  const known=!first&&admissions83(s.entry)?.basis(s)
  const conditions=Object.fromEntries(conditionKeys91.map(k=>['pc91'+k,s.conditions?.[k]||'']))
  return heading(first?'내 정보 등록':'학적 정보 정정',first?'입학 연도와 소속을 등록하고 첫 로드맵을 시작하세요.':'종합정보시스템의 학적 정보와 다른 항목만 수정하세요.')+
  `<form class="my66-form" id="profileform">
  <div class="my66-grid">
  <div class="field"><label for="pname">이름</label><input id="pname" required maxlength="60" value="${esc(s.name||'')}"></div>
- <div class="field"><label for="pentry">입학 연도</label><input type="number" id="pentry" required min="2000" max="2035" value="${entry}" ${s.admissionPolicy?'readonly':''}></div>
+ <div class="field"><label for="pentry">입학 연도</label><input type="number" id="pentry" required min="2000" max="2035" value="${s.entry}" ${s.admissionPolicy?'readonly':''}></div>
  <div class="field"><label for="pcalyear">현재 연도·학기</label><div class="my66-term"><input type="number" aria-label="현재 연도" id="pcalyear" min="2000" max="2100" value="${years}" required>
  <label><span class="my66-sr">현재 학기 구분</span><select id="pcalsem" required>${options([[1,'1학기'],[1.5,'여름 계절학기'],[2,'2학기'],[2.5,'겨울 계절학기']],sem)}</select></label></div></div>
- <div class="field study94">
-  <label id="studyLabel94" for="${manual?'pcurrent':'auto94'}">현재 학년·학기</label>
-  <output id="auto94" for="pentry pcalyear pcalsem" aria-live="polite" ${manual?'hidden':''}>${studySummary94(autoStudy94(entry,years,sem),sem)}</output>
-  <select id="pcurrent" aria-labelledby="studyLabel94" required ${manual?'':'hidden disabled'}>${studyOptions94(study,sem)}</select>
-  <label class="manual94"><input id="pmanual94" type="checkbox" aria-controls="pcurrent" ${manual?'checked':''}>실제 학년·학기가 다르면 직접 수정</label>
- </div>
+ <div class="field"><label for="pcurrent">현재 학년·학기</label><select id="pcurrent" required>${options(ALL_TERMS.filter(t=>t<=14).map(t=>[t,termName(t)]),s.studyTerm)}</select></div>
  <div id="admission83">${admissionFields83({pentry:s.entry,pcalyear:years,pcalsem:sem,pcurrent:s.studyTerm,pcollege:known?.college,punit:known?.unit,...conditions,ptrack1:s.track1,ptrack2:s.track2,...draft})}</div>
  </div>
- <p>입학 연도와 현재 학기를 기준으로 계산해요. 등록된 휴학 기간은 빼고, 계절학기는 정규학기 수에 더하지 않아요.${first||s.tracksPending?'':' 트랙을 정정하면 기존 로드맵을 보존하고 새 트랙으로 계획 사본을 만들어요.'}</p>
+ <p>${first||s.tracksPending?'휴학한 기간은 빼고 지금 다니는 학년과 학기를 선택하세요. 계절학기는 정규학기 수에 포함되지 않아요.':'소속 트랙을 정정하면 기존 로드맵을 보존하고 새 트랙으로 계획 사본을 만들어요.'}</p>
  <div class="my66-actions">${first?'':'<button type="button" class="btn" data-action="cancelProfile66">정정 취소</button>'}
  <button type="submit" class="btn primary">${first?'등록하기':'변경사항 저장'}</button></div></form>`
 }
@@ -97,10 +44,7 @@ function saveProfile66(){
  const t1=field('ptrack1')
  let t2=field('ptrack2')
  if(!name)return toast('이름을 입력하세요.')
- const y=Number(field('pcalyear')),sem=Number(field('pcalsem'))
- const studyTerm=$('pmanual94')?.checked?Number(field('pcurrent')):autoStudy94(entry,y,sem)
- if(studyTerm>14)return toast('현재 학년·학기를 직접 선택하세요.')
- if(!ALL_TERMS.includes(studyTerm))return toast('입학 연도와 현재 학년·학기를 확인하세요.')
+ const y=Number(field('pcalyear')),sem=Number(field('pcalsem')),studyTerm=Number(field('pcurrent'))
  const previous=state.profile,policy=admissions83(entry)
  if(!policy)return toast('입학 연도를 확인하세요.')
  const r=policy.stage(field('punit'),studyTerm,y,sem)
@@ -120,7 +64,7 @@ function saveProfile66(){
  // Re-anchoring an existing plan would shift every saved calendar date.
  const current=first?(y-entry)*2+sem:calendarSlot(y,sem)
  if(!Number.isInteger(entry)||entry<2000||entry>2035||!Number.isInteger(y)||y<entry||
-    ![1,1.5,2,2.5].includes(sem)||!ALL_TERMS.includes(current)||actualBlocked(current))
+    ![1,1.5,2,2.5].includes(sem)||!ALL_TERMS.includes(studyTerm)||studyTerm>14||!ALL_TERMS.includes(current)||actualBlocked(current))
   return toast('입학 연도와 재학 학기를 확인하세요. 휴학 중인 학기는 선택할 수 없어요.')
  if(Math.floor(studyTerm)>Math.floor(current)||studyTerm>current)return toast('현재 학년·학기가 입학 후 지난 학기 수를 넘을 수 없어요.')
  if(state.history.some(h=>h.term>current)||sourceAttempts().some(h=>h.term>=current))
