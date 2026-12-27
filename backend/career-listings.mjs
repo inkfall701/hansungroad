@@ -86,6 +86,15 @@ export function extract(body){
 }
 export function classifyTitle(title){
  const text=title.replace(/^\[[^\]]{1,65}\]\s*/,'')
+ // Match the job function before broad terms like "AI" in a product name.
+ if(/security|보안|정보.?보호/i.test(text)&&!/\bdata scientist\b/i.test(text))return 'security'
+ if(/investment|financial|finance|회계|세무|투자.?분석/i.test(text))return 'finance'
+ if(/business development|사업.?개발|통번역/i.test(text))return 'global'
+ if(/product (?:manager|owner)|project manager|product dev|business operation|프로덕트 매니저/i.test(text))return 'product'
+ if(/brand design|그래픽 디자인|시각 디자인/i.test(text))return 'design'
+ if(/인재개발|교육.?기획|교육.?운영|instructional design/i.test(text))return 'education'
+ if(/full.?stack|front.?end|프론트엔드|풀스택/i.test(text))return 'full'
+ if(/back.?end|devops|infra(?:structure)? engineer|site reliability|백엔드|서버.?개발/i.test(text))return 'backend'
  const match=roles.find(([,pattern])=>pattern.test(text))
  if(match)return match[0]
  if(/software engineer|소프트웨어 엔지니어/i.test(text)&&/platform|backend|infrastructure|서버/i.test(title))return 'backend'

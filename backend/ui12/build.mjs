@@ -164,7 +164,7 @@ export function apply12(path,s){
   s='let records13=false;\n'+s
   s=replaceBlock(s,'function settingsView(){','const workspaceViews=',
    [asset('mypage.js'),asset('career-pages.js'),asset('career-paths.js'),careerMatcher69.toString(),pathInput69.toString(),
-    'const learned69='+JSON.stringify(trained.weights),asset('career-ai.js')].join('\n')+'\n')
+    'const learned69='+JSON.stringify(trained.weights),asset('career-ai.js'),asset('career-market.js')].join('\n')+'\n')
   s=edit(s,'settings:settingsView,goal:goalView','settings:settingsView,profileEdit:settings,goal:goalView')
   s=edit(s,'future:futureView,','')
   s=replaceBlock(s,"case 'goalsave':","case 'recfilter':",'')

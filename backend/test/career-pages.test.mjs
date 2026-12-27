@@ -187,3 +187,33 @@ test('교외 공고는 분야가 일치하고 마감 전인 원문만 보여주�
  assert.doesNotMatch(html,/백엔드 마감|백엔드 제한|금융 강의/)
  assert.doesNotMatch(ctx.exportView(),/백엔드 실습/)
 })
+test('이력 기반 연차별 과제와 출력에 직무 요건을 연결하고 오래된 공고와 잘못된 링크를 제외한다',()=>{
+ const {ctx}=fixture()
+ const checked=new Date().toISOString()
+ const blank={required:[],preferred:[],work:[]}
+ const job={company:'사례기업',area:'backend',title:'Backend Engineer',checked,
+  url:'https://job-boards.greenhouse.io/test/jobs/20',skills:{...blank,required:['Java'],preferred:['Docker']},
+  certificates:{...blank,preferred:['SQLD']},location:'Seoul'}
+ const cert={name:'정보처리기사',areas:['backend'],checked,org:'Q-Net',url:'https://www.q-net.or.kr/crf005.do?id=crf00503&jmCd=1320'}
+ ctx.sample71={jobs:[job,{...job,company:'마감기업',expires:Date.now()-5000},{...job,company:'미검증',url:'javascript:alert(1)'},
+  {...job,company:'다른직무',area:'finance'},{...job,company:'갱신실패',checked:'2020-01-01T00:00:00Z'}],certs:[cert],status:[]}
+ runInNewContext('feed71=sample71',ctx)
+ const html=ctx.goalView()
+ assert.match(html,/사례기업 지원 요건 · Java/)
+ assert.match(html,/사례기업 우대 · SQLD/)
+ assert.match(html,/공식 자격 정보/)
+ assert.doesNotMatch(html,/미검증|마감기업|다른직무|갱신실패/)
+ assert.match(ctx.exportView(),/사례기업 지원 요건 · Java/)
+ ctx.sample71.jobs=[]
+ assert.match(ctx.goalView(),/선택 자격 · 정보처리기사/)
+ assert.doesNotMatch(ctx.goalView(),/사례기업/)
+})
+test('기기 AI에는 기술 및 자격증 명칭만 추가하며 공고 원문과 기관명은 제외한다',async()=>{
+ const {ctx,p}=fixture(),{host,calls}=onDevice(),c=ctx.careerPlan68(p,ctx.careerSettings68(p))
+ c.market={skills:[{name:'PostgreSQL',level:'required',job:{title:'외부문장',company:'외부기업'}}],
+  credential:{name:'CKA'},certs:[]}
+ await ctx.startCareer69(p,c,host)
+ assert.match(calls.prompt,/PostgreSQL/)
+ assert.match(calls.prompt,/CKA/)
+ assert.doesNotMatch(calls.prompt,/외부기업|외부문장/)
+})
