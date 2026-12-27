@@ -54,6 +54,13 @@ function backupTitle63(p,target){
  if(same>=0)return versionTitle63(p.versions[same],p.versions[same+1])
  return versionTitle63({...p,reason:''},p.versions[0]||target)
 }
+function versionHistory65(p){
+ const hint=p.versions?.length?'<p>현재 계획 → 복원할 계획</p>':''
+ return `<section class="restore-history65" aria-labelledby="restore-title65">
+  <div class="restore-heading65"><h2 id="restore-title65">계획 변경 이력</h2>${hint}</div>
+  ${versionList63(p)}
+ </section>`
+}
 function versionList63(p){
  if(!p.versions?.length)return '<div class="empty">트랙 변경, 휴학 또는 경로 재설계를 적용하면 이전 계획이 여기에 저장돼요.</div>'
  const current=leaveDescription63(p)

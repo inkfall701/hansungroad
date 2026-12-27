@@ -72,18 +72,29 @@ test('이전 복원 이력도 휴학 기간과 복원할 트랙을 현재 계획
  after.entries[1].term=8
  p.versions=[after,before]
  const prior=structuredClone(p)
- const html=ctx.versionList63(p)
+ const html=ctx.versionHistory65(p)
  assert.deepEqual(structuredClone(p),prior)
+ assert.match(html,/계획 변경 이력<\/h2>.*<\/div>\s*<article class="restore63">/)
+ assert.match(html,/<\/article>\s*<article class="restore63">/)
+ assert.equal((html.match(/이 계획으로 복원/g)||[]).length,2)
  assert.match(html,/휴학 반영 후.*휴학 없음<\/s> → 2027년 1학기부터 3학기.*1건 학기 이동.*data-index="0"/)
  assert.match(html,/휴학 반영 전.*학기 배치 유지.*data-index="1"/)
  assert.doesNotMatch(html,/복원 전 계획|6학기|계절학기/)
- assert.match(core,/\$\{versionList63\(p\)\}/)
  const second=ctx.planSnapshot(p,'복원 전 계획')
  second.tracks=['빅데이터','<트랙>']
  p.versions=[second,{...before,reason:'트랙 변경 전 · 제1트랙 웹공학 → 빅데이터'}]
  assert.match(ctx.versionList63(p),/트랙 변경 후.*웹공학<\/s> → 빅데이터.*기업경영<\/s> → &lt;트랙>/)
  p.versions=[{reason:'복원 전 계획',leave:[],entries:[]}]
  assert.match(ctx.versionList63(p),/현재 트랙 유지.*2건 제외/)
+})
+test('계획 복원 탭은 경로 재설계 패널과 독립적으로 빈 이력을 그린다',()=>{
+ const {ctx}=fixture()
+ Object.assign(ctx,{heading:()=>'',go:()=>'',sourceNote:()=>''})
+ const view=files['src/workspace.js'].split('\n').find(s=>s.startsWith('function versionsView('))
+ const html=runInNewContext(view+'\nversionsView()',ctx)
+ assert.match(html,/계획 변경 이력/)
+ assert.match(html,/이전 계획이 여기에 저장돼요/)
+ assert.doesNotMatch(html,/<article|이 계획으로 복원|현재 계획 →/)
 })
 test('leave timeline keeps current winter, planned summer and regular return dates distinct on both layouts',()=>{
  const home=files['src/home.js']
