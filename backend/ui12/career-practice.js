@@ -133,13 +133,13 @@ const examIdeas73={
  'AWS Certified Solutions Architect – Associate':[2,'같은 서비스를 두 가지 구조로 설계하고 장애 대응과 예상 비용 차이를 정리하세요.']
 }
 function examGuide73(c,i){
- const picks=(c.market?.certs||[]).filter(x=>!x.stale&&safeCert71(x)&&(examIdeas73[x.name]?.[0]??1)===i)
+ const picks=(c.generated?.certs||c.market?.certs||[]).filter(x=>!x.stale&&safeCert71(x)&&(examIdeas73[x.name]?.[0]??1)===i)
  if(!picks.length)return ''
  const entries=picks.map(x=>`<div><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">선택 자격 · ${esc(x.name)} ↗</a><p>${esc(examIdeas73[x.name]?.[1]||'공식 예시 문항을 풀고 약한 영역을 다시 연습하세요.')}</p></div>`).join('')
  return `<div class="exam73"><strong>자격시험 준비 예시</strong>${entries}<small>추천 시점은 예시예요. 공식 안내에서 응시 자격과 취득 요건, 시험 일정을 확인한 뒤 준비할 시험을 정하세요.</small></div>`
 }
 function practiceGuide73(c,i,year=journey74(c)[i]){
- const [a,first,b,second,check]=(practice73[c.key]||practice73.explore)[i]
+ const [a,first,b,second,check]=year.projects||(practice73[c.key]||practice73.explore)[i]
  const example=(name,action)=>`<div><b>${esc(name)}</b><p>${esc(action)}</p></div>`
  const projects=`<div class="practice74"><div class="caption74">응용 프로젝트 <small>관심 있는 예시 하나를 골라 연습해 보세요.</small></div>
  <div class="projects73" role="group" aria-label="프로젝트 예시 두 가지">${example(a,first)}${example(b,second)}</div>
@@ -154,7 +154,7 @@ function practiceGuide73(c,i,year=journey74(c)[i]){
  </ol><div class="options74${exam?' withExam74':''}">${projects}${exam}</div>`
 }
 function jumps73(c,steps){
- const yearly=journey74(c)
+ const yearly=c.generated?.years||journey74(c)
  const rows=steps.map(([title],i)=>`<button type="button" data-year73="${i}" aria-label="${i+1}년차">
  <span>${i+1}년차</span><strong>${esc(title)}</strong><small>${esc(yearly[i].output)}</small><i aria-hidden="true">›</i></button>`)
  return '<div class="jump73" role="group" aria-label="5년 계획 바로가기">'+rows.join('')+'</div>'

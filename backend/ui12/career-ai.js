@@ -1,4 +1,4 @@
-// No network requests. School records are ranked with the same model as the server.
+// Legacy previews, saved drafts and the shared trained ranker.
 // Only a generated result that the user explicitly saves becomes part of a roadmap.
 const matcher69=careerMatcher69(pathInput69,learned69)
 const scoreCache69=new Map(typeof campusStore==='undefined'?[]:campusStore.data?.careerIndex||[])
@@ -49,11 +49,13 @@ function personalize69(p,c){
  return c
 }
 function source69(c,ai){
+ if(ai?.version===77)return (ai.engine==='qwen'?'기기 생성형 AI · Qwen3':'HEXA 빠른 추천')+
+  (ai.years.some(y=>y.job)?' · 공고 반영':' · 일치 공고 없음')
  return ai?'기기 AI 생성':c.refs.length?'HSU HEXA 맞춤 추천':'분야별 기본안'
 }
 function selectedCareer69(p,c,preview){
  const ai=preview&&draftCareer69.has(p)?draftCareer69.get(p):p.career68?.ai
- return ai?.stamp===c.stamp&&validYears69(ai.steps)?ai:null
+ return ai?.stamp===c.stamp&&(ai.version===77?validPlan77(ai):!ai.version&&validYears69(ai.steps))?ai:null
 }
 function validYears69(steps){
  const clean=(s,min,max)=>typeof s==='string'&&s.trim().length>=min&&s.length<=max&&/[가-힣]/.test(s)&&
@@ -82,14 +84,11 @@ function prepareCareer69(){
 function actions69(p,c,ai){
  const action=(key,name,primary='')=>'<button type="button" class="btn sm '+primary+'" data-ai69="'+key+'">'+name+'</button>'
  const busy=run69?.p===p&&run69.stamp===c.stamp
- const offer=support69==='ready'||support69==='download'
- const text=busy?run69.message:message69||(!support69?'기기 AI 지원 여부 확인 중…':!offer?
-   '이 기기에서는 브라우저 AI를 이용한 추가 작성이 지원되지 않아요.':support69==='download'?
-   '첫 이용 시 기기에 AI 모델과 번역 팩을 내려받아요. 수 GB가 필요할 수 있어요.':
-   '기기에서만 생성해요. 확인 후 진로 계획을 저장하세요.')
- return '<div class="ai-actions69">'+(busy?action('cancel','중단'):
-   (ai?action('base','기본안 보기'):draftCareer69.has(p)&&selectedCareer69(p,c,false)?action('restore','저장한 AI 계획'):'')+
-   (offer?action('generate',support69==='download'?'AI 다운로드 후 생성':ai?'AI로 다시 작성':'AI로 구체화','primary'):''))+
+ const text=busy?run69.message:message69||'기기 AI는 처음에 약 650MB를 내려받고 이 기기에서 작성해요. 빠른 추천은 다운로드 없이 바로 볼 수 있어요.'
+ const reset=ai?action('base','기본안 보기'):''
+ const restore=draftCareer69.has(p)&&selectedCareer69(p,c,false)&&ai!==p.career68?.ai?action('restore','저장한 계획 보기'):''
+ const create=action('local',ai?'기기 AI로 다시 작성':'기기 AI로 새로 작성','primary')+action('fresh','빠른 추천')
+ return '<div class="ai-actions69">'+(busy?action('cancel','중단'):create+reset+restore)+
    '</div><span class="ai-msg69" role="status">'+esc(text)+'</span>'
 }
 function basis69(c,ai){
@@ -237,6 +236,7 @@ if(typeof window!=='undefined'){
   const control=e.target.closest('[data-ai69]')
   if(!control||page!=='goal'||!$('preview68')?.contains(control))return
   const action=control.dataset.ai69,p=plan(),c=careerPlan68(p,careerSettings68(p,true))
+  if(action==='fresh'||action==='local'){startFresh77(p,c,action);return}
   if(action==='generate'){startCareer69(p,c,window);return}
   cancelCareer69()
   if(action==='base')draftCareer69.set(p,null)

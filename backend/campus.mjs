@@ -6,6 +6,7 @@ import {mountEvidence,evidenceBrowser} from './academic-evidence.mjs';
 import {mountAcademic} from './academics.mjs';
 import {mountExternal} from './external-activities.mjs';
 import {mountMarket} from './career-market.mjs';
+import {careerContext} from './career-grounding.mjs';
 import {mountPrograms,asActivity} from './programs.mjs';
 import {progress,recommend} from './guide.mjs';
 import {selectAdvice13} from './ui12/eligibility.mjs';
@@ -108,7 +109,13 @@ export function mountCampus(app,ui,index,assets){
  mountAcademic(api,db);
  mountEvidence(api,db,material());
  const external=mountExternal(api,db);
- mountMarket(api,db);
+ const market=mountMarket(api,db);
+ // Only this isolated worker can load the pinned inference runtime and weights.
+ const worker=read('career-local.js');
+ api.get('/career-local.js',(_req,res)=>res.set({
+  'Content-Security-Policy':"default-src 'none'; script-src 'self' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net; connect-src https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co; worker-src 'self' blob:",
+  'Cache-Control':'no-cache','Referrer-Policy':'no-referrer'
+ }).type('application/javascript').send(worker));
  const notices=mountPrograms(api,db,assets,()=>{cache=null;});
  async function common(){
   if(cache&&cache.until>Date.now())return cache;
@@ -161,6 +168,11 @@ export function mountCampus(app,ui,index,assets){
  action('check',async u=>({ok:true,rev:u.rev}));
  action('issue',async(u,b)=>b?.confirm==='new-virtual-student'?issue(db):{error:'가상 학생 발급을 확인하세요.'},true);
  action('manage',async(u,b)=>{const result=await adminChange(db,b);cache=null;return result},true);
+ action('career-context',async(u,b,res)=>{
+   res.set('Cache-Control','private, no-store');
+   const [{body:s},ref]=await Promise.all([readSpace(db,u),common()]);
+   return careerContext(careerModel,s,ref.items,market,b);
+ });
  action('analysis',async(u,b)=>{
    const [{body:s},ref]=await Promise.all([readSpace(db,u),common()]);
    if(!s?.setupDone)return {error:'기본 정보 설정을 완료하세요.'};

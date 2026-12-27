@@ -65,7 +65,8 @@ function careerPlan68(p,choice){
  return personalize69(p,{key:area[0],area:area[1],route:route[1],steps,subject,goal,aim,conflict})
 }
 function steps68(steps,career,screen=false){
- const advice=marketAdvice71(career),years=journey74(career)
+ const years=career.generated?.years||journey74(career)
+ const advice=career.generated?years.map(evidence77):marketAdvice71(career)
  return '<ol class="steps68" aria-label="연차별 상세 계획">'+steps.map(([title,action],i)=>{
   const next=years[i+1],year=years[i]
   const jump=next?`<button type="button" data-year73="${i+1}">${i+2}년차로 이동 <span aria-hidden="true">↓</span></button>`:'<button type="button" data-year73="-1">5년 요약으로 ↑</button>'
@@ -78,14 +79,15 @@ function steps68(steps,career,screen=false){
 }
 function careerPreview68(p,choice){
  const c=careerPlan68(p,choice),ai=selectedCareer69(p,c,true),steps=ai?.steps||c.steps
- const proof=c.market?.refs.length||c.market?.certs.length?'<button type="button" class="proof74" data-year73="5">추천 근거</button>':''
+ if(ai?.version===77)c.generated=ai
+ const proof=c.generated||c.market?.refs.length||c.market?.certs.length?'<button type="button" class="proof74" data-year73="5">추천 근거</button>':''
  const sub=[c.area!==c.goal?c.area:'',c.route,c.conflict?'직접 선택한 관심 분야를 우선했어요.':''].filter(Boolean).join(' · ')
  return `<section class="box68 future68">${boxHead68('road','졸업 후 5년 계획','<span class="pill68">'+source69(c,ai)+'</span>'+proof)}
  <div class="focus68"><div><strong>${esc(c.goal)}</strong><span>${esc(sub)}</span></div>${actions69(p,c,ai)}</div>
- ${basis69(c,ai)}${jumps73(c,steps)}</section>
+ ${basis69(c,ai)}${c.generated?.partial?'<p class="note71">일부 출처가 갱신 중이에요. 확인을 마친 자료만 반영했어요.</p>':''}${jumps73(c,steps)}</section>
  <section class="journey74" aria-label="졸업 후 5년 실행 계획">
  <div class="intro74"><h2>연차별 실행 계획</h2><span>각 연차의 시작부터 12개월을 기준으로 나눈 추천 일정이에요.</span></div>
- ${steps68(steps,c,true)}${marketPanel71(c)}${opportunities69(p,c)}</section>`
+ ${steps68(steps,c,true)}${c.generated?sources77(ai):marketPanel71(c)}${opportunities69(p,c)}</section>`
 }
 function saveCareer68(p,choice){
  if(!state.setupDone||p!==plan()||storageDamage)return false
@@ -154,6 +156,7 @@ function summaryRows68(rows){
 function printBody68(p,flags=output){
  const stats=metrics(p)
  const career=careerPlan68(p,careerSettings68(p)),ai=selectedCareer69(p,career,false),parts=[]
+ if(ai?.version===77){career.generated=ai;career.market={stamp:ai.created}}
  const section=(label,body)=>parts.push('<section><h3>'+label+'</h3>'+body+'</section>')
  if(flags.career!==false)section('졸업 후 5년 계획 · '+esc(career.area)+' / '+esc(career.route),'<p>'+source69(career,ai)+(career.market?.stamp?' · 직무 자료 '+day71(career.market.stamp)+' 확인':'')+'</p>'+steps68(ai?.steps||career.steps,career))
  if(flags.legacy!==false&&p.post?.trim())section('이전에 작성한 계획','<p>'+esc(p.post)+'</p>')
