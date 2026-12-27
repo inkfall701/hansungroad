@@ -35,10 +35,15 @@ function metrics(p){
  m.points=s.points
  m.expectedPoints=s.points
  m.general=s.general
- for(const k of m.audit.accepted.keys()){
+ m.liberalElectives=s.liberalElectives||0
+ m.outsideElectives=[...(s.outsideElectives||[])]
+ for(const [k,entry] of m.audit.accepted){
   const c=catalog[k]
-  if(!c.cr)m.expectedPoints+=c.pt||0
-  if(['교필','교양','선필교','일교'].includes(c.base))m.general+=c.cr
+  if(!c.cr){m.expectedPoints+=c.pt||0;continue}
+  const source=electiveSource63(record12(k),entry.term,state,p.tracks,c.cr)
+  if(source==='liberal'){m.general+=c.cr;m.liberalElectives+=c.cr}
+  else if(source==='outside')m.outsideElectives.push({code:k,name:c.name,credits:c.cr})
+  else if(['교필','교양','선필교','일교'].includes(c.base))m.general+=c.cr
  }
  return m
 }

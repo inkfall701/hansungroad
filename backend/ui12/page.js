@@ -173,7 +173,7 @@ function electiveNote53(free){
  const amount=free.unknown?'이력 확인 필요':fmtNum(free.earned)+' → '+fmtNum(free.expected)+(free.target?' / '+fmtNum(free.target):'')+'학점'
  const rule=free.personal?'직접 설정한 목표예요.':free.formula?'졸업 총학점에서 교양과 두 트랙의 최소학점을 뺀 값이에요. ('+esc(free.formula)+')':'개인 목표를 설정할 수 있어요.'
  return '<details class="elective53" id="requirement-elective" name="graduation-requirements"><summary><b>일선·일교</b><span>'+goal+'</span><strong>'+amount+'</strong></summary>'+
-  '<p>취득 → 계획 포함'+(free.target?' / 목표':'')+' 순서예요. '+rule+' 일교는 교양학점에도 포함될 수 있어요. 이 목표는 졸업 판정에 사용하지 않아요.</p></details>'
+  '<p>취득 → 계획 포함'+(free.target?' / 목표':'')+' 순서예요. '+rule+' 일교와 교양교육과정에 편성된 일선은 교양학점에도 반영해요. 타 트랙 일선의 교양 인정 여부는 별도로 확인해요. 이 목표는 졸업 판정에 사용하지 않아요.</p></details>'
 }
 // A shared foundation can fill only one track's total. If it is still
 // unassigned, illustrate one allocation, as in the track simulator.
@@ -201,6 +201,7 @@ function summary18(model,free){
    name.startsWith('제'+(index+1)+'트랙')||(name==='공통 전공기초'&&shared===index):
    r.id==='general'&&!/^(제|공통)/.test(name))
   const known=[r.actualRatio,r.projectedRatio,r.short].every(Number.isFinite)
+  const review=known&&r.electiveReview
   const reasons=[],details=[]
   const addDetail=(label,abbr,unit,gap,value)=>{
    const status=!known?'확인 필요':gap>0?fmtNum(gap)+unit+' 부족':'충족'
@@ -229,12 +230,22 @@ function summary18(model,free){
    const simple=shared===null&&block?.length===3&&block[0]+block[1]+block[2]===r.target&&
     ['전공기초','전공필수'].every((key,i)=>checks.some(([name,a,b,n])=>name.endsWith(key)&&n===block[i]&&a<=n&&b<=n))
    const label=simple?'전공선택':split?'전공선택 등':track?'추가 전공':'교양 자율선택'
-   if(split||remaining>0||earnedGap>0){
+   if(review){
+    const {available,possible,courses}=review
+    const rest=remaining-possible
+    const result=fmtNum(r.expected+possible)+' / '+fmtNum(r.target)+'학점'
+    reasons.push('타 트랙 일선 '+fmtNum(available)+'학점','인정 시 '+result)
+    details.push('<li class="field62"><span>교양 자율선택</span><strong class="pending">'+fmtNum(possible)+'학점 인정 확인</strong><small>인정 시 '+(rest>0?fmtNum(rest)+'학점 부족':'자율선택 충족')+' · 미인정 시 '+fmtNum(remaining)+'학점 부족</small></li>')
+    details.push('<li class="note62">타 트랙 일선 · '+courses.map(x=>esc(x.name)+' '+fmtNum(x.credits)+'학점').join(' / ')+'</li>'+
+     '<li class="note62">전체 학점에는 한 번만 포함했어요. 교양 인정 여부는 종합정보시스템의 졸업(가)사정 결과에서 확인하세요. <a target="_blank" rel="noopener noreferrer" href="https://www.hansung.ac.kr/hansung/6219/subview.do">학교 교양 이수 기준 ↗</a></li>')
+   }else if(split||remaining>0||earnedGap>0){
     const progress=simple?compare(r.earned-checks.reduce((v,c)=>v+c[1],0),r.expected-checks.reduce((v,c)=>v+c[2],0),block[2],'학점'):
      '남은 학점 · 취득 기준 '+fmtNum(Math.max(0,earnedGap))+' → 계획 후 '+fmtNum(Math.max(0,remaining))+'학점'
     addDetail(label,split?'전선':label,'학점',Math.max(0,remaining),progress)
    }
   }
+  if(r.id==='general'&&known&&model.m.liberalElectives>0)
+   details.push('<li class="note62">교양교육과정 일반선택 '+fmtNum(model.m.liberalElectives)+'학점은 계획 포함 교양학점에 반영했어요.</li>')
   if(shared!==null&&index>=0){
    const pending=model.detail12.checks.some(([name,,b,n])=>name==='공통 전공기초'&&b<n)
    details.push('<li class="note62">공통 전기는 두 트랙 중 한 곳에서만 이수해요. '+(pending?'제'+(shared+1)+'트랙에 배정한 예시예요.':'각 트랙의 총학점 기준은 그대로예요.')+'</li>')
@@ -244,7 +255,7 @@ function summary18(model,free){
    details.push('<li class="note62">교양필수 이수 확인 · '+esc(missing.join(', '))+'</li>')
   }
   if(known&&r.required?.length>r.expectedRequired)reasons.push('지정 과목 '+(r.required.length-r.expectedRequired)+'개 부족')
-  const tag=!known?r.status:r.short>0?fmtNum(r.short)+r.unit+' 부족':
+  const tag=!known?r.status:review?(r.short>review.possible?'최소 '+fmtNum(r.short-review.possible)+'학점 부족':'일선 인정 확인'):r.short>0?fmtNum(r.short)+r.unit+' 부족':
    reasons.length?'세부 요건 확인':r.status
   const tone=!known?'':r.short>0||reasons.length?'orange':r.status==='취득 충족'?'green':'blue'
   const meter=known?`<span class="dual-progress" role="img" aria-label="취득 ${percentText(r.actualRatio)}, 계획 포함 ${percentText(r.projectedRatio)}"><i class="projection" style="width:${r.projectedRatio}%"></i><i class="confirmed" style="width:${r.actualRatio}%"></i></span><b aria-hidden="true">${percentText(r.projectedRatio)}</b>`:'—'

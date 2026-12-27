@@ -2,8 +2,8 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
-import {makeRules} from '../school.mjs'
-import {progress} from '../guide.mjs'
+import {makeRules,material,describe} from '../school.mjs'
+import {progress,browserProgress,electiveSource63} from '../guide.mjs'
 const rules=makeRules(2025)
 const catalog={},real=new Map(),tracks=['A','B']
 const p={id:'main',tracks,entries:[],leave:[]}
@@ -183,6 +183,56 @@ test('세부 부족분이 합계보다 크거나 판정이 보류된 경우 전�
  const unknown=gradGaps62(checks,[['track1',21,24,39,true]])
  assert.match(unknown.track1.body,/확인 필요/)
  assert.doesNotMatch(unknown.track1.body,/\d+학점 부족|NaN|전필 6학점/)
+})
+test('종정시 교양 편성 일선만 교양에 반영하고 타 트랙·실습·다른 학기는 구분한다',()=>{
+ const items=material().filter(x=>['Y070008','Y070010','GEN0787'].includes(x.code)).map(describe)
+ const plan={...p,tracks:['웹공학','기업경영']}
+ const sample={...state,profile:{entry:2025,current:4.5},plans:[plan],history:items.map(c=>({
+  code:c.code,term:c.code==='GEN0787'?4:4.5,status:'done',grade:'A0'}))}
+ const stats=progress(sample,items,rules)
+ assert.deepEqual([items.length,stats.total,stats.general,stats.liberalElectives,stats.basic,stats.distribution],[3,9,3,3,0,0])
+ assert.equal(stats.outsideElectives.reduce((n,x)=>n+x.credits,0),6)
+ const client=runInNewContext(browserProgress()+'\nacademic121')
+ assert.deepEqual(structuredClone(client(sample,items,rules)),stats)
+ const liberal=items.find(x=>x.code==='GEN0787')
+ const exercise={...liberal,assignments:liberal.assignments.map(a=>({...a,unit:'X111'}))}
+ assert.equal(electiveSource63(exercise,4,sample,plan.tracks,3),'')
+ assert.equal(electiveSource63(liberal,4,{...sample,profile:{entry:2016}},plan.tracks,3),'')
+ assert.equal(electiveSource63(liberal,4,{...sample,timelineBase:2026},plan.tracks,3),'')
+ assert.equal(electiveSource63(liberal,4,sample,plan.tracks,2),'')
+ const changed=progress({...sample,plans:[{...plan,tracks:['웹공학','창업']}]},items,rules)
+ assert.deepEqual([changed.credit[1],changed.outsideElectives.length,changed.general],[6,0,3])
+ sample.history.find(h=>h.code==='GEN0787').grade='F'
+ assert.equal(progress(sample,items,rules).general,0)
+})
+test('겨울 수강 6학점은 총량에 한 번 반영하고 타 트랙 일선의 교양 인정 시나리오만 표시한다',()=>{
+ const items=material().filter(x=>['Y070008','Y070010','GEN0787'].includes(x.code)).map(describe)
+ const real=new Map(items.map(c=>[c.code,c]))
+ const catalog=Object.fromEntries(items.map(c=>[c.code,{name:c.name,cr:c.credits,base:c.baseCategory,tracks:c.tracks}]))
+ const plan={...p,tracks:['웹공학','기업경영']}
+ const sample={...state,setupDone:true,profile:{entry:2025,current:4.5},plans:[plan],history:[]}
+ const accepted=new Map([['Y070008',{term:4.5}],['Y070010',{term:4.5}]])
+ const env={state:sample,catalog,campusStore:{real,data:{rules:{2025:rules}}},hexaPct:ctx.hexaPct,
+  originalMetrics121:()=>({ongoing:6,future:0,held:0,doneCodes:[],codes:[...accepted.keys()],audit:{accepted,done:new Map()}})}
+ const src=n=>readFileSync(new URL('../ui12/'+n+'.js',import.meta.url),'utf8')
+ runInNewContext(browserProgress()+'\n'+src('rules')+'\n'+src('sync'),env)
+ const m=env.metrics(plan)
+ assert.equal(m.expected,6);assert.equal(m.general,0)
+ const after=(basic=13,dist=15)=>{
+  const row={id:'general',label:'교양학점',unit:'학점',target:31,earned:basic+dist,expected:basic+dist,short:31-basic-dist,actualRatio:90,projectedRatio:90}
+  const confirmed121={...m.confirmed121,basic,distribution:dist,areas:['A','B','C','D'],missing:[]}
+  return env.adjust12({p:plan,m:{...m,confirmed121},basis:true,rows:[row]})
+ }
+ const a=after(),row=a.rows[0]
+ assert.deepEqual([row.electiveReview.available,row.electiveReview.possible,row.status,row.expected,row.short],[6,3,'일선 인정 확인',28,3])
+ const panel=gradParts51().summary18(a,{unknown:true})
+ assert.match(panel,/인정 시 31 \/ 31학점/)
+ assert.match(panel,/실전형 AI 활용 3학점.*AI응용 창업 프로젝트 3학점/)
+ assert.match(panel,/미인정 시 3학점 부족/)
+ assert.equal(after(10,12).rows[0].electiveReview.possible,3)
+ accepted.clear();accepted.set('GEN0787',{term:4})
+ const liberal=env.metrics(plan)
+ assert.deepEqual([liberal.general,liberal.liberalElectives,liberal.outsideElectives.length],[3,3,0])
 })
 test('트랙 심사는 확인 상태와 증빙을 구별하고 중복 기준을 한 번만 보여준다',()=>{
  const ctx=gradParts51()

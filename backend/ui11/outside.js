@@ -1,5 +1,16 @@
 // Private activity notes use the existing account workspace, never the credit ledger.
-const outsideRows17=()=>Array.isArray(state.outside17)?state.outside17.filter(x=>typeof x?.name==='string'):[]
+// The saved plan is the single source for automatic entries. Reading an older
+// plan back populates both views without saving synthetic participation records.
+const outsideRows17=(p=plan())=>{
+ const rows=(Array.isArray(state.outside17)?state.outside17:[]).filter(x=>typeof x?.name==='string').map(x=>({...x}))
+ for(const item of planned17(p)){
+  if(!url17(item))continue
+  const existing=rows.find(x=>x.externalId?x.externalId===item.id:key17(x.name)===key17(item.name))
+  if(existing)existing.link17=item
+  else rows.push({name:item.name,externalId:item.id,done:false,link17:item,derived17:true})
+ }
+ return rows
+}
 const key17=s=>s.toLowerCase().replace(/\s/g,'')
 const feed17=()=>typeof campusStore==='undefined'?null:campusStore.data.externalFeed
 const planned17=p=>Array.isArray(p.external17)?p.external17:[]
@@ -70,8 +81,8 @@ function outside17(){
  if(!state.setupDone)return go('학생 정보 설정','settings')
  const records=outsideRows17()
  const button=(label,k,i)=>'<button type="button" class="btn sm" data-out17="'+k+'" data-index="'+i+'">'+label+'</button>'
- const rows=done=>records.map((r,i)=>!!r.done!==done?'':`<div class="out17-row"><b>${esc(r.name)}</b>
- <div class="row">${button(done?'참여 중으로':'완료', 'toggle',i)}${button('삭제','remove',i)}</div></div>
+ const rows=done=>records.map((r,i)=>!!r.done!==done?'':`<div class="out17-row"><b>${r.link17?'<a href="'+esc(r.link17.url)+'" target="_blank" rel="noopener noreferrer">'+esc(r.name)+' ↗</a><br><small>'+esc(calendarLabel(r.link17.term))+' · 로드맵 연동</small>':esc(r.name)}</b>
+ <div class="row">${button(done?'참여 중으로':'완료', 'toggle',i)}${r.derived17?'<button class="btn sm" data-out17="unplan" data-ref="'+esc(r.externalId)+'">계획에서 빼기</button>':button('삭제','remove',i)}</div></div>
  ${done?`<details><summary>자기소개서 소재 정리</summary><form data-note17="${i}">
  ${['어떤 문제를 맡았나요?','내가 직접 한 일은 무엇인가요?','어떤 결과가 있었고 무엇을 배웠나요?'].map((q,k)=>'<label>'+q+'<textarea maxlength="600" rows="2" required>'+esc(String(r.notes?.[k]||''))+'</textarea></label>').join('')}
  <button class="btn sm">기록 저장</button></form>
@@ -87,7 +98,7 @@ function outside17(){
   ${rows(false)||'<div class="out17-empty"><b>참여 중인 활동이 없어요.</b><p>위에 활동명을 입력하거나 아래 공고에서 참여 기록을 눌러 보세요.</p></div>'}</div>
   <details class="out17-done"><summary>완료한 활동 <span>${completed}</span><small>자기소개서 소재 정리</small></summary>
   ${rows(true)||'<p>활동을 완료하면 맡은 역할과 성과를 기록할 수 있어요.</p>'}</details>
-  <p class="out17-note">개인 기록은 비교과 포인트에 자동 반영되지 않아요.</p>
+  <p class="out17-note">로드맵에 담은 활동은 참여 중 목록과 개인시간표에 표시돼요. 실제 신청은 공고 원문에서 진행하세요. 비교과 포인트는 자동 적립되지 않아요.</p>
  </section>
  <section class="card out17 out17-guide">
   <h2>교외비교과 인정 기준</h2>
@@ -100,8 +111,10 @@ function outside17(){
  </section></div>`
 }
 function update17(records,open=-1){
- state.outside17=records
- save()
+ const prior=state.outside17
+ state.outside17=records.filter(x=>!x.derived17||x.done).map(({derived17,link17,...record})=>record)
+ if(!save()){if(prior)state.outside17=prior;else delete state.outside17;return}
+ if(open>=0)open=state.outside17.findIndex(x=>x.name===records[open].name&&x.externalId===records[open].externalId)
  render()
  const form=document.querySelector('[data-note17="'+open+'"]')
  if(form){
@@ -155,7 +168,7 @@ document.addEventListener('submit',e=>{
  if(rows.some(r=>r.id===x.id))return toast('이미 이 계획에 추가된 활동이에요.')
  if(rows.length>=100)return toast('계획별 교외활동은 100개까지 담을 수 있어요.')
  const {id,name,org,url}=x
- editExternal17(p,[...rows,{id,name,org,url,term}],calendarLabel(term)+' 로드맵에 추가했어요.')
+ editExternal17(p,[...rows,{id,name,org,url,term}],calendarLabel(term)+' 로드맵과 참여 중 목록, 개인시간표에 추가했어요.')
 })
 document.addEventListener('submit',e=>{
  const f=e.target
@@ -165,7 +178,7 @@ document.addEventListener('submit',e=>{
  if(f.id==='add17'){
   const name=f.querySelector('input').value.trim()
   if(!name||records.some(x=>key17(x.name)===key17(name)))return toast('활동명을 확인해 주세요. 같은 활동은 한 번만 기록할 수 있어요.')
-  if(records.length>=50)return toast('개인 기록은 50개까지 저장할 수 있어요.')
+  if(records.filter(x=>!x.derived17).length>=50)return toast('개인 기록은 50개까지 저장할 수 있어요.')
   return update17([...records,{name,done:false}])
  }
  const i=Number(f.dataset.note17),notes=[...f.querySelectorAll('textarea')].map(el=>el.value.trim())
@@ -191,7 +204,7 @@ document.addEventListener('click',e=>{
    document.querySelector('[data-term20="'+x.term+'"]')?.click()
    return
   }
-  if(confirm('이 교외활동을 로드맵에서만 뺄까요?'))editExternal17(p,planned17(p).filter(a=>a.id!==id),'로드맵에서 뺐어요.')
+  if(confirm('로드맵에서 빼면 자동 표시된 참여 기록과 미정 일정도 사라져요. 직접 저장한 일정과 완료 기록은 유지돼요. 뺄까요?'))editExternal17(p,planned17(p).filter(a=>a.id!==id),'로드맵에서 뺐어요.')
   return
  }
  if(action==='use'||action==='plan'){
@@ -205,12 +218,12 @@ document.addEventListener('click',e=>{
   if(!terms.length)return toast('계획에 추가할 수 있는 학기가 없어요.')
   showModal('교외활동을 로드맵에 추가',`<form id="external-plan17" data-plan="${esc(p.id)}" data-ref="${esc(id)}">
    <h3>${esc(x.name)}</h3><p>${esc(p.name)}</p><label>배치 학기<select name="term">${terms.map(t=>'<option value="'+t+'">'+esc(calendarLabel(t))+'</option>').join('')}</select></label>
-   <p>계획에만 저장돼요. 참여 신청은 원문에서 진행하세요.</p><button class="btn primary" type="submit">로드맵에 추가</button></form>`)
+   <p>참여 중 목록과 개인시간표에도 추가돼요. 시간표에서 활동 날짜와 시간을 지정할 수 있어요. 실제 신청은 공고 원문에서 진행하세요.</p><button class="btn primary" type="submit">로드맵에 추가</button></form>`)
   return
  }
  if(!records[i])return
  if(b.dataset.out17==='remove'){
-  if(!confirm('이 활동과 작성한 메모를 삭제할까요?'))return
+  if(!confirm(records[i].link17?'개인 기록과 메모를 삭제할까요? 로드맵에 남아 있어 참여 중 목록에 다시 표시돼요.':'이 활동과 작성한 메모를 삭제할까요?'))return
   records.splice(i,1)
   return update17(records)
  }

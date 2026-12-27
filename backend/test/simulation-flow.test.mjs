@@ -52,11 +52,39 @@ for(const [type,slot] of [['track',0],['track',1],['track',2],['leave',0]]){
   }
   const changed=structuredClone(p)
   ctx.restorePlan(0)
+  assert.equal(p.versions[0].restoreTitle,type==='track'?'트랙 변경 후':'휴학 반영 후')
+  assert.doesNotMatch(p.versions[0].reason,/복원 전 계획/)
   for(const k of ['tracks','leave','entries','appliedEvents'])assert.deepEqual(p[k],initial.plans[0][k])
   ctx.restorePlan(0)
+  assert.equal(p.versions[0].restoreTitle,type==='track'?'트랙 변경 전':'휴학 반영 전')
   for(const k of ['tracks','leave','entries','appliedEvents'])assert.deepEqual(p[k],changed[k])
  })
 }
+test('이전 복원 이력도 휴학 기간과 복원할 트랙을 현재 계획 기준으로 보여 준다',()=>{
+ const {ctx,p,state}=fixture()
+ state.timelineBase=2025
+ runInNewContext(line('calendarLabel'),ctx)
+ ctx.esc=s=>String(s).replaceAll('<','&lt;')
+ ctx.btn=(text,action,style,attrs)=>'<button '+attrs+'>'+text+'</button>'
+ const before=ctx.planSnapshot(p,'휴학 계획 적용 전 · 2027년 1학기부터 3학기')
+ const after=ctx.planSnapshot(p,'복원 전 계획')
+ after.leave=[5,5.5,6,6.5,7,7.5]
+ after.entries[1].term=8
+ p.versions=[after,before]
+ const prior=structuredClone(p)
+ const html=ctx.versionList63(p)
+ assert.deepEqual(structuredClone(p),prior)
+ assert.match(html,/휴학 반영 후.*휴학 없음<\/s> → 2027년 1학기부터 3학기.*1건 학기 이동.*data-index="0"/)
+ assert.match(html,/휴학 반영 전.*학기 배치 유지.*data-index="1"/)
+ assert.doesNotMatch(html,/복원 전 계획|6학기|계절학기/)
+ assert.match(core,/\$\{versionList63\(p\)\}/)
+ const second=ctx.planSnapshot(p,'복원 전 계획')
+ second.tracks=['빅데이터','<트랙>']
+ p.versions=[second,{...before,reason:'트랙 변경 전 · 제1트랙 웹공학 → 빅데이터'}]
+ assert.match(ctx.versionList63(p),/트랙 변경 후.*웹공학<\/s> → 빅데이터.*기업경영<\/s> → &lt;트랙>/)
+ p.versions=[{reason:'복원 전 계획',leave:[],entries:[]}]
+ assert.match(ctx.versionList63(p),/현재 트랙 유지.*2건 제외/)
+})
 test('leave timeline keeps current winter, planned summer and regular return dates distinct on both layouts',()=>{
  const home=files['src/home.js']
  const ctx={state:{timelineBase:2025,profile:{current:4.5}},ALL_TERMS:[4,4.5,5,5.5,6,6.5,7],esc:String,planBlocked:(p,t)=>p.leave.includes(t)}

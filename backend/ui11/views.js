@@ -1,4 +1,4 @@
-let roadmapChart20,creditRows20;
+let roadmapChart20,creditRows20,linkedExternal63;
 (()=>{
 const side=sidebarHTML,road=workspaceViews.road,all=workspaceViews.all,home=workspaceViews.home,empty=renderEmpty
 const svg=path=>'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="'+path+'"/></svg>'
@@ -60,6 +60,7 @@ workspaceViews.outside=()=>{
  if(typeof queueMicrotask==='function'&&feed17()&&Date.now()-lastCheck17>=3600000)queueMicrotask(refreshExternal17)
  return heading('교외활동','진로에 맞는 공고를 찾고 참여한 활동을 기록하세요.')+outside17()+sourceNote()
 }
+linkedExternal63=p=>outsideRows17(p).filter(x=>x.link17&&!x.done).map(x=>x.link17)
 const labels=['교양필수','선필교','제1트랙','제2트랙','일선·일교','비교과 포인트']
 function values(model){
  if(!model)return labels.map(()=>({}))
