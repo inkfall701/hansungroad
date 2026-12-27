@@ -75,9 +75,7 @@ function hosted(path, text) {
     return 'const dataset='+JSON.stringify(data)+';';
   }
   if(path==='src/program-ui.js')return text
-    .replace(/^const programStatus=.*$/m,'const programStatus=x=>!x.listed||x.status==="CLOSED"||Date.now()>Date.parse(x.end)?"closed":Date.now()<Date.parse(x.start)?"upcoming":["OPEN","APPROACH_CLOSING"].includes(x.status)?"snapshot-open":"check";')
-    .replace(/^function statusProgramLabel.*$/m,'function statusProgramLabel(x){return ({"snapshot-open":"신청 기간 중 · "+x.end.slice(5,10)+" "+x.end.slice(11,16)+" 마감",closed:"마감",upcoming:"접수 예정",check:"접수 상태 확인"})[programStatus(x)]}')
-    .replace("programStatus(x)!=='closed'","['snapshot-open','upcoming'].includes(programStatus(x))")
+    // apply12 installs the shared server status rule and program planning UI.
     .replace('let list=PROGRAMS.map','let list=PROGRAMS.filter(x=>programStatus(x)!=="closed").map')
     .replace('공고 확인 2026.12.17 · 모집/자격은 원문 확인 · 가상 프로그램은 실제 신청 불가','학교 공개 공고 · 신청 자격과 포인트 지급 조건은 각 공고 원문에서 확인하세요.')
     .replace('공식 공고 확인일 2026.12.17.','학교 공개 공고입니다.')

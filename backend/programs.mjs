@@ -45,7 +45,9 @@ export function statusOf(p,now=Date.now()){
  if(p.listed===false||p.status==='CLOSED'||now>end||now>last)return 'closed';
  if(![start,end,first,last].every(Number.isFinite)||start>end||first>last)return 'check';
  if(now<start)return 'upcoming';
- return ['OPEN','APPROACH_CLOSING'].includes(p.status)?'snapshot-open':'check';
+ // APPROACHING is the portal's same-day "임박" label. It cannot override
+ // a closed listing, a missing date or the end of the activity.
+ return ['OPEN','APPROACH_CLOSING','APPROACHING'].includes(p.status)?'snapshot-open':'check';
 }
 export function viewProgram(p,at,now=Date.now()){
  const [y,m]=p.first.split('-').map(Number);
@@ -54,7 +56,7 @@ export function viewProgram(p,at,now=Date.now()){
    operationStart:p.first.slice(0,10),operationEnd:p.last.slice(0,10),state:statusOf(p,now),
    year:m<3?y-1:y,semester:m>=3&&m<=8?1:2,season:[1,2,7,8,12].includes(m),category,
    tags:p.name.match(/[a-zA-Z가-힣]{2,}/g)||[],tracks:[],eligibleTracks:[],target:'공고 원문에서 확인',
-   description:'신청 '+p.start.slice(0,16).replace('T',' ')+' ~ '+p.end.slice(0,16).replace('T',' ')+' (한국 시간). 운영 시작일 기준으로 계획에 배치합니다. 선발 여부와 지급 조건은 주관 부서의 공고를 확인하세요.',
+   description:'신청 '+p.start.slice(0,16).replace('T',' ')+' ~ '+p.end.slice(0,16).replace('T',' ')+' (한국 시간). 운영이 이어지는 활동은 현재 학기에 계획할 수 있어요. 신청과 포인트 인정은 학교에서 확인하세요.',
    theme:/AI|데이터|디지털/.test(p.name)?'ai':/창업|기업/.test(p.name)?'business':'learn'};
 }
 export async function initNotices(db){

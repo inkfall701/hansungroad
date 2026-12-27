@@ -21,7 +21,7 @@ document.addEventListener('change',e=>{
 function day11(time){return new Date(time+32400000).toISOString().slice(0,10)}
 function deadline11(x){
  if(programStatus(x)!=='snapshot-open'||!Number.isFinite(Date.parse(x.end)))return ''
- const d=(Date.parse(day11(Date.parse(x.end)))-Date.parse(day11(Date.now())))/86400000
+ const d=(Date.parse(day11(Math.min(Date.parse(x.end),Date.parse(x.last))))-Date.parse(day11(Date.now())))/86400000
  return d===0?'오늘 마감':'D-'+d
 }
 function programList(){
@@ -31,7 +31,7 @@ function programList(){
   if(programTab==='catalog'&&status11!=='closed'&&s==='closed')return false
   if(programTab==='recommend'&&(!open||!programCanPlan(x)))return false
   if(programTab==='favorite'&&!favorites().includes(x.id))return false
-  if(status11==='open'&&!open||status11==='soon'&&!(open&&Date.parse(x.end)-Date.now()<=604800000)||
+  if(status11==='open'&&!open||status11==='soon'&&!(open&&Math.min(Date.parse(x.end),Date.parse(x.last))-Date.now()<=604800000)||
     status11==='running'&&!(Date.parse(x.first)<=Date.now()&&Date.now()<=Date.parse(x.last))||status11==='closed'&&s!=='closed')return false
   return (programCategory==='all'||x.category===programCategory)&&(programPoints==='all'||x.points>=Number(programPoints))&&
     [x.name,x.department,x.category,...x.tags].join(' ').toLowerCase().includes(programSearch.toLowerCase())

@@ -1,0 +1,21 @@
+.program-card .program61{padding:15px;gap:10px;min-width:0}
+.program61 .program-top61,.program-meta61{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.program-top61{font-size:12px;color:#52667f}
+.program61 .fav-btn{margin-left:auto}
+.program-badge61{display:inline-flex;align-items:center;font-size:12px;font-weight:700;line-height:1.5;white-space:nowrap;padding:3px 8px;border-radius:6px;background:#eef1f5;color:#50627a}
+.program-badge61.open{background:#eaf2ff;color:#1d559d}
+.program-badge61.today{background:#fff1e4;color:#a0440b}
+.program61 h3{min-height:0;font-size:16px;line-height:1.45;word-break:keep-all;overflow-wrap:anywhere}
+.program-meta61{color:#506680;font-size:13px;justify-content:space-between}
+.program-meta61 b{font-size:15px;color:#1d5093}
+.program61 .program-reason{margin:0;min-height:0;border-radius:6px;font-size:12px;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere}
+.program-note61{margin-top:auto;padding-top:10px;border-top:1px solid #e2eaf3;font-size:12px;line-height:1.5;color:#264b79;overflow-wrap:anywhere}
+.program-note61.blocked{color:#5a6574}
+.program61 .program-buttons{margin-top:0}
+.program-buttons .program-off61:disabled,.program-detail61 .program-off61:disabled{background:#eef2f7;border-color:#dde5ef;color:#52667f;opacity:1}
+.program-detail61 .listrow{gap:14px;align-items:baseline;font-size:14px;line-height:1.6}
+.program-detail61 .listrow span{flex:none}
+.program-detail61 .listrow b{text-align:right;overflow-wrap:anywhere}
+.program-detail61 p{line-height:1.65;margin:12px 0}
+.program-detail61 .program-note61.blocked{border:0;background:#eff3f8;padding:9px 12px;border-radius:6px;font-size:13px}
+@media(max-width:560px){.program-detail61 .listrow{flex-direction:column;gap:2px}.program-detail61 .listrow b{text-align:left}.program-detail61 .btn{width:100%}}
