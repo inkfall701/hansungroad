@@ -28,7 +28,7 @@ function setup(){
   block(work,'function settingsView','function goalView()')].join('\n'),ctx)
  return {ctx,state,fields}
 }
-test('마이페이지는 기존 네 메뉴를 펼치고 내 정보와 휴학 기록은 계정에서 연다',()=>{
+test('마이페이지는 진로, 포트폴리오, 출력만 펼치고 내 정보와 휴학 기록은 계정에서 연다',()=>{
  const groups=runInNewContext(block(core,'const GROUPS =','const NAV=')+'\nGROUPS')
  const i=groups.findIndex(([name])=>name==='마이페이지')
  assert.ok(i>=0)
@@ -37,10 +37,10 @@ test('마이페이지는 기존 네 메뉴를 펼치고 내 정보와 휴학 기
  assert.doesNotMatch(sidebar(),/nav:goal|nav:settings/)
  ctx.closedGroups.delete(i)
  const html=sidebar()
- assert.match(html,/진로 목표 설정.*나의 포트폴리오.*졸업 후 계획.*로드맵 출력/s)
- assert.doesNotMatch(html,/nav:settings|nav:profileEdit|학생 정보 설정/)
- assert.match(work,/function goalView\(\).*heading\('진로 목표 설정'/)
- assert.match(work,/function portfolioView\(\).*panel\('완료한 활동'/)
+ assert.match(html,/나의 진로 계획.*나의 포트폴리오.*로드맵 출력/s)
+ assert.doesNotMatch(html,/nav:settings|nav:profileEdit|학생 정보 설정|졸업 후 계획|nav:future|진로 목표 설정/)
+ assert.doesNotMatch(core+work,/id="post"|postsave|future:futureView/)
+ assert.match(work,/function portfolioView\(\)[\s\S]*'완료한 활동'/)
  assert.match(files['src/home.js'],/tab\('settings','내 정보'\)\+tab\('leave','휴학·복학 기록'\)/)
  assert.match(readFileSync(new URL('../campus-ui.js',import.meta.url),'utf8'),/button\('내 정보',\(\)=>navigate\('settings'\)\)/)
 })
