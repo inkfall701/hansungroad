@@ -121,8 +121,6 @@ export function apply12(path,s){
   s=edit(s,'return {done,current,proposed,accepted,held,pending,issues};','normalizePlans121(done,accepted,held,issues);return {done,current,proposed,accepted,held,pending,issues};')
   return [browserProgress(),offering13,enrollmentKey13,visibleTerm13].join('\n')+'\n'+s+'\n'+asset('rules.js')+'\n'+asset('sync.js')+'\n'+asset('simulation.js')
  case 'src/analytics.js':
-  s=edit(s,'function basisNotice(model){','function basisNotice(model){if(state.profile.tracksPending)return "";')
-  s=edit(s,'const knownTarget=basis&&','const knownTarget=(basis||(state.profile.tracksPending&&Number(state.profile.entry)===Number(dataset.ruleYear)&&!id.startsWith("track")))&&')
   s=edit(s,'const desc=r.required?`필수 ${r.doneRequired}/${r.required.length}개`:', 'const desc=r.track?majorText(r):')
   s=edit(s,'r.required?`<small>필수 ${r.doneRequired}/${r.required.length}개 완료 · 예상 ${r.expectedRequired}개</small>`','r.track?`<small>${majorText(r)}${r.major?" · 계획 포함 "+r.major.expected+"학점":""}</small>`')
   s=edit(s,'트랙 달성률은 인정학점·필수과목 완료율 중 낮은 값','트랙 달성률은 전공학점 기준 · 별도 심사는 졸업요건에서 확인')
@@ -136,7 +134,6 @@ export function apply12(path,s){
   return edit(s,'return {rows,basis,gap,retake,m,p};','return adjust12({rows,basis,gap,retake,m,p});').replace('학점·필수과목 중 낮은 값','학점 비율 표시 · 세부 기준은 판정에 별도 반영')
  case 'src/road-ui.js':
   s=edit(s,'esc(state.profile.goal)','esc(p.aim||state.profile.goal)')
-  s=edit(s,"esc(p.tracks.join(' · '))} / ${esc(p.aim||state.profile.goal)","esc([p.tracks.filter(Boolean).join(' · ')||'트랙 미선택',p.aim||state.profile.goal].filter(Boolean).join(' / '))")
   s=edit(s,"data-action=\"${e.historyOnly?'nav:history':'detail'}\"",
    "data-action=\"${e.historyOnly?(c.cr?'historycourse58':'nav:history'):'detail'}\" data-code=\"${esc(e.code)}\" data-term=\"${e.term}\"")
   s=edit(s,'year,...p.entries.map(e=>yearOf(e.term))','year,...(p.external17||[]).map(e=>yearOf(e.term)),...p.entries.map(e=>yearOf(e.term))')
@@ -164,7 +161,6 @@ export function apply12(path,s){
   s=edit(s,"let trackCourseFilter='all'","let trackCourseFilter='taken'")
   return replaceBlock(s,'function progressMark(s){',null,asset('history.js'))
  case 'src/workspace.js':
-  s=edit(s,"const currentLine=()=>","const currentLine=()=>state.profile.tracksPending?`<div class=\"context-strip\"><div><b>${esc(state.profile.name)} · ${esc(state.profile.admissionUnit)}</b><small>트랙 미선택 · 1학년 2학기에 신청하고 2학년부터 적용돼요.</small></div>${go('내 정보','settings','sm')}</div>`:")
   s='let records13=false;\n'+s
   s=replaceBlock(s,'function settingsView(){','const workspaceViews=',
    [asset('mypage.js'),asset('career-pages.js'),asset('career-fields.js'),asset('career-paths.js'),careerMatcher69.toString(),pathInput69.toString(),
@@ -200,9 +196,6 @@ export function apply12(path,s){
   s=edit(s,'href="https://hsportal.hansung.ac.kr/" target="_blank" rel="noopener noreferrer">공식 인정 안내','href="https://hsportal.hansung.ac.kr/ko/certificate/national" target="_blank" rel="noopener noreferrer">공식 인정 안내')
   return s+'\n'+asset('links.js')
  case 'src/decision.js':
-  // Keep stable option indexes for leave, career and credit scenarios.
-  s=edit(s,"$('kind32').onchange=()=>{","if(state.profile.tracksPending)for(const i of [4,5]){const o=$('kind32').options[i];o.disabled=o.hidden=true} $('kind32').onchange=()=>{")
-  s=edit(s,"if(i===4||i===5){if(!$('track32').value)","if(i===4||i===5){if(state.profile.tracksPending)return toast('아직 트랙 신청 전이에요.');if(!$('track32').value)")
   s=s.replaceAll("'진로 목표 설정','goal'","'나의 진로 계획','goal'")
   s=edit(s,'state.stars32??=[];state.recent32??=[]',asset('recent.js'))
   s=edit(s,'const quick32=ids=>','const quick32=(ids=recent42)=>')
@@ -219,8 +212,6 @@ export function apply12(path,s){
   s=edit(s,"const missing32=r=>","const missing32=r=>r.subMissing||")
   return edit(s,"${B(fav?'★ 현재 메뉴 해제':'☆ 현재 메뉴 저장','star')}",'')
  case 'src/home.js':
-  s=edit(s,"esc(p.tracks.join(' / '))","esc(state.profile.tracksPending?state.profile.admissionUnit+' · 트랙 미선택':p.tracks.join(' / '))")
-  s=edit(s,"if(!model.basis)a.push","if(!model.basis&&!state.profile.tracksPending)a.push")
   // The activity helpers live in the home view closure. Pass those exact
   // validators to the planner rather than duplicating source and expiry rules.
   s=edit(s,'function ranked17(p,records,feed=feed17(),now=Date.now()){',

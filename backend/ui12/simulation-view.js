@@ -1,7 +1,5 @@
 function simView(result=''){
  const p=plan(),track=page==='simtrack'
- if(track&&state.profile.tracksPending)return heading('트랙변경 시뮬레이션','',go('로드맵으로 돌아가기','road'))+
-  panel('아직 트랙을 선택하기 전이에요','<p>1학년 2학기에 종합정보시스템에서 트랙을 신청해요. 2학년부터 소속 트랙이 확정되면 변경 전후를 비교할 수 있어요.</p>')
  const title=heading(track?'트랙변경 시뮬레이션':'휴학 시뮬레이션','변경 결과를 확인하고 현재 로드맵에 바로 적용할 수 있어요.',go('로드맵으로 돌아가기','road'))
  if(!state.setupDone)return title+currentLine()
  const available=track?Object.keys(trackNames).length>=2:futureTerms(p).length>0
