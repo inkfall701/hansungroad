@@ -56,7 +56,9 @@ function placement93(parts,tracks,year){
  const pick=options=>options.find(a=>a.level===year)||options.find(a=>!a.level||a.level<year)||options[0]
  return {majors,hit:pick(majors),free:pick(general)}
 }
-function levelText93(level,year,code,t){
+function levelText93(level,year,code,t,registration){
+ if(registration?.blocked)return '수강 제한 · '+registration.reason
+ if(registration?.label)return (level&&!registration.band?level+'학년 편성 · ':'')+registration.label
  const band=sectionBand93(code,year12(t),term12(t))
  if(band)return band
  if(!level)return '편성 학년 확인 필요'
@@ -158,16 +160,20 @@ function batchCommit(){
  const x=picker39,p=plan(),t=Number($('addtarget').value)
  if(!x||x.p!==p||x.term!==t||!x.selected.size||x.root.inert||$('addtarget').disabled)return toast('선택 과목과 학기를 확인하세요.')
  // Validate the whole batch on a fresh copy before making a single undoable edit.
- const v=courseDraft100(p),q=clone(p),old=clone(p.entries)
+ const v=courseDraft100(p),q=clone(p),old=clone(p.entries),review=[]
  for(const row of x.selected.values()){
   const c=catalog[row.code]
   const reason=v.engine.reason(c,t,v.rows,v.s)||batchReason(c,q,t)
   if(reason)return toast(c.name+' · '+reason)
+  const registration=v.engine.registrationFor?.(c,t,row.track)
+  if(registration?.blocked)return toast(c.name+' · '+registration.reason)
+  review.push({...row,registration})
   const entry=item(row.code,t)
   if(row.track)entry.assignedTrack=row.track
   q.entries.push(entry)
   v.rows.push({...row,id:entry.id})
  }
+ if(review.some(x=>x.registration?.condition)&&!confirmRegistration102(review))return
  p.entries=q.entries
  year=yearOf(t)
  rememberRoadEdit(p,old)
@@ -197,7 +203,7 @@ addResults=function(){
   const grade=yearOf(studyAt(x.v.engine.blank,t))
   const required=new Set(basisAvailable(x.p)?x.p.tracks.flatMap(k=>trackRules[k]?.required||[]):[])
   x.root.innerHTML=rows.map(r=>{
-   const info=[r.code,r.track,r.category,r.cr+'학점',levelText93(r.level,grade,r.code,t),required.has(r.code)?'필수요건':'']
+   const info=[r.code,r.track,r.category,r.cr+'학점',levelText93(r.level,grade,r.code,t,r.registration),required.has(r.code)?'필수요건':'']
    return `<label class="batch-row"><input type="checkbox" data-batch-code="${esc(r.code)}"><span><b>${esc(r.name)}</b><small>${esc(info.filter(Boolean).join(' · '))}</small></span></label>`
   }).join('')||'<p class="empty">'+(limit?'이 학기의 수강 한도에 도달했어요.':emptyCourses100(x.v))+'</p>'
   x.root.inert=false

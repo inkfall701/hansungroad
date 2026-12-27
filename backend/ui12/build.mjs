@@ -183,7 +183,8 @@ export function apply12(path,s){
   return edit(s,'after.issues.find(x=>x.id===id||!old.has(key(x)))',"after.issues.find(x=>x.type!=='unverified12'&&(x.id===id||!old.has(key(x))))")
  case 'src/course-ui.js':
   s=edit(s,"let trackCourseFilter='all'","let trackCourseFilter='taken'")
-  return replaceBlock(s,'function progressMark(s){',null,asset('history.js'))
+  return replaceBlock(s,'function progressMark(s){',null,
+   'const registrationData102='+JSON.stringify(JSON.parse(asset('registration-2026.json')))+'\n'+asset('registration.js')+'\n'+asset('history.js'))
  case 'src/workspace.js':
   s=edit(s,'대표 계획과 복사본을 선택하고 관리합니다.','저장한 로드맵을 열거나 대표 계획을 선택하세요.')
   s=edit(s,"p.leaveScenario?'휴학 비교':'일반 계획'","p.leaveScenario?'휴학 비교':p.origin87==='ai'?'AI 추천':p.origin87==='manual'?'직접 설계':'일반 계획'")

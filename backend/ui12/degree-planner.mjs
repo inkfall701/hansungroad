@@ -117,6 +117,7 @@ export async function planDegree89({rows,settings,terms,engine,env,onTerm}){
    if(/^군사학|학군단|ROTC|교환학생|유학생전용/i.test(r.name))continue
    const assignments=r.assignments?.length?r.assignments:[r]
    for(const a of assignments){
+    if(a.registration?.condition||a.registration?.blocked)continue
     if(a.level&&a.level>Math.ceil(Math.floor(env.grade(engine.blank,t))/2))continue
     const tag=[t,r.code,a.track,a.category].join('|')
     if(seen.has(tag))continue

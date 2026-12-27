@@ -200,6 +200,11 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
  assert.equal(result.stats.month,'2029-02')
  assert.match(fields.maker87.outerHTML,/계획대로 이수하면/)
  assert.match(fields.maker87.outerHTML,/비교과 포인트/)
+ assert.equal((fields.maker87.outerHTML.match(/class="meter102"/g)||[]).length,2)
+ const records=fields.maker87.outerHTML.match(/<details class="records87"[\s\S]*?<\/details>/)?.[0]
+ assert.match(records,/class="years87".*class="slot87".*class="tile87".*data-make="courseHistory"/s)
+ assert.doesNotMatch(records,/data-make="remove"|data-make="term"/)
+ assert.ok(auto.every(x=>!x.registration?.condition&&!x.registration?.blocked))
  assert.ok(result.points>0)
  assert.equal(run('requirementModel().m.earned'),67)
  assert.equal(run('requirementModel().m.expected'),73)
@@ -458,6 +463,16 @@ for(let i of [1,2]){
    assert.ok(b.rows.every(r=>!r.level||r.level<=3))
   }
  }
+ // Check the builder, existing-plan picker and automatic generation on the same study term.
+ assert.equal(page39(modal,1,'GEN0792','all').total,0)
+ assert.equal(page39(modal,1,'GEN0787','all').total,1)
+ assert.ok(!offered(1,true).has('GEN0792'))
+ assert.ok(offered(1,true).has('GEN0787'))
+ assert.equal(firstTerm.find(x=>x.code==='GEN0926')?.registration?.sections.join(''),'9')
+ const economics=actions.editDraft91({...calendarProbe.p,tracks:['법&정책','공공행정']})
+ const econManual=economics.engine.choices(1,[],economics.s,false)
+ assert.match(econManual.find(x=>x.code==='R010019')?.registration.condition,/주임교수 승인/)
+ assert.ok(!economics.engine.choices(1,[],economics.s,true).some(x=>x.code==='R010019'))
  assert.equal(page39(modal,1,'V022008','all').total,0)
  assert.equal(page39(modal,3,'V022008','all').total,1)
  const shared=firstTerm.find(r=>new Set(r.assignments.map(a=>a.track)).size>1)
@@ -503,9 +518,9 @@ for(let i of [1,2]){
  assert.equal(d.step,3)
  assert.equal(d.s.goal2,'UX 디자이너')
  const checkPair=html=>{
-  const roles=[...html.matchAll(/<div class="career-row101"><span>([^<]+)<\/span><div><span>([^<]+)<\/span><strong>([^<]+)<\/strong>/g)]
+  const roles=[...html.matchAll(/<div class="career-row101"><span>([^<]+)<\/span><div><b class="track102">([^<]+)<\/b><span>([^<]+)<\/span><strong>([^<]+)<\/strong>/g)]
   assert.deepEqual(roles.map(m=>m.slice(1)),[
-   ['1트랙','전자·반도체','반도체 엔지니어'],['2트랙','디자인·UX','UX 디자이너']
+   ['1트랙','전자','전자·반도체','반도체 엔지니어'],['2트랙','시각디자인','디자인·UX','UX 디자이너']
   ])
  }
  checkPair(actions.html87(d))

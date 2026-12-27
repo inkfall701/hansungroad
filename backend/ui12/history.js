@@ -91,7 +91,7 @@ function courseField58(label,value){
 function sectionBand93(code,year,term){
  if(year!==2026)return ''
  if(term==='SPRING'&&/^(GEN092[456]|REQ0(31|42)[1-3])$/.test(code))return '1학년반 · 2~4학년 재학생반'
- if(term==='FALL'&&(code==='GEN0925'||/^REQ0(31|42)[1-3]$/.test(code)))return '1학년반 · 재학생반'
+ if(term==='FALL'&&/^(GEN092[456]|REQ0(31|42)[1-3])$/.test(code))return '1학년반 · 재학생반'
  return ''
 }
 function registrationNote93(code,year,term){
@@ -128,7 +128,7 @@ function courseLevels93(c,focus){
  const levels=list=>[...new Set(list.map(a=>a.level).filter(n=>Number.isInteger(n)&&n>=1&&n<=5))].sort()
  const grades=levels(selected)
  if(!grades.length&&!rows.length&&!r?.assignments&&!r?.past&&!r?.legacy&&!r?.demo&&r?.level>0&&(!dated||source===r.catalogYear))grades.push(r.level)
- const band=sectionBand93(c.id,year??source,term)
+ const band=sectionBand93(c.id,source,term)||publishedGrade102(c.id,source,term)
  const label=band||(grades.length?grades.join('·')+'학년':'확인 필요')
  const scope=[source?source+'년':'',termName[term],own.length?focus:''].filter(Boolean).join(' ')
  const basis=scope+(year&&source!==year?' 편성 참고 · 해당 연도 미확정':' 편성 기준')
@@ -145,10 +145,10 @@ function courseLevels93(c,focus){
    return '<div>'+esc(key)+' · '+(years.length?years.join('·')+'학년':'확인 필요')+'</div>'
   }).join('')
  }
- const note=term?registrationNote93(c.id,year,term):
-  [...new Set(byYear.map(a=>a.term))].map(k=>registrationNote93(c.id,source,k)).join('')
+ const note=(term?[term]:[...new Set(byYear.map(a=>a.term))])
+  .map(k=>registrationNote93(c.id,source,k)+notice102(c.id,source,k)).join('')
  return {label,info:`<details class="level93"><summary>학년·분반별 수강 안내</summary>
-  <small>${esc(band?scope+' 분반 기준':grades.length?basis:note?'아래 학기별 안내를 확인하세요.':'학년 정보가 명시되지 않았어요.')} 분반별 수강 조건은 종합정보시스템에서 확인하세요.</small>
+  <small>${esc(band||grades.length?basis:note?'아래 학기별 안내를 확인하세요.':'학년 정보가 명시되지 않았어요.')} 분반별 수강 조건은 종합정보시스템에서 확인하세요.</small>
   ${variants}${note}</details>`}
 }
 function courseDetails55(c,p,m,track,schedule='',actions){
