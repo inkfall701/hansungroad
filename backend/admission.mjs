@@ -44,7 +44,11 @@ export function admissions83(year){
    department:'입학 학과에서 이수해요. 일반 트랙 신청 대상에 포함되지 않아요.',
    plus:'학부 안에서 AI디지털융합, AX디자인, AI경영컨설팅, AI법행정융합 중 한 개 또는 두 개를 선택해요.'
   }[type]
-  return {...r,first,second,optional,info}
+  // In notice 225681 (III.2.e), a single major is entered twice in the SIS.
+  // HEXA keeps one credit-bearing slot so courses cannot be counted twice.
+  const sameMajor=!next&&(type==='arts'||type==='fixed')
+  const guidance=sameMajor?info+' 단일전공을 신청할 때는 종합정보시스템에서 제2트랙에도 제1전공과 같은 전공을 선택하세요.':info
+  return {...r,first,second,optional,info:guidance,sameMajor}
  }
  function stage(unit,studyTerm,calendarYear,semester,now=Date.now()){
   const r=get(unit)

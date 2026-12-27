@@ -10,6 +10,45 @@ function student(year,r,term=1,track1='',track2=''){
  return {setupDone:true,timelineBase:year,active:'a',profile,history:[],plans:[{id:'a',entries:[],leave:[],tracks:[track1,track2],versions:[]}]}
 }
 const rules=admissions83(2026),next=admissions83(2027)
+test('2026 단일전공은 종정시와 동일하게 선택하고 로드맵에는 한 번만 기록한다',()=>{
+ const fields={},notices=[]
+ const ctx={admissions83,esc:String,trackNames:{},storageDamage:false,sourceAttempts:()=>[],actualBlocked:()=>false,
+  calendarSlot:(y,s)=>(y-2026)*2+s,ALL_TERMS:[1,1.5,2,2.5,3],$:k=>fields[k],applyProfile:p=>ctx.state.profile=p,
+  save:()=>true,navigate:()=>{},pendingHistory:()=>[],toast:msg=>notices.push(msg)}
+ for(const file of ['admission-form.js','profile.js'])runInNewContext(readFileSync(new URL('../ui12/'+file,import.meta.url),'utf8'),ctx)
+ const cases=rules.rows.filter(r=>['arts','fixed'].includes(r.type))
+ assert.equal(cases.length,10)
+ for(const row of cases){
+  const r=rules.get(row.unit),name=r.first[0]
+  const form={pentry:2026,pcalyear:2027,pcalsem:1,pcurrent:3,pname:'예시',pcollege:r.college,punit:r.unit,ptrack1:name,ptrack2:''}
+  ctx.state={...student(2026,r,2),drafts:{}}
+  const prior=structuredClone(ctx.state.profile)
+  const html=ctx.admissionFields83(form)
+  assert.ok(html.includes('제2트랙에도 제1전공과 같은 전공'))
+  assert.ok(html.includes('단일전공 · '+name+' (제1전공과 동일)'))
+  assert.match(html,/id="ptrack2" required/)
+  assert.doesNotMatch(html,/제2트랙 없음/)
+  for(const [key,value] of Object.entries(form))fields[key]={value:String(value)}
+  ctx.saveProfile66()
+  assert.match(notices.pop(),/단일전공/)
+  assert.equal(ctx.state.profile.tracksPending,true)
+  fields.ptrack2.value=name
+  ctx.saveProfile66()
+  assert.equal(checkAdmission83(prior,ctx.state),'')
+  assert.deepEqual([...ctx.state.plans[0].tracks],[name,''])
+  assert.equal(ctx.state.profile.track2,'')
+  assert.ok(ctx.admissionFields83(form).includes('value="'+name+'" selected>단일전공'))
+  fields.ptrack2.value='빅데이터'
+  ctx.saveProfile66()
+  assert.equal(ctx.state.profile.track2,'빅데이터')
+  assert.equal(checkAdmission83(prior,ctx.state),'')
+ }
+ assert.equal(notices.length,0)
+ for(const r of rules.rows.filter(r=>!cases.includes(r)))assert.equal(rules.get(r.unit).sameMajor,false)
+ for(const r of next.rows)assert.equal(next.get(r.unit).sameMajor,false)
+ const it=rules.get('IT공과대학')
+ assert.ok(checkAdmission83(null,student(2026,it,3,'빅데이터','빅데이터')))
+})
 test('체험과 최초 등록에 저장 실패나 학번 기준 누락 경고를 표시하지 않는다',()=>{
  const core=JSON.parse(readFileSync(new URL('../dist/portal-web.json',import.meta.url),'utf8')).files['src/core.js']
  const check=core.slice(core.indexOf('function updateSaveIndicator(ok)'),core.indexOf('function solutionPanel('))

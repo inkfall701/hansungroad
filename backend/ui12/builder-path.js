@@ -139,7 +139,8 @@ function guidance89(name,profile=state.profile){
   if(['빅데이터','모바일소프트웨어'].includes(name))checks.push('신규 선택 시 컴퓨터프로그래밍 B0 이상')
   if(['웹공학','디지털콘텐츠·가상현실'].includes(name))checks.push('신규 선택 시 웹프로그래밍기초 B0 이상')
  }
- if(Number(profile.entry)===2026&&second&&!normal&&['문학문화콘텐츠학과','AI응용학과','융합보안학과','미래모빌리티학과'].includes(name))checks.push('별도 선발')
+ if(Number(profile.entry)===2026&&second&&(!normal||unit.type==='open')&&['문학문화콘텐츠학과','AI응용학과','융합보안학과','미래모빌리티학과'].includes(name))checks.push('제2트랙은 별도 선발')
+ if(normal&&unit.sameMajor)checks.push('단일전공 신청 시 제2트랙에도 같은 전공 선택')
  if(name==='자기설계전공'&&unit?.type==='open')checks.push('창의융합전공설계 이수 여부 확인')
  return checks.join(' · ')
 }

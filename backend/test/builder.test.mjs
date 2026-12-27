@@ -52,6 +52,10 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
  assert.match(actions.guidance89('웹공학',{entry:2026,admissionUnit:'IT공과대학'}),/1·2트랙 검토.*B0/)
  assert.match(actions.guidance89('웹공학',{entry:2026,admissionUnit:'크리에이티브인문학부'}),/^2트랙 검토/)
  assert.match(actions.guidance89('융합보안학과',{entry:2026,admissionUnit:'IT공과대학'}),/별도 선발/)
+ assert.match(actions.guidance89('AI응용학과',{entry:2026,admissionUnit:'상상력인재학부'}),/1·2트랙 검토.*제2트랙은 별도 선발/)
+ assert.match(actions.guidance89('AI응용학과',{entry:2026,admissionUnit:'AI응용학과'}),/입학 전공.*같은 전공 선택/)
+ assert.doesNotMatch(actions.guidance89('AI응용학과',{entry:2026,admissionUnit:'AI응용학과'}),/별도 선발/)
+ assert.doesNotMatch(actions.guidance89('빅데이터',{entry:2026,admissionUnit:'IT공과대학'}),/단일전공/)
  assert.match(actions.guidance89('글로벌비즈니스',{entry:2026,admissionUnit:'글로벌K비즈니스학과'}),/탐색용/)
  for(const [area,jobs] of Object.entries(actions.careers89)){
   for(const [goal] of jobs){
