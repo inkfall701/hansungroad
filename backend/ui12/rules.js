@@ -118,6 +118,17 @@ function adjust12(model){
   const projectedMet=r.projectedRatio===100&&checks.every(x=>x[2]>=x[3])&&(!r.required?.length||r.expectedRequired>=r.required.length)
   r.status=actualMet?'취득 충족':projectedMet?'계획상 충족':'부족';r.detailPending=!actualMet
   r.subMissing=checks.some(x=>x[2]<x[3])
+  if(r.id==='general'&&r.short>0&&model.m.outsideElectives?.length){
+   // Show a separate scenario. Outside credits never change the certified
+   // ledger and cannot cover a missing course, area, or mandatory credits.
+   const compulsory=checks.reduce((n,[label,,b,min])=>n+(label.includes('영역')?0:Math.max(0,min-b)),0)
+   const available=model.m.outsideElectives.reduce((n,x)=>n+x.credits,0)
+   const possible=Math.min(available,r.short-compulsory)
+   if(possible>0){
+    r.electiveReview={available,possible,courses:model.m.outsideElectives}
+    if(r.short===possible&&!r.subMissing)r.status='일선 인정 확인'
+   }
+  }
   if(r.review){
    r.detailPending=true
    if(projectedMet)r.status=actualMet?'학점 충족 · 심사 확인':'학점 충족 예상 · 심사 확인'

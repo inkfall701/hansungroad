@@ -54,12 +54,29 @@ import {transferCredits} from './transfer.mjs';
 import {trackGraduation,directory,browserGraduation} from './track-graduation.mjs';
 import {departmentSource} from './department-requirements.mjs';
 const grades={'A+':4.5,A0:4,'B+':3.5,B0:3,'C+':2.5,C0:2,'D+':1.5,D0:1,F:0};
+// The registrar's L11H unit is the general elective list in the liberal arts
+// curriculum. The same transcript label can instead mean an outside major,
+// placement or internship. Never infer liberal arts credit from the label alone.
+// https://www.hansung.ac.kr/hansung/6219/subview.do
+// https://www.hansung.ac.kr/bbs/hansung/2127/63618/download.do#page=20
+export function electiveSource63(item,slot,state,selected,credits){
+ if(!item||item.kind!=='COURSE'||item.demo||!(credits>0)||!(state.profile.entry>=2019)||
+    !Number.isInteger(state.timelineBase)||!Number.isFinite(slot))return ''
+ const year=state.timelineBase+Math.floor((slot-1)/2)
+ const rows=(item.catalogYear===year?item.assignments:item.past?.filter(a=>a.year===year))
+  ?.filter(a=>a.active&&a.term===termOf(slot))
+ if(!rows?.length||rows.some(a=>a.credits!==credits))return ''
+ if(rows.every(a=>a.unit==='L11H'&&a.category==='일선'))return 'liberal'
+ if(rows.every(a=>a.track&&!selected.includes(a.track)&&['전기','전필','전선'].includes(a.category)))return 'outside'
+ return ''
+}
 export function progress(state,items,rules){
  const plan=state.plans.find(x=>x.id===state.active), selected=plan.tracks;
  const catalog=new Map(items.map(x=>[x.code,x])), groups=new Map(), unknown=new Set();
  let gradeSum=0,gradeCr=0;
  const credit=[0,0],req=[0,0],foundation=[0,0],areas=new Set(), required=new Set(),pointsByTerm=new Map();
- let total=0,general=0,distribution=0,basic=0,unassigned=0;
+ let total=0,general=0,distribution=0,basic=0,unassigned=0,liberalElectives=0;
+ const outsideElectives=[];
  const used=new Set(),recognized=[],completed=[],checkHistory=[],historicalCourses={};
  // Only the last finalized graded attempt counts, including a failed retake.
  const ordered=[...state.history].sort((a,b)=>a.term-b.term)
@@ -98,6 +115,13 @@ export function progress(state,items,rules){
   total+=c.credits;
   if(c.historicalYear||c.unitReview)historicalCourses[c.code]={name:c.name,cr:c.credits,base:c.baseCategory,
     byTrack:c.perTrack,tracks:c.tracks,year:c.historicalYear};
+  const source=electiveSource63(item,row.term,state,selected,c.credits)
+  if(source==='liberal'){
+   general+=c.credits;liberalElectives+=c.credits;continue
+  }
+  if(source==='outside'&&!c.unitReview&&!row.assignedTrack){
+   outsideElectives.push({code:c.code,name:c.name,credits:c.credits});continue
+  }
   if(['선필교','일교','교필','교양','소양','핵심','기초','자율'].includes(c.baseCategory)){
     general+=c.credits;
     if(c.area){areas.add(c.area);distribution+=c.credits;}
@@ -141,22 +165,23 @@ export function progress(state,items,rules){
  }
  const graduation=trackGraduation(selected,state.profile.entry,plan.graduationMonth,completed,directory,departmentSource)
  if(checkHistory.length&&graduation.length)graduation[0].summary+=' 구분 변경·명칭 중복·과목표 미확보 항목은 종정시 이수구분과 대조하세요. '+[...new Set(checkHistory)].join(', ')
- return {recognized,total,projected,general,areas:[...areas],distribution,basic,points,unassigned,credit,req,foundation,sharedBasic,checkHistory,historicalCourses,graduation,
+ return {recognized,total,projected,general,liberalElectives,outsideElectives,areas:[...areas],distribution,basic,points,unassigned,credit,req,foundation,sharedBasic,checkHistory,historicalCourses,graduation,
   gpa:gradeCr?(gradeSum/gradeCr).toFixed(2):null,unknown:unknown.size,checkOffering:offered.size,
   missing:missing.filter(([k])=>!required.has(k)).map(x=>x[1]),targets:rules||null};
 }
 
 // Serialize only pure calculation functions. Never include account data in a static asset.
 export function browserProgress(){
- return `const academic121=(()=>{
+ return `const {academic121,electiveSource63}=(()=>{
    const grades=${JSON.stringify(grades)},terms=${JSON.stringify(terms)},majorLabels=${JSON.stringify(majorLabels)};
    const distinct=values=>[...new Set(values)];
    ${termOf.toString()}
    ${resolveCourse.toString()}
    ${resolveHistory.toString()}
+   ${electiveSource63.toString()}
    ${browserGraduation()}
    ${progress.toString()}
-   return progress
+   return {academic121:progress,electiveSource63}
  })();
  const transferHEXA=(()=>{const termOf=${termOf.toString()},terms=${JSON.stringify(terms)};
  return ${transferCredits.toString()}})();`

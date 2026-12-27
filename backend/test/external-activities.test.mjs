@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 import {activeExternal,parseExternal,deadline,nextCheck,validLink} from '../external-activities.mjs'
 import {validState} from '../spaces.mjs'
+import {weeklyBrowser29} from '../ui12/weekly-model.mjs'
 import seed from '../external-activities.json' with {type:'json'}
 const now=Date.parse('2026-12-27T00:00:00+09:00')
 const link=(id,title,posted='12-24')=>'<a class="tab-text" href="/ko/recruitment/activity/program/view/'+id+'"><span class="tit">'+title+'</span><span class="date">'+posted+'</span></a>'
@@ -43,7 +44,7 @@ function view(){
   document:{addEventListener:(k,f)=>(listeners[k]??=[]).push(f),querySelector:s=>s==='.out17-ideas'?panel:null}}
  const file=readFileSync(new URL('../ui11/outside.js',import.meta.url),'utf8')
  runInNewContext('Date.now=()=>'+now+';\n'+file,ctx)
- const click=(out17,ref)=>listeners.click.forEach(fn=>fn({target:{closest:()=>({dataset:{out17,ref}})}}))
+ const click=(out17,ref,index)=>listeners.click.forEach(fn=>fn({target:{closest:()=>({dataset:{out17,ref,index}})}}))
  const submit=(ref,term,plan='p')=>listeners.submit.forEach(fn=>fn({target:{id:'external-plan17',matches:()=>false,dataset:{ref,plan},elements:{term:{value:term}}},preventDefault(){}}))
  return {p,state,ctx,click,submit,panel,modal:()=>modal,writes:()=>writes}
 }
@@ -89,4 +90,63 @@ test('교외활동을 선택한 계획과 학기에만 저장하고 이수내역
  assert.equal(p.external17.length,0)
  delete p.external17
  assert.deepEqual(state,before)
+})
+test('로드맵의 교외활동은 계정의 현재 계획에서만 한 번 표시되고 날짜를 넣으면 해당 주 시간표에 나타난다',()=>{
+ const {p,state,ctx,submit,click,modal}=view(),ref='BDAI2027'
+ submit(ref,4.5);submit(ref,4.5)
+ assert.match(ctx.outside17(),/참여 중 <span>1<\/span>[\s\S]+Vision AI 해커톤[\s\S]+로드맵 연동/)
+ const restored=JSON.parse(JSON.stringify(state)),p2=restored.plans[0]
+ const {files}=JSON.parse(readFileSync(new URL('../dist/portal-web.json',import.meta.url),'utf8'))
+ const home=files['src/home.js'],part=home.slice(home.indexOf('const outsideRows17='),home.indexOf('function ranked17('))
+ const link=home.split('\n').find(l=>l.startsWith('linkedExternal63='))
+ const listeners={},panel={},views={}
+ let form='',active=p2
+ const env={state:restored,plan:()=>active,workspaceViews:views,sourceAttempts:()=>[],location:{protocol:'file:'},page:'home',
+  calendarLabel:ctx.calendarLabel,heading:name=>name,go:()=>'',currentLine:()=>'',showModal:(_,body)=>form=body,closeModal(){},
+  toast(){},persist:()=>true,confirm:()=>true,document:{getElementById:()=>panel,addEventListener:(k,f)=>listeners[k]=f}}
+ runInNewContext('Date.now=()=>'+now+';let linkedExternal63;\n'+part+'\n'+link+'\n'+weeklyBrowser29()+'\n;'+home.slice(home.indexOf('// Weekly schedule stays')),env)
+ env.page='timetable'
+ const html=views.timetable()
+ assert.match(html,/일정 미정 교외활동.*Vision AI 해커톤.*학기 4.5/)
+ assert.equal((html.match(/Vision AI 해커톤/g)||[]).length,1)
+ active={...p2,id:'second',external17:[]}
+ assert.doesNotMatch(views.timetable(),/Vision AI 해커톤/)
+ active=p2
+ const tap=dataset=>listeners.click({target:{closest:()=>({dataset})}})
+ tap({w29:'external',code29:'ext.'+ref})
+ assert.match(form,/value="교외활동" selected/)
+ assert.match(form,/name="date"[^>]+value=""/)
+ assert.match(form,/name="title"[^>]+Vision AI 해커톤/)
+ const row={kind:'교외활동',programId:'ext.'+ref,title:p2.external17[0].name,start:'13:00',end:'14:00',date:'2027-01-08',note:''}
+ const elements=Object.fromEntries(Object.entries(row).map(([k,value])=>[k,{value}]))
+ const save=()=>listeners.submit({preventDefault(){},target:{id:'week-event29',dataset:{plan:p2.id,id:''},elements}})
+ save();save()
+ assert.equal(restored.weekly29.events.length,1)
+ assert.ok(validState(restored))
+ assert.match(panel.outerHTML,/2027.01.04.*w29-block outside.*Vision AI 해커톤/)
+ assert.doesNotMatch(panel.outerHTML,/일정 미정 교외활동/)
+ tap({w29:'prev'})
+ assert.doesNotMatch(panel.outerHTML,/Vision AI 해커톤/)
+ restored.weekly29.events=[]
+ assert.match(views.timetable(),/일정 미정 교외활동/)
+ click('unplan',ref)
+ assert.match(ctx.outside17(),/참여 중 <span>0/)
+ assert.equal(state.outside17,undefined)
+ assert.equal(state.history.length,0)
+})
+test('교외활동 완료 기록과 직접 쓴 메모는 계획을 빼도 유지된다',()=>{
+ const {p,state,ctx,submit,click}=view()
+ ctx.$=()=>null
+ submit('BDAI2027',4.5)
+ click('toggle','',0)
+ assert.equal(state.outside17.length,1)
+ assert.equal(state.outside17[0].done,true)
+ assert.equal(state.outside17[0].link17,undefined)
+ state.outside17[0].notes=['문제','역할','성과']
+ assert.match(ctx.outside17(),/참여 중 <span>0/)
+ const snapshot=structuredClone(state.outside17)
+ click('unplan','BDAI2027')
+ assert.equal(p.external17.length,0)
+ assert.deepEqual(structuredClone(state.outside17),snapshot)
+ assert.match(ctx.outside17(),/완료한 활동 <span>1/)
 })

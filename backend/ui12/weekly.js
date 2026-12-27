@@ -26,6 +26,9 @@ const openCourse58=(()=>{
  function selectedPrograms29(p){
   return [...new Set(records29(p).filter(e=>!catalog[e.code]?.cr).map(e=>e.code))].map(id=>feed.get(id)).filter(Boolean)
  }
+ function externalChoices63(p){
+  return typeof linkedExternal63==='function'?linkedExternal63(p).map(x=>({...x,id:'ext.'+x.id})):[]
+ }
  // Classroom data comes from the catalog. Persist a choice only when the student
  // picks a section or explicitly adds a planned course, never on page load.
  function schoolRow39(key,option,term){
@@ -61,6 +64,14 @@ const openCourse58=(()=>{
   }
   const events=saved.events.filter(e=>e.planId===p.id),programs=selectedPrograms29(p)
   const result=weeklyRows29(week29(),classes,events,programs)
+  // Feed dates are application deadlines, not meeting times. An undated
+  // roadmap item stays in the strip until a linked event is scheduled.
+  for(const item of externalChoices63(p)){
+   if(events.some(e=>e.kind==='교외활동'&&(e.programId===item.id||
+     !e.programId&&e.title.trim()===item.name.trim())))continue
+   result.notes.push({kind:'교외활동',code:item.id,title:item.name,section:'',date:'',
+    termLabel:calendarLabel(item.term),time:'일정 미정',source:'로드맵',detail:item.org})
+  }
   result.enrolled=enrolled
   result.missing=enrolled.filter(x=>!x.row).length
   return result
@@ -71,6 +82,7 @@ const openCourse58=(()=>{
  const pos29=(a,b,min,max)=>'top:'+((a-min)*100/(max-min))+'%;height:'+((b-a)*100/(max-min))+'%;'
  function rowLink29(r){
   if(r.id)return 'data-w29="edit-event" data-event29="'+h(r.id)+'"'
+  if(r.termLabel)return 'data-w29="external" data-code29="'+h(r.code)+'"'
   if(r.kind==='수업')return 'data-w29="class-info" data-key29="'+h(classKey29({...r,planId:plan().id}))+'"'
   return 'data-w29="notice" data-code29="'+h(r.code)+'" data-date29="'+h(r.date)+'"'
  }
@@ -190,13 +202,14 @@ const openCourse58=(()=>{
   function strip(label,items){
    if(!items.length)return ''
    return '<div class="w29-unscheduled"><b>'+label+'</b>'+items.map(r=>{
-    const day=r.date?r.date.slice(5).replace('-','.')+'('+dayNames[v.dates.indexOf(r.date)]+')':period39(r)
+    const day=r.termLabel||(r.date?r.date.slice(5).replace('-','.')+'('+dayNames[v.dates.indexOf(r.date)]+')':period39(r))
     const when=r.kind==='수업'?(r.date?day+' · ':'')+r.time:day
     return '<button type="button" class="w29-pending '+kind29(r)+'" '+rowLink29(r)+'><span>'+h(r.title)+'</span><small>'+h(when)+'</small></button>'
    }).join('')+'</div>'
   }
   return strip('시간 미정 비교과',pending.filter(r=>r.kind==='비교과'))+
-   strip('시간 확인 필요',pending.filter(r=>r.kind!=='비교과'))
+   strip('일정 미정 교외활동',pending.filter(r=>r.kind==='교외활동'))+
+   strip('시간 확인 필요',pending.filter(r=>r.kind!=='비교과'&&r.kind!=='교외활동'))
  }
  function grid29(v){
   const timed=v.rows.filter(r=>r.start!=null),today=today29()
@@ -389,19 +402,22 @@ const openCourse58=(()=>{
    '<div data-sections29 aria-live="polite"></div></form>')
   sectionSelect29(document.getElementById('week-class29'));loadEvidence29()
  }
- function eventDialog29(id='',slot={}){
+ function eventDialog29(id='',slot={},externalId=''){
   if(!saved29())return toast('기존 시간표를 먼저 확인해 주세요.')
   const p=plan(),old=saved29().events.find(x=>x.id===id&&x.planId===p.id),v=view29()
   if(id&&!old)return
-  const programs=selectedPrograms29(p)
-  const candidates=old||slot.date29?[]:courseChoices29(p)
+  const external=externalChoices63(p),linked=external.find(x=>x.id===externalId)
+  if(externalId&&!linked)return toast('현재 계획에 있는 교외활동을 선택해 주세요.')
+  const programs=[...selectedPrograms29(p),...external],selected=old?.programId||externalId
+  const candidates=old||slot.date29||linked?[]:courseChoices29(p)
   const otherTerm=candidates.findLast(e=>e.term!==state.profile.current)?.term??candidates.find(e=>status(e)!=='doing')?.term
-  const date=old?.date||slot.date29||(today29()>=v.dates[0]&&today29()<=v.dates[6]?today29():v.dates[0])
+  const date=linked?'':old?.date||slot.date29||(today29()>=v.dates[0]&&today29()<=v.dates[6]?today29():v.dates[0])
   showModal(old?'일정 수정':'일정 추가','<form id="week-event29" data-plan="'+h(p.id)+'" data-id="'+h(old?.id||'')+'">'+
    (otherTerm?'<p class="small">'+btn29(otherTerm===state.profile.current?'계획 과목 불러오기':'다른 학기 과목 불러오기','class','w29-link','data-term29="'+h(otherTerm)+'"')+'</p>':'')+
-   field29('계획에 등록된 비교과 연결 (선택)','w29-event-program','<select id="w29-event-program" name="programId">'+opt29('','직접 입력',!old?.programId)+programs.map(x=>opt29(x.id,x.name,x.id===old?.programId)).join('')+(old?.programId&&!programs.some(x=>x.id===old.programId)?opt29(old.programId,'기존 연결 활동',true):'')+'</select>')+
-   field29('구분','w29-event-kind','<select id="w29-event-kind" name="kind">'+['개인 일정','비교과','교외활동'].map(x=>opt29(x,x,x===(old?.kind||'개인 일정'))).join('')+'</select>')+
-   field29('일정명','w29-event-title','<input id="w29-event-title" name="title" required maxlength="180" value="'+h(old?.title||'')+'">')+
+   (linked?'<p class="small">'+h(calendarLabel(linked.term))+' · 실제 활동 날짜를 선택해 주세요.</p>':'')+
+   field29('로드맵 활동 연결 (선택)','w29-event-program','<select id="w29-event-program" name="programId">'+opt29('','직접 입력',!selected)+programs.map(x=>opt29(x.id,x.name,x.id===selected)).join('')+(selected&&!programs.some(x=>x.id===selected)?opt29(selected,'기존 연결 활동',true):'')+'</select>')+
+   field29('구분','w29-event-kind','<select id="w29-event-kind" name="kind">'+['개인 일정','비교과','교외활동'].map(x=>opt29(x,x,x===(old?.kind||(linked?'교외활동':'개인 일정')))).join('')+'</select>')+
+   field29('일정명','w29-event-title','<input id="w29-event-title" name="title" required maxlength="180" value="'+h(old?.title||linked?.name||'')+'">')+
    field29('날짜','w29-event-date','<input id="w29-event-date" name="date" type="date" required min="1901-01-01" max="2199-12-31" value="'+h(date)+'">')+
    '<div class="grid g2">'+field29('시작 시간','w29-event-start','<input id="w29-event-start" name="start" type="time" value="'+h(old?.start||slot.start29||'')+'">')+field29('종료 시간','w29-event-end','<input id="w29-event-end" name="end" type="time" value="'+h(old?.end||slot.end29||'')+'">')+'</div>'+
    field29('장소·메모','w29-event-note','<textarea id="w29-event-note" name="note" maxlength="300" rows="2">'+h(old?.note||'')+'</textarea>')+
@@ -420,7 +436,7 @@ const openCourse58=(()=>{
   const v=view29(),max=Math.max(1,...v.dates.map(d=>v.rows.filter(r=>r.date===d).length))
   const days=v.dates.map((date,i)=>dayNames[i]+' '+date),byDay=v.dates.map(d=>v.rows.filter(r=>r.date===d))
   const grid=[days,...Array.from({length:max},(_,i)=>byDay.map(a=>{const r=a[i];return r?[r.time,r.title,r.section,r.source,r.conflict?'시간 겹침':''].filter(Boolean).join('\n'):''}))]
-  const detail=[['날짜','구분','과목·활동','학수번호·활동번호','분반','시간','출처','상세','확인 사항'],...[...v.rows,...v.notes].map(r=>[r.date||r.from+' ~ '+r.to,r.kind,r.title,r.code,r.section,r.time,r.source,r.detail,r.conflict?'시간 겹침':''])]
+  const detail=[['날짜','구분','과목·활동','학수번호·활동번호','분반','시간','출처','상세','확인 사항'],...[...v.rows,...v.notes].map(r=>[r.date||r.termLabel||r.from+' ~ '+r.to,r.kind,r.title,r.code,r.section,r.time,r.source,r.detail,r.conflict?'시간 겹침':''])]
   const bytes=xlsx29([{name:'주간 시간표',rows:grid},{name:'시간표 내역',rows:detail}])
   const url=URL.createObjectURL(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})),a=document.createElement('a')
   a.href=url;a.download='HSU_HEXA_주간시간표_'+week29()+'.xlsx';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000)
@@ -434,6 +450,7 @@ const openCourse58=(()=>{
   else if(a==='termweek'){const r=termRange39(state.profile.current);if(r){showWeek39(r);paint29()}}
   else if(a==='class')classDialog29(Number(b.dataset.term29))
   else if(a==='event')eventDialog29()
+  else if(a==='external')eventDialog29('',{},b.dataset.code29)
   else if(a==='slot')eventDialog29('',b.dataset)
   else if(a==='course-week'){
    const info=b.dataset.key29?classByKey58(b.dataset.key29):classContext29(document.getElementById('week-class29'))
@@ -470,10 +487,13 @@ const openCourse58=(()=>{
   if(el.id==='w29-date'&&validDate29(el.value)){chosenWeek=monday29(el.value);paint29();return}
   if(el.id==='w29-class-term')classDialog29(Number(el.value))
   else if(el.id==='w29-class-code')classDialog29(Number(el.form.elements.term.value),el.value)
-  else if(el.id==='w29-event-kind'&&el.value==='개인 일정')el.form.elements.programId.value=''
+  else if(el.id==='w29-event-kind'){
+   const field=el.form.elements.programId
+   if(el.value!==(field.value.startsWith('ext.')?'교외활동':'비교과'))field.value=''
+  }
   else if(el.id==='w29-event-program'){
-   const p=selectedPrograms29(plan()).find(x=>x.id===el.value)
-   if(p){el.form.elements.title.value=p.name;el.form.elements.kind.value='비교과'}
+   const p=[...selectedPrograms29(plan()),...externalChoices63(plan())].find(x=>x.id===el.value)
+   if(p){el.form.elements.title.value=p.name;el.form.elements.kind.value=el.value.startsWith('ext.')?'교외활동':'비교과'}
   }
  })
  document.addEventListener('submit',e=>{
@@ -486,6 +506,10 @@ const openCourse58=(()=>{
   if(form.id==='week-event29'){
    const f=form.elements,id=form.dataset.id||('w29-'+Date.now()+'-'+Math.random().toString(36).slice(2,10))
    const row={id,planId:plan().id,kind:f.kind.value,title:f.title.value.trim(),date:f.date.value,start:f.start.value,end:f.end.value,note:f.note.value.trim(),programId:f.kind.value==='개인 일정'?'':f.programId.value}
+   if(row.programId.startsWith('ext.')){
+    if(v.events.some(x=>x.planId===row.planId&&x.id!==id&&x.programId===row.programId&&x.date===row.date&&x.start===row.start&&x.end===row.end))return toast('같은 시간에 이미 등록된 교외활동이에요.')
+    if(validDate29(row.date))showWeek39({from:row.date,to:row.date})
+   }
    void store29({...v,events:[...v.events.filter(x=>x.id!==id||x.planId!==row.planId),row]},'일정을 저장했어요.')
   }
  })

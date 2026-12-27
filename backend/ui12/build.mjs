@@ -84,6 +84,8 @@ export function apply12(path,s){
   s=edit(s,"simResult=b;persistUi();render()","simResult=b;render();$('sim-summary')?.focus({preventScroll:false})")
   s=replaceBlock(s,"case 'savesim':","case 'runrecover':","case 'savesim':applySimulation();break;case 'cancelsim':cancelSimulation();break;")
   s=replaceBlock(s,"case 'restore':{const v=p.versions","default:return false;}}","case 'restore':restorePlan(Number(d.index));return true;\n ")
+  s=replaceBlock(s,'${p.versions.length?p.versions.map','<div class="tiny muted">복원은 계획에만 적용됩니다.',
+   '<p class="restore63-hint">화살표는 현재 계획에서 복원할 계획으로 바뀌는 내용을 보여줘요.</p>${versionList63(p)}')
   s=replaceBlock(s,"p.versions.unshift({reason:'통합 수정안","p.entries=clone(r.entries);","p.versions.unshift(planSnapshot(p,'통합 수정안 · '+events.length+'건 검토'));")
   s=applyTrackSimulation22(s)
   s=edit(s,'휴학 시작 실제 학기 (계획 연차 기준)','휴학 시작 학기')
@@ -97,7 +99,8 @@ export function apply12(path,s){
   s=edit(s,'const desc=r.required?`필수 ${r.doneRequired}/${r.required.length}개`:', 'const desc=r.track?majorText(r):')
   s=edit(s,'r.required?`<small>필수 ${r.doneRequired}/${r.required.length}개 완료 · 예상 ${r.expectedRequired}개</small>`','r.track?`<small>${majorText(r)}${r.major?" · 계획 포함 "+r.major.expected+"학점":""}</small>`')
   s=edit(s,'트랙 달성률은 인정학점·필수과목 완료율 중 낮은 값','트랙 달성률은 전공학점 기준 · 별도 심사는 졸업요건에서 확인')
-  s=edit(s,"rows.some(r=>r.unknown)?'확인 필요':'요건 부족'","rows.some(r=>r.unknown)?'확인 필요':rows.some(r=>r.status==='부족')?'요건 부족':'학부 심사 확인'")
+  s=edit(s,"rows.some(r=>r.unknown)?'확인 필요':'요건 부족'","rows.some(r=>r.unknown||r.electiveReview)?'확인 필요':rows.some(r=>r.status==='부족')?'요건 부족':'학부 심사 확인'")
+  s=edit(s,'${r.short>0?` · ${fmtNum(r.short)}${r.unit} 부족`', '${r.electiveReview?` · 일선 인정 시 ${fmtNum(r.expected+r.electiveReview.possible)}학점`:r.short>0?` · ${fmtNum(r.short)}${r.unit} 부족`')
   s=edit(s,"row[key]+=c.cr;","row[key]+=key==='earned'?(m.audit.done.get(code)?.credit??c.cr):c.cr;")
   s=edit(s,'Math.floor(n)','(n>=100?100:Math.min(99.9,Math.round(n*10)/10))')
   s=edit(s,"add('general','교양학점',earnedGen","add('general','교양학점',m.confirmed121?.general??earnedGen")
