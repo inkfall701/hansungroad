@@ -241,7 +241,7 @@ export function checkAdmission83(previous,body,priorPlans=[]){
  if(p.admissionPolicy!==1||!Number.isInteger(p.studyTerm*2)||typeof p.studyTerm!=='number'||p.studyTerm<1||
     typeof p.current!=='number'||!Number.isInteger(p.current*2)||p.studyTerm>14||p.studyTerm>p.current||body.timelineBase!==p.entry||
     (prior&&(previous.entry!==p.entry||previous.admissionUnit!==p.admissionUnit||p.studyTerm<previous.studyTerm)))
-  return '입학 연도와 소속, 이수 학기를 확인하세요.'
+  return '입학 연도와 소속, 현재 학년·학기를 확인하세요.'
  const r=policy.get(p.admissionUnit)
  if(!r||r.college!==p.admissionCollege)return '입학 모집단위를 확인하세요.'
  const missing=gates.registration()
