@@ -241,7 +241,7 @@ function pathScreen89(v){
   ${content}
   ${step||v.ready?`<div class="foot89">${step?'<button class="btn" type="button" data-make="back">이전 단계</button>':''}
     ${v.ready?'<button class="btn" type="button" data-make="resume">변경 취소</button>':''}
-    ${step===2?`<button class="btn primary" type="button" data-make="begin" ${s.interestTrack&&!routeError91(s)?'':'disabled'}>로드맵 만들기 <span aria-hidden="true">→</span></button>`:''}</div>`:''}
+    ${step===2?`<button class="btn primary" type="button" data-make="begin" ${s.interestTrack&&!routeError91(s)?'':'disabled'}>${v.editing?'수정 화면으로':'로드맵 만들기'} <span aria-hidden="true">→</span></button>`:''}</div>`:''}
  </section></div>`
 }
 function pathAction89(v,action,value=''){
@@ -257,7 +257,7 @@ function pathAction89(v,action,value=''){
  }
  switch(action){
   case 'changePath':v.path={area:v.s.area,goal:v.s.goal,interestTrack:v.s.interestTrack};v.step=0;break
-  case 'resume':if(!v.ready||routeError91(v.s))return;v.step=3;break
+  case 'resume':if(!v.ready)return;v.step=3;break
   case 'back':if(v.step>0)v.step--;break
   case 'field':
    if(v.step!==0||!title89(value)||routes91().area(value))return
@@ -280,6 +280,7 @@ function pathAction89(v,action,value=''){
     v.rows=v.rows.filter(r=>!r.auto)
     v.reviewed=false;v.notice='진로 선택을 바꿨어요. 직접 담은 항목은 유지했어요.'
    }
+   if(v.editing)v.careerChanged=true
    Object.assign(v.s,s)
    v.ready=true;v.step=3;break
   default:return
