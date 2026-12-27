@@ -21,14 +21,6 @@
 .my66-data p{margin:0;flex:1 1 260px}
 #main:has(.my66) .heading .muted:empty{display:none}
 .my66-form{padding:20px;max-width:860px}
-#admission83{display:contents}
-.admission83-note,.admission83-hint{grid-column:1/-1}
-.admission83-note{background:#f1f6ff;border:1px solid #d9e7fd;border-radius:12px;padding:16px 18px;color:#21436b;font-size:14px;line-height:1.65;word-break:keep-all}
-.admission83-note strong,.admission83-note a{color:#175ba6;font-weight:700}
-.admission83-note a{display:inline-block;margin-top:7px;font-size:13px}
-.admission83-note p,.my66-form .admission83-note p{font-size:14px;margin:5px 0 0}
-.my66 dl.intake83{grid-template-columns:1.5fr .85fr 1fr 1fr 1fr 1fr}
-.my66-form :is(select:disabled,input:read-only){background:#f6f8fb;color:#415773;opacity:1}
 .my66-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 20px}
 .my66-form .field{margin:0;min-width:0}
 .my66-form .field>label{display:block;color:var(--my66-ink);font-size:14px;font-weight:650;margin:0 0 6px}
@@ -41,7 +33,7 @@
 .my66-actions .btn{min-height:38px}
 .my66 :focus-visible,.my66-form :focus-visible{outline:2px solid #1b63b6;outline-offset:1px}
 @container(max-width:900px){
- .my66 dl,.my66 dl.intake83{grid-template-columns:1fr 1fr;row-gap:12px}
+ .my66 dl{grid-template-columns:1fr 1fr;row-gap:12px}
  .my66 dl div:first-child{grid-column:1/-1}
  .my66 dl div:nth-child(even){border-left:none}
 }

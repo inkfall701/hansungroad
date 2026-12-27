@@ -6,7 +6,6 @@ import {createPortal} from '../portal.mjs';
 import {validState,writeSpace} from '../spaces.mjs';
 import {mountHome} from '../home/site.mjs';
 import {provisionFreshman} from '../showcase.mjs';
-import {admissions83} from '../admission.mjs';
 
 test('신입생 계정은 첫 학기의 비어 있는 공간을 한 번만 생성한다',async()=>{
  let seen=false,created=0,body;
@@ -50,8 +49,7 @@ test('신입생 계정은 첫 학기의 비어 있는 공간을 한 번만 생�
   assert.equal((await write(other)).status,400);
  }
  const ctx={state:body,plan:()=>body.plans[0],page:'simtrack',esc:String,icon:()=>'',go:()=>'',calendarLabel:String,termName:String,heading:String,panel:(a,b)=>a+b};
- Object.assign(ctx,{admissions83,year12:()=>2026});
- for(const f of ['profile','admission-form','mypage','simulation-view'])runInNewContext(readFileSync(new URL('../ui12/'+f+'.js',import.meta.url),'utf8'),ctx);
+ for(const f of ['profile','mypage','simulation-view'])runInNewContext(readFileSync(new URL('../ui12/'+f+'.js',import.meta.url),'utf8'),ctx);
  const view=ctx.settings();
  assert.ok(view.includes('가상학생 D')&&view.includes('IT공과대학')&&view.includes('미선택'));
  assert.doesNotMatch(view,/ptrack|profileEdit|누락 정보/);
@@ -68,16 +66,11 @@ test('공개 홈페이지와 로그인, 가상 학생 체험은 서로 분리된
  const page=await (await get('/home')).text();
  assert.equal(page,await (await get('/')).text());
  assert.equal(page,await (await get('/index.html')).text());
- assert.equal((page.match(/<nav[^>]*>([\s\S]*?)<\/nav>/)[1].match(/<a /g)||[]).length,3);
- assert.doesNotMatch(page,/data-view=|자주 묻는 질문|주요 기능|<ol>/);
- const guide=await (await get('/home/guide')).text();
- assert.ok(guide.includes('HSU HEXA 사용법')&&guide.includes('aria-current="page">사용법'));
- assert.doesNotMatch(guide,/class="intro"|<form/);
+ assert.equal((page.match(/data-view=/g)||[]).length,6);
  assert.ok(page.includes('HEXA 시작하기'));
  assert.ok(!page.includes('campusData'));
  for(const path of ['/login','/login.html']){
   const markup=await (await get(path)).text();
-  assert.ok(markup.includes('/demo?view=freshman')&&markup.includes('가상 학생 A의 초기 예시'));
   assert.ok(markup.includes('/campus-login.js')&&markup.includes('href="/home"'));
  }
  for(const [name,type] of [['main.css','text/css'],['main.js','javascript'],['demo.js','javascript'],['grounding.js','javascript'],['logo.svg','image/svg'],['campus-2539663.png','image/png']]){
@@ -112,9 +105,8 @@ test('공개 홈페이지와 로그인, 가상 학생 체험은 서로 분리된
 });
 test('로그인 사용자의 소개 화면은 기존 종합현황으로 안내한다',()=>{
  const page=mountHome({get(){}},{html:''});
- assert.ok(page(false).includes('href="/login">HSU HEXA'));
- assert.ok(page(true).includes('종합현황으로'));
- assert.ok(page(true,'guide').includes('href="/">HSU HEXA'));
+ assert.ok(page(false).includes('>로그인<'));
+ assert.ok(page(true).includes('>종합현황<'));
  assert.ok(!page(true).includes('href="/login"'));
  assert.ok(page(true).includes('href="/demo"'));
 });

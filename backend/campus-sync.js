@@ -2,9 +2,6 @@
 const campusStore=(()=>{
  const holder=document.getElementById('campusData');
  const data=JSON.parse(holder.textContent);holder.remove();
- if(data.trial===true&&typeof location.search==='string'&&new URLSearchParams(location.search).get('view')==='freshman'){
-  data.body=null;data.careerIndex=[];data.freshmanTrial=true;
- }
  const names=new Set(Object.keys(dataset.trackNames));
  for(const t of data.tracks){
   dataset.trackNames[t]=t;
@@ -12,7 +9,7 @@ const campusStore=(()=>{
  }
  const real=new Map(data.items.map(c=>[c.code,c]));
  for(const name of names)dataset.trackNames[name]+=' (예시)';
- if(!data.body||data.body.profile?.tracksPending||data.body.profile?.admissionPolicy){
+ if(data.body?.profile?.tracksPending){
   // Keep two empty slots usable by the credit ledger, but never offer
   // either as a real track or assign a graduation target to it.
   Object.defineProperty(dataset.trackNames,'',{value:'미선택'});
@@ -61,7 +58,6 @@ const campusStore=(()=>{
    for(const t of data.tracks)dataset.trackRules[t].credits=r.trackMin;
  }
  if(data.body?.profile)rules(data.body.profile.entry);
- else if(!data.body&&data.rules?.[2026])rules(2026);
  if(data.trial===true){
   // Leave the signed-in tab's cookie, saves and logout handler untouched.
   const request=async(name,body)=>{

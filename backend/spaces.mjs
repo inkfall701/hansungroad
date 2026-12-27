@@ -2,7 +2,6 @@ import { randomBytes, createHash } from 'node:crypto';
 import { passwordHash,passwordMatches } from './dist/auth.js';
 import {validLink} from './external-activities.mjs';
 import { validWeekly29 } from './ui12/weekly-model.mjs';
-import {checkAdmission83} from './admission.mjs';
 const domain='@demo.invalid';
 // Numeric IDs are still isolated in the virtual-only domain. They cannot be registered publicly.
 const allowed=/^(?:demo-[a-z0-9]{4,18}|[0-9]{7})$/;
@@ -42,7 +41,7 @@ export async function current(db,token) {
   if(!token||!/^[\w-]{43}$/.test(token))return null;
   const hash=digest(token);
   const [u]=await db.$queryRaw`SELECT s."userId" AS id, u.email, d.manager, d.rev,
-    CASE WHEN d.body->>'setupDone'='true' THEN d.body->'profile' END AS incoming
+    CASE WHEN d.body#>>'{profile,tracksPending}'='true' THEN d.body->'profile' END AS incoming
     FROM "Session" s
     JOIN "User" u ON u.id=s."userId" JOIN "DemoSpace" d ON d.owner=u.id
     WHERE s."tokenHash"=${hash} AND s."expiresAt">now()`;
@@ -69,18 +68,15 @@ export async function writeSpace(db,u,b){
   if(!b||b.account!==u.name||!Number.isSafeInteger(b.rev)||!validState(b.body))return {error:'계정이나 입력 형식을 확인하세요.',status:400};
   // Use the stored enrollment. A client cannot unlock a track through
   // profile changes, copied plans, a reset, or a restored version.
-  if(u.incoming?.tracksPending&&!u.incoming.admissionPolicy){
+  if(u.incoming){
     const s=b.body,p=s?.profile;
     const empty=ts=>Array.isArray(ts)&&ts.length===2&&ts.every(t=>t==='');
-    if(!s?.setupDone||p.admissionPolicy!==undefined||p.tracksPending!==true||p.track1!==''||p.track2!==''||
+    if(!s?.setupDone||p.tracksPending!==true||p.track1!==''||p.track2!==''||
       ['admissionUnit','entry','name','studyTerm','current'].some(k=>p[k]!==u.incoming[k])||
       !s.plans.every(plan=>empty(plan.tracks)&&(!plan.versions||Array.isArray(plan.versions)&&
         plan.versions.every(v=>v&&(!v.tracks||empty(v.tracks))))))
       return {status:400,error:'신입생 트랙 신청 전에는 소속과 트랙을 변경할 수 없어요.'};
-  }else{
-    const error=checkAdmission83(u.incoming,b.body);
-    if(error)return {status:400,error};
-  }
+  }else if(b.body?.profile.tracksPending)return {status:400,error:'학생의 소속 정보를 확인하세요.'};
   const serialized=JSON.stringify(b.body);
   const [updated]=await db.$queryRaw`UPDATE "DemoSpace" SET body=${serialized}::jsonb,rev=rev+1,updated=now()
     WHERE owner=${u.id}::uuid AND rev=${b.rev} RETURNING rev`;

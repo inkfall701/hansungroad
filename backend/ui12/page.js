@@ -369,7 +369,7 @@ function editor20(m){
  const options=candidates.slice(0,pickLimit27),hasMore=candidates.length>pickLimit27
  const expanded=options.length>pickStep27
  let empty='조건에 맞는 추가 과목이 없어요. 다른 영역을 선택해 보세요.'
- if(!m.basis)empty=m.p.tracks?.every(t=>!t)?pendingLabel83()==='학과제'?'학과제는 일반 트랙 추천 대상이 아니에요.':'트랙 확정 후 추천 과목을 확인할 수 있어요.':'입학 연도와 트랙 기준을 확인해 주세요.'
+ if(!m.basis)empty=m.p.tracks?.every(t=>!t)?'트랙 확정 후 추천 과목을 확인할 수 있어요.':'입학 연도와 트랙 기준을 확인해 주세요.'
  else if(!slots13(m.p).includes(term20))empty='현재 계획을 추가할 수 없는 학기예요.'
  else if(axis20===5)empty='이 학기에 신청할 수 있는 비교과 활동이 없어요.'
  else if(!options.length&&!C.some(c=>offering13(record12(c.id),year12(term20),term12(term20))))empty='이 학기의 개설 정보가 아직 없어요. 이전 과목은 추천에서 제외했어요.'
