@@ -444,7 +444,7 @@ test('기기 생성은 최소한의 역량만 사용하고 매년 받는 실습�
   if(!prompt)return this.onmessage({data:{ready:true}})
   assert.doesNotMatch(prompt,/비공개|직무예시|greenhouse|lever\.co/)
   count++
-  const answer=[1,1,1,2,2,3,1,3,2,2,4,1,2,5,3]
+  const answer=[1,1,1,2,2,3,1,3,2,2,4,6,2,5,7]
   this.onmessage({data:{answer}})
  },terminate(){closed++}}
  const run=s=>ctx.onDevice77(c,data,path,null,s,()=>{},()=>worker)
@@ -460,12 +460,15 @@ test('기기 생성은 최소한의 역량만 사용하고 매년 받는 실습�
  restored.written='<b>5</b>'
  assert.equal(ctx.validPlan77(restored),false)
  assert.equal(new Set(result.years.map(y=>y.method)).size,5)
+ assert.equal(new Set(result.years.map(y=>y.decision)).size,5)
  assert.ok(result.years.every(y=>y.job?.company==='직무예시'))
  const answer=result.years.flatMap(y=>y.choice)
  for(const raw of ['문자열',[],[...answer,0],answer.slice(0,12),Array(15).fill(1),[4,...answer.slice(1)]]){
   assert.throws(()=>ctx.decisions80(raw,[]))
  }
  assert.throws(()=>ctx.decisions80(answer,result.years.map(y=>y.choice)))
+ assert.throws(()=>ctx.decisions80(answer,result.years.map(y=>[y.choice[0],0,0])))
+ assert.throws(()=>ctx.decisions80([...answer.slice(0,14),answer[2]],[]))
  assert.doesNotMatch(JSON.stringify(result),/https?:\/\/example\.test|<script>/)
  const ac=new AbortController()
  worker.postMessage=()=>ac.abort()
@@ -494,5 +497,5 @@ test('기기 워커는 5개 연차마다 과제·접근법·검증 순서만 생
  const previous=Array(5).fill([1,1,1])
  await scope.self.onmessage({data:{prompt:'진로 계획',previous}})
  assert.deepEqual(messages.map(x=>x.year).filter(Boolean),[1,2,3,4,5])
- assert.deepEqual(Array.from(messages.at(-1).answer),[2,2,2,2,3,2,2,4,2,2,5,2,2,6,2])
+ assert.deepEqual(Array.from(messages.at(-1).answer),[2,2,2,2,3,3,2,4,4,2,5,5,2,6,6])
 })

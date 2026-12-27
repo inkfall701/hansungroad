@@ -138,7 +138,11 @@ function sources77(ai){
 const checks80=[
  ['시간 측정','작업을 준비와 실행으로 나눠 각각 걸린 시간을 기록하세요.','가장 오래 걸린 구간을 줄이고 같은 조건으로 다시 재세요. 줄어든 시간과 포기한 기능을 기록하세요.'],
  ['누락 점검','빼먹기 쉬운 항목 세 개를 먼저 적고 하나씩 빠진 예시를 만드세요.','빠진 항목을 모두 발견했는지 확인하고 놓친 경우가 있다면 점검 순서를 바꾼 뒤 다시 시도하세요.'],
- ['독립 검토','결과를 처음 보는 동료가 직접 확인할 수 있도록 입력과 예상 결과를 분리해 두세요.','설명 없이 같은 작업을 해 본 사람의 결과와 대조하세요. 판단이 달랐던 지점을 찾아 절차에 예시를 보태세요.']
+ ['독립 검토','결과를 처음 보는 동료가 먼저 판단해 볼 수 있도록 자료와 해설을 분리해 두세요.','같은 작업을 해 본 동료의 결과와 대조하세요. 판단이 달랐던 지점을 찾아 절차에 예시를 보태세요.'],
+ ['근거 확인','결론마다 어떤 자료나 관찰에서 출발했는지 표시하고 추정한 부분은 따로 적으세요.','핵심 주장 두 가지를 골라 근거까지 거슬러 올라가세요. 다시 확인하기 어려운 부분을 수정하고 이유를 남기세요.'],
+ ['수정 전후 비교','처음 만든 버전을 보관하고 한 가지 조건만 바꾼 두 번째 버전을 만드세요.','두 버전의 차이를 같은 기준으로 평가하세요. 개선된 점과 새로 생긴 문제를 한 가지씩 찾아 최종안을 고르세요.'],
+ ['예외 처리','보통 때와 다른 상황을 두 가지 정하고 어느 지점에서 작업을 멈추거나 방식을 바꿀지 표시하세요.','두 상황을 차례로 재현해 예상한 대응과 실제 결과가 맞는지 대조하세요. 예상 밖의 결과는 예외 사례로 남기세요.'],
+ ['사용자 피드백','처음 접하는 사람에게 결과물을 보여 주고 의도와 다르게 이해한 내용을 기록하세요.','받은 의견 하나를 반영한 뒤 다른 사람에게 같은 질문을 해 보세요. 처음의 혼란이 줄었는지 답변을 비교하세요.']
 ]
 function prompt77(c,ctx,years){
  const rows=years.map((y,i)=>{
@@ -149,18 +153,21 @@ function prompt77(c,ctx,years){
  const focus=(c.goal.match(/[a-z가-힣]{2,20}/gi)||[]).filter(w=>role?.test(w)).slice(0,3)
  return [c.area+' '+focus.join(' ')+' '+c.route+' 5년 계획. 경험 '+(ctx.strengths.slice(0,4).join(', ')||'탐색 중'),
   ...rows,'매년 역량에 맞게 프로젝트, 방법, 검증을 한 가지씩 골라 숫자 세 개씩 이어 쓰세요.',
-  '방법 '+methods77.map(([name],i)=>(i+1)+name).join(' '),'검증 1시간 측정 2누락 점검 3독립 검토'].join('\n')
+  '방법 '+methods77.map(([name],i)=>(i+1)+name).join(' '),'검증 '+checks80.map(([name],i)=>(i+1)+name).join(' ')].join('\n')
 }
 function decisions80(answer,previous){
  if(!Array.isArray(answer)||answer.length!==15||!answer.every(Number.isInteger))throw Error('validation')
- const seen=new Set()
- return Array.from({length:5},(_,i)=>{
+ const seen=new Set(),checks=new Set()
+ const result=Array.from({length:5},(_,i)=>{
   const [project,method,check]=answer.slice(i*3,i*3+3)
-  if(![1,2].includes(project)||!methods77[method-1]||!checks80[check-1]||seen.has(method)||
+  if(![1,2].includes(project)||!methods77[method-1]||!checks80[check-1]||seen.has(method)||checks.has(check)||
    previous[i]?.[1]===method||previous[i]?.[2]===check)throw Error('validation')
   seen.add(method)
+  checks.add(check)
   return [project,method,check]
  })
+ if(previous.length===5&&previous.every(Boolean)&&result.filter((r,i)=>r[0]!==previous[i][0]).length<2)throw Error('validation')
+ return result
 }
 async function onDevice77(c,ctx,path,old,signal,progress,create=()=>new Worker('/career-local.js',{type:'module'})){
  const worker=create()
