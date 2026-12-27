@@ -9,7 +9,7 @@ function settingsView(){
   ...(s.conditions?.shift?[['수업 구분',s.conditions.shift]]:[]),
   ...(s.conditions?.transfer?[['전과 승인 소속',s.conditions.transfer]]:[]),
   ['입학 연도',s.entry?s.entry+'년':'미등록'],
-  ['현재 학기',calendarLabel(s.current)],['이수 학기',termName(s.studyTerm)],
+  ['현재 연도·학기',calendarLabel(s.current)],['현재 학년·학기',studyName94(s.studyTerm,(s.current-1)%2+1)],
   ['제1트랙',label(s.track1)],['제2트랙',label(s.track2)]
  ]
  const needsInfo=!s.name?.trim()||!s.entry||!s.track1||!s.track2||s.track1===s.track2

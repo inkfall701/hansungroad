@@ -65,7 +65,7 @@ export function apply12(path,s){
   s=replaceBlock(s,"if(e.target.id!=='profileform')return;","});let dragged=null;",
    "if(e.target.id!=='profileform')return;e.preventDefault();saveProfile66()")
   s=replaceBlock(s,'const profileFields=',"page==='portfolio'?['portfolio'",
-   "const profileFields=['pname','pentry','pcalyear','pcalsem','pcurrent','pcollege','punit','ptrack1','ptrack2',...conditionKeys91.map(k=>'pc91'+k)];\n"+
+   "const profileFields=['pname','pentry','pcalyear','pcalsem','pmanual94','pcurrent','pcollege','punit','ptrack1','ptrack2',...conditionKeys91.map(k=>'pc91'+k)];\n"+
    "function draftGroup(){return page==='profileEdit'||page==='settings'&&!state.setupDone?['profile',profileFields]:")
   s=edit(s,"for(const [id,v] of Object.entries(vals)){const el=$(id);",
    "for(const [id,v] of Object.entries(g[0]==='profile'?profileDraft66(vals):vals)){if(!g[1].includes(id))continue;const el=$(id);")

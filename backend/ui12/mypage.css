@@ -35,6 +35,11 @@
 .my66-form :is(select,input,textarea){background:white;color:#223d5e;width:100%;min-width:0;max-width:100%;min-height:40px;padding:8px 10px;border:1px solid #cbd8e7;border-radius:7px;font:inherit;font-size:14px}
 .my66-form p{font-size:13px;line-height:1.6;margin:14px 0 0;color:var(--my66-muted)}
 .my66-term{display:grid;grid-template-columns:minmax(82px,.7fr) minmax(0,1.3fr);gap:8px}
+.my66-form .study94 [hidden]{display:none}
+.study94 output{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;box-sizing:border-box;min-height:40px;padding:8px 11px;border-radius:7px;background:#f1f6ff;color:#224b7c;font-size:14px;line-height:1.5}
+.study94 output span{font-size:12px;font-weight:600;color:var(--my66-blue)}
+.my66-form .study94 .manual94{display:flex;align-items:center;gap:7px;cursor:pointer;margin:6px 0 0;min-height:26px;color:var(--my66-muted);font-size:13px;font-weight:500}
+.my66-form .manual94 input[type=checkbox]{flex:none;width:16px;height:16px;min-height:0;margin:0;padding:0;accent-color:var(--my66-blue)}
 .my66-term label{display:block;min-width:0;margin:0}
 .my66-sr{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
 .my66-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
@@ -52,7 +57,7 @@
  .my66-avatar{width:36px;height:36px}
  .my66-avatar .icon{width:21px;height:21px}
  .my66 dl{display:flex;flex-direction:column;gap:6px;margin:0 12px 11px;padding:10px 12px}
- .my66 dl>div:nth-child(n){display:grid;grid-template-columns:70px minmax(0,1fr);gap:6px;align-items:baseline;padding:0;border:none}
+ .my66 dl>div:nth-child(n){display:grid;grid-template-columns:92px minmax(0,1fr);gap:6px;align-items:baseline;padding:0;border:none}
  .my66 dd{margin:0;font-size:14px}
 }
 @media(max-width:760px){
