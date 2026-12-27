@@ -34,7 +34,7 @@ self.onmessage=async({data})=>{
    chars+=part.length
    postMessage({chars})
   }})
-  const [answer]=await generator(prompt,{return_full_text:false,max_new_tokens:224,streamer,
+  const [answer]=await generator(prompt,{return_full_text:false,max_new_tokens:184,streamer,
    do_sample:true,temperature:0.68,top_p:0.85,top_k:24,repetition_penalty:1.09})
   postMessage({answer:answer.generated_text})
  }catch{postMessage({error:phase})}
