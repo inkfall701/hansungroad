@@ -4,6 +4,9 @@ import {offering13,enrollmentKey13,visibleTerm13} from './eligibility.mjs'
 import {readFileSync} from 'node:fs'
 import {applyTrackSimulation22} from './track-sim.mjs'
 import {weeklyBrowser29} from './weekly-model.mjs'
+import {careerMatcher69} from './career-fit.mjs'
+import {pathInput69} from './career-model.mjs'
+import trained from './career-trained.json' with {type:'json'}
 const asset=name=>readFileSync(new URL(name,import.meta.url),'utf8')
 function edit(s,from,to){
  if(!s.includes(from))throw Error('V1.3 UI integration needs review: '+from)
@@ -160,7 +163,8 @@ export function apply12(path,s){
  case 'src/workspace.js':
   s='let records13=false;\n'+s
   s=replaceBlock(s,'function settingsView(){','const workspaceViews=',
-   [asset('mypage.js'),asset('career-pages.js'),asset('career-paths.js')].join('\n')+'\n')
+   [asset('mypage.js'),asset('career-pages.js'),asset('career-paths.js'),careerMatcher69.toString(),pathInput69.toString(),
+    'const learned69='+JSON.stringify(trained.weights),asset('career-ai.js')].join('\n')+'\n')
   s=edit(s,'settings:settingsView,goal:goalView','settings:settingsView,profileEdit:settings,goal:goalView')
   s=edit(s,'future:futureView,','')
   s=replaceBlock(s,"case 'goalsave':","case 'recfilter':",'')

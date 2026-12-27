@@ -8,6 +8,10 @@ import {mountExternal} from './external-activities.mjs';
 import {mountPrograms,asActivity} from './programs.mjs';
 import {progress,recommend} from './guide.mjs';
 import {selectAdvice13} from './ui12/eligibility.mjs';
+import {careerMatcher69} from './ui12/career-fit.mjs';
+import {courseMatcher69,pathInput69} from './ui12/career-model.mjs';
+import trained from './ui12/career-trained.json' with {type:'json'};
+const careerModel=careerMatcher69(pathInput69,trained.weights,courseMatcher69(trained.examples));
 
 const read=name=>readFileSync(new URL(name,import.meta.url),'utf8');
 const safe=v=>JSON.stringify(v).replaceAll('&','\\u0026').replaceAll('<','\\u003c').replaceAll('>','\\u003e');
@@ -121,6 +125,7 @@ export function mountCampus(app,ui,index,assets){
   const [space,reference]=await Promise.all([readSpace(db,u),common()]);
   const kept=new Set([...(space.body?.history||[]),...(space.body?.plans||[]).flatMap(p=>p.entries)].map(x=>x.code));
   const data={account:u.name,manager:u.manager,rev:space.rev,body:space.body,...reference,externalFeed:external(),
+    careerIndex:careerModel.index(space.body?.history||[],reference.items),
     items:reference.items.filter(c=>!c.retired||(u.manager&&c.kind==='COURSE')||kept.has(c.code))};
   res.type('html').send(html.replace('<body>',()=>'<body><script type="application/json" id="campusData">'+safe(data)+'</script>'));
  });

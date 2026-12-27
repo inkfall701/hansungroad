@@ -5,6 +5,10 @@ import {runInNewContext} from 'node:vm'
 import {material,describe} from '../school.mjs'
 import {showcase} from '../showcase.mjs'
 import {validState} from '../spaces.mjs'
+import {careerMatcher69} from '../ui12/career-fit.mjs'
+import {courseMatcher69,pathInput69} from '../ui12/career-model.mjs'
+import trained from '../ui12/career-trained.json' with {type:'json'}
+const model=careerMatcher69(pathInput69,trained.weights,courseMatcher69(trained.examples))
 const {files}=JSON.parse(readFileSync(new URL('../dist/portal-web.json',import.meta.url)))
 const work=files['src/workspace.js']
 const source=work.slice(work.indexOf('function goalView()'),work.indexOf('const workspaceViews='))
@@ -14,6 +18,7 @@ const catalog=Object.fromEntries([...items.map(x=>[x.code,{name:x.name,cr:x.cred
 function fixture(n=0){
  const listeners={},fields={},state=showcase(n,items,ids)
  const ctx={state,page:'goal',catalog,plan:()=>state.plans.find(p=>p.id===state.active),storageDamage:false,
+  AbortController,setTimeout,clearTimeout,campusStore:{data:{careerIndex:model.index(state.history,items)}},
   btn:t=>t,go:t=>t,heading:(title,sub,nav)=>title+sub+nav,icon:()=>'',esc:t=>String(t??'').replaceAll('<','&lt;'),
   calendarLabel:t=>'학기 '+t,dualTerm:(_,t)=>String(t),status:()=> 'planned',statusLabel:x=>x,
   output:{plan:true,history:true,project:true},metrics:()=>({earned:60,points:100}),
@@ -96,4 +101,86 @@ test('트랙·과목 활용과 분야 우선순위, 3개 진로 방향, 미정�
   assert.equal(new Set(steps.map(s=>s[0])).size,5)
   assert.doesNotMatch(JSON.stringify(steps),/undefined|null/)
  }
+})
+test('학습한 경로 추천기와 선행 조건을 108개 이력·방향 조합에 적용',()=>{
+ assert.equal(trained.examples.length,trained.stats.courseTrain)
+ assert.equal(new Set(trained.examples.map(x=>x[0])).size,trained.examples.length)
+ for(let a=0;a<3;a++)for(let b=0;b<3;b++)for(let d=0;d<4;d++)for(const route of ['work','research','startup']){
+  const path=model.sequence(a?{direct:true,score:a===1?0.2:0.8}:null,b?{direct:b===2}:null,d?{direct:d>=2,documented:d===3}:null,route)
+  assert.equal(new Set(path).size,5)
+  assert.equal(path[4],'lead')
+  if(d<2)assert.equal(path[0],'begin')
+  if(!b)assert.ok(!path.includes('share'))
+  if(!a)assert.ok(!path.includes('apply'))
+  assert.ok(path.findIndex(x=>['compare','measure'].includes(x))<path.findIndex(x=>['team','share'].includes(x)))
+ }
+})
+test('같은 직무도 프로젝트가 있으면 실제 개선부터 시작하고 실패·진행 과목은 근거에서 제외',()=>{
+ const {ctx,state}=fixture()
+ assert.match(ctx.goalView(),/첫 API 배포/)
+ state.portfolio={role:'백엔드 API 구현',note:'성능 병목을 기록하고 예약 시스템을 테스트함'}
+ state.outside17=[{name:'발표 스피치 대회',done:true},{name:'공모전 준비중',done:false}]
+ const html=ctx.goalView()
+ assert.match(html,/기존 프로젝트 확장/)
+ assert.match(html,/발표 스피치 대회/)
+ assert.doesNotMatch(html,/공모전 준비중/)
+ const rows=['F','NP','N','U','FAIL'].map((grade,i)=>({status:'done',grade,code:String(i)}))
+ rows.push({status:'doing',code:'5'},{status:'failed',code:'6'})
+ assert.deepEqual(model.index(rows,rows.map(r=>({code:r.code,name:'자료구조'}))),[])
+ assert.equal(model.select('backend',[{name:'데이터 분석'}],new Map()),undefined)
+})
+function onDevice(){
+ const calls={destroyed:0,text:[],created:0}
+ const data=Object.fromEntries([1,2,3,4,5].map(i=>['year'+i,{title:'개인화 목표 '+i,action:'실험 결과를 비교하고 문서로 정리하세요. 과제 '+i}]))
+ const destroy=()=>{calls.destroyed++}
+ const host={LanguageModel:{
+  availability:async()=>'available',
+  create:async()=>{calls.created++;return {destroy,prompt:async(text,options)=>{calls.prompt=text;calls.schema=options.responseConstraint;return JSON.stringify(data)}}}},
+  Translator:{availability:async()=>'available',create:async()=>({destroy,translate:async s=>{calls.text.push(s);return s}})}}
+ return {calls,data,host}
+}
+test('기기 지원 확인은 설치하지 않는다. 생성 결과만 명시적 저장 후 계정과 출력에 반영한다',async()=>{
+ const {ctx,p,state}=fixture(),{calls,host}=onDevice()
+ assert.equal(await ctx.detectCareer69({}),'unavailable')
+ assert.equal(await ctx.detectCareer69(host),'ready')
+ host.Translator.availability=async()=>'downloadable'
+ assert.equal(await ctx.detectCareer69(host),'download')
+ assert.equal(calls.created,0)
+ state.profile.name='제외할이름'
+ state.portfolio={role:'백엔드 개발',url:'https://example.test',note:'제외할회고'}
+ const choice=ctx.careerSettings68(p),c=ctx.careerPlan68(p,choice)
+ await ctx.startCareer69(p,c,host)
+ assert.equal(calls.destroyed,3)
+ assert.equal(calls.schema.required.length,5)
+ assert.doesNotMatch(calls.prompt,/제외할이름|제외할회고|example.test/)
+ assert.match(calls.prompt,/백엔드 개발/)
+ assert.match(ctx.goalView(),/개인화 목표 5/)
+ assert.doesNotMatch(ctx.exportView(),/개인화 목표 5/)
+ assert.ok(ctx.saveCareer68(p,choice))
+ assert.ok(validState(JSON.parse(ctx.saved)))
+ assert.match(ctx.exportView(),/개인화 목표 5/)
+ assert.doesNotMatch(ctx.printBody68(p,{career:false}),/개인화 목표/)
+ assert.doesNotMatch(ctx.careerPreview68(p,{...choice,route:'research'}),/개인화 목표/)
+})
+test('미완성·중복·링크 포함 응답은 폐기하고 이미 저장된 내용은 보존한다',async()=>{
+ const {ctx,p}=fixture(),choice=ctx.careerSettings68(p)
+ const c=ctx.careerPlan68(p,choice),prior=structuredClone(p)
+ for(const mutate of [d=>delete d.year3,d=>d.year2=d.year1,d=>d.year4.action='https://example.test']){
+  const {data,host,calls}=onDevice()
+  mutate(data)
+  await ctx.startCareer69(p,c,host)
+  assert.equal(calls.destroyed,3)
+  assert.doesNotMatch(ctx.goalView(),/개인화 목표/)
+  assert.deepEqual(p,prior)
+ }
+})
+test('교외 공고는 분야가 일치하고 마감 전인 원문만 보여주며 인쇄와 생성 프롬프트에서는 제외한다',()=>{
+ const {ctx}=fixture()
+ const x={name:'백엔드 실습',type:'교육',url:'https://career.hansung.ac.kr/',org:'기관',eligibility:'대학생',end:'2099-01-01'}
+ Object.assign(ctx,{feed17:()=>({rows:[x,{...x,name:'백엔드 마감',end:'2001-01-01'},{...x,name:'백엔드 제한',minStudy:80},{...x,name:'금융 강의'}]}),
+   key17:t=>t,url17:()=>true,limit17:r=>Date.parse(r.end),outsideRows17:()=>[]})
+ const html=ctx.goalView()
+ assert.match(html,/백엔드 실습/)
+ assert.doesNotMatch(html,/백엔드 마감|백엔드 제한|금융 강의/)
+ assert.doesNotMatch(ctx.exportView(),/백엔드 실습/)
 })
