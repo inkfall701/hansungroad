@@ -18,6 +18,10 @@ function replaceBlock(s,start,end,replacement){
 export function apply12(path,s){
  switch(path){
  case 'src/core.js':
+  // Existing records keep the semester in which they were added. Only additions
+  // use today's placement rule, including ongoing cross-semester programs.
+  s=edit(s,'x.term!==programTerm(PROGRAM_BY_ID[x.code])','!programRecordTerm61(PROGRAM_BY_ID[x.code],x.term)')
+  s=edit(s,'term!==programTerm(PROGRAM_BY_ID[code])','!programRecordTerm61(PROGRAM_BY_ID[code],term)')
   s=edit(s,'function trackAllocation(p,m){','function trackAllocation(p,m){if(m.confirmed121)return recordedAllocation12(p,m);')
   // Keep every activity visible in the semester groups, including the fallback view.
   s=edit(s,"filter='전체',simResult=null","simResult=null")
@@ -137,11 +141,19 @@ export function apply12(path,s){
   return edit(s,"case 'trackfilter':trackCourseFilter=d.value;","case 'trackfilter':trackCourseFilter=trackCourseFilter==='taken'?'all':'taken';")
  case 'src/career.js':
   return replaceBlock(s," for(const id of ['track','history','confirm'])"," for(const id of ['recommend','activity']",asset('tabs.js'))
+ case 'src/program-ui.css':return s+'\n'+asset('program-plan.css')
  case 'src/program-ui.js':
   s=edit(s,"btn('기존 활동 직접 추가','add','sm',`data-term=\"\${state.profile.current}\"`)","existingActivityButton39()")
   s=edit(s,"programTab=d.value;render()","if(status11==='closed')status11='any';programTab=d.value;render()")
-  s=replaceBlock(s,'const programStatus=', 'function programCanPlan(', 'const programStatus='+statusOf.toString()+';\n')
-  s=edit(s,"['snapshot-open','upcoming'].includes(programStatus(x))","programStatus(x)==='snapshot-open'")
+  s=edit(s,'const programTerm=x=>calendarSlot(x.year,x.semester,x.season);','')
+  s=replaceBlock(s,'const programStatus=', 'function programRank(', 'const programStatus='+statusOf.toString()+';\n'+asset('program-plan.js')+'\n')
+  s=replaceBlock(s,'function statusProgramLabel(', 'const programOptions=', '')
+  s=replaceBlock(s,'function programThumb(', 'function programActivitiesRows(', '')
+  s=replaceBlock(s,"if(a==='programdetail'&&x)","if(a==='programcancel')",
+   "if(a==='programdetail'&&x){programDetail61(x);return true}if(a==='programadd'&&x){programAdd61(x);return true}")
+  s=edit(s,'if(t!==programTerm(x)||t>state.profile.current','if(!programRecordTerm61(x,t)||t>state.profile.current')
+  s=edit(s,'학교 공개 공고 · 신청 자격과 포인트 지급 조건은 각 공고 원문에서 확인하세요.','계획 추가는 로드맵에만 반영돼요. 실제 신청과 잔여 정원은 학교 포털에서 확인하세요.')
+  s=edit(s,"real?(a.done.has(e.code)?c.pt:0):c.pt","real?(a.done.has(e.code)?c.pt??'—':0):c.pt??'—'")
   s=edit(s,"EXTERNAL_CATEGORIES.map(x=>[esc(x),'공식 포털에서 인정 조건 및 증빙 확인'])","EXTERNAL_CATEGORIES.map(x=>[esc(x),recognition13(x)])")
   s=edit(s,'href="https://hsportal.hansung.ac.kr/" target="_blank" rel="noopener noreferrer">공식 인정 안내','href="https://hsportal.hansung.ac.kr/ko/certificate/national" target="_blank" rel="noopener noreferrer">공식 인정 안내')
   return s+'\n'+asset('links.js')
