@@ -10,6 +10,18 @@ function student(year,r,term=1,track1='',track2=''){
  return {setupDone:true,timelineBase:year,active:'a',profile,history:[],plans:[{id:'a',entries:[],leave:[],tracks:[track1,track2],versions:[]}]}
 }
 const rules=admissions83(2026),next=admissions83(2027)
+test('체험과 최초 등록에 저장 실패나 학번 기준 누락 경고를 표시하지 않는다',()=>{
+ const core=JSON.parse(readFileSync(new URL('../dist/portal-web.json',import.meta.url),'utf8')).files['src/core.js']
+ const check=core.slice(core.indexOf('function updateSaveIndicator(ok)'),core.indexOf('function solutionPanel('))
+ const el={dataset:{}},ctx={state:{setupDone:false},$:()=>el,storageDamage:false,campusStore:{data:{trial:true}}}
+ runInNewContext(check,ctx)
+ ctx.updateSaveIndicator(false)
+ assert.match(el.textContent,/체험 모드/)
+ ctx.campusStore.data.trial=false
+ ctx.updateSaveIndicator()
+ assert.equal(el.textContent,'등록 전')
+ assert.ok(core.includes('!basisAvailable(p)&&!(state.profile.tracksPending||'))
+})
 test('학번별 7개 단과대학 전체 모집단위의 소속과 트랙 적용 학기',()=>{
  for(const [year,policy] of [[2026,rules],[2027,next]]){
   assert.equal(new Set(policy.rows.map(r=>r.college)).size,7)

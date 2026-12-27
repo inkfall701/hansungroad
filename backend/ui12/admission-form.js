@@ -25,7 +25,7 @@ function admissionLine83(){
 function admissionNote83(r){
  if(!r)return ''
  return `<div class="admission83-note"><strong>${esc(r.phase)}</strong><p>${esc(r.info)}</p>
- <p>${esc(r.when)}</p><a href="${r.source}" target="_blank" rel="noopener noreferrer">한성대 기준 확인 ↗</a></div>`
+ ${r.exempt?'':'<p>'+esc(r.when)+'</p>'}<a href="${r.source}" target="_blank" rel="noopener noreferrer">한성대 기준 확인 ↗</a></div>`
 }
 function admissionFields83(v){
  const s=state.profile,prior=s.admissionPolicy===1,first=!state.setupDone

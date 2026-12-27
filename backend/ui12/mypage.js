@@ -17,7 +17,7 @@ function settingsView(){
  <section class="my66-id" aria-label="학적 정보">
   <div class="my66-person">
    <span class="my66-avatar">${icon('settings')}</span>
-   <div><h2>${esc(s.name||'이름 미등록')}</h2><span>${campus?'가상 계정 · 저장된 학적 정보':'저장된 학적 정보'}</span></div>
+   <div><h2>${esc(s.name||'이름 미등록')}</h2><span>${campus&&campusStore.data.trial?'체험용 학적 정보':campus?'가상 계정 · 저장된 학적 정보':'저장된 학적 정보'}</span></div>
    ${pending&&!s.admissionPolicy?'<span class="tag blue">신입생</span>':go(edit,'profileEdit','sm')}
   </div>
   <dl${rule?' class="intake83"':''}>${fields.map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+esc(v)+'</dd></div>').join('')}</dl>

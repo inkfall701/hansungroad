@@ -96,6 +96,10 @@ function radar(model){
  const freeCount=(r,i)=>i===4&&!r.target&&!r.unknown&&Number.isFinite(r.expected)
  const names=labels.map((l,i)=>{const [x,y]=xy(i,1.36);return '<text x="'+x+'" y="'+(y-1)+'">'+l+'<tspan x="'+x+'" dy="18">'+ (freeCount(rows[i],i)?rows[i].expected+'학점':fmt(pct(rows[i],'earned'))) +'</tspan></text>'}).join('')
  const detail=rows.map((r,i)=>{
+  if(model&&state.profile.tracksPending&&(i===2||i===3)){
+   const exempt=r.status==='해당 없음'
+   return `<button data-action="nav:settings"><b>제${i-1}트랙</b><span>${exempt?'학과제':'트랙 확정 후 학점을 표시해요.'}</span><strong>${exempt?'해당 없음':'미선택'}</strong></button>`
+  }
   const v=pct(r,'earned'),w=pct(r,'expected'),unit=i===5?'pt':'학점'
   const info=r.unknown?'이력 확인 필요':r.earned==null?'—':freeCount(r,i)?'취득 '+r.earned+'학점 · 계획 포함 '+r.expected+'학점':r.earned+' / '+(r.target||'—')+unit+' · 예상 '+r.expected+unit
   return `<button data-action="nav:${['grad','grad','track','track','grad','activity'][i]}" ${model?'':'disabled'}><b>${['교양필수','선택필수교양','제1트랙','제2트랙','일반선택·일반교양','비교과 포인트'][i]}</b><span>${info}${model&&i===1&&rules12().minAreas?' · '+model.detail12.now.areas.size+'/'+rules12().minAreas+'영역':''}${i===4&&r.target?(r.personal?' · 개인 목표':' · 참고 목표'):''}${model&&i>=2&&i<=3&&(r.detailPending||r.actualRatio!==100)?' · 세부 요건 확인':''}</span><strong>${freeCount(r,i)?'목표 미설정':fmt(v)}</strong><i><u style="width:${w??0}%"></u><u style="width:${v??0}%"></u></i></button>`
