@@ -206,7 +206,7 @@ function summary18(model,free){
   const addDetail=(label,abbr,unit,gap,value)=>{
    const status=!known?'확인 필요':gap>0?fmtNum(gap)+unit+' 부족':'충족'
    if(known&&gap>0)reasons.push(abbr+' '+fmtNum(gap)+unit)
-   details.push('<li class="field62"><span>'+esc(label)+'</span><strong class="'+(!known?'pending':gap>0?'lack':'met')+'">'+status+'</strong><small>'+value+'</small></li>')
+   details.push('<li class="field62"><span>'+esc(label)+'</span><strong class="'+(!known?'field-review62':gap>0?'lack':'met')+'">'+status+'</strong><small>'+value+'</small></li>')
   }
   // Only credit deficits consume the total. A missing area or named
   // course may be satisfied by the same credits as the distribution.
@@ -235,7 +235,7 @@ function summary18(model,free){
     const rest=remaining-possible
     const result=fmtNum(r.expected+possible)+' / '+fmtNum(r.target)+'학점'
     reasons.push('타 트랙 일선 '+fmtNum(available)+'학점','인정 시 '+result)
-    details.push('<li class="field62"><span>교양 자율선택</span><strong class="pending">'+fmtNum(possible)+'학점 인정 확인</strong><small>인정 시 '+(rest>0?fmtNum(rest)+'학점 부족':'자율선택 충족')+' · 미인정 시 '+fmtNum(remaining)+'학점 부족</small></li>')
+    details.push('<li class="field62"><span>교양 자율선택</span><strong class="field-review62">'+fmtNum(possible)+'학점 인정 확인</strong><small>인정 시 '+(rest>0?fmtNum(rest)+'학점 부족':'자율선택 충족')+' · 미인정 시 '+fmtNum(remaining)+'학점 부족</small></li>')
     details.push('<li class="note62">타 트랙 일선 · '+courses.map(x=>esc(x.name)+' '+fmtNum(x.credits)+'학점').join(' / ')+'</li>'+
      '<li class="note62">전체 학점에는 한 번만 포함했어요. 교양 인정 여부는 종합정보시스템의 졸업(가)사정 결과에서 확인하세요. <a target="_blank" rel="noopener noreferrer" href="https://www.hansung.ac.kr/hansung/6219/subview.do">학교 교양 이수 기준 ↗</a></li>')
    }else if(split||remaining>0||earnedGap>0){
