@@ -147,3 +147,28 @@ test('모집단위 선택부터 학적 반영까지 실제 입력 폼을 통해 
   assert.equal(advanced.includes('id="ptrack1"'),r.type!=='department')
  }
 })
+
+test('신입생 희망 조합은 계획과 복원본에만 저장하고 변경 시 신청 조건을 재검사한다',async()=>{
+ const db={$queryRaw:()=>[{rev:1}]}
+ for(const [unit,pair] of [['IT공과대학',['빅데이터','시각디자인']],['융합행정학과',['융합행정학과','']],['AI응용학과',['AI응용학과','']]]){
+  const s=student(2026,rules.get(unit))
+  const profile=structuredClone(s.profile)
+  const write=()=>writeSpace(db,{name:'student',incoming:profile},{account:'student',body:s,rev:0})
+  const q=s.plans[0]
+  q.roadmap98=true
+  q.tracks=pair
+  q.versions=[{tracks:[...pair]},{tracks:['','']}]
+  assert.equal((await write()).rev,1)
+  assert.deepEqual(s.profile,profile)
+  q.versions.push({tracks:['기업경영','기업경영']})
+  assert.equal((await write()).status,400)
+  q.versions.pop()
+  if(unit==='IT공과대학'){
+   s.history.push({code:'CTE0001',term:1,status:'done',grade:'C+'})
+   assert.match((await write()).error,/B0/)
+   s.history=[]
+  }
+  q.tracks=['패션디자인','시각디자인']
+  assert.equal((await write()).status,400)
+ }
+})

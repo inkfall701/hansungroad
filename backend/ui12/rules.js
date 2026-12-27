@@ -2,9 +2,12 @@
 function year12(t){return Number(state.timelineBase)+Math.floor((t-1)/2)}
 function term12(t){return ['SPRING','SUMMER','FALL','WINTER'][Math.round((t-1)*2)%4]}
 function record12(code){return typeof campusStore==='undefined'?null:campusStore.real.get(code)}
-function rules12(){
+function rules12(p){
  const y=state.profile.entry
- if(typeof campusStore!=='undefined')return campusStore.data.rules[y]||{}
+ if(typeof campusStore!=='undefined'){
+  const r=campusStore.data.rules[y]||{}
+  return p?.tracks[0]&&!p.tracks[1]?planRules98(r,p.tracks):r
+ }
  const c=dataset.cohortTargets[y]
  return c?{minBasic:c.basic,minAreas:c.areas,distribution:c.distribution,majorBasic:3,majorRequired:15}:{}
 }
@@ -38,7 +41,8 @@ function creditPlacement12(p,m,k){
  return {owner,kind,credits:done?.credit??c.cr,outside,base:c.base}
 }
 function recordedAllocation12(p,m){
- const rows=p.tracks.map(t=>({t,goal:trackRules[t].credits,required:trackRules[t].required,n:0,earned:0,codes:[],earnedCodes:[]}))
+ const rules=rules12(p)
+ const rows=p.tracks.map(t=>({t,goal:t&&rules.program?rules.trackMin:trackRules[t].credits,required:trackRules[t].required,n:0,earned:0,codes:[],earnedCodes:[]}))
  const seen=new Set()
  for(const code of m.codes){
   const id=record12(code)?.equivalenceGroup||code
@@ -53,7 +57,7 @@ function recordedAllocation12(p,m){
  return rows
 }
 function details12(p,m){
- const r=rules12(), tracks=p.tracks
+ const r=rules12(p), tracks=p.tracks
  function calculate(keys){
   const areas=new Set(),seen=new Set(),a={basic:0,dist:0,free:0,areas,tracks:tracks.map(()=>({total:0,foundation:0,required:0}))}
   for(const k of keys){
@@ -66,9 +70,10 @@ function details12(p,m){
     bucket.total+=credits
     if(kind==='전기')bucket.foundation+=credits
     if(kind==='전필')bucket.required+=credits
-   }else if(outside||['일선','일교','일반선택','일반교양','교양'].includes(base))a.free+=credits
+   }else if(r.core98?.includes(k))a.dist+=credits
+   else if(outside||['일선','일교','일반선택','일반교양','교양'].includes(base))a.free+=credits
    else if(base==='교필'&&!(state.profile.entry<2024&&k==='GEN0924'))a.basic+=credits
-   else if(base==='선필교'){a.dist+=credits;if(real?.area)areas.add(real.area)}
+   else if(base==='선필교'&&!r.core98){a.dist+=credits;if(real?.area)areas.add(real.area)}
   }
   return a
  }
@@ -87,10 +92,11 @@ function details12(p,m){
    }
   })
  }
- const checks=[['교양필수',now.basic,after.basic,r.minBasic],['선택필수교양',now.dist,after.dist,r.distribution],['선필교 영역',now.areas.size,after.areas.size,r.minAreas]]
+ const checks=[['교양필수',now.basic,after.basic,r.minBasic],[r.core98?'미래플러스대학 핵심역량':'선택필수교양',now.dist,after.dist,r.distribution],['선필교 영역',now.areas.size,after.areas.size,r.minAreas]]
  const shared=m.confirmed121?.sharedBasic
  if(shared)checks.push(['공통 전공기초',Math.max(...now.tracks.map(x=>x.foundation)),Math.max(...after.tracks.map(x=>x.foundation)),r.majorBasic])
  tracks.forEach((t,i)=>{
+  if(!t)return
   const x=now.tracks[i],y=after.tracks[i],prefix='제'+(i+1)+'트랙 '
   if(!shared)checks.push([prefix+'전공기초',x.foundation,y.foundation,r.majorBasic])
   checks.push([prefix+'전공필수',x.required,y.required,r.majorRequired])
@@ -101,7 +107,13 @@ function adjust12(model){
  const d=details12(model.p,model.m)
  model.detail12=d
  model.graduation=model.m.confirmed121?.graduation||[]
- if(state.profile.tracksPending){
+ const names=model.p.tracks
+ if(names[0]&&!names[1]){
+  model.rows=model.rows.filter(row=>row.id!=='track2')
+  const major=model.rows.find(row=>row.id==='track1')
+  if(major)major.label=(gates91()?.department?'소속 학과':'단일전공')+' · '+names[0]
+ }
+ if(state.profile.tracksPending&&!names.some(Boolean)){
   model.graduation=[]
   const exempt=state.profile.admissionCollege==='미래플러스대학'&&state.profile.entry===2026
   for(const r of model.rows)if(r.id==='track1'||r.id==='track2'){
@@ -115,7 +127,7 @@ function adjust12(model){
   if(i<0&&r.id!=='general')continue
   const checks=d.checks.filter(x=>i<0?!/^(제|공통)/.test(x):x[0].startsWith('제'+(i+1))||x[0]==='공통 전공기초')
   if(i>=0&&typeof campusStore!=='undefined'){
-   const target=rules12().majorRequired
+   const target=rules12(model.p).majorRequired
    r.major=target>0?{actual:d.now.tracks[i].required,expected:d.after.tracks[i].required,target}:null
    r.review=model.graduation[i]
    r.earned=d.now.tracks[i].total;r.expected=d.after.tracks[i].total

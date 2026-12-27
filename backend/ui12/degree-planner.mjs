@@ -30,7 +30,7 @@ export function degreeGaps89(stats,rules,tracks){
  const total=add('총학점',gap(rules.minTotalCredits,stats.total))
  const general=add('교양',gap(rules.minGeneralCredits,stats.general))
  const basic=add('교필',gap(rules.minBasic,stats.basic))
- const dist=add('선필교',gap(rules.distribution,stats.distribution))
+ const dist=add(rules.core98?'미래플러스대학 핵심역량':'선필교',gap(rules.distribution,stats.distribution))
  const breadth=add('선필교 영역',gap(rules.minAreas,areas.size),'개')
  const shared=stats.sharedBasic?add('공통 전기',gap(rules.majorBasic,Math.max(...stats.foundation))):0
  for(const {code,label} of stats.missingCourses||[]){
@@ -38,7 +38,7 @@ export function degreeGaps89(stats,rules,tracks){
  }
  const majors=tracks.map((track,i)=>{
   if(!track)return {total:0,foundation:0,required:0}
-  const label=(i+1)+'트랙'
+  const label=rules.program==='학과제'?'소속 학과':rules.program?'단일전공':(i+1)+'트랙'
   const review=stats.graduation?.[i]
   for(const opt of review?.courseOptions||[]){
    if(opt.candidate)continue
@@ -91,13 +91,15 @@ export async function planDegree89({rows,settings,terms,engine,env,onTerm}){
   const major=d.majors[i],cr=r.cr
   const named=d.specific.find(n=>(!n.track||n.track===r.track)&&(n.codes.includes(r.code)||n.codes.includes(identity(r.code))))
   const newArea=r.category==='선필교'&&r.area&&!d.areas.has(r.area)&&d.breadth>0
+  const core=rules.core98?rules.core98.includes(r.code):r.category==='선필교'
   const needed=r.category==='전필'?major?.required:r.category==='전기'?major?.foundation:
-   r.category==='교필'?d.basic:r.category==='선필교'?d.dist:0
+   r.category==='교필'?d.basic:core?d.dist:0
   const bucket=major?major.total:r.liberal?d.general:0
   const level=named?5:newArea?4:needed?3:bucket?2:d.total||!known?1:0
   const benefit=Math.min(needed||0,cr)+Math.min(bucket,cr)
-  const reason=named?.name||(newArea?'선필교 '+r.area:needed?(i>=0?(i+1)+'트랙 ':'')+r.category+' 보완':
-    bucket?(i>=0?(i+1)+'트랙 전공':'교양')+' 보완':'')
+  const majorLabel=rules.program==='학과제'?'소속 학과':rules.program?'단일전공':(i+1)+'트랙'
+  const reason=named?.name||(core&&rules.core98&&needed?'미래플러스대학 핵심역량':newArea?'선필교 '+r.area:needed?(i>=0?majorLabel+' ':'')+r.category+' 보완':
+    bucket?(i>=0?majorLabel+' 전공':'교양')+' 보완':'')
   return {level,benefit,reason}
  }
  let current=evalPlan(chosen)

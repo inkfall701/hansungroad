@@ -6,7 +6,7 @@ function slots13(p){
  return ALL_TERMS.filter(t=>visibleTerm13(t,state.profile.current,planBlocked(p,t),state.unverifiedGap))
 }
 function list12(p,model,t,group=category){
- const d=model.detail12.after,rule=rules12(),job=job35(p),used=new Set()
+ const d=model.detail12.after,rule=rules12(p),job=job35(p),used=new Set()
  const key=k=>enrollmentKey13(record12(k)||{code:k})
  for(const k of [...model.m.codes,...model.m.audit.current.keys(),...model.m.audit.held.keys(),...p.entries.map(x=>x.code),...model.m.audit.pending.map(x=>x.code)])used.add(key(k))
  const result=[]
@@ -26,10 +26,12 @@ function list12(p,model,t,group=category){
   if(general){
    tags.add(general);kinds.add(base)
    if(base==='교필'&&d.basic<rule.minBasic){score+=70;reasons.push('교양필수 '+(rule.minBasic-d.basic)+'학점 남음')}
-   if(base==='선필교'&&data?.area&&!d.areas.has(data.area)&&d.areas.size<rule.minAreas){score+=65;reasons.push(data.area+' 영역 보완')}
-   if(base==='선필교'&&d.dist<rule.distribution){score+=40;reasons.push('선필교 학점 보완')}
+   if(rule.core98?.includes(c.id)&&d.dist<rule.distribution){score+=65;reasons.push('미래플러스대학 핵심역량 '+(rule.distribution-d.dist)+'학점 남음')}
+   if(!rule.core98&&base==='선필교'&&data?.area&&!d.areas.has(data.area)&&d.areas.size<rule.minAreas){score+=65;reasons.push(data.area+' 영역 보완')}
+   if(!rule.core98&&base==='선필교'&&d.dist<rule.distribution){score+=40;reasons.push('선필교 학점 보완')}
   }
   for(const n of tracks){
+   if(!n)continue
    const i=p.tracks.indexOf(n),x=d.tracks[i],label='제'+(i+1)+'트랙'
    const kind=parts.find(a=>a.track===n)?.category||c.byTrack?.[n]||c.base
    tags.add(label);kinds.add(label+' '+kind)
@@ -226,7 +228,8 @@ function summary18(model,free){
    // Use the cohort's elective split only if the rule and both totals
    // match it. Excess compulsory credits or a shared foundation can
    // change the remainder without changing the recorded course category.
-   const block=split&&model.m.confirmed121?.targets?.majorPrograms?.['융합전공 I']?.[index]
+   const targets=model.m.confirmed121?.targets
+   const block=split&&targets?.majorPrograms?.[targets.program||'융합전공 I']?.[index]
    const simple=shared===null&&block?.length===3&&block[0]+block[1]+block[2]===r.target&&
     ['전공기초','전공필수'].every((key,i)=>checks.some(([name,a,b,n])=>name.endsWith(key)&&n===block[i]&&a<=n&&b<=n))
    const label=simple?'전공선택':split?'전공선택 등':track?'추가 전공':'교양 자율선택'
@@ -346,10 +349,12 @@ function picks20(m,t,limit=pickLimit27){
 function editor20(m){
  const {rows,markup}=roadmapChart20(m)
  const gap=r=>r.unknown||!r.target||!Number.isFinite(r.expected)?null:Math.max(0,r.target-r.expected)
+ if(axis20===3&&m.p.tracks[0]&&!m.p.tracks[1])axis20=2
  if(axis20==null)axis20=[2,3,0,1,5,4].find(i=>gap(rows[i])>0)??2
  const r=rows[axis20],unit=axis20===5?'pt':'학점',left=gap(r)
  const el=part(markup)
  const controls=rows.map((x,i)=>{
+  if(i===3&&m.p.tracks[0]&&!m.p.tracks[1])return '<button type="button" disabled>제2트랙<b>'+(gates91()?.department?'학과제':'단일전공')+'</b></button>'
   const pct=i===4&&!x.unknown&&!x.target&&Number.isFinite(x.expected)?x.expected+'학점':ratio20(x,'expected')
   const label=['교양필수','선필교','제1트랙','제2트랙','일선·일교','비교과'][i]
   return `<button type="button" data-axis20="${i}" aria-pressed="${i===axis20}" aria-label="${label} 계획 포함 ${pct} 추천 보기">${label}<b>${pct}</b></button>`

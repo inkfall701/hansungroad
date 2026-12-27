@@ -188,8 +188,8 @@ const related91={
  '디지털콘텐츠·가상현실':['media','full'],'지식정보문화':['archive'],'역사문화큐레이션':['archive'],
  '경제금융투자':['finance','data'],'역사콘텐츠':['archive','media'],'영미문화콘텐츠':['global','media']
 }
-function routes91(){
- const policy=admissions83(state.profile.entry),gates=gates91(),list=gates?.list||[],denied=new Map(list.map(t=>[t,gates.interest(t)]))
+function routes91(slot=0){
+ const policy=admissions83(state.profile.entry),gates=gates91(),list=gates?.list||[],denied=new Map(list.map(t=>[t,slot?gates.planSlot(t,slot):gates.interest(t)]))
  const why=t=>denied.has(t)?denied.get(t):'현재 선택 가능한 전공·트랙 목록에 없어요.'
  const extra=k=>list.filter(t=>related91[t]?.includes(k))
  const related=(area,job)=>[...new Set([...job[3].split('|'),...extra(area)])]
@@ -206,15 +206,15 @@ function routes91(){
  }
  return {list,why,area,role,extra,related,guide:name=>guidance89(name,state.profile,policy,gates)}
 }
-function routeError91(s){
- const route=routes91(),problem=route.area(s.area)
+function routeError91(s,slot=0){
+ const route=routes91(slot),problem=route.area(s.area)
  if(problem)return problem
  const job=careers89[s.area].find(x=>x[0]===s.goal)
- return (job&&route.role(s.area,job))||route.why(s.interestTrack)
+ return (job&&route.role(s.area,job))||''
 }
-function trackList89(s){
+function trackList89(s,slot=0){
  const [,skills,match,order]=role89(s)
- const route=routes91(),names=route.list
+ const route=routes91(slot),names=route.list
  const primary=[...new Set([...order.split('|'),...route.extra(s.area)])]
  const family=new Set(careers89[s.area].flatMap(a=>a[3].split('|')))
  const subjects=new Map(names.map(t=>[t,new Set()]))
@@ -231,7 +231,8 @@ function trackList89(s){
  }).filter(r=>r.score>0).sort((a,b)=>b.score-a.score)
  // Keep the first related restriction visible without crowding out usable choices.
  const useful=ranked.filter(t=>!route.why(t.name))
- const top=ranked.slice(0,3)
+ const preferred=slot?useful.slice(0,2):[]
+ const top=[...preferred,...ranked.filter(x=>!preferred.includes(x))].slice(0,3)
  if(useful.length&&!top.some(t=>!route.why(t.name)))top[2]=useful[0]
  return top
 }
@@ -259,108 +260,207 @@ function guidance89(name,profile,policy=admissions83(Number(profile.entry)),gate
  if(name==='미래모빌리티학과'&&Number(profile.entry)+Math.floor((profile.current-1)/2)===2026)checks.push('2026년에는 2·3학년만 신청 가능')
  return {label,note:checks.join(' · ')}
 }
+function options98(){
+ const g=gates91(),policy=admissions83(state.profile.entry)
+ const unit=policy?.get(state.profile.conditions?.transfer)||g?.r
+ const dept=g?.department||''
+ const optional=!!(unit?.optional||['학사편입','외국인 유학생'].includes(state.profile.conditions?.student))
+ return {g,dept,optional,fixed:dept||(unit?.first.length===1?unit.first[0]:'')}
+}
+function basis98(tracks){
+ const [a,b]=tracks
+ return !a?'전공·트랙 미선택':b?'1트랙 '+a+' · 2트랙 '+b:(options98().dept?'소속 학과 ':'단일전공 ')+a
+}
+function path98(tracks,settings={}){
+ const {dept,fixed,optional}=options98()
+ const [a,b]=tracks
+ const mode=dept?'department':optional&&a&&!b?'single':settings.kind98==='split'?'split':'same'
+ return {kind98:mode,tracks:[a||fixed,b||''],area:settings.area||'',goal:settings.goal||'',
+  area2:settings.area2||'',goal2:settings.goal2||''}
+}
+function direction98(s,i){
+ return s.kind98==='split'&&i===1?{area:s.area2,goal:s.goal2}:s
+}
+function slot98(s,i){
+ return s.kind98==='split'?i+1:s.kind98==='single'||s.kind98==='department'?1:0
+}
+function choiceError98(s){
+ const {g,dept,optional}=options98()
+ if(!g)return '입학 연도와 소속을 확인하세요.'
+ if(dept&&s.kind98!=='department'||!dept&&s.kind98==='department'||s.kind98==='single'&&!optional)return '소속에 맞는 이수 방식을 선택하세요.'
+ if(s.kind98==='split'&&s.area===s.area2)return '2트랙은 1트랙과 다른 분야를 선택하세요.'
+ if(['same','split'].includes(s.kind98)&&!s.tracks[1])return '2트랙을 선택하세요.'
+ if((dept||s.kind98==='single')&&s.tracks[1])return '단일전공은 전공 하나만 선택하세요.'
+ if(!s.tracks[0])return '1트랙을 선택하세요.'
+ return g.planPair(s.tracks)
+}
 function pathScreen89(v){
- const {step,path:s}=v
- const prompt=['어떤 분야에 관심이 있나요?','어떤 일을 하고 싶나요?','어떤 전공이나 트랙을 더 알아볼까요?'][step]
- const hints=['관심 분야를 하나 고르면 관련 직업을 보여드려요.',
-  '희망 직무를 고르면 관련 역량을 기를 수 있는 전공과 트랙을 추천해요.',
-  '관심 트랙은 과목 추천에만 쓰여요. '+(v.p.tracks.some(Boolean)?'졸업요건은 현재 로드맵의 '+v.p.tracks.filter(Boolean).join(' · ')+' 기준으로 계산해요.':'트랙 선택 전에는 공통 요건을 먼저 확인해요.')]
- const steps=['관심 분야','희망 직무','전공·트랙','로드맵 만들기']
- const crumbs=steps.map((title,i)=>`<li ${i===step?'aria-current="step"':''} class="${i<step?'done89':''}"><span>${i<step?'✓':i+1}</span>${title}</li>`).join('')
- const chain=[title89(s.area),s.goal].slice(0,step).map(esc).join('　›　')
- const route=routes91()
+ const {step,path:s}=v,{g,dept,optional,fixed}=options98()
+ const split=s.kind98==='split',single=s.kind98==='single',second=split&&v.side===1
+ const target=direction98(s,v.side),route=routes91(slot98(s,v.side))
+ const stage=step===-1?0:step===2?3:step+1
+ const steps=dept?['관심 분야','희망 직무','로드맵 만들기']:['이수 방식','관심 분야','희망 직무','전공·트랙','로드맵 만들기']
+ const current=dept?stage-1:stage
+ const crumbs=steps.map((title,i)=>`<li ${i===current?'aria-current="step"':''} class="${i<current?'done89':''}"><span>${i<current?'✓':i+1}</span>${title}</li>`).join('')
+ const prefix=split?(second?'2트랙':'1트랙')+' · ':''
+ const prompt=step===-1?'어떤 방식으로 진로를 설계할까요?':step===0?prefix+'어떤 분야에 관심이 있나요?':
+  step===1?prefix+'어떤 일을 하고 싶나요?':single?'로드맵의 전공을 확인하세요':'로드맵의 1트랙과 2트랙을 선택하세요'
+ const hint=step===-1?'선택한 전공으로 과목과 졸업요건을 계산해요. 내 정보의 소속은 그대로 유지돼요.':
+  dept?dept+' 학과제 · 소속 학과로 과목과 졸업요건을 계산해요. 별도 트랙 선택은 없어요.':
+  step===0?(second?'1트랙과 다른 분야를 하나 선택하세요.':split?'1트랙의 분야와 직무를 고른 뒤 2트랙도 따로 선택해요.':'관심 분야를 하나 고르면 관련 직업을 보여드려요.'):
+  step===1?'희망 직무에 맞는 전공과 과목을 추천해요.':
+  '선택한 조합을 과목 목록과 AI 추천, 졸업요건에 함께 적용해요. 내 정보는 바뀌지 않아요.'
+ const chain=[second&&step<2?'1트랙 · '+s.goal:'',step===1?title89(target.area):''].filter(Boolean).map(esc).join('　›　')
  let serial=0
- const card=(action,key,title,caption,icon,on)=>{
-  const why=action==='field'?route.area(key):action==='role'?route.role(s.area,careers89[s.area].find(x=>x[0]===key)):route.why(key)
+ const card=(action,key,title,caption,icon,on,why='',guide={})=>{
   const id='why91-'+(++serial)
-  const {label,note}=action==='interest'&&!why?route.guide(key):{}
-  const detail=note?' aria-describedby="'+id+'"':''
+  const {label,note}=guide
+  const detail=note&&!why?' aria-describedby="'+id+'"':''
   const marker=note?'<span class="info97" aria-hidden="true">i</span>':''
   const attr=why?'disabled tabindex="-1"':'data-make="'+action+'" data-value="'+esc(key)+'"'
   const button=`<button type="button" class="choice89" ${attr} aria-pressed="${on}"${detail}>
    ${icon?'<span class="glyph89">'+icon89(icon)+'</span>':''}<span class="words89"><strong>${esc(title)}</strong><small>${esc(caption)}</small>${why?'<span class="limit91">선택 제한</span>':label?'<span class="guide89">'+esc(label)+marker+'</span>':''}</span>
-   <span aria-hidden="true" class="arrow89">${action==='interest'?(on?'✓':'○'):'›'}</span></button>`
+   <span aria-hidden="true" class="arrow89">${action.startsWith('pick')?(on?'✓':'○'):'›'}</span></button>`
   if(!why&&!note)return button
   const wrapper=why?'class="blocked91" tabindex="0" role="group" aria-disabled="true" aria-label="'+esc(title)+' 선택 제한" aria-describedby="'+id+'"':'class="conditional97"'
   return '<div '+wrapper+'>'+button+'<span id="'+id+'" role="tooltip">'+esc(why||note)+'</span></div>'
  }
  let content=''
- if(!step){
-  content='<div class="fields89">'+areas89.map(([k,title])=>card('field',k,title,careers89[k].slice(0,2).map(x=>x[0]).join(' · '),k,s.area===k)).join('')+'</div>'
+ if(step===-1){
+  const choices=[['same','같은 분야','하나의 관심 분야와 희망 직무에 맞춰 서로 다른 두 트랙을 추천해요.','data'],
+   ['split','다른 분야','1트랙과 2트랙의 관심 분야와 희망 직무를 각각 선택해요.','full']]
+  if(optional)choices.push(['single','단일전공','한 전공의 교육과정으로 설계해요.','education'])
+  content='<div class="modes98">'+choices.map(([k,title,desc,icon])=>card('pathMode',k,title,desc,icon,s.kind98===k)).join('')+'</div>'
+ }else if(step===0){
+  content='<div class="fields89">'+areas89.map(([k,title])=>card('field',k,title,careers89[k].slice(0,2).map(x=>x[0]).join(' · '),k,target.area===k,
+   second&&k===s.area?'1트랙에서 고른 분야예요. 같은 분야로 설계하려면 이수 방식을 변경하세요.':route.area(k))).join('')+'</div>'
  }else if(step===1){
-  const jobs=careers89[s.area]
-  const other=jobs.some(x=>x[0]===s.goal)?'':s.goal
-  content=`<div class="jobs89">${jobs.map(([goal,skills])=>card('role',goal,goal,skills,s.area,s.goal===goal)).join('')}</div>
-   <div class="other89"><label for="custom89">다른 희망 직무</label><input id="custom89" maxlength="60" value="${esc(other)}" placeholder="목록에 없는 직무를 입력하세요"><button class="btn" type="button" data-make="custom">추천 트랙 보기</button></div>`
+  const jobs=careers89[target.area]
+  const other=jobs.some(x=>x[0]===target.goal)?'':target.goal
+  const next=dept?(v.editing?'수정 화면으로':'로드맵 만들기'):split&&!second?'2트랙 분야 선택':'추천 트랙 보기'
+  content=`<div class="jobs89">${jobs.map(job=>card('role',job[0],job[0],job[1],target.area,target.goal===job[0],route.role(target.area,job))).join('')}</div>
+   <div class="other89"><label for="custom89">다른 희망 직무</label><input id="custom89" maxlength="60" value="${esc(other)}" placeholder="목록에 없는 직무를 입력하세요"><button class="btn" type="button" data-make="custom">${next}</button></div>`
  }else{
-  const tracks=v.suggested,more=route.list.filter(name=>!tracks.some(x=>x.name===name))
-   .sort((a,b)=>Number(!!route.why(a))-Number(!!route.why(b))||a.localeCompare(b,'ko'))
-  content=`<div class="tracks89">${tracks.map(x=>card('interest',x.name,(trackNames[x.name]||x.name)+(v.p.tracks.includes(x.name)?' · 내 트랙':''),
-    x.examples.length?'관련 과목 · '+x.examples.join(', '):x.skills||title89(s.area)+' 연관 분야','',s.interestTrack===x.name)).join('')}</div>
-   <details class="more91" ${more.includes(s.interestTrack)?'open':''}><summary>다른 전공·트랙 보기${more.includes(s.interestTrack)?' · '+esc(s.interestTrack):''}</summary>
-   <div class="tracks89">${more.map(t=>card('interest',t,t,v.p.tracks.includes(t)?'내 트랙':'','',s.interestTrack===t)).join('')}</div></details>
-   <small>직무와 관련된 전공을 소개해요. 실제 신청 범위는 입학 연도와 모집단위, 주야 구분, 선발 조건에 따라 달라져요. <a href="https://www.hansung.ac.kr/bbs/hansung/2127/225681/artclView.do" target="_blank" rel="noopener noreferrer">학교 트랙선택 안내 ↗</a></small>
+  const column=i=>{
+   const selected=s.tracks[i],partner=s.tracks[1-i],title=single?'단일전공':(i+1)+'트랙'
+   const direction=direction98(s,i),action='pick'+(i+1)
+   const why=t=>g.planSlot(t,i+1,partner)
+   const locked=!i&&fixed
+   const top=locked?[{name:fixed}]:[...v.suggested[i]]
+   if(!locked&&top.length&&top.every(x=>why(x.name))){
+    const alternative=route.list.find(t=>!why(t))
+    if(alternative)top[top.length-1]={name:alternative,skills:'선택 가능한 다른 트랙'}
+   }
+   const more=route.list.filter(t=>!top.some(x=>x.name===t)).sort((a,b)=>Number(!!why(a))-Number(!!why(b))||a.localeCompare(b,'ko'))
+   const tile=x=>{
+    const name=x.name,reason=why(name),mine=[state.profile.track1,state.profile.track2].includes(name)
+    return card(action,name,name+(mine?' · 내 트랙':''),locked?'입학 전공으로 고정돼요.':x.examples?.length?'관련 과목 · '+x.examples.join(', '):x.skills||'', '',selected===name,reason,reason?{}:route.guide(name))
+   }
+   return `<section class="slot98" aria-label="${title} 선택">
+    <div class="head98"><span>${title}</span><strong>${esc(selected||'선택해 주세요')}</strong></div>
+    <p>${esc(title89(direction.area)+' · '+direction.goal)}</p>
+    <div class="tracks89">${top.map(tile).join('')}</div>
+    ${locked?'':`<details class="more91"><summary>다른 전공·트랙 보기</summary><div class="tracks89">${more.map(name=>tile({name})).join('')}</div></details>`}
+   </section>`
+  }
+  const swap=!single&&s.tracks.every(Boolean)&&!g.planPair([...s.tracks].reverse())
+  content=`<div class="pair98">${column(0)}${single?'':column(1)}</div>
+   <div class="result98" tabindex="-1" role="status">${esc(choiceError98(s)||basis98(s.tracks))}${swap?'<button type="button" class="btn sm" data-make="swap98">1·2트랙 맞바꾸기</button>':''}</div>
+   <small>입학 연도와 소속, 주야 구분, 선발 조건을 적용해요. <a href="https://www.hansung.ac.kr/bbs/hansung/2127/225681/artclView.do" target="_blank" rel="noopener noreferrer">학교 트랙선택 안내 ↗</a></small>
    ${v.rows.some(r=>r.auto)?'<small>진로를 바꾸면 이전 AI 추천은 지우고 직접 담은 항목은 유지해요.</small>':''}`
  }
+ const back=step>(dept?0:-1)
  return `<div class="maker87" id="maker87"><section class="box87 wizard89">
   <ol class="steps89" aria-label="로드맵 만들기 순서">${crumbs}</ol>
-  <div class="prompt89">${chain?'<b>'+chain+'</b>':''}<h2 tabindex="-1" id="prompt89">${prompt}</h2><p>${esc(hints[step])}</p></div>
-  <div class="guide91">회색 항목은 선택이 제한돼요. 마우스를 올리거나 키보드로 이동하면 이유를 볼 수 있어요. ${state.profile.admissionPolicy||!state.profile.tracksPending?go('내 정보 확인','settings','sm'):''}</div>
+  <div class="prompt89">${chain?'<b>'+chain+'</b>':''}<h2 tabindex="-1" id="prompt89">${prompt}</h2><p>${esc(hint)}</p></div>
+  ${step<0?'':'<div class="guide91">회색 항목에 마우스를 올리거나 키보드로 이동하면 제한 사유를 볼 수 있어요. '+(state.profile.admissionPolicy||!state.profile.tracksPending?go('내 정보 확인','settings','sm'):'')+'</div>'}
   ${content}
-  ${step||v.ready?`<div class="foot89">${step?'<button class="btn" type="button" data-make="back">이전 단계</button>':''}
+  ${back||v.ready?`<div class="foot89">${back?'<button class="btn" type="button" data-make="back">이전 단계</button>':''}
     ${v.ready?'<button class="btn" type="button" data-make="resume">변경 취소</button>':''}
-    ${step===2?`<button class="btn primary" type="button" data-make="begin" ${s.interestTrack&&!routeError91(s)?'':'disabled'}>${v.editing?'수정 화면으로':'로드맵 만들기'} <span aria-hidden="true">→</span></button>`:''}</div>`:''}
+    ${step===2?`<button class="btn primary" type="button" data-make="begin" ${careerIssue92(s)?'disabled':''}>${v.editing?'수정 화면으로':'로드맵 만들기'} <span aria-hidden="true">→</span></button>`:''}</div>`:''}
  </section></div>`
 }
 function pathAction89(v,action,value=''){
- const s=v.path
- let focus=true
+ const s=v.path,{g,dept,optional,fixed}=options98()
+ const split=s.kind98==='split',second=split&&v.side===1
+ const route=routes91(slot98(s,v.side)),target=direction98(s,v.side)
+ const apply=()=>{
+  if(careerIssue92(s))return
+  const changed=v.ready&&['area','goal','area2','goal2','kind98'].some(k=>s[k]!==v.s[k])
+  const different=s.tracks.some((t,i)=>t!==v.engine.blank.tracks[i])
+  if(v.ready&&(changed||different)){
+   if(v.preview)undoPreview93(v)
+   v.rows=v.rows.filter(r=>!r.auto)
+   v.reviewed=false;v.notice='진로 선택을 바꿨어요. 직접 담은 항목은 유지했어요.'
+  }
+  if(different)rebase98(v,s.tracks)
+  if(v.editing)v.careerChanged=true
+  Object.assign(v.s,s,{tracks:[...s.tracks]})
+  v.ready=true;v.step=3
+ }
  const next=goal=>{
-  if(goal!==s.goal)s.interestTrack=''
-  const job=careers89[s.area]?.find(x=>x[0]===goal)
-  if(job&&routes91().role(s.area,job))return toast('이 직무와 연계된 트랙은 현재 선택할 수 없어요.')
-  s.goal=goal
-  v.suggested=trackList89(s)
+  if(!goal||v.step!==1)return
+  const job=careers89[target.area]?.find(x=>x[0]===goal)
+  if(job&&route.role(target.area,job))return
+  if(second)s.goal2=goal
+  else s.goal=goal
+  if(dept){apply();return}
+  if(split&&!second){v.side=1;v.step=0;return}
+  v.suggested=[0,1].map(i=>trackList89(direction98(s,i),i+1))
   v.step=2
  }
  switch(action){
-  case 'changePath':v.path={area:v.s.area,goal:v.s.goal,interestTrack:v.s.interestTrack};v.step=0;break
+  case 'changePath':
+   v.path=path98(v.engine.blank.tracks,v.s);v.step=dept?0:-1;v.side=0;break
   case 'resume':if(!v.ready)return;v.step=3;break
-  case 'back':if(v.step>0)v.step--;break
+  case 'back':
+   if(v.step===0&&second){v.side=0;v.step=1}
+   else if(v.step>(dept?0:-1))v.step--
+   break
+  case 'pathMode':
+   if(v.step!==-1||dept||!['same','split',...(optional?['single']:[])].includes(value))return
+   s.kind98=value
+   if(value!=='split'){s.goal2='';s.area2=''}
+   if(value==='single')s.tracks[1]=''
+   else if(!s.tracks[1])s.tracks[1]=v.engine.blank.tracks[1]||''
+   if(fixed)s.tracks[0]=fixed
+   v.side=0;v.step=0;break
   case 'field':
-   if(v.step!==0||!title89(value)||routes91().area(value))return
-   if(s.area!==value){s.area=value;s.goal='';s.interestTrack=''}
+   if(v.step!==0||!title89(value)||route.area(value)||second&&s.area===value)return
+   if(second){
+    if(s.area2!==value){s.area2=value;s.goal2=''}
+   }else if(s.area!==value){s.area=value;s.goal=''}
    v.step=1;break
   case 'role':
-   if(v.step!==1||!careers89[s.area].some(r=>r[0]===value&&!routes91().role(s.area,r)))return
+   if(v.step!==1||!careers89[target.area]?.some(r=>r[0]===value&&!route.role(target.area,r)))return
    next(value);break
   case 'custom':{
    const goal=$('custom89')?.value.trim().slice(0,60)
    if(!goal)return toast('희망 직무를 입력하세요.')
    next(goal);break
   }
-  case 'interest':
-   if(v.step!==2||routes91().why(value))return
-   s.interestTrack=value;focus=false;break
+  case 'pick1':case 'pick2':{
+   const i=action==='pick1'?0:1
+   if(v.step!==2||!g.list.includes(value)||i&&s.kind98==='single'||g.planSlot(value,i+1,s.tracks[1-i]))return
+   s.tracks[i]=value;break
+  }
+  case 'swap98':
+   if(v.step!==2||!s.tracks.every(Boolean)||g.planPair([...s.tracks].reverse()))return
+   s.tracks.reverse();break
   case 'begin':
-   if(v.step!==2||!title89(s.area)||!s.goal.trim()||routeError91(s))return
-   if(v.ready&&Object.keys(s).some(k=>s[k]!==v.s[k])){
-    if(v.preview)undoPreview93(v)
-    v.rows=v.rows.filter(r=>!r.auto)
-    v.reviewed=false;v.notice='진로 선택을 바꿨어요. 직접 담은 항목은 유지했어요.'
-   }
-   if(v.editing)v.careerChanged=true
-   Object.assign(v.s,s)
-   v.ready=true;v.step=3;break
+   if(v.step!==2)return
+   apply();break
   default:return
  }
  paint87(v)
- if(focus){
+ if(action.startsWith('pick')||action==='swap98'){
+  const choice=[...($('maker87').querySelectorAll?.('[data-make="'+action+'"]')||[])].find(x=>x.dataset.value===value)
+  const el=choice&&!choice.closest('details')?choice:$('maker87').querySelector('.result98')
+  el?.focus?.({preventScroll:true})
+  if(choice?.closest('details'))el?.scrollIntoView?.({block:'nearest'})
+ }else{
   const el=$(v.step===3?'name87':'prompt89')
   el?.focus({preventScroll:true})
   $('maker87')?.scrollIntoView?.({block:'start'})
- }else{
-  const target=[...($('maker87').querySelectorAll?.('[data-make="interest"]')||[])].find(x=>x.dataset.value===value)||$('another89')
-  target?.focus({preventScroll:true})
  }
 }

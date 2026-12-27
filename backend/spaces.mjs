@@ -2,7 +2,7 @@ import { randomBytes, createHash } from 'node:crypto';
 import { passwordHash,passwordMatches } from './dist/auth.js';
 import {validLink} from './external-activities.mjs';
 import { validWeekly29 } from './ui12/weekly-model.mjs';
-import {checkAdmission83} from './admission.mjs';
+import {checkAdmission83,pendingPlans98} from './admission.mjs';
 const domain='@demo.invalid';
 // Numeric IDs are still isolated in the virtual-only domain. They cannot be registered publicly.
 const allowed=/^(?:demo-[a-z0-9]{4,18}|[0-9]{7})$/;
@@ -71,12 +71,11 @@ export async function writeSpace(db,u,b){
   // profile changes, copied plans, a reset, or a restored version.
   if(u.incoming?.tracksPending&&!u.incoming.admissionPolicy){
     const s=b.body,p=s?.profile;
-    const empty=ts=>Array.isArray(ts)&&ts.length===2&&ts.every(t=>t==='');
     if(!s?.setupDone||p.admissionPolicy!==undefined||p.tracksPending!==true||p.track1!==''||p.track2!==''||
-      ['admissionUnit','entry','name','studyTerm','current'].some(k=>p[k]!==u.incoming[k])||
-      !s.plans.every(plan=>empty(plan.tracks)&&(!plan.versions||Array.isArray(plan.versions)&&
-        plan.versions.every(v=>v&&(!v.tracks||empty(v.tracks))))))
+      ['admissionUnit','entry','name','studyTerm','current'].some(k=>p[k]!==u.incoming[k])||JSON.stringify(p.conditions)!==JSON.stringify(u.incoming.conditions))
       return {status:400,error:'신입생 트랙 신청 전에는 소속과 트랙을 변경할 수 없어요.'};
+    const issue=pendingPlans98(s);
+    if(issue)return {status:400,error:issue};
   }else{
     // Compare to persisted plans so a legacy assignment can be kept without
     // authorizing a different pair. The revision guard below still controls writes.

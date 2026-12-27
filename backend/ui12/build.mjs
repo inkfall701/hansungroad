@@ -132,7 +132,9 @@ export function apply12(path,s){
   s=edit(s,'return {done,current,proposed,accepted,held,pending,issues};','normalizePlans121(done,accepted,held,issues);return {done,current,proposed,accepted,held,pending,issues};')
   return [browserProgress(),offering13,enrollmentKey13,visibleTerm13].join('\n')+'\n'+s+'\n'+asset('rules.js')+'\n'+asset('sync.js')+'\n'+asset('simulation.js')
  case 'src/analytics.js':
-  s=edit(s,'function basisNotice(model){','function basisNotice(model){if(state.profile.tracksPending)return "";if(state.profile.admissionPolicy&&!model.basis)return "<p>해당 학번 또는 이수 유형의 졸업 심사 기준이 확인되기 전에는 판정을 보류해요.</p>";')
+  s=edit(s,'p.tracks.every(t=>trackRules[t]&&Number.isFinite(trackRules[t].credits))',
+   "!!p.tracks[0]&&p.tracks.filter(Boolean).every(t=>trackRules[t]&&Number.isFinite(trackRules[t].credits))&&(!!p.tracks[1]||!!rules12(p).program)")
+  s=edit(s,'function basisNotice(model){','function basisNotice(model){if(state.profile.tracksPending&&!model.p.tracks.some(Boolean))return "";if(state.profile.admissionPolicy&&!model.basis)return "<p>해당 학번 또는 이수 유형의 졸업 심사 기준이 확인되기 전에는 판정을 보류해요.</p>";')
   s=edit(s,'const knownTarget=basis&&','const knownTarget=(basis||(state.profile.tracksPending&&Number(state.profile.entry)===Number(dataset.ruleYear)&&!id.startsWith("track")))&&')
   s=edit(s,'const desc=r.required?`필수 ${r.doneRequired}/${r.required.length}개`:', 'const desc=r.track?majorText(r):')
   s=edit(s,'r.required?`<small>필수 ${r.doneRequired}/${r.required.length}개 완료 · 예상 ${r.expectedRequired}개</small>`','r.track?`<small>${majorText(r)}${r.major?" · 계획 포함 "+r.major.expected+"학점":""}</small>`')
@@ -177,7 +179,7 @@ export function apply12(path,s){
  case 'src/workspace.js':
   s=edit(s,'대표 계획과 복사본을 선택하고 관리합니다.','저장한 로드맵을 열거나 대표 계획을 선택하세요.')
   s=edit(s,"p.leaveScenario?'휴학 비교':'일반 계획'","p.leaveScenario?'휴학 비교':p.origin87==='ai'?'AI 추천':p.origin87==='manual'?'직접 설계':'일반 계획'")
-  s=edit(s,"const currentLine=()=>","const currentLine=()=>state.profile.tracksPending?admissionLine83():")
+  s=edit(s,"const currentLine=()=>","const currentLine=()=>state.profile.tracksPending&&!plan().tracks.some(Boolean)?admissionLine83():")
   s=s.replace('입학 연도와 두 트랙을 설정하면','입학 연도와 소속을 등록하면')
   s='let records13=false;\n'+s
   s=replaceBlock(s,'function settingsView(){','const workspaceViews=',
@@ -234,7 +236,7 @@ export function apply12(path,s){
   s=edit(s,"const missing32=r=>","const missing32=r=>r.subMissing||")
   return edit(s,"${B(fav?'★ 현재 메뉴 해제':'☆ 현재 메뉴 저장','star')}",'')
  case 'src/home.js':
-  s=edit(s,"esc(p.tracks.join(' / '))","esc(state.profile.tracksPending?state.profile.admissionUnit+' · '+pendingLabel83():p.tracks.filter(Boolean).join(' / '))")
+  s=edit(s,"esc(p.tracks.join(' / '))","esc(state.profile.tracksPending&&!p.tracks.some(Boolean)?state.profile.admissionUnit+' · '+pendingLabel83():p.tracks.filter(Boolean).join(' / '))")
   s=edit(s,"if(!model.basis)a.push","if(!model.basis&&!state.profile.tracksPending)a.push")
   // The activity helpers live in the home view closure. Pass those exact
   // validators to the planner rather than duplicating source and expiry rules.
