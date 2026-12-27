@@ -39,7 +39,7 @@ function representative68(){
  return state.plans.find(p=>p.id===state.representative)||plan()
 }
 function hasDraft68(p){
- return !!state.drafts['career68:'+p.id]||p===representative68()&&state.drafts.goal!=null
+ return JSON.stringify(careerSettings68(p,true))!==JSON.stringify(careerSettings68(p))
 }
 function careerSettings68(p,preview=false){
  const d=preview?state.drafts['career68:'+p.id]:null
