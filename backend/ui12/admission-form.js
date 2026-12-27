@@ -31,9 +31,11 @@ function admissionFields83(v){
  const s=state.profile,prior=s.admissionPolicy===1,first=!state.setupDone
  const policy=admissions83(Number(v.pentry))
  const use=prior||first&&policy
- const field=(id,label,list,value,empty,locked=false,optional=false)=>
+ const field=(id,label,list,value,empty,locked=false,optional=false,same='')=>
   `<div class="field"><label for="${id}">${label}</label><select id="${id}" ${locked?'disabled':optional?'':'required'}>
-   ${empty?'<option value="">'+empty+'</option>':''}${list.map(t=>'<option value="'+esc(t)+'"'+(t===value?' selected':'')+'>'+esc(trackNames[t]||t)+'</option>').join('')}</select></div>`
+   ${empty?'<option value="">'+empty+'</option>':''}
+   ${same?'<option value="'+esc(same)+'"'+(value===same?' selected':'')+'>단일전공 · '+esc(same)+' (제1전공과 동일)</option>':''}
+   ${list.map(t=>'<option value="'+esc(t)+'"'+(t===value?' selected':'')+'>'+esc(trackNames[t]||t)+'</option>').join('')}</select></div>`
  if(!use){
   const tracks=profileTracks66()
   return field('ptrack1','제1트랙',tracks,v.ptrack1,'트랙 선택')+field('ptrack2','제2트랙',tracks,v.ptrack2,'트랙 선택')
@@ -50,8 +52,11 @@ function admissionFields83(v){
  html+=admissionNote83(r)
  if(r.active){
   const t1=r.first.length===1?r.first[0]:v.ptrack1
+  const single=r.sameMajor&&prior&&!s.tracksPending&&s.track1===t1&&s.track2===''
+  const t2=single&&v.ptrack2===''?t1:v.ptrack2
+  const optional=r.optional&&!r.sameMajor
   html+=field('ptrack1','종정시 제1트랙',r.first,t1,'트랙 선택',r.first.length===1)+
-   field('ptrack2','종정시 제2트랙',r.second.filter(t=>t!==t1),v.ptrack2,r.optional?'단일전공 · 제2트랙 없음':'트랙 선택',false,r.optional)
+   field('ptrack2','종정시 제2트랙',r.second.filter(t=>t!==t1),t2,optional?'단일전공 · 제2트랙 없음':'트랙 선택',false,optional,r.sameMajor?t1:'')
  }
  return html
 }

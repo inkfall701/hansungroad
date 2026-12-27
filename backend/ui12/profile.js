@@ -39,7 +39,8 @@ function saveProfile66(){
  if(state.profile.tracksPending&&!state.profile.admissionPolicy)return toast('아직 트랙 신청 전이에요.')
  const field=id=>$(id)?.value.trim()||''
  const first=!state.setupDone,name=field('pname'),entry=Number(field('pentry'))
- const t1=field('ptrack1'),t2=field('ptrack2')
+ const t1=field('ptrack1')
+ let t2=field('ptrack2')
  if(!name)return toast('이름을 입력하세요.')
  const y=Number(field('pcalyear')),sem=Number(field('pcalsem')),studyTerm=Number(field('pcurrent'))
  const previous=state.profile,policy=admissions83(entry)
@@ -49,6 +50,10 @@ function saveProfile66(){
   const r=policy?.stage(field('punit'),studyTerm,y,sem)
   if(!r||r.college!==field('pcollege'))return toast('입학 단과대학과 모집단위를 선택하세요.')
   if(!first&&(previous.admissionUnit!==r.unit||entry!==previous.entry||studyTerm<previous.studyTerm))return toast('입학 소속과 이수 학기를 확인하세요.')
+  if(r.active&&r.sameMajor){
+   if(!t2)return toast('종정시 제2트랙에서 단일전공 또는 배정된 다른 트랙을 선택하세요.')
+   if(t2===t1)t2=''
+  }
   if(r.active?(!r.first.includes(t1)||t1===t2||!(r.second.includes(t2)||r.optional&&!t2)):(t1||t2))return toast('종합정보시스템의 트랙 배정 결과를 확인하세요.')
   Object.assign(admission,{admissionPolicy:1,admissionCollege:r.college,admissionUnit:r.unit,tracksPending:!r.active})
  }else{
