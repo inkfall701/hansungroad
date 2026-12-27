@@ -39,12 +39,13 @@ self.onmessage=async({data})=>{
   processors.push((ids,scores)=>{
    const prefix=Array.from(ids[0].slice(start),decode)
    const step=prefix.length,year=Math.floor(step/3),column=step%3
-   const limit=[2,7,3][column]
+   const limit=[2,7,7][column]
+   const changed=data.previous.slice(0,year).filter((row,k)=>row&&row[0]!==prefix[k*3]).length
    const previous=data.previous[year]
    const keep=[]
    for(let i=1;i<=limit;i++){
-    if(column===1&&(prefix.some((v,k)=>k%3===1&&v===i)||i===previous?.[1]))continue
-    if(column===2&&i===previous?.[2])continue
+    if(column!==0&&(prefix.some((v,k)=>k%3===column&&v===i)||i===previous?.[column]))continue
+    if(column===0&&previous?.[0]===i&&5-year<=2-changed)continue
     const id=digits[i-1]
     const value=scores.data[id]-(column===0&&previous?.[0]===i?2:0)
     if(Number.isFinite(value))keep.push([id,value])
