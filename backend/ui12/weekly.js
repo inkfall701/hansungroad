@@ -1,5 +1,5 @@
 // Weekly schedule stays in the signed-in account's existing saved space.
-(()=>{
+const openCourse58=(()=>{
  const h=xml29,dayNames=['월','화','수','목','금','토','일']
  let chosenWeek=null,owner=null,stateOwner=null,shownWeek=null,evidence=null,evidenceLoad=null,evidenceFailed=false,lastFeed=0,feedLoad=null
  const feed=new Map((typeof NOTICE_ROWS==='undefined'?[]:NOTICE_ROWS).map(p=>[p.id,p]))
@@ -97,15 +97,20 @@
   chosenWeek=monday29(last<from?from:to)
  }
  const period39=r=>[r.from,r.to].map(d=>d.slice(5).replace('-','.')).join(' ~ ')
- function sectionSummary39(row){
+ function meetings58(row){
   const groups=new Map()
   for(const s of classSlots29(row)){
-   const when=s.time
-   const k=[when,s.place].filter(Boolean).join(' · ')
-   if(!groups.has(k))groups.set(k,[])
-   groups.get(k).push(dayNames[s.day])
+   const k=JSON.stringify([s.time,s.place])
+   if(!groups.has(k))groups.set(k,{time:s.time,place:s.place,days:new Set()})
+   groups.get(k).days.add(s.day)
   }
-  return [...groups].map(([label,days])=>(days.join('')==='월화수목금'?'월~금':days.join('·'))+' '+label).join(' / ')||row.raw
+  return [...groups.values()].map(({time,place,days})=>{
+   const names=dayNames.filter((_,i)=>days.has(i))
+   return {when:(names.join('')==='월화수목금'?'월~금':names.join('·'))+' '+time,place}
+  })
+ }
+ function sectionSummary39(row){
+  return meetings58(row).map(s=>[s.when,s.place].filter(Boolean).join(' · ')).join(' / ')||row.raw
  }
  function sectionControl39(info){
   const {course,key,options,rows,index,row}=info,name=catalog[course.code].name
@@ -277,12 +282,76 @@
    (stored&&!enrolled?btn29('시간표에서 제외','delete-class'):'')+'</div>'
  }
  function loadEvidence29(){
-  if(evidence||evidenceLoad||!sameOrigin())return
+  if(evidence||evidenceLoad||!sameOrigin())return evidenceLoad
   evidenceFailed=false
   evidenceLoad=fetch('/api/v1/public/academics/evidence?sections=1',{credentials:'omit'}).then(r=>{if(!r.ok)throw Error('evidence');return r.json()}).then(d=>{
    if(!Number.isInteger(d.year)||!d.sections||typeof d.sections!=='object')throw Error('format')
    evidence=d
   }).catch(()=>{evidenceFailed=true}).finally(()=>{evidenceLoad=null;const form=document.getElementById('week-class29');if(form?.elements?.code)sectionSelect29(form);paint29()})
+  return evidenceLoad
+ }
+ function classByKey58(id){
+  const p=plan(),course=courseChoices29(p).find(e=>classKey29(keyFor29(p,e))===id)
+  if(!course)return null
+  return courseInfo39(p,course,saved29()?.classes.find(c=>classKey29(c)===id))
+ }
+ function meetingRows58(row,option){
+  const label=option?.instructor?.split(',').join(' · ')||
+   (option?.instructorLabel==='강사'?'강사 (성명 미표기)':'정보 없음')
+  const section=[row.mode,row.section&&row.section+'분반'].filter(Boolean).join(' ')||'정보 없음'
+  let html=courseField58('담당 교수',label)+courseField58('분반',section)
+  const sessions=meetings58(row)
+  if(!sessions.length)return html+courseField58('수업 시간',row.raw||'시간 미정')+courseField58('강의실','정보 없음')
+  for(const {when,place} of sessions){
+   html+=courseField58('수업 시간',when)+courseField58('강의실',place||'정보 없음')
+  }
+  // Hybrid sections can include a separate online component without a period.
+  for(const part of row.raw.split('/'))if(/온라인/.test(part)&&!classSlots29({...row,raw:part}).length)
+   html+=courseField58('온라인 수업',part.trim())
+  return html
+ }
+ function schedule58(p,entry){
+  const key=keyFor29(p,entry),saved=saved29()?.classes.find(c=>classKey29(c)===classKey29(key))
+  const {options,rows,index,row}=courseInfo39(p,entry,saved)
+  const note=str=>'<div class="w58-source">'+h(str)+'</div>'
+  if(!options.length){
+   if(row)return meetingRows58(row,null)+note(row.source==='manual'?'이전에 입력한 시간표':'이전에 저장한 종정시 시간표')
+   if(!evidence&&!evidenceFailed&&sameOrigin())return note('종정시 분반 자료 불러오는 중…')
+   return note(evidence?'해당 학기의 분반 자료가 없어요.':'종정시 분반 자료를 불러오지 못했어요.')
+  }
+  const i=options.length===1?0:index
+  const sectionAt=j=>meetingRows58(rows[j]||{...key,source:'school',mode:options[j].mode,section:options[j].section,raw:options[j].time},options[j])
+  const stamp=evidence.instructorsAsOf?' · '+evidence.instructorsAsOf.replaceAll('-','.')+' 확인':''
+  if(i>=0)return sectionAt(i)+note((rows[i]?period39(rows[i])+' · ':'')+'종정시 기준'+stamp)
+  return '<details class="w58-choices"><summary>분반별 수업 정보 '+options.length+'개</summary>'+
+   options.map((_,j)=>'<div>'+sectionAt(j)+'</div>').join('')+'</details>'+note('수강 분반 미확인 · 종정시 기준'+stamp)
+ }
+ function showCourse58(entry,{track,actions,fromWeek=false}={}){
+  const original=catalog[entry.code]
+  if(!original?.cr)return
+  const {p,m}=requirementModel(),c=transcriptCourse13(original,m)
+  let progress=transcriptStatus54(c,p,m)
+  const term=entry.term??progress.term,course={...entry,term}
+  if(Number.isFinite(term)&&term!==progress.term){
+   const attempt=state.history.find(r=>r.code===entry.code&&r.term===term)
+   const key=attempt&&failedAttempt55(attempt)?'failed':status(course)
+   progress={key,term,calendar:attempt?.calendar,note:key==='planned'&&m.audit.held.get(entry.code)?.term===term?'예상 학점 제외':''}
+  }
+  const hasTerm=Number.isFinite(term)
+  const pending=hasTerm?loadEvidence29():null
+  const schedule=hasTerm?'<div id="course-schedule58" aria-live="polite">'+schedule58(p,course)+'</div>':''
+  if(fromWeek){
+   const id=classKey29(keyFor29(p,course)),info=classByKey58(id)
+   if(!info?.row)return
+   const attr='data-key29="'+h(id)+'"'
+   actions='<div class="w29-actions">'+btn29('수업 주 보기','course-week','btn sm primary',attr)+
+    (info.options.length>1||info.stored&&!info.enrolled?btn29('시간표 관리','manage-class','btn sm',attr):'')+'</div>'
+  }
+  showModal(c.name,courseDetails55({...c,progress},p,m,track,schedule,actions))
+  const box=document.getElementById('course-schedule58')
+  if(box&&pending)pending.then(()=>{
+   if(box===document.getElementById('course-schedule58')&&plan().id===p.id)box.innerHTML=schedule58(p,course)
+  })
  }
  function classDialog29(t=state.profile.current,code=''){
   if(!saved29())return toast('기존 시간표를 먼저 확인해 주세요.')
@@ -348,7 +417,7 @@
   else if(a==='event')eventDialog29()
   else if(a==='slot')eventDialog29('',b.dataset)
   else if(a==='course-week'){
-   const info=classContext29(document.getElementById('week-class29'))
+   const info=b.dataset.key29?classByKey58(b.dataset.key29):classContext29(document.getElementById('week-class29'))
    if(info?.row){showWeek39(info.row);closeModal();paint29()}
   }
   else if(a==='add-class'){
@@ -356,9 +425,11 @@
    if(info&&!info.enrolled&&info.rows.length===1&&classKey29(info.key)===b.dataset.key29)
     saveSection39(b.dataset.key29,0,form)
   }
-  else if(a==='class-info'){
-   const p=plan(),c=courseChoices29(p).find(e=>classKey29(keyFor29(p,e))===b.dataset.key29)
-   if(c)classDialog29(c.term,c.code)
+  else if(a==='class-info'||a==='manage-class'){
+   const info=classByKey58(b.dataset.key29)
+   if(!info)return
+   if(a==='class-info')showCourse58(info.course,{fromWeek:true})
+   else classDialog29(info.course.term,info.course.code)
   }
   else if(a==='notice'){
    const v=view29(),r=[...v.rows,...v.notes].find(r=>r.kind==='비교과'&&!r.id&&r.code===b.dataset.code29&&r.date===b.dataset.date29)
@@ -404,4 +475,5 @@
  document.addEventListener('visibilitychange',tick29)
  if(sameOrigin())setInterval(tick29,60000)
  if(page==='timetable')render()
+ return showCourse58
 })()

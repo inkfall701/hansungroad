@@ -320,6 +320,25 @@ test('학교 원본에 제목 없는 학수번호는 추천 및 변경 전공 �
 import {buildEvidence,limitFor,evidenceBrowser,mountEvidence,sectionFilter,enrichItem} from './academic-evidence.mjs'
 import {selectAdvice13 as checkAdvice11} from './ui12/eligibility.mjs'
 const report11=buildEvidence(material())
+test('종정시 2026 분반별 교수명과 강사 표기를 구분하고 공동 담당을 보존한다',async()=>{
+ const data=JSON.parse(readFileSync(new URL('./section-instructors-2026.json',import.meta.url),'utf8'))
+ const api={},res={set(){return this},json(x){this.data=x}}
+ mountEvidence({get:(path,fn)=>api[path]=fn},{$queryRaw:async()=>[{data:report11}]},material())
+ await api['/api/v1/public/academics/evidence']({query:{sections:'1'}},res)
+ assert.equal(res.data.instructorsAsOf,'2026-12-27')
+ const counts={named:0,unspecified:0,shared:0}
+ for(const [code,rows] of Object.entries(res.data.sections))for(const s of rows){
+  const expected=data.terms[s.term][code][s.mode+s.section]
+  assert.equal(s.instructor??s.instructorLabel,expected)
+  if(expected==='강사'){assert.equal(s.instructor,null);counts.unspecified++}
+  else{assert.ok(s.instructor);counts.named++;if(s.instructor.includes(','))counts.shared++}
+ }
+ assert.deepEqual(counts,{named:2874,unspecified:147,shared:210})
+ assert.deepEqual(report11.counts.instructors,counts)
+ const winter=code=>res.data.sections[code].find(s=>s.term==='WINTER'&&s.mode==='주'&&s.section==='A')
+ assert.equal(winter('Y070008').instructor,'공진우')
+ assert.equal(winter('Y070010').instructor,'신재호,김종찬')
+})
 test('동일과목·분반 자료 검증과 제목 미확인 목록 대조',()=>{
  assert.equal(report11.counts.unresolved,coverage.summary.untitledCodes)
  assert.equal(Object.values(report11.unknown).flat().length,coverage.summary.untitledRows)

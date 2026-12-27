@@ -82,4 +82,14 @@
 .enroll-item39 small{grid-column:1/-1;font-size:12px;color:#365981}
 .enroll-note39{white-space:normal;overflow-wrap:anywhere;line-height:1.55;color:#445e7b}
 .enroll-item39 .enroll-note39{font-size:12px}
+.modal:has(> .course-detail55){display:flex;flex-direction:column;max-height:90dvh}
+.modal:has(> .course-detail55)>:is(.row,.divider){flex:none}
+.modal>.course-detail55{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:4px}
+.course-detail55>.row:first-child{margin-bottom:4px}
+#course-schedule58 .listrow b{color:#153f70}
+.w58-source{margin:8px 0;padding:8px 11px;border-radius:6px;background:#eff5ff;color:#3b5879;font-size:12px;line-height:1.6}
+.w58-choices>summary{cursor:pointer;padding:9px 0;font-weight:650;color:#174f95}
+.w58-choices>div{padding:0 10px;border:1px solid #d8e4f3;border-radius:8px;margin-bottom:7px}
+.w58-choices>div .listrow:last-child{border:0}
+@media(max-width:560px){.modal:has(> .course-detail55){padding:15px}.course-detail55 .listrow{font-size:13px;gap:8px;line-height:1.5}}
 @media(max-width:560px){.enroll-item39{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}.enroll-item39 b{grid-column:1/-1}.enroll-item39{flex-basis:100%}}

@@ -119,6 +119,20 @@ export function deriveGroups(items){
  return result
 }
 const names=Object.fromEntries(Object.entries(curriculum.courses).filter(([,rows])=>rows[0][2]!=='null').map(([code,rows])=>[code,rows[0][2]]))
+// The registrar lists a section under every eligible department. Match only the
+// exact semester, course, day/night mode and section, never a course name alone.
+const faculty=file('section-instructors-2026.json')
+if(faculty.year!==year||faculty.source!==sources.time||!/^\d{4}-\d{2}-\d{2}$/.test(faculty.verifiedOn))throw Error('Invalid registrar snapshot')
+const facultyKeys=new Set()
+for(const [t,courses] of Object.entries(faculty.terms)){
+ for(const [code,sections] of Object.entries(courses)){
+  for(const [id,value] of Object.entries(sections)){
+   if(!/^[가-힣]{2,5}(,[가-힣]{2,5})*$/.test(value))throw Error('Invalid registrar instructor '+code)
+   facultyKeys.add([t,code,id].join(':'))
+  }
+ }
+}
+const instructorCounts={named:0,unspecified:0,shared:0}
 const byCode=new Map(),unique=new Set()
 for(const [term,code,mode,section,time,units] of raw.sections){
  const k=JSON.stringify([term,code,mode,section,time])
@@ -127,12 +141,18 @@ for(const [term,code,mode,section,time,units] of raw.sections){
    /[@<>]|https?:|010-\d{4}/i.test(time)||time.length>400||!/^([A-Za-z0-9가-힣]{1,4}|@)$/.test(section))throw Error('Invalid section '+code)
  unique.add(k)
  if(!byCode.has(code))byCode.set(code,[])
- byCode.get(code).push({term,mode,section,time,units})
+ if(!facultyKeys.delete([term,code,mode+section].join(':')))throw Error('Review unmatched or duplicate registrar section '+code)
+ const value=faculty.terms[term][code][mode+section]
+ const instructor=value==='강사'?null:value
+ instructorCounts[instructor?'named':'unspecified']++
+ if(instructor?.includes(','))instructorCounts.shared++
+ byCode.get(code).push({term,mode,section,time,units,instructor,...(!instructor?{instructorLabel:value}:{})})
  if(!time.startsWith('상상더학기')){
   if(!regularSections.has(code))regularSections.set(code,new Set())
   for(const unit of units)regularSections.get(code).add(term+':'+unit)
  }
 }
+if(facultyKeys.size)throw Error('Unmatched registrar instructor rows')
 export function sectionFilter(code,extras){
  if(extras.catalogYear!==year||!extras.assignments)return extras
  // Retain academic eligibility for the transcript even when a timetable is missing.
@@ -185,11 +205,11 @@ export function buildEvidence(items){
  const counts={handbooks:handbookCounts,recognition:spring2026.recognition.length,disputed:spring2026.disputed.length,replacements:spring2026.replacements.length,
   units:new Set(spring2026.recognition.map(row=>row[0])).size,officialDescriptions:Object.keys(officialDescriptions).length,
   officialCards:Object.keys(officialCards).length,officialDirectory:Object.keys(officialDirectory).length,prerequisites:Object.keys(prerequisites).length,
-  sections:unique.size,byUnit:raw.sections.reduce((n,r)=>n+r[5].length,0),multi:raw.sections.filter(r=>r[5].length>1).length,
+  sections:unique.size,instructors:instructorCounts,byUnit:raw.sections.reduce((n,r)=>n+r[5].length,0),multi:raw.sections.filter(r=>r[5].length>1).length,
   terms:Object.fromEntries(Object.keys(scope).map(t=>[t,raw.sections.filter(r=>r[0]===t).length])),
   identical:Object.keys(identical).length,applied:new Set(Object.values(groups)).size,unresolved:Object.keys(unknown).length,
   held:held.length,lessons:Object.keys(lessons).length,edges:edges.length,careers:careers.length}
- const data={asOf,year,counts,scope,sources,sections,spring2026,handbooks,departmentalNotes,enrollmentNotes,officialDescriptions,officialCards,officialDirectory,prerequisites,names,lessons,edges,careers,gates,identical,groups,unknown,held,
+ const data={asOf,year,counts,scope,sources,sections,instructorsAsOf:faculty.verifiedOn,spring2026,handbooks,departmentalNotes,enrollmentNotes,officialDescriptions,officialCards,officialDirectory,prerequisites,names,lessons,edges,careers,gates,identical,groups,unknown,held,
   limits:{regular:18,carryMax:3,warning:15,seasonal:6}}
  const revision=asOf+'-'+createHash('sha256').update(JSON.stringify(data)).digest('hex').slice(0,14)
  return {revision,...data}
@@ -215,7 +235,7 @@ export function mountEvidence(api,db,items){
    })
    const data=await shared
    const payload=req.query?.summary==='1'?{revision,asOf,counts:data.counts,scope}:
-    req.query?.sections==='1'?{revision,year:data.year,sections:data.sections}:data
+    req.query?.sections==='1'?{revision,year:data.year,sections:data.sections,instructorsAsOf:data.instructorsAsOf}:data
    res.set('Cache-Control','public, max-age=120').json(payload)
   }catch{shared=null;res.status(503).json({error:'이 버전의 학사 자료를 검증하는 중입니다.'})}
  })
