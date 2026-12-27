@@ -1,6 +1,7 @@
 function goalView(){
  if(!state.setupDone)return heading('나의 진로 계획','')+go('내 정보 등록','settings','primary')
  const p=plan(),current=careerSettings68(p,true)
+ prepareCareer69()
  const fields=areas68.slice(0,-1).map(([key,title])=>'<option value="'+key+'"'+(current.area===key?' selected':'')+'>'+title+'</option>').join('')
  const paths=routes68.map(([key,title])=>'<label><input type="radio" name="route68" value="'+key+'"'+(key===current.route?' checked':'')+'><span>'+title+'</span></label>').join('')
  const earlier=String(p.post||'').trim(),draft=String(state.drafts['post:'+p.id]?.post||'').trim()
@@ -18,7 +19,7 @@ function goalView(){
    <select id="area68"><option value="">직무와 트랙에 맞춰 추천</option>${fields}</select>
    <fieldset><legend>진로 방향</legend><div class="choices68">${paths}</div></fieldset>
    <button type="submit" class="btn primary">진로 계획 저장</button>
-   <div class="hint68" role="status" id="career-state68">${hasDraft68(p)?'저장 전 미리보기':'현재 로드맵에 적용돼요.'}</div>
+   <div class="hint68" role="status" id="career-state68">${hasDraft68(p)||draftCareer69.has(p)?'저장 전 미리보기':'현재 로드맵에 적용돼요.'}</div>
   </div>
  </form>
  ${old('이전에 작성한 졸업 후 계획',earlier)}${old('이전 계획 초안',draft!==earlier?draft:'')}
@@ -49,30 +50,33 @@ function careerSettings68(p,preview=false){
   route:routes68.some(x=>x[0]===route)?route:'work'}
 }
 function careerPlan68(p,choice){
- const done=state.history.filter(h=>h.status==='done'&&h.grade!=='F'&&catalog[h.code]?.cr>0).map(h=>catalog[h.code].name)
+ const done=state.history.filter(h=>matcher69.passed(h)&&catalog[h.code]?.cr>0).map(h=>catalog[h.code].name)
  const area=area68(choice.goal,p.tracks,done,choice.area)
  const subject=done.find(name=>area[2]?.test(name))
  const route=routes68.find(x=>x[0]===choice.route)||routes68[0]
  const steps=careerSteps68(area,route[0],choice.goal.trim())
- return {area:area[1],route:route[1],steps,subject,goal:choice.goal.trim()||area[1]}
+ return personalize69(p,{key:area[0],area:area[1],route:route[1],steps,subject,goal:choice.goal.trim()||area[1]})
 }
 function steps68(steps){
  return '<ol class="steps68">'+steps.map(([title,action],i)=>`<li>
  <span class="year68">${i+1}년차</span><div><h3>${esc(title)}</h3><p>${esc(action)}</p></div></li>`).join('')+'</ol>'
 }
 function careerPreview68(p,choice){
- const c=careerPlan68(p,choice)
- const why=c.subject?'연관 이수 과목 · '+c.subject:'선택한 트랙 · '+p.tracks.join(' / ')
- return boxHead68('road','졸업 후 5년 계획','<span class="pill68">추천</span>')+
-  '<div class="focus68"><div><strong>'+esc(c.goal)+'</strong><span>'+esc([c.area!==c.goal?c.area:'',c.route].filter(Boolean).join(' · '))+'</span></div><span>'+esc(why)+'</span></div>'+steps68(c.steps)
+ const c=careerPlan68(p,choice),ai=selectedCareer69(p,c,true)
+ return boxHead68('road','졸업 후 5년 계획','<span class="pill68">'+source69(c,ai)+'</span>')+
+  '<div class="focus68"><div><strong>'+esc(c.goal)+'</strong><span>'+esc([c.area!==c.goal?c.area:'',c.route].filter(Boolean).join(' · '))+'</span></div>'+
+  actions69(p,c,ai)+'</div>'+basis69(c,ai)+steps68(ai?.steps||c.steps)+opportunities69(p,c)
 }
 function saveCareer68(p,choice){
  if(!state.setupDone||p!==plan()||storageDamage)return false
+ cancelCareer69()
  const chosen=careerPlan68(p,choice)
  const selected=areas68.some(a=>a[0]===choice.area)?choice.area:''
  const isMain=p===representative68()
  p.aim=chosen.goal
- p.career68={area:selected,route:choice.route}
+ const ai=selectedCareer69(p,chosen,true)
+ p.career68={area:selected,route:choice.route,...(ai?{ai}:{})}
+ draftCareer69.delete(p)
  if(isMain){state.profile.goal=chosen.goal;delete state.drafts.goal}
  delete state.drafts['career68:'+p.id]
  return save('진로 계획을 저장했어요.')
@@ -84,6 +88,8 @@ function previewCareer68(e){
  const form=e.target.closest('#career68')
  if(!form||page!=='goal'||form.dataset.plan!==plan().id)return
  const choice=readCareer68(form)
+ cancelCareer69()
+ draftCareer69.delete(plan())
  state.drafts['career68:'+plan().id]=choice
  $('preview68').innerHTML=careerPreview68(plan(),choice)
  $('career-state68').textContent='저장 전 미리보기'
@@ -127,9 +133,9 @@ function summaryRows68(rows){
 }
 function printBody68(p,flags=output){
  const stats=metrics(p)
- const career=careerPlan68(p,careerSettings68(p)),parts=[]
+ const career=careerPlan68(p,careerSettings68(p)),ai=selectedCareer69(p,career,false),parts=[]
  const section=(label,body)=>parts.push('<section><h3>'+label+'</h3>'+body+'</section>')
- if(flags.career!==false)section('졸업 후 5년 계획 · '+esc(career.area)+' / '+esc(career.route),steps68(career.steps))
+ if(flags.career!==false)section('졸업 후 5년 계획 · '+esc(career.area)+' / '+esc(career.route),'<p>'+source69(career,ai)+'</p>'+steps68(ai?.steps||career.steps))
  if(flags.legacy!==false&&p.post?.trim())section('이전에 작성한 계획','<p>'+esc(p.post)+'</p>')
  if(flags.plan){
   const group=new Map()
@@ -178,7 +184,7 @@ function exportView(){
  <option value="primary" ${p===primary?'selected':''}>대표 · ${esc(primary.name)}</option>
  <option value="active" ${p===current?'selected':''}>현재 · ${esc(current.name)}</option></select>`:
  '<div class="context68"><span>대표 로드맵</span><strong>'+esc(p.name)+'</strong></div>'
- const draft=hasDraft68(p)||state.drafts.portfolio
+ const draft=hasDraft68(p)||draftCareer69.has(p)||state.drafts.portfolio
  return pageHead68('로드맵 출력','포함할 항목을 선택하고 PDF로 저장하거나 인쇄하세요.')+`
  <div class="desk68 export68">
  <section class="box68 noprint">${boxHead68('portfolio','출력 설정')}
