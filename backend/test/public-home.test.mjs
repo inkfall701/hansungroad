@@ -1,0 +1,108 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+import {createPortal} from '../portal.mjs';
+import {validState} from '../spaces.mjs';
+import {mountHome} from '../home/site.mjs';
+import {provisionFreshman} from '../showcase.mjs';
+
+test('신입생 계정은 첫 학기의 비어 있는 공간을 한 번만 생성한다',async()=>{
+ let seen=false,created=0,body;
+ const db={$transaction:async fn=>fn({
+  user:{create:async()=>{created++;return {id:'sample'}}},
+  $executeRaw:async(parts,...values)=>{
+   if(parts[0].includes('CREATE TABLE'))return 0;
+   if(parts[0].includes('VirtualClassImport')){
+    if(seen)return 0;
+    seen=true;return 1;
+   }
+   assert.match(parts.join(' '),/false/);
+   body=JSON.parse(values[1]);return 1;
+  }
+ })};
+ await provisionFreshman(db,undefined);
+ assert.equal(created,0);
+ await assert.rejects(provisionFreshman(db,'invalid'));
+ const sample='2699999:'+'a'.repeat(32)+':'+'b'.repeat(128);
+ await provisionFreshman(db,sample);
+ await provisionFreshman(db,sample);
+ assert.equal(created,1);
+ assert.equal(validState(body),true);
+ assert.deepEqual([body.profile.entry,body.profile.current,body.profile.studyTerm],[2026,1,1]);
+ assert.deepEqual([body.setupDone,body.isSample],[false,false]);
+ assert.deepEqual(body.history,[]);
+ assert.deepEqual(body.plans[0].entries,[]);
+ assert.deepEqual(body.plans[0].tracks,['','']);
+});
+
+test('공개 홈페이지와 로그인, 가상 학생 체험은 서로 분리된다',async t=>{
+ process.env.DATABASE_URL='postgresql://localhost:5432/hsu_draft_test';
+ const app=await createPortal();
+ await app.listen(0,'127.0.0.1');
+ t.after(()=>app.close());
+ const url=await app.getUrl();
+ const get=(path,headers)=>fetch(url+path,{headers});
+ const page=await (await get('/home')).text();
+ assert.equal(page,await (await get('/')).text());
+ assert.equal(page,await (await get('/index.html')).text());
+ assert.equal((page.match(/data-view=/g)||[]).length,6);
+ assert.ok(page.includes('HEXA 시작하기'));
+ assert.ok(!page.includes('campusData'));
+ for(const path of ['/login','/login.html']){
+  const markup=await (await get(path)).text();
+  assert.ok(markup.includes('/campus-login.js')&&markup.includes('href="/home"'));
+ }
+ for(const [name,type] of [['main.css','text/css'],['main.js','javascript'],['demo.js','javascript'],['grounding.js','javascript'],['logo.svg','image/svg'],['campus-2539663.png','image/png']]){
+  const res=await get('/home/'+name);
+  assert.equal(res.status,200,name);
+  assert.ok(res.headers.get('content-type').includes(type),name);
+  assert.ok((await res.arrayBuffer()).byteLength>150,name);
+ }
+ assert.equal((await get('/home/site.mjs')).status,404);
+ const trial=await get('/demo?view=road',{cookie:'hrdemo='+'a'.repeat(43)});
+ assert.equal(trial.status,200);
+ assert.equal(trial.headers.get('content-encoding'),'gzip');
+ assert.equal(trial.headers.get('set-cookie'),null);
+ const html=await trial.text();
+ assert.ok(html.includes('/home/demo.js')&&!html.includes('/campus-ui.js'));
+ const raw=html.match(/id="campusData">([^<]+)<\/script>/)?.[1];
+ assert.ok(raw);
+ const data=JSON.parse(raw);
+ assert.equal(data.trial,true);
+ assert.equal(data.manager,false);
+ assert.ok(validState(data.body));
+ assert.equal(data.body.profile.name,'가상 학생 A');
+ assert.equal(data.body.history.filter(row=>row.status==='doing').length,2);
+ assert.ok(data.body.history.every(h=>data.items.some(item=>item.code===h.code)));
+ assert.equal(data.body.plans[0].public,false);
+ assert.equal(data.body.plans[0].tracks.length,2);
+ assert.ok(!Object.hasOwn(data,'rev'));
+ assert.ok(!raw.includes('passwordHash'));
+ const normal=await get('/demo',{ 'accept-encoding':'identity' });
+ assert.equal(normal.headers.get('content-encoding'),null);
+ assert.equal((await normal.text()).length,html.length);
+});
+test('로그인 사용자의 소개 화면은 기존 종합현황으로 안내한다',()=>{
+ const page=mountHome({get(){}},{html:''});
+ assert.ok(page(false).includes('>로그인<'));
+ assert.ok(page(true).includes('>종합현황<'));
+ assert.ok(!page(true).includes('href="/login"'));
+ assert.ok(page(true).includes('href="/demo"'));
+});
+test('체험 중 저장, 새로고침과 계정 작업은 실제 세션을 사용하지 않는다',async()=>{
+ const sample={trial:true,body:{active:'main'},tracks:[],items:[]};
+ const document={getElementById:()=>({textContent:JSON.stringify(sample),remove(){}})};
+ const dataset={trackNames:{},courses:[]};
+ let calls=0,reloads=0;
+ const source=readFileSync(new URL('../campus-sync.js',import.meta.url),'utf8');
+ const store=runInNewContext(source+'\ncampusStore',{document,dataset,location:{reload(){reloads++}},fetch:()=>{calls++}});
+ store.save({active:'temporary'});
+ await store.flush();
+ assert.equal(JSON.parse(store.load()).active,'temporary');
+ assert.equal(store.data.body.active,'main');
+ for(const name of ['save','manage','check','logout','issue'])await assert.rejects(store.request(name),/체험 화면/);
+ store.reset();
+ assert.equal(reloads,1);
+ assert.equal(calls,0);
+});

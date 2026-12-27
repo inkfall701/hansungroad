@@ -52,6 +52,18 @@ const campusStore=(()=>{
    for(const t of data.tracks)dataset.trackRules[t].credits=r.trackMin;
  }
  if(data.body?.profile)rules(data.body.profile.entry);
+ if(data.trial===true){
+  // Leave the signed-in tab's cookie, saves and logout handler untouched.
+  const request=async(name,body)=>{
+   if(name!=='career-context')throw Error('체험 화면에서는 계정 작업을 할 수 없어요.');
+   const {careerContext}=await import('/home/grounding.js');
+   const response=await fetch('/api/v1/public/career-market',{credentials:'omit',cache:'no-store'});
+   if(!response.ok)throw Error('채용 정보 조회 실패');
+   const feed=await response.json();
+   return careerContext(matcher69,state,data.items,()=>feed,body);
+  };
+  return {data,real,rules,request,label,load:()=>last,save:body=>{last=JSON.stringify(body)},flush:async()=>{},reset:()=>location.reload()};
+ }
  async function reset(){try{save(null);await flush();location.replace('/')}catch(e){alert(e.message)}}
  window.addEventListener('beforeunload',ev=>{if(pending!==null||running){ev.preventDefault();ev.returnValue=true;}});
  window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});

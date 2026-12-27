@@ -7,6 +7,7 @@ import {mountAcademic} from './academics.mjs';
 import {mountExternal} from './external-activities.mjs';
 import {mountMarket} from './career-market.mjs';
 import {careerContext} from './career-grounding.mjs';
+import {mountHome} from './home/site.mjs';
 import {mountPrograms,asActivity} from './programs.mjs';
 import {progress,recommend} from './guide.mjs';
 import {selectAdvice13} from './ui12/eligibility.mjs';
@@ -70,6 +71,7 @@ function loginPage(ui){
  return shell.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace(/<title>.*?<\/title>/,'<title>HSU HEXA</title><meta name="application-version" content="'+ui.version+'">')
  .replace(/<section>[\s\S]*?<\/section>/,form).replace(/<footer>[\s\S]*?<\/footer>/,'<footer>HSU HEXA · 진로 로드맵</footer>')
  .replaceAll('한성로드','HSU HEXA').replaceAll('HANSUNG ROAD','HSU e-Advisor')
+ .replace(/(?:<footer>[^]*?<\/footer>)?\s*<\/main>/,'<footer><a href="/home" style="color:inherit">HSU HEXA 홈으로</a></footer></main>')
  .replace('</body>','<script src="/campus-login.js"></script></body>');
 }
 
@@ -128,8 +130,10 @@ export function mountCampus(app,ui,index,assets){
   cache={until:Date.now()+30000,items:[...saved,...official],rules,tracks,sources,categories};
   return cache;
  }
+ const landing=mountHome(api,{html,careerModel,notices:()=>notices().map(asActivity),external,safe});
  const home=run(async(req,res)=>{
   const u=await current(db,token(req));
+  if(req.path==='/home'||req.path==='/home/'||(!u&&!req.path.startsWith('/login')))return res.type('html').send(landing(!!u));
   if(!u)return res.type('html').send(login);
   const [space,reference]=await Promise.all([readSpace(db,u),common()]);
   const kept=new Set([...(space.body?.history||[]),...(space.body?.plans||[]).flatMap(p=>p.entries)].map(x=>x.code));
@@ -138,7 +142,7 @@ export function mountCampus(app,ui,index,assets){
     items:reference.items.filter(c=>!c.retired||(u.manager&&c.kind==='COURSE')||kept.has(c.code))};
   res.type('html').send(html.replace('<body>',()=>'<body><script type="application/json" id="campusData">'+safe(data)+'</script>'));
  });
- api.get(['/', '/index.html','/login','/login.html'],home);
+ api.get(['/', '/index.html','/home','/login','/login.html'],home);
  // The browser never submits an email. Only server-provisioned virtual identities may start a session.
  api.post(['/api/v1/auth/register','/api/v1/auth/login'],(_req,res)=>res.status(403).json({error:'가상 계정 로그인만 지원해요.'}));
  const attempts=new Map();
