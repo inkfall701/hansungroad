@@ -175,46 +175,92 @@ function electiveNote53(free){
  return '<details class="elective53" id="requirement-elective" name="graduation-requirements"><summary><b>일선·일교</b><span>'+goal+'</span><strong>'+amount+'</strong></summary>'+
   '<p>취득 → 계획 포함'+(free.target?' / 목표':'')+' 순서예요. '+rule+' 일교는 교양학점에도 포함될 수 있어요. 이 목표는 졸업 판정에 사용하지 않아요.</p></details>'
 }
+// A shared foundation can fill only one track's total. If it is still
+// unassigned, illustrate one allocation, as in the track simulator.
+function sharedTrack62(model){
+ const shared=model.detail12.checks.find(([name])=>name==='공통 전공기초')
+ if(!shared)return null
+ const tracks=model.detail12.after?.tracks||[]
+ const owner=tracks.findIndex(t=>t.foundation>=shared[3])
+ if(owner>=0)return owner
+ const space=i=>{
+  const row=model.rows.find(r=>r.id==='track'+(i+1))
+  const req=model.detail12.checks.find(([name])=>name==='제'+(i+1)+'트랙 전공필수')
+  return row?.short==null?-Infinity:row.short-(req?Math.max(0,req[3]-req[2]):0)
+ }
+ return space(1)>space(0)?1:0
+}
 function summary18(model,free){
  const missing=model.m.confirmed121?.missing||[]
+ const shared=sharedTrack62(model)
+ const aliases={'전공기초':'전기','공통 전공기초':'공통 전기','전공필수':'전필','교양필수':'교필','선택필수교양':'선필교','선필교 영역':'선필교'}
+ const compare=(a,b,n,unit)=>'취득 '+fmtNum(a)+' → 계획 포함 '+fmtNum(b)+' / '+fmtNum(n)+unit
  const groups=model.rows.map(r=>{
   const index=['track1','track2'].indexOf(r.id)
   const checks=model.detail12.checks.filter(([name])=>index>=0?
-   name.startsWith('제'+(index+1)+'트랙')||name==='공통 전공기초':
+   name.startsWith('제'+(index+1)+'트랙')||(name==='공통 전공기초'&&shared===index):
    r.id==='general'&&!/^(제|공통)/.test(name))
-  const known=r.actualRatio!=null&&r.projectedRatio!=null&&r.short!=null
+  const known=[r.actualRatio,r.projectedRatio,r.short].every(Number.isFinite)
   const reasons=[],details=[]
+  const addDetail=(label,abbr,unit,gap,value)=>{
+   const status=!known?'확인 필요':gap>0?fmtNum(gap)+unit+' 부족':'충족'
+   if(known&&gap>0)reasons.push(abbr+' '+fmtNum(gap)+unit)
+   details.push('<li class="field62"><span>'+esc(label)+'</span><strong class="'+(!known?'pending':gap>0?'lack':'met')+'">'+status+'</strong><small>'+value+'</small></li>')
+  }
+  // Only credit deficits consume the total. A missing area or named
+  // course may be satisfied by the same credits as the distribution.
+  let remaining=r.short,earnedGap=Math.max(0,r.target-r.earned)
   for(const [name,a,b,n] of checks){
    const label=name.replace(/^제[12]트랙 /,'')
    const unit=name.includes('영역')?'영역':'학점'
-   if(known&&b<n){
-    const gap=n-b
-    reasons.push(label==='전공필수'&&gap<=r.short?'전필 '+gap+'학점 포함':label+' '+gap+unit+' 부족')
+   const gap=Math.max(0,n-b)
+   if(unit==='학점'){
+    remaining-=gap
+    earnedGap-=Math.max(0,n-a)
    }
-   details.push('<li><span>'+esc(label)+'</span><b>'+a+' → '+b+' / '+n+unit+'</b></li>')
+   addDetail(label,aliases[label]||label,unit,gap,known?compare(a,b,n,unit):'이수 내역을 확인해 주세요.')
+  }
+  if(known&&checks.length){
+   const track=index>=0,split=track&&checks.some(([name])=>name.endsWith('전공필수'))
+   // Use the cohort's elective split only if the rule and both totals
+   // match it. Excess compulsory credits or a shared foundation can
+   // change the remainder without changing the recorded course category.
+   const block=split&&model.m.confirmed121?.targets?.majorPrograms?.['융합전공 I']?.[index]
+   const simple=shared===null&&block?.length===3&&block[0]+block[1]+block[2]===r.target&&
+    ['전공기초','전공필수'].every((key,i)=>checks.some(([name,a,b,n])=>name.endsWith(key)&&n===block[i]&&a<=n&&b<=n))
+   const label=simple?'전공선택':split?'전공선택 등':track?'추가 전공':'교양 자율선택'
+   if(split||remaining>0||earnedGap>0){
+    const progress=simple?compare(r.earned-checks.reduce((v,c)=>v+c[1],0),r.expected-checks.reduce((v,c)=>v+c[2],0),block[2],'학점'):
+     '남은 학점 · 취득 기준 '+fmtNum(Math.max(0,earnedGap))+' → 계획 후 '+fmtNum(Math.max(0,remaining))+'학점'
+    addDetail(label,split?'전선':label,'학점',Math.max(0,remaining),progress)
+   }
+  }
+  if(shared!==null&&index>=0){
+   const pending=model.detail12.checks.some(([name,,b,n])=>name==='공통 전공기초'&&b<n)
+   details.push('<li class="note62">공통 전기는 두 트랙 중 한 곳에서만 이수해요. '+(pending?'제'+(shared+1)+'트랙에 배정한 예시예요.':'각 트랙의 총학점 기준은 그대로예요.')+'</li>')
   }
   if(r.id==='general'&&missing.length){
-   if(!reasons.some(x=>x.startsWith('교양필수')))reasons.push('교양필수 '+missing.length+'과목 이수 확인')
-   details.push('<li>확인할 과목 · '+esc(missing.join(', '))+'</li>')
+   if(!reasons.some(x=>x.startsWith('교필 ')))reasons.push('교필 '+missing.length+'과목 확인')
+   details.push('<li class="note62">교양필수 이수 확인 · '+esc(missing.join(', '))+'</li>')
   }
   if(known&&r.required?.length>r.expectedRequired)reasons.push('지정 과목 '+(r.required.length-r.expectedRequired)+'개 부족')
   const tag=!known?r.status:r.short>0?fmtNum(r.short)+r.unit+' 부족':
    reasons.length?'세부 요건 확인':r.status
   const tone=!known?'':r.short>0||reasons.length?'orange':r.status==='취득 충족'?'green':'blue'
   const meter=known?`<span class="dual-progress" role="img" aria-label="취득 ${percentText(r.actualRatio)}, 계획 포함 ${percentText(r.projectedRatio)}"><i class="projection" style="width:${r.projectedRatio}%"></i><i class="confirmed" style="width:${r.actualRatio}%"></i></span><b aria-hidden="true">${percentText(r.projectedRatio)}</b>`:'—'
-  const summary=reasons.length>2?reasons[0]+' 외 '+(reasons.length-1)+'건':reasons.join(' · ')
+  const summary=reasons.length?'<small class="gaps62">'+reasons.map(x=>'<span>'+esc(x)+'</span>').join(' ')+'</small>':''
   const jump=index>=0&&model.graduation[index]?'<button type="button" class="review-jump51" data-grad-review aria-controls="review-track'+(index+1)+'">제'+(index+1)+'트랙 졸업심사 보기 ↓</button>':''
   const amount=(label,value)=>`<span class="amount53"><small>${label}</small><span>${value==null?'—':'<b>'+fmtNum(value)+'</b>'+r.unit}</span></span>`
-  const row=`<span class="label53"><b>${esc(r.label)}</b>${details.length?'<small>'+esc(summary||'세부 이수 기준')+'</small>':''}</span>
+  const row=`<span class="label53"><b>${esc(r.label)}</b>${summary}</span>
    ${amount('취득',r.earned)}${amount('계획 포함',r.expected)}${amount('졸업 기준',r.target)}
    <span class="progress53">${meter}</span><span class="tag ${tone}">${esc(tag)}</span>`
   const body=details.length?`<details name="graduation-requirements"><summary class="line18">${row}</summary>
-    <div class="checks53"><small>취득 → 계획 포함 / 기준${index>=0?' · 전공기초와 전공필수는 트랙 합계에 포함돼요.':''}</small>
+    <div class="checks53"><small>${index>=0?'전기·전필을 채운 뒤 트랙 총학점까지 남는 학점은 전선으로 채울 수 있어요.':'교필·선필교를 채운 뒤 남은 교양학점은 자율선택으로 표시해요. 선필교 영역 수는 별도로 확인해요.'}</small>
     <ul>${details.join('')}</ul>${jump}</div></details>`:`<div class="line18">${row}</div>${jump}`
   return `<section id="requirement-${r.id}" tabindex="-1">${body}</section>`
  }).join('')
  return `<div class="grad18"><div class="line18 head53" aria-hidden="true">
-  <span>이수 구분</span><span>취득</span><span>계획 포함</span><span>졸업 기준</span><span>예상 달성률</span><span>상태</span>
+  <span>이수 구분 · 부족 내역</span><span>취득</span><span>계획 포함</span><span>졸업 기준</span><span>예상 달성률</span><span>계획 후 상태</span>
   </div>${groups}</div>${electiveNote53(free)}`
 }
 function warnings18(issues){

@@ -118,7 +118,7 @@ test('졸업요건 종합분석은 레이더 없이 취득, 계획 포함, 기�
  assert.equal((panel.match(/<section id="requirement-/g)||[]).length,5)
  assert.equal((panel.match(/data-grad-review/g)||[]).length,2)
  assert.equal((panel.match(/name="graduation-requirements"/g)||[]).length,4)
- assert.match(panel,/전필 9학점 포함/)
+ assert.match(panel,/전필 9학점<\/span> <span>전선 3학점/)
  assert.ok(panel.indexOf('일선·일교')>panel.lastIndexOf('</section>'))
 })
 test('세부 요건 부족과 확인 불가능한 충족률을 구분한다',()=>{
@@ -127,12 +127,62 @@ test('세부 요건 부족과 확인 불가능한 충족률을 구분한다',()=
   rows:[{id:'general',label:'교양학점',unit:'학점',target:31,earned:31,expected:31,short:0,actualRatio:100,projectedRatio:100,status:'부족'},
    {id:'points',label:'비교과 포인트',unit:'pt',target:800,earned:5,expected:10,short:null,actualRatio:null,projectedRatio:null,status:'확인 필요'}]}
  const panel=ctx.summary18(model,{unknown:true})
- assert.match(panel,/교양필수 3학점 부족/)
+ assert.match(panel,/교양필수<\/span><strong class="lack">3학점 부족/)
  assert.match(panel,/세부 요건 확인/)
  assert.match(panel,/과목 &lt;A>/)
  assert.match(panel,/확인 필요/)
  assert.equal((panel.match(/class="dual-progress"/g)||[]).length,1)
  assert.doesNotMatch(panel,/NaN|undefined|null%/)
+})
+function gradGaps62(checks,rows,tracks=[]){
+ const model={m:{confirmed121:{targets:rules}},graduation:[],detail12:{checks,after:{tracks}},
+  rows:rows.map(([id,earned,expected,target,unknown])=>({id,label:id,unit:'학점',target,earned,expected,
+   short:unknown?null:Math.max(0,target-expected),actualRatio:Math.min(100,earned*100/target),
+   projectedRatio:unknown?null:Math.min(100,expected*100/target),status:unknown?'확인 필요':'취득 충족'}))}
+ const original=structuredClone(model)
+ const html=gradParts51().summary18(model,{unknown:true})
+ assert.deepEqual(model,original)
+ const blocks=[...html.matchAll(/<section id="requirement-(\w+)"[^>]*>(.*?)<\/section>/gs)]
+ return Object.fromEntries(blocks.map(([,id,body])=>[id,{summary:body.split('</summary>')[0],body}]))
+}
+test('두 트랙의 전기·전필·전선 부족분을 모두 노출하고 계획으로 채운 학점은 차감한다',()=>{
+ const checks=[['제1트랙 전공기초',0,0,3],['제1트랙 전공필수',3,6,15],
+  ['제2트랙 전공기초',3,3,3],['제2트랙 전공필수',3,3,15]]
+ const {track1,track2}=gradGaps62(checks,[['track1',12,18,39],['track2',21,21,39]])
+ assert.match(track1.summary,/전기 3학점.*전필 9학점.*전선 9학점/)
+ assert.match(track1.body,/전공선택<\/span>.*9학점 부족.*취득 9 → 계획 포함 12 \/ 21학점/)
+ assert.match(track2.summary,/전필 12학점.*전선 6학점/)
+ assert.doesNotMatch(track2.summary,/전기 |외 \d+건/)
+})
+test('선필교 학점과 영역 부족은 중복 합산하지 않고 나머지 교양학점만 자율선택으로 표시한다',()=>{
+ const checks=[['교양필수',10,10,13],['선택필수교양',9,12,15],['선필교 영역',2,3,4]]
+ const {general}=gradGaps62(checks,[['general',19,22,31]])
+ assert.match(general.summary,/교필 3학점.*선필교 3학점.*선필교 1영역.*교양 자율선택 3학점/)
+ assert.match(general.body,/1영역 부족/)
+ const met=gradGaps62([['교양필수',13,13,13],['선택필수교양',15,15,15],['선필교 영역',5,5,4]],[['general',28,28,31]])
+ assert.match(met.general.summary,/교양 자율선택 3학점/)
+ assert.doesNotMatch(met.general.summary,/교필|선필교/)
+})
+test('공통 전기는 두 트랙 중 한 곳에만 배정하고 이수 후에도 트랙 총학점은 유지한다',()=>{
+ const checks=[['공통 전공기초',0,0,3],['제1트랙 전공필수',15,15,15],['제2트랙 전공필수',15,15,15]]
+ const rows=[['track1',30,30,39],['track2',24,24,39]]
+ const pending=gradGaps62(checks,rows)
+ assert.match(pending.track1.summary,/전선 9학점/)
+ assert.doesNotMatch(pending.track1.summary,/공통 전기/)
+ assert.match(pending.track2.summary,/공통 전기 3학점.*전선 12학점/)
+ assert.match(pending.track2.body,/남은 학점 · 취득 기준 12 → 계획 후 12학점/)
+ const done=gradGaps62([['공통 전공기초',3,3,3],...checks.slice(1)],rows,[{foundation:3},{foundation:0}])
+ assert.match(done.track2.summary,/전선 15학점/)
+ assert.doesNotMatch(done.track2.summary,/공통 전기/)
+})
+test('세부 부족분이 합계보다 크거나 판정이 보류된 경우 전선 부족을 추정하지 않는다',()=>{
+ const checks=[['제1트랙 전공기초',3,3,3],['제1트랙 전공필수',9,9,15]]
+ const met=gradGaps62(checks,[['track1',39,42,39]])
+ assert.match(met.track1.summary,/전필 6학점/)
+ assert.doesNotMatch(met.track1.summary,/전선|0학점 부족/)
+ const unknown=gradGaps62(checks,[['track1',21,24,39,true]])
+ assert.match(unknown.track1.body,/확인 필요/)
+ assert.doesNotMatch(unknown.track1.body,/\d+학점 부족|NaN|전필 6학점/)
 })
 test('트랙 심사는 확인 상태와 증빙을 구별하고 중복 기준을 한 번만 보여준다',()=>{
  const ctx=gradParts51()
