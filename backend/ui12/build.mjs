@@ -3,6 +3,7 @@ import {statusOf} from '../programs.mjs'
 import {offering13,enrollmentKey13,visibleTerm13} from './eligibility.mjs'
 import {readFileSync} from 'node:fs'
 import {applyTrackSimulation22} from './track-sim.mjs'
+import {admissions83} from '../admission.mjs'
 import {weeklyBrowser29} from './weekly-model.mjs'
 import {careerMatcher69} from './career-fit.mjs'
 import {pathInput69} from './career-model.mjs'
@@ -21,6 +22,7 @@ function replaceBlock(s,start,end,replacement){
 export function apply12(path,s){
  switch(path){
  case 'src/core.js':
+  s=edit(s,'function valid32(x){','function valid32(x){prepareAdmission83(x?.profile);')
   // Existing records keep the semester in which they were added. Only additions
   // use today's placement rule, including ongoing cross-semester programs.
   s=edit(s,'x.term!==programTerm(PROGRAM_BY_ID[x.code])','!programRecordTerm61(PROGRAM_BY_ID[x.code],x.term)')
@@ -49,13 +51,13 @@ export function apply12(path,s){
   s=edit(s,'output[e.target.dataset.output]=e.target.checked;render()',
    "const key=e.target.dataset.output;output[key]=e.target.checked;render();document.querySelector('[data-output=\"'+key+'\"]')?.focus({preventScroll:true})")
   s=edit(s,"<p class=\"empty-sync\">학사 정보가 연결되면 여기에 표시돼요.</p>",
-   "<p class=\"empty-sync\">입학 연도와 트랙을 입력하면 로드맵을 시작할 수 있어요.</p>'+go('내 정보 등록','settings','primary')+'")
-  s=replaceBlock(s,'function termPicker(t){','const views=',asset('profile.js')+'\n')
+   "<p class=\"empty-sync\">입학 연도와 소속을 등록하면 로드맵을 시작할 수 있어요.</p>'+go('내 정보 등록','settings','primary')+'")
+  s=replaceBlock(s,'function termPicker(t){','const views=',[asset('profile.js'),admissions83.toString(),asset('admission-form.js'),''].join('\n'))
   s=replaceBlock(s,"else if(['pyear','psemester','pexnum','pextra','pseason'].includes(id))","else if(id==='leavetype')",'')
   s=replaceBlock(s,"if(e.target.id!=='profileform')return;","});let dragged=null;",
    "if(e.target.id!=='profileform')return;e.preventDefault();saveProfile66()")
   s=replaceBlock(s,'const profileFields=',"page==='portfolio'?['portfolio'",
-   "const profileFields=['pname','pentry','pcalyear','pcalsem','pcurrent','ptrack1','ptrack2'];\n"+
+   "const profileFields=['pname','pentry','pcalyear','pcalsem','pcurrent','pcollege','punit','ptrack1','ptrack2'];\n"+
    "function draftGroup(){return page==='profileEdit'||page==='settings'&&!state.setupDone?['profile',profileFields]:")
   s=edit(s,"for(const [id,v] of Object.entries(vals)){const el=$(id);",
    "for(const [id,v] of Object.entries(g[0]==='profile'?profileDraft66(vals):vals)){if(!g[1].includes(id))continue;const el=$(id);")
@@ -121,7 +123,7 @@ export function apply12(path,s){
   s=edit(s,'return {done,current,proposed,accepted,held,pending,issues};','normalizePlans121(done,accepted,held,issues);return {done,current,proposed,accepted,held,pending,issues};')
   return [browserProgress(),offering13,enrollmentKey13,visibleTerm13].join('\n')+'\n'+s+'\n'+asset('rules.js')+'\n'+asset('sync.js')+'\n'+asset('simulation.js')
  case 'src/analytics.js':
-  s=edit(s,'function basisNotice(model){','function basisNotice(model){if(state.profile.tracksPending)return "";')
+  s=edit(s,'function basisNotice(model){','function basisNotice(model){if(state.profile.tracksPending)return "";if(state.profile.admissionPolicy&&!model.basis)return "<p>해당 학번 또는 이수 유형의 졸업 심사 기준이 확인되기 전에는 판정을 보류해요.</p>";')
   s=edit(s,'const knownTarget=basis&&','const knownTarget=(basis||(state.profile.tracksPending&&Number(state.profile.entry)===Number(dataset.ruleYear)&&!id.startsWith("track")))&&')
   s=edit(s,'const desc=r.required?`필수 ${r.doneRequired}/${r.required.length}개`:', 'const desc=r.track?majorText(r):')
   s=edit(s,'r.required?`<small>필수 ${r.doneRequired}/${r.required.length}개 완료 · 예상 ${r.expectedRequired}개</small>`','r.track?`<small>${majorText(r)}${r.major?" · 계획 포함 "+r.major.expected+"학점":""}</small>`')
@@ -136,7 +138,7 @@ export function apply12(path,s){
   return edit(s,'return {rows,basis,gap,retake,m,p};','return adjust12({rows,basis,gap,retake,m,p});').replace('학점·필수과목 중 낮은 값','학점 비율 표시 · 세부 기준은 판정에 별도 반영')
  case 'src/road-ui.js':
   s=edit(s,'esc(state.profile.goal)','esc(p.aim||state.profile.goal)')
-  s=edit(s,"esc(p.tracks.join(' · '))} / ${esc(p.aim||state.profile.goal)","esc([p.tracks.filter(Boolean).join(' · ')||'트랙 미선택',p.aim||state.profile.goal].filter(Boolean).join(' / '))")
+  s=edit(s,"esc(p.tracks.join(' · '))} / ${esc(p.aim||state.profile.goal)","esc([p.tracks.filter(Boolean).join(' · ')||pendingLabel83(),p.aim||state.profile.goal].filter(Boolean).join(' / '))")
   s=edit(s,"data-action=\"${e.historyOnly?'nav:history':'detail'}\"",
    "data-action=\"${e.historyOnly?(c.cr?'historycourse58':'nav:history'):'detail'}\" data-code=\"${esc(e.code)}\" data-term=\"${e.term}\"")
   s=edit(s,'year,...p.entries.map(e=>yearOf(e.term))','year,...(p.external17||[]).map(e=>yearOf(e.term)),...p.entries.map(e=>yearOf(e.term))')
@@ -164,7 +166,8 @@ export function apply12(path,s){
   s=edit(s,"let trackCourseFilter='all'","let trackCourseFilter='taken'")
   return replaceBlock(s,'function progressMark(s){',null,asset('history.js'))
  case 'src/workspace.js':
-  s=edit(s,"const currentLine=()=>","const currentLine=()=>state.profile.tracksPending?`<div class=\"context-strip\"><div><b>${esc(state.profile.name)} · ${esc(state.profile.admissionUnit)}</b><small>트랙 미선택 · 1학년 2학기에 신청하고 2학년부터 적용돼요.</small></div>${go('내 정보','settings','sm')}</div>`:")
+  s=edit(s,"const currentLine=()=>","const currentLine=()=>state.profile.tracksPending?admissionLine83():")
+  s=s.replace('입학 연도와 두 트랙을 설정하면','입학 연도와 소속을 등록하면')
   s='let records13=false;\n'+s
   s=replaceBlock(s,'function settingsView(){','const workspaceViews=',
    [asset('mypage.js'),asset('career-pages.js'),asset('career-fields.js'),asset('career-paths.js'),careerMatcher69.toString(),pathInput69.toString(),
@@ -219,7 +222,7 @@ export function apply12(path,s){
   s=edit(s,"const missing32=r=>","const missing32=r=>r.subMissing||")
   return edit(s,"${B(fav?'★ 현재 메뉴 해제':'☆ 현재 메뉴 저장','star')}",'')
  case 'src/home.js':
-  s=edit(s,"esc(p.tracks.join(' / '))","esc(state.profile.tracksPending?state.profile.admissionUnit+' · 트랙 미선택':p.tracks.join(' / '))")
+  s=edit(s,"esc(p.tracks.join(' / '))","esc(state.profile.tracksPending?state.profile.admissionUnit+' · '+pendingLabel83():p.tracks.filter(Boolean).join(' / '))")
   s=edit(s,"if(!model.basis)a.push","if(!model.basis&&!state.profile.tracksPending)a.push")
   // The activity helpers live in the home view closure. Pass those exact
   // validators to the planner rather than duplicating source and expiry rules.

@@ -103,9 +103,10 @@ function adjust12(model){
  model.graduation=model.m.confirmed121?.graduation||[]
  if(state.profile.tracksPending){
   model.graduation=[]
+  const exempt=state.profile.admissionCollege==='미래플러스대학'&&state.profile.entry===2026
   for(const r of model.rows)if(r.id==='track1'||r.id==='track2'){
-   r.label='제'+r.id.slice(-1)+'트랙 · 미선택'
-   r.status='선택 전'
+   r.status=exempt?'해당 없음':'선택 전'
+   r.label='제'+r.id.slice(-1)+'트랙 · '+(exempt?'해당 없음':'미선택')
   }
  }
  if(!model.basis)return model

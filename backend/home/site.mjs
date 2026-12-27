@@ -5,9 +5,17 @@ import {material,describe,makeRules,sources,tracks,years,categories} from '../sc
 import {trialStudent} from '../showcase.mjs';
 
 const read=file=>readFileSync(new URL(file,import.meta.url));
-export function mountHome(api,{html,careerModel,notices,external,safe}){
+export function mountHome(api,{html,careerModel,notices,external,safe,version=''}){
  const page=read('index.html').toString();
- const signedIn=page.replace('>로그인<','>종합현황<').replaceAll('href="/login"','href="/"');
+ const fragment=(title,name)=>page
+  .replace('<title>','<title>'+title+' · ')
+  .replace(/<main id="content" class="wrap">[\s\S]*?<\/main>/,()=>'<main id="content" class="wrap">'+read(name).toString()+'</main>');
+ const pages={
+  intro:page.replace('href="/home">소개','href="/home" aria-current="page">소개'),
+  guide:fragment('사용법','guide.html').replace('href="/home/guide">','href="/home/guide" aria-current="page">'),
+  login:fragment('로그인','entry.html').replace('href="/login">','href="/login" aria-current="page">')
+   .replace('</head>','<meta name="application-version" content="'+version+'"></head>')
+ };
  for(const [path,type,file] of [
   ['main.css','css'],['main.js','js'],['demo.js','js'],['logo.svg','svg'],
   ['grounding.js','js','../career-grounding.mjs'],['campus-2539663.png','png']
@@ -48,5 +56,6 @@ export function mountHome(api,{html,careerModel,notices,external,safe}){
    res.status(503).type('html').send('<!doctype html><html lang="ko"><meta charset="utf-8"><title>HSU HEXA</title><p>체험 화면을 준비 중입니다. 잠시 후 다시 시도해 주세요.</p><a href="/home">홈으로 돌아가기</a></html>');
   }
  });
- return authenticated=>authenticated?signedIn:page;
+ return (authenticated,view='intro')=>authenticated?
+  pages[view].replaceAll('href="/login"','href="/"').replace('HEXA 시작하기','종합현황으로'):pages[view];
 }

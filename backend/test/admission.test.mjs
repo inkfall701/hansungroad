@@ -1,0 +1,98 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {runInNewContext} from 'node:vm'
+import {admissions83,checkAdmission83} from '../admission.mjs'
+import {writeSpace} from '../spaces.mjs'
+
+function student(year,r,term=1,track1='',track2=''){
+ const profile={name:'예시',entry:year,admissionPolicy:1,admissionUnit:r.unit,admissionCollege:r.college,current:term,studyTerm:term,track1,track2,tracksPending:term<3||r.type==='department'}
+ return {setupDone:true,timelineBase:year,active:'a',profile,history:[],plans:[{id:'a',entries:[],leave:[],tracks:[track1,track2],versions:[]}]}
+}
+const rules=admissions83(2026),next=admissions83(2027)
+test('학번별 7개 단과대학 전체 모집단위의 소속과 트랙 적용 학기',()=>{
+ for(const [year,policy] of [[2026,rules],[2027,next]]){
+  assert.equal(new Set(policy.rows.map(r=>r.college)).size,7)
+  assert.equal(new Set(policy.rows.map(r=>r.unit)).size,policy.rows.length)
+  for(const row of policy.rows){
+   const r=policy.get(row.unit)
+   for(const term of [1,1.5,2,2.5]){
+    const body=student(year,r,term)
+    assert.equal(checkAdmission83(null,body),'',r.unit)
+    body.plans[0].versions.push({tracks:['웹공학','빅데이터']})
+    assert.ok(checkAdmission83(null,body))
+    assert.ok(checkAdmission83(null,student(year,r,term,'웹공학','빅데이터')))
+    assert.equal(policy.stage(row.unit,term,year,term).active,false)
+   }
+   const active=policy.stage(row.unit,3,year+1,1)
+   if(row.type==='department'){
+    assert.ok(active.exempt&&!active.active)
+    assert.equal(checkAdmission83(null,student(year,r,3)),'')
+   }else{
+    assert.ok(active.active)
+    const a=r.first[0],b=r.optional?'':r.second.find(t=>t!==a)
+    assert.equal(checkAdmission83(student(year,r).profile,student(year,r,3,a,b)),'',r.unit)
+   }
+  }
+ }
+})
+test('정규 2학기 신청 기간은 한국 시간으로 확인하고 미공지 일정·휴학을 구분',()=>{
+ const at=(t,s=2,y=2026)=>rules.stage('IT공과대학',s,y,2,Date.parse(t+'+09:00')).phase
+ assert.equal(at('2026-11-02T09:59'),'신청 전')
+ assert.equal(at('2026-11-02T10:00'),'신청 기간')
+ assert.equal(at('2026-11-20T17:01'),'신청 마감')
+ assert.equal(at('2026-11-08T10:00',1),'신청 전')
+ assert.equal(at('2026-11-08T10:00',2,2027),'신청 공지 확인')
+ assert.doesNotMatch(next.stage('AI패션학부',2,2027,2).when,/11월/)
+})
+test('전공 지정, 자율전공, 모트랙 제외, 미래플러스대학 개편을 구분',()=>{
+ const ctx={admissions83,trackNames:{},trackRules:{}}
+ runInNewContext(readFileSync(new URL('../ui12/admission-form.js',import.meta.url),'utf8'),ctx)
+ ctx.prepareAdmission83({entry:2027,admissionPolicy:1})
+ assert.equal(ctx.trackRules['AI기계로봇공학과'].credits,null)
+ assert.ok(!Object.keys(ctx.trackNames).includes('AI기계로봇공학과'))
+ assert.deepEqual(rules.get('예술학부 · 서양화전공').first,['서양화전공'])
+ assert.deepEqual(rules.get('AI응용학과').first,['AI응용학과'])
+ const unrestricted=rules.get('상상력인재학부')
+ assert.ok(unrestricted.first.includes('자기설계전공')&&!unrestricted.first.includes('동양화전공'))
+ assert.ok(!rules.get('SW융합학과').second.includes('AI응용학과'))
+ assert.equal(rules.get('ICT디자인학부').optional,false)
+ assert.equal(rules.get('AI패션학부'),null)
+ assert.equal(next.get('AI디지털융합인재학부').second.length,4)
+ assert.equal(next.get('AI디지털융합인재학부').optional,true)
+ assert.equal(next.get('AI기계로봇공학과').type,'fixed')
+})
+test('실제 저장 경로가 신입생 소속 위조, 트랙 선반영과 잠금 해제를 거부',async()=>{
+ const db={$queryRaw:()=>[{rev:1}]}
+ const save=(body,incoming)=>writeSpace(db,{name:'example',incoming},{account:'example',body,rev:0})
+ const r=rules.get('글로벌패션산업학부')
+ const initial=student(2026,r)
+ assert.equal((await save(initial)).rev,1)
+ for(const mutate of [s=>delete s.profile.admissionPolicy,s=>s.profile.admissionCollege='IT공과대학',s=>s.profile.tracksPending=false,s=>s.profile.track1='패션디자인',s=>s.plans[0].tracks=['패션디자인','웹공학']]){
+  const copy=structuredClone(initial)
+  mutate(copy)
+  assert.equal((await save(copy,initial.profile)).status,400)
+ }
+ assert.equal((await save(student(2026,r,3,'웹공학','기업경영'),initial.profile)).status,400)
+ assert.equal((await save(student(2026,r,3,'패션디자인','기업경영'),initial.profile)).rev,1)
+})
+test('모집단위 선택부터 학적 반영까지 실제 입력 폼을 통해 진행',()=>{
+ const fields={},ctx={admissions83,esc:String,trackNames:{},storageDamage:false,heading:String,sourceAttempts:()=>[],actualBlocked:()=>false,
+  calendarSlot:(y,s)=>(y-2026)*2+s,ALL_TERMS:[1,1.5,2,2.5,3],$:k=>fields[k],applyProfile:p=>ctx.state.profile=p,
+  save:()=>true,navigate:()=>{},pendingHistory:()=>[],toast:msg=>assert.fail(msg)}
+ for(const file of ['admission-form.js','profile.js'])runInNewContext(readFileSync(new URL('../ui12/'+file,import.meta.url),'utf8'),ctx)
+ for(const year of [2026,2027])for(const r of admissions83(year).rows){
+  ctx.state={setupDone:false,profile:{current:1},drafts:{},history:[],plans:[{tracks:['','']}]}
+  const form={pentry:year,pcalyear:year,pcalsem:1,pcurrent:1,pname:'학생',pcollege:r.college,punit:r.unit}
+  const html=ctx.admissionFields83(form)
+  assert.ok(html.includes(r.unit))
+  assert.doesNotMatch(html,/id="ptrack[12]"/)
+  for(const [key,value] of Object.entries(form))fields[key]={value:String(value)}
+  ctx.saveProfile66()
+  assert.equal(ctx.state.profile.admissionUnit,r.unit)
+  assert.equal(ctx.state.profile.tracksPending,true)
+  assert.equal(checkAdmission83(null,ctx.state),'')
+  const advanced=ctx.admissionFields83({...form,pcurrent:3,pcalyear:year+1})
+  assert.equal(advanced.includes('id="ptrack1"'),r.type!=='department')
+ }
+})

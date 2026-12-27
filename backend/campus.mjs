@@ -61,26 +61,12 @@ export async function adminChange(db,b){
  return {error:'기준 연도, 학점, 출처 주소를 확인하세요.'};
 }
 
-function loginPage(ui){
- const shell=ui.files['login.html']||'<!doctype html><html lang="ko"><head><title>한성로드</title></head><body><main><section></section><footer></footer></main></body></html>';
- const form='<section><h1>로그인</h1><p>한성로드에서 발급한 가상 계정으로 시작하세요.</p>'+
- '<form id="signin" method="post" action="/session/login"><label for="student">학번</label><input id="student" name="id" autocomplete="username" placeholder="학번을 입력하세요" maxlength="23" required>'+
- '<label for="pass">비밀번호</label><input id="pass" name="password" type="password" autocomplete="current-password" placeholder="비밀번호를 입력하세요" maxlength="128" required>'+
- '<button class="primary" type="submit">로그인</button></form>'+
- '<aside role="status">학교 계정과 연결되지 않습니다. 실제 학번이나 학교 비밀번호를 입력하지 마세요.</aside></section>';
- return shell.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace(/<title>.*?<\/title>/,'<title>HSU HEXA</title><meta name="application-version" content="'+ui.version+'">')
- .replace(/<section>[\s\S]*?<\/section>/,form).replace(/<footer>[\s\S]*?<\/footer>/,'<footer>HSU HEXA · 진로 로드맵</footer>')
- .replaceAll('한성로드','HSU HEXA').replaceAll('HANSUNG ROAD','HSU e-Advisor')
- .replace(/(?:<footer>[^]*?<\/footer>)?\s*<\/main>/,'<footer><a href="/home" style="color:inherit">HSU HEXA 홈으로</a></footer></main>')
- .replace('</body>','<script src="/campus-login.js"></script></body>');
-}
 
 export function mountCampus(app,ui,index,assets){
  const api=app.getHttpAdapter().getInstance(), db=app.get(DbService);
  const secure=process.env.NODE_ENV==='production';
  const cookie=secure?'__Host-hrdemo':'hrdemo';
  const options={path:'/',httpOnly:true,sameSite:'strict',secure};
- const login=loginPage(ui);
  for(const asset of ['campus-login.js','campus-sync.js','campus-ui.js','campus.css'])assets.set('/'+asset,read(asset));
  const raw=assets.get('/src/core.js');
  let core=raw.replaceAll('localStorage.getItem(storageKey)','campusStore.load()')
@@ -130,11 +116,12 @@ export function mountCampus(app,ui,index,assets){
   cache={until:Date.now()+30000,items:[...saved,...official],rules,tracks,sources,categories};
   return cache;
  }
- const landing=mountHome(api,{html,careerModel,notices:()=>notices().map(asActivity),external,safe});
+ const landing=mountHome(api,{html,careerModel,notices:()=>notices().map(asActivity),external,safe,version:ui.version});
  const home=run(async(req,res)=>{
   const u=await current(db,token(req));
+  if(req.path==='/home/guide')return res.type('html').send(landing(!!u,'guide'));
   if(req.path==='/home'||req.path==='/home/'||(!u&&!req.path.startsWith('/login')))return res.type('html').send(landing(!!u));
-  if(!u)return res.type('html').send(login);
+  if(!u)return res.type('html').send(landing(false,'login'));
   const [space,reference]=await Promise.all([readSpace(db,u),common()]);
   const kept=new Set([...(space.body?.history||[]),...(space.body?.plans||[]).flatMap(p=>p.entries)].map(x=>x.code));
   const data={account:u.name,manager:u.manager,rev:space.rev,body:space.body,...reference,externalFeed:external(),
@@ -142,7 +129,7 @@ export function mountCampus(app,ui,index,assets){
     items:reference.items.filter(c=>!c.retired||(u.manager&&c.kind==='COURSE')||kept.has(c.code))};
   res.type('html').send(html.replace('<body>',()=>'<body><script type="application/json" id="campusData">'+safe(data)+'</script>'));
  });
- api.get(['/', '/index.html','/home','/login','/login.html'],home);
+ api.get(['/', '/index.html','/home','/home/guide','/login','/login.html'],home);
  // The browser never submits an email. Only server-provisioned virtual identities may start a session.
  api.post(['/api/v1/auth/register','/api/v1/auth/login'],(_req,res)=>res.status(403).json({error:'가상 계정 로그인만 지원해요.'}));
  const attempts=new Map();
