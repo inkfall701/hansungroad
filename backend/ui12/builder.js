@@ -96,7 +96,7 @@ function controls(v){
   <label>학기당 목표<select id="cap87">${options87([9,12,15,18].map(n=>[n,n+'학점']),s.cap)}</select></label></div>
   <button type="button" class="btn primary generate87" data-make="generate" ${!s.start?'disabled':''}>${v.rows.some(x=>x.auto)?'다시 추천받기':'추천안 만들기'}</button>
   <small>선택한 학기부터 정규학기 위주로 배치해요. 다시 추천해도 직접 담은 과목과 활동은 유지돼요.</small>`:
-  '<small>학기를 고르고 과목과 활동을 담아 보세요. 이수·수강 중인 과목은 자동으로 가져왔어요.</small>'}
+  '<small>배치 학기를 고른 뒤 ‘＋ 담기’를 눌러 보세요. 학기별 설계에서 담은 항목을 확인할 수 있어요.</small>'}
   ${trial?'<small class="trial87">체험 모드 · 새로고침하면 초기화돼요.</small>':''}
  </section>`
 }
@@ -146,26 +146,40 @@ function opportunities87(v){
 }
 function board87(v){
  const {engine,rows,term}=v
- const groups=new Map([1,2,3,4].map(y=>[y,[]]))
+ const past=new Map(),slots=[]
  for(const t of ALL_TERMS){
   const g=studyAt(engine.blank,t),y=yearOf(g),editable=engine.available.includes(t)
   const hs=state.history.filter(h=>h.term===t&&catalog[h.code]&&['done','doing'].includes(h.status))
   const added=rows.filter(r=>r.term===t)
-  if(t!==term&&!added.length&&!hs.length&&(!editable||t%1||y>4))continue
-  if(!groups.has(y))groups.set(y,[])
+  if(!editable&&!hs.length)continue
   const load=engine.load(t,rows)
-  const heading=`<span>${esc(short87(t))}</span><b>${load.credits}학점</b>`
-  const title=editable?`<button type="button" class="term87" data-make="term" data-value="${t}" aria-pressed="${t===term}" aria-label="${esc(calendarLabel(t))}에 담기">${heading}</button>`:`<div class="term87">${heading}</div>`
-  const prior=hs.length?`<details><summary>${hs.some(h=>h.status==='doing')?'수강 중':'이수 완료'} ${hs.length}건</summary>${hs.map(h=>'<div class="taken87">'+esc(catalog[h.code].name)+'</div>').join('')}</details>`:''
-  const items=added.map(r=>`<div class="tile87 ${r.auto?'auto87':''}">
-   <div><strong>${esc(r.name)}</strong><small>${r.auto?'AI 추천':'직접'} · ${r.cr?r.cr+'학점':label87(r.kind)}${r.cr&&!r.confirmed?' · 개설 미확정':''}</small>${r.auto?'<small>'+esc(r.why)+'</small>':''}</div>
-   <button type="button" data-make="remove" data-value="${rows.indexOf(r)}" aria-label="${esc(r.name)} 빼기">×</button>
-  </div>`).join('')
-  groups.get(y).push(`<div class="slot87 ${t===term?'active87':''}">${title}${prior}${items}${!items&&!prior?`<button class="emptyterm87" type="button" data-make="term" data-value="${t}">＋ 여기 담기</button>`:''}</div>`)
+  if(hs.length){
+   if(!past.has(y))past.set(y,[])
+   const title=hs.some(h=>h.status==='doing')?'수강 중':'이수 완료'
+   past.get(y).push(`<div><strong>${short87(t)} · ${title}</strong><div>${hs.map(h=>esc(catalog[h.code].name)).join(' · ')}</div></div>`)
+  }
+  if(!editable||t!==term&&!added.length&&(t%1||y>4))continue
+  const heading=`<span>${esc(termName(g))}</span><b>${load.credits}학점</b>`
+  const title=`<button type="button" class="term87" data-make="term" data-value="${t}" aria-pressed="${t===term}" aria-label="${esc(calendarLabel(t))}에 담기">${heading}</button>`
+  const prior=hs.length?`<small>이수·수강 중 ${hs.length}건 포함</small>`:''
+  const pending=added.some(x=>x.cr&&!x.confirmed)
+  const items=added.map(r=>{
+   const info=r.cr?[r.category,r.cr+'학점']:[label87(r.kind)]
+   const why=r.auto&&r.why!==r.category?'<small>'+esc(r.why)+'</small>':''
+   return `<div class="tile87 ${r.auto?'auto87':''}">
+    <div><strong>${esc(r.name)}</strong><small>${r.auto?'AI 추천':'직접'} · ${esc(info.join(' · '))}</small>${why}</div>
+    <button type="button" data-make="remove" data-value="${rows.indexOf(r)}" aria-label="${esc(r.name)} 빼기">×</button>
+   </div>`
+  }).join('')
+  slots.push(`<section class="slot87 ${t===term?'active87':''}">${title}<small>${calendarLabel(t)}${pending?' · 개설 미확정':''}</small>${prior}${items}
+   <button class="emptyterm87" type="button" data-make="term" data-value="${t}">＋ ${items?'더 담기':'여기 담기'}</button></section>`)
  }
+ const records=past.size?`<details class="records87" ${v.recordsOpen?'open':''}>
+  <summary>이수·수강 내역 <span>${[...past.keys()].map(y=>y<=4?y+'학년':'추가 학기').join(' · ')}　${engine.blank.entries.length}건</span></summary>
+  <div>${[...past.values()].flat().join('')}</div></details>`:''
  return `<section class="box87 board87"><div class="line87"><h2>학기별 설계 <span>${rows.length}건 추가</span></h2>
  <div class="legend87"><span>이수·수강</span><span>직접</span><span>AI 추천</span></div></div>
- <div class="years87">${[...groups].map(([y,list])=>`<section><h3>${y<=4?y+'학년':'추가 학기 '+(y-4)}</h3>${list.join('')||'<small>등록된 내역이 없어요.</small>'}</section>`).join('')}</div></section>`
+ ${records}<div class="years87">${slots.join('')}</div></section>`
 }
 function summary87(v){
  const q=v.engine.planOf(v.rows,v.s),{m,rows}=requirementModel(q)
@@ -204,6 +218,7 @@ function render87(){
 function paint87(v,reset=true){
  if(view!==v||page!=='builder'||!$('maker87'))return
  if(reset){v.pool=null;v.offset=0}
+ v.recordsOpen=$('maker87').querySelector('.records87')?.open
  $('maker87').outerHTML=html87(v)
 }
 function notice87(v,msg){
@@ -228,6 +243,7 @@ function add87(v,x){
   if(issue)return toast(issue)
  }else if(!activities(v,x.kind).some(r=>r.term===x.term&&(r.code||r.id)===(x.code||x.id)))return toast('공고 기간과 참여 조건을 다시 확인해 주세요.')
  v.rows.push({...x,id:x.id||uid()})
+ if(v.query===x.name)v.query=''
  notice87(v,calendarLabel(x.term)+'에 ‘'+x.name+'’ 항목을 담았어요.')
  v.pool=null
  paint87(v,false)
@@ -348,14 +364,14 @@ document.addEventListener('click',e=>{
  const {make,value}=b.dataset
  switch(make){
   case 'mode':v.mode=value;v.notice='';paint87(v);break
-  case 'type':v.kind=value;v.query='';v.category='';paint87(v);break
+  case 'type':v.kind=value;v.query='';v.category='';v.notice='';paint87(v);break
   case 'prev':case 'next':v.offset+=make==='prev'?-4:4;$('results87').innerHTML=results87(v);break
   case 'add':add87(v,v.list[Number(value)]);break
   case 'remove':remove87(v,Number(value));break
   case 'suggestion':{
    const x=v.suggestions?.[Number(value)]
    if(!x)return
-   v.term=x.term;v.kind=x.kind;v.query=x.name;v.category=''
+   v.term=x.term;v.kind=x.kind;v.query=x.name;v.category='';v.notice=''
    paint87(v)
    $('find87').closest('.find87').scrollIntoView({block:'center'})
    break

@@ -174,6 +174,8 @@ export function apply12(path,s){
   s=edit(s,"let trackCourseFilter='all'","let trackCourseFilter='taken'")
   return replaceBlock(s,'function progressMark(s){',null,asset('history.js'))
  case 'src/workspace.js':
+  s=edit(s,'대표 계획과 복사본을 선택하고 관리합니다.','저장한 로드맵을 열거나 대표 계획을 선택하세요.')
+  s=edit(s,"p.leaveScenario?'휴학 비교':'일반 계획'","p.leaveScenario?'휴학 비교':p.origin87==='ai'?'AI 추천':p.origin87==='manual'?'직접 설계':'일반 계획'")
   s=edit(s,"const currentLine=()=>","const currentLine=()=>state.profile.tracksPending?admissionLine83():")
   s=s.replace('입학 연도와 두 트랙을 설정하면','입학 연도와 소속을 등록하면')
   s='let records13=false;\n'+s
@@ -211,6 +213,7 @@ export function apply12(path,s){
   s=edit(s,'href="https://hsportal.hansung.ac.kr/" target="_blank" rel="noopener noreferrer">공식 인정 안내','href="https://hsportal.hansung.ac.kr/ko/certificate/national" target="_blank" rel="noopener noreferrer">공식 인정 안내')
   return s+'\n'+asset('links.js')
  case 'src/decision.js':
+  s=edit(s,'<div>비교안 편집 · \'+esc(plan().name)',"<div>'+(plan().scenarioKind||plan().leaveScenario?'비교안 편집':'로드맵 편집')+' · '+esc(plan().name)")
   // Keep stable option indexes for leave, career and credit scenarios.
   s=edit(s,"$('kind32').onchange=()=>{","if(state.profile.tracksPending)for(const i of [4,5]){const o=$('kind32').options[i];o.disabled=o.hidden=true} $('kind32').onchange=()=>{")
   s=edit(s,"if(i===4||i===5){if(!$('track32').value)","if(i===4||i===5){if(state.profile.tracksPending)return toast('아직 트랙 신청 전이에요.');if(!$('track32').value)")
