@@ -26,7 +26,7 @@ test('웹 화면, 정적 파일과 API는 같은 주소로 동작한다', async 
   const entry = await get('/');
   assert.match(entry.headers.get('cache-control'),/no-store/);
   const start = await entry.text();
-  assert.match(start,/href="\/demo"/);
+  assert.doesNotMatch(start,/href="\/demo"|체험하기/);
   assert.match(start,/href="\/login"/);
   assert.doesNotMatch(start,/id="signin"|campusData|campus-sync/);
   assert.equal(await (await get('/preview/?old=1')).text(),start);
@@ -34,6 +34,7 @@ test('웹 화면, 정적 파일과 API는 같은 주소로 동작한다', async 
   const login = await (await get('/login')).text();
   assert.notEqual(start,login);
   assert.match(login,/id="signin"/);
+  assert.match(login,/href="\/demo"/);
   assert.match(login,/<label for="student">학번<\/label>/);
   assert.match(login,/<label for="pass">비밀번호<\/label>/);
   assert.match(login,/가상 계정/);
