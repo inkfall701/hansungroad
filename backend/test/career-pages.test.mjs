@@ -5,6 +5,7 @@ import {runInNewContext} from 'node:vm'
 import {material,describe} from '../school.mjs'
 import {showcase} from '../showcase.mjs'
 import {validState} from '../spaces.mjs'
+import {exams} from '../career-market.mjs'
 import {careerMatcher69} from '../ui12/career-fit.mjs'
 import {courseMatcher69,pathInput69} from '../ui12/career-model.mjs'
 import trained from '../ui12/career-trained.json' with {type:'json'}
@@ -216,4 +217,49 @@ test('기기 AI에는 기술 및 자격증 명칭만 추가하며 공고 원문�
  assert.match(calls.prompt,/PostgreSQL/)
  assert.match(calls.prompt,/CKA/)
  assert.doesNotMatch(calls.prompt,/외부기업|외부문장/)
+})
+test('16개 분야의 각 진로 방향에 5년 진행 순서와 실습 예시 10개, 완료 기준이 표시된다',()=>{
+ const {ctx,p}=fixture()
+ const areas=runInNewContext('areas68.map(a=>a[0])',ctx)
+ assert.equal(areas.length,16)
+ const examples=new Set()
+ for(const area of areas){
+  const variants=new Set()
+  for(const route of ['work','research','startup']){
+   const c=ctx.careerPlan68(p,{area,route,goal:''})
+   const html=ctx.steps68(c.steps,c)
+   assert.equal((html.match(/class="phases73"/g)||[]).length,5)
+   assert.equal((html.match(/<h4><span>/g)||[]).length,15)
+   assert.equal((html.match(/class="check73"/g)||[]).length,5)
+   const projects=[...html.matchAll(/<div><b>([^<]+)<\/b><p>([^<]+)<\/p>/g)]
+   assert.equal(projects.length,10)
+   for(const [,title,action] of projects){
+    examples.add(title)
+    assert.ok(action.length>20&&action.split('.').filter(s=>s.trim()).length>=2,title)
+   }
+   variants.add(html.match(/<h4><span>1<\/span>([^<]+)/)[1])
+   assert.doesNotMatch(html,/undefined|null|class="exam73"/)
+  }
+  assert.equal(variants.size,3)
+ }
+ assert.equal(examples.size,160)
+ assert.match(ctx.exportView(),/마지막 한 자리 예약/)
+ assert.doesNotMatch(ctx.printBody68(p,{career:false}),/class="phases73"/)
+})
+test('시험은 검증한 출처와 직무에 맞게 한 번만 배치하고 갱신이 늦은 시험은 준비 목록에서 제외한다',()=>{
+ const {ctx,p}=fixture(),checked=new Date().toISOString()
+ ctx.sample73={jobs:[],certs:exams.map(row=>({...row,checked})),status:[]}
+ runInNewContext('feed71=sample73',ctx)
+ for(const exam of exams){
+  const c=ctx.careerPlan68(p,{goal:'',area:exam.areas[0],route:'work'})
+  const html=ctx.steps68(c.steps,c)
+  assert.equal(html.split('선택 자격 · '+exam.name+' ↗').length,2,exam.name)
+  assert.ok(html.includes(exam.url))
+  assert.doesNotMatch(html,/공식 예시 문항을 풀고/)
+ }
+ ctx.sample73.certs.find(x=>x.id==='q1320').stale=true
+ const report=ctx.exportView()
+ assert.doesNotMatch(report,/정보처리기사|전산회계운용사2급|data-year73/)
+ assert.match(report,/Associate Cloud Engineer/)
+ assert.match(report,/AWS Certified Solutions Architect/)
 })
