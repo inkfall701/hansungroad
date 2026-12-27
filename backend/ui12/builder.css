@@ -142,6 +142,11 @@
 .focus89 .line89 b{font-size:13px;color:#205994}
 .focus89 .line89 button{font-size:12.5px;color:#1559ab;border-bottom:1px solid #bed5ef;flex:none;padding:0}
 .focus89 strong{display:block;font-size:17px;margin:3px 0}
+.focus89 .career-row101{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px;padding:10px 0;overflow-wrap:anywhere}
+.career-row101+.career-row101{border-top:1px solid #dbe6f4}
+.career-row101>span{color:#205994;background:#e1edfc;padding:3px 7px;border-radius:6px;font-size:13px;font-weight:700}
+.career-row101>div>span{color:var(--grey87);font-size:13px}
+.focus89 .career-row101 strong{font-weight:700;color:var(--nav87);margin:0}
 @container (max-width:940px){
  .fields89{grid-template-columns:repeat(3,minmax(0,1fr))}
  .maker87 .fields89 .choice89{flex-direction:row;align-items:center;padding:14px 12px}

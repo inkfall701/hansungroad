@@ -50,6 +50,7 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
  const legacyMarkup=ctx.actions.html87(target)
  assert.equal(target.step,3)
  assert.match(legacyMarkup,/학기별 설계/)
+ assert.doesNotMatch(legacyMarkup,/career-row101/)
  assert.match(legacyMarkup,/수정사항 저장/)
  assert.doesNotMatch(legacyMarkup,/어떤 분야에 관심이 있나요/)
  assert.ok(legacyMarkup.includes(state.plans[0].name))
@@ -463,6 +464,11 @@ for(let i of [1,2]){
  assert.ok(shared)
  const alternate=shared.assignments.find(a=>a.track!==shared.track).track
  assert.equal(page39(modal,1,shared.code,alternate).rows[0].track,alternate)
+ for(const [term,title] of [[1,'1학기'],[1.5,'여름 계절학기'],[2,'2학기'],[2.5,'겨울 계절학기'],[3,'1학기']]){
+  const list=calendarProbe.engine.choices(term,[],calendarProbe.s,false)
+  assert.ok(list.length)
+  assert.ok(list.every(r=>r.offeringLabel==='2026년 '+title+(term===3?' 개설 이력':' 개설')))
+ }
  const repeat=firstTerm.find(x=>x.code==='V022003')
  const booked={...calendarProbe,term:3,rows:[repeat],category:'all',query:repeat.code,pool:null}
  actions.results87(booked)
@@ -496,6 +502,14 @@ for(let i of [1,2]){
  choose('begin')
  assert.equal(d.step,3)
  assert.equal(d.s.goal2,'UX 디자이너')
+ const checkPair=html=>{
+  const roles=[...html.matchAll(/<div class="career-row101"><span>([^<]+)<\/span><div><span>([^<]+)<\/span><strong>([^<]+)<\/strong>/g)]
+  assert.deepEqual(roles.map(m=>m.slice(1)),[
+   ['1트랙','전자·반도체','반도체 엔지니어'],['2트랙','디자인·UX','UX 디자이너']
+  ])
+ }
+ checkPair(actions.html87(d))
+ checkPair(actions.html87({...d,mode:'ai'}))
  assert.deepEqual([...d.engine.blank.tracks],['전자','시각디자인'])
  const picks=await d.engine.recommend([],d.s,async()=>{})
  assert.ok(picks.length>0)
@@ -521,6 +535,7 @@ for(let i of [1,2]){
  const projected=d.engine.planOf(picks,d.s)
  assert.deepEqual([...projected.tracks],['전자','시각디자인'])
  assert.equal(projected.career68.area2,'design')
+ checkPair(actions.html87(actions.editDraft91(projected)))
  assert.equal(projected.roadmap98,true)
  assert.equal(state.profile.track1+state.profile.track2,'')
  assert.deepEqual([...actions.editDraft91(projected).s.tracks],[...projected.tracks])
@@ -617,13 +632,19 @@ test('직전 정규학기 증거와 동일 유형의 계절학기만 우선하�
  const c={name:a.name,credits:3,offeredTerms:['SPRING','FALL'],past:[a,a],assignments:[a,{...a,term:'FALL'}]}
  const cal={year:2027,term:'SPRING',catalogYear:2026}
  const recent=evidence89(c,cal,'전공',4053)
- assert.equal(recent.recent,'2026년 2학기 개설')
+ assert.equal(recent.offeringLabel,'2026년 1학기 개설 이력')
+ assert.equal(evidence89(c,{...cal,term:'FALL'},'전공',4053).offeringLabel,'2026년 2학기 개설 이력')
+ assert.equal(evidence89(c,{...cal,year:2026},'전공',4053).offeringLabel,'2026년 1학기 개설')
+ assert.equal(evidence89(c,{...cal,term:'SUMMER'},'전공',4053).offeringLabel,'')
+ assert.equal(evidence89(c,cal,'타전공',4053).offeringLabel,'')
  assert.equal(recent.recency,42)
  assert.equal(evidence89(c,cal,'타전공',4053).recency,0)
  assert.equal(evidence89(c,{...cal,term:'WINTER'},'전공',4053).recency,0)
  c.assignments[1].scheduled=false
  const older=evidence89(c,cal,'전공',4053)
  assert.equal(older.recency,2)
+ assert.equal(older.offeringLabel,'2026년 1학기 개설 이력')
+ assert.equal(evidence89(c,{...cal,term:'FALL'},'전공',4053).offeringLabel,'')
  const catalog={A:{id:'A',name:'가 과목',cr:3},B:{id:'B',name:'나 과목',cr:3}}
  const env={catalog,history:[],source:{tracks:['전공','다른 전공'],leave:[]},entry:()=>({}),current:8,makeId:()=>1,
   slots:()=>[8],grade:()=>8,check:()=>'',limit:()=>3,identity:k=>k,

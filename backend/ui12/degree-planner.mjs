@@ -11,12 +11,14 @@ export function evidence89(course,calendar,track,latest){
  const matches=a=>a.active===true&&a.scheduled!==false&&a.credits===course.credits&&(!track||a.track===track)
  const past=(course.past||[]).filter(a=>matches(a)&&a.name===course.name&&a.year<y)
  const years=new Set(past.filter(a=>a.term===term).map(a=>a.year))
- const prev=py===y?course.offeredTerms.includes(pt)&&
-   (!course.assignments||course.assignments.some(a=>a.term===pt&&matches(a)))&&
-   (!course.sectionUnits||course.sectionUnits.some(([yr,t])=>yr===py&&t===pt)):
-   past.some(a=>a.year===py&&a.term===pt)
- const prevLabel=py+'년 '+({SPRING:'1학기',FALL:'2학기',SUMMER:'여름',WINTER:'겨울'}[pt])
- return {recent:prev?prevLabel+' 개설':'',recency:(prev?40:0)+Math.min(5,years.size)*2}
+ const published=t=>course.offeredTerms.includes(t)&&
+   (!course.assignments||course.assignments.some(a=>a.term===t&&matches(a)))&&
+   (!course.sectionUnits||course.sectionUnits.some(([yr,s])=>yr===y&&s===t))
+ const prev=py===y?published(pt):past.some(a=>a.year===py&&a.term===pt)
+ // Previous offerings affect rank only. Label the selected semester's evidence.
+ const name={SPRING:'1학기',FALL:'2학기',SUMMER:'여름 계절학기',WINTER:'겨울 계절학기'}[term]
+ const offeringLabel=y&&name&&published(term)?y+'년 '+name+(year>y?' 개설 이력':' 개설'):''
+ return {offeringLabel,recency:(prev?40:0)+Math.min(5,years.size)*2}
 }
 // Inputs are a detached what-if ledger and the student's cohort rules.
 // All values are deficits. A career score cannot compensate for a missing requirement.
