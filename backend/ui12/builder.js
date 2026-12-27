@@ -131,7 +131,8 @@ function placement98(x,tracks,calendar,p){
  const part=majors.find(a=>a.track===old)||hit||free
  const track=part&&majors.includes(part)?part.track:parts.length?'':c.tracks?.find(t=>tracks.includes(t))||''
  const outside=!track&&!free&&c.tracks?.length>0
- return {track,level:part?.level??r?.level,category:outside?'타 전공 · 전공 인정 제외':part?.category||c.byTrack?.[track]||c.base}
+ const offeringLabel=r&&offered39(c,p,'all',cal)&&!outside?evidence89(r,cal,track,0).offeringLabel:''
+ return {track,offeringLabel,level:part?.level??r?.level,category:outside?'타 전공 · 전공 인정 제외':part?.category||c.byTrack?.[track]||c.base}
 }
 function rebase98(v,tracks){
  const {engine,calendar}=engine98(v.p,tracks)
@@ -188,6 +189,13 @@ function selectStrategy93(v,value){
  v.strategy=value
  paint87(v)
 }
+function careerSummary101(s){
+ if(s.kind98!=='split')return '<strong>'+esc(s.goal||'희망 직무 미입력')+'</strong>'
+ return [0,1].map(i=>{
+  const {area,goal}=direction98(s,i)
+  return `<div class="career-row101"><span>${i+1}트랙</span><div><span>${esc(title89(area)||'관심 분야 미선택')}</span><strong>${esc(goal||'희망 직무 미입력')}</strong></div></div>`
+ }).join('')
+}
 function controls(v){
  const {s,engine,mode}=v
  const ai=mode==='ai',trial=campusStore.data.trial
@@ -201,9 +209,8 @@ function controls(v){
   ${strategy93(v)}
   <label for="name87">로드맵 이름</label>
   <input id="name87" maxlength="48" value="${esc(s.name)}" placeholder="로드맵 이름">
-  <div class="focus89"><div class="line89"><b>${esc(title89(s.area)||'관심 분야 미선택')}</b><button type="button" data-make="changePath">${missing?'진로 설정':options98().dept?'진로 변경':'진로·트랙 변경'}</button></div>
-   <strong>${s.kind98==='split'?'1트랙 · ':''}${esc(s.goal||'희망 직무 미입력')}</strong>
-   ${s.kind98==='split'?'<small>2트랙 · '+esc(title89(s.area2)+' · '+s.goal2)+'</small>':''}
+  <div class="focus89"><div class="line89"><b>${s.kind98==='split'?'트랙별 희망 직무':esc(title89(s.area)||'관심 분야 미선택')}</b><button type="button" data-make="changePath">${missing?'진로 설정':options98().dept?'진로 변경':'진로·트랙 변경'}</button></div>
+   ${careerSummary101(s)}
    <small>과목·졸업 기준 · ${esc(basis98(engine.blank.tracks))}</small></div>
   ${v.preview?`<div class="preview93"><b>${v.preview.strategy==='rebuild'?'전체 다시 짜기':'부족한 부분만 채우기'} 미리보기</b>
    <button type="button" data-make="undoPreview">추천 전으로 되돌리기</button></div>`:''}
@@ -246,7 +253,7 @@ function results87(v){
  v.list=matches.slice(v.offset,v.offset+size)
  if(!matches.length)return `<div class="empty87">${course?emptyCourses100(v):key?'일치하는 결과가 없어요. 검색어를 바꿔 보세요.':v.kind==='program'?'선택한 학기에 모집 중인 비교과 활동이 없어요.':'현재 담을 수 있는 교외활동 공고가 없어요.'}</div>`
  return v.list.map((x,i)=>{
-  const info=course?[x.code,x.track,x.category,x.cr+'학점',levelText93(x.level,yearOf(studyAt(v.engine.blank,v.term)),x.code,v.term),x.recent,v.mode==='ai'&&x.why!==x.track&&x.why!==x.category?x.why:'']:[x.category,x.why]
+  const info=course?[x.code,x.track,x.category,x.cr+'학점',levelText93(x.level,yearOf(studyAt(v.engine.blank,v.term)),x.code,v.term),x.offeringLabel,v.mode==='ai'&&x.why!==x.track&&x.why!==x.category?x.why:'']:[x.category,x.why]
   const title=x.kind==='outside'?`<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.name)} ↗</a>`:title93(x,'courseResult',i)
   return `<div class="result87"><div><strong>${title}</strong><small>${esc(info.filter(Boolean).join(' · '))}</small></div>
    <button type="button" data-make="add" data-value="${i}" aria-label="${esc(x.name)} 담기">＋ 담기</button></div>`
@@ -282,7 +289,7 @@ function board87(v){
   const prior=hs.length?`<small>이수·수강 중 ${hs.length}건 포함</small>`:''
   const pending=added.some(x=>x.cr&&!x.confirmed)
   const items=added.map(r=>{
-   const info=r.cr?[r.track,r.category,r.cr+'학점',levelText93(r.level,y,r.code,r.term),r.recent].filter(Boolean):[label87(r.kind)]
+   const info=r.cr?[r.track,r.category,r.cr+'학점',levelText93(r.level,y,r.code,r.term),r.offeringLabel].filter(Boolean):[label87(r.kind)]
    const why=r.auto&&r.why!==r.category?'<small>'+esc(r.why)+'</small>':''
    return `<div class="tile87 ${r.auto?'auto87':''}">
     <div><strong>${title93(r,'courseRow',rows.indexOf(r))}</strong><small>${r.auto?'AI 추천':'직접'} · ${esc(info.join(' · '))}</small>${why}</div>

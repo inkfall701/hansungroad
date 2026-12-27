@@ -124,7 +124,7 @@ export function builderEngine87(env){
     const alternate=bySlot(tracks.indexOf(a.track))
     return {...a,careerScore:score-careerStart-best.points+alternate.points,careerWhy:alternate.reasons.slice(0,2).join(' · ')}
    }):info.assignments
-   list.push({recent:info.recent,recency:info.recency||0,area:info.area,liberal:info.liberal??!track,assignments,
+   list.push({offeringLabel:info.offeringLabel,recency:info.recency||0,area:info.area,liberal:info.liberal??!track,assignments,
     careerScore:score-careerStart,careerWhy,kind:'course',code:c.id,name:c.name,term:t,track,category,year,level,confirmed,cr:c.cr,
     score:score+(info.recency||0),why:why.slice(0,2).join(' · ')||track||category})
   }
