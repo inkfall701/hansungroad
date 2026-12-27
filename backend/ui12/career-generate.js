@@ -26,7 +26,7 @@ const methods77=[
  ['동료 평가','다른 사람의 판단이 필요한 항목을 골라 평가표를 만드세요.','두 사람이 독립적으로 평가한 뒤 의견이 갈린 항목의 기준을 다시 쓰세요.'],
  ['현장 적용','작은 예시와 실제 환경 사이에 달라질 조건을 먼저 세 가지 적으세요.','조건을 하나씩 바꿔 보고 결과에 영향을 준 항목과 대응 방법을 정리하세요.']
 ]
-function anchors77(c,context,previous,random=Math.random){
+function anchors77(c,context,previous,random=Math.random,decisions=null,ranked=null){
  const m=careerMarket71(c,context.feed)
  const skills=context.strengths.map(s=>s.toLowerCase())
  const known=name=>skills.some(s=>s===name.toLowerCase())||context.refs.some(([,nameOf])=>name.length>2&&nameOf.toLowerCase().includes(name.toLowerCase()))
@@ -43,15 +43,19 @@ function anchors77(c,context,previous,random=Math.random){
   const score=t=>(t.level==='required'?5:t.level==='preferred'?3:1)+(t.rank>=0?3-t.rank:0)+
     (t.known===(i===0)?3:0)-(t.job.senior&&i<3?6:0)-(used.has(t.name)?14:0)-
     (companies.has(t.job.company)?2:0)-(t.name===before?.skill?5:0)+random()*3
-  const pick=candidates.map(t=>[score(t),t]).sort((a,b)=>b[0]-a[0])[0]?.[1]
+  const fixed=ranked?.[i]
+  const pick=fixed?candidates.find(t=>t.job.url===fixed.job?.url&&t.name===fixed.skill&&t.label===fixed.job?.label):
+   candidates.map(t=>[score(t),t]).sort((a,b)=>b[0]-a[0])[0]?.[1]
+  if(fixed?.job&&!pick)throw Error('validation')
   if(pick){used.add(pick.name);companies.add(pick.job.company)}
   const options=methods77.filter(([name])=>!methods.has(name)&&name!==before?.method)
-  const method=options[Math.floor(random()*options.length)]
+  const choice=decisions?.[i]
+  const method=choice?methods77[choice[1]-1]:options[Math.floor(random()*options.length)]
   methods.add(method[0])
   const kind=({apply:'이수',extend:'프로젝트',compare:'프로젝트',share:'활동'})[stage]
   const ref=context.refs.find(([k])=>k===kind)||context.refs[i%context.refs.length]
   const [a,first,b,second,check]=practice73[c.key][i]
-  const alt=before?before.topic===a:random()<.5
+  const alt=choice?choice[0]===2:before?before.topic===a:random()<.5
   const [topic,exercise,other,extra]=alt?[b,second,a,first]:[a,first,b,second]
   const skill=pick?.name||ref?.[2]||c.area
   const output=topic+' · '+routes77[context.route][i]
@@ -61,16 +65,18 @@ function anchors77(c,context,previous,random=Math.random){
    '검토자에게 보여 줄 작업 범위와 ‘'+metric+'’ 중 확인할 항목을 정하세요.'
   const link=ref&&!context.refs.slice(0,i).includes(ref)?'‘'+ref[1]+'’에서 익힌 '+ref[2]+' 방법 중 다시 쓸 수 있는 부분을 고르세요. ':''
   const practice=pick?skill+assignment71(skill,{...c,refs:context.refs}):direction
+  const quality=choice?checks80[choice[2]-1]:null
   const milestones={
    work:['첫 검토에서 보여 줄 핵심 기능을 정하고','예외 상황에 대처할 수 있도록','방법을 바꾼 전후를 비교할 수 있게','동료가 같은 업무를 맡을 수 있게','지원 직무에서 맡고 싶은 역할을 정하고'],
    research:['선행 연구에 남은 질문을 찾고','가설을 시험할 작은 표본을 정하고','다른 표본에서도 결과가 유지되는지 살피고','동료 연구자와 판단이 갈린 대목을 찾고','연구의 한계와 다음에 검증할 가설을 정하고'],
    startup:['잠재 고객의 어려움을 직접 듣고','고객이 제품을 처음 쓰는 과정을 관찰하고','다시 이용한 고객과 떠난 고객의 차이를 찾고','고객이 늘 때의 운영 비용을 추정하고','수익과 고객 반응을 근거로 지속 여부를 정하고']
   }
   const summary=milestones[context.route][i]+' ‘'+topic+'’ 과제에서 '+skill+' 역량을 '+(pick?.known?'더 깊게 활용해 보세요.':'연습하세요.')
-  return {stage,topic,skill,method:method[0],route:context.route,output,
+  return {stage,topic,skill,method:method[0],route:context.route,output,...(choice?{choice,generated:true}:{}),
    job:pick?{url:pick.job.url,company:pick.job.company,title:pick.job.title,checked:pick.job.checked,senior:!!pick.job.senior,label:pick.label}:null,
-   entry:goal,prep:link+stages77[stage][1]+' '+method[1],experiment:topic,task:exercise+(pick?' '+practice:''),
-   move:method[0]+' 결과 검토',decision:method[2],summary,
+   entry:goal,prep:link+stages77[stage][1]+' '+method[1],experiment:topic,
+   task:exercise+(pick?' '+practice:'')+(quality?' '+quality[1]:''),
+   move:quality?quality[0]:method[0]+' 결과 검토',decision:quality?quality[2]:method[2],summary,
    title:topic+' · '+method[0],projects:[topic+' 응용',direction+' '+method[2],other,extra,check],
    focus:ref?.[2]||'',known:!!pick?.known}
  })
@@ -92,7 +98,6 @@ function linkYears77(years){
    ]
    y.prep=transition[i]+y.prep
   }
-  if(y.idea)y.experiment='기기 AI 제안 · '+y.experiment
  })
 }
 function snapshot77(c,ctx,path,local){
@@ -128,61 +133,38 @@ function sources77(ai){
  return `<details class="market71"><summary>생성 당시 참고 자료 · 공고 ${links.size}건 · 관련 자격 ${ai.certs.length}개</summary>
  <p>${day71(ai.created)} 기준이에요. 지원 조건과 현재 모집 여부는 원문을 확인하세요. 자격증은 선택 사항이에요.</p><ul>${jobs}${certs}</ul></details>`
 }
-// Only labels from HEXA taxonomies enter the local model. Generate the five
-// connected projects in one context, then check each line against its own brief.
+// Generate a structured sequence. A student's history and current openings
+// determine the options. Raw model text is never presented as verified advice.
+const checks80=[
+ ['시간 측정','작업을 준비와 실행으로 나눠 각각 걸린 시간을 기록하세요.','가장 오래 걸린 구간을 줄이고 같은 조건으로 다시 재세요. 줄어든 시간과 포기한 기능을 기록하세요.'],
+ ['누락 점검','빼먹기 쉬운 항목 세 개를 먼저 적고 하나씩 빠진 예시를 만드세요.','빠진 항목을 모두 발견했는지 확인하고 놓친 경우가 있다면 점검 순서를 바꾼 뒤 다시 시도하세요.'],
+ ['독립 검토','결과를 처음 보는 동료가 직접 확인할 수 있도록 입력과 예상 결과를 분리해 두세요.','설명 없이 같은 작업을 해 본 사람의 결과와 대조하세요. 판단이 달랐던 지점을 찾아 절차에 예시를 보태세요.']
+]
 function prompt77(c,ctx,years){
- const theme=years[0].topic
- const roles=[...new Set(years.filter(y=>y.job).map(y=>y.skill))]
- const experience=ctx.strengths.slice(0,3).join(', ')||'직무 탐색'
- const focus=areas68.find(row=>row[0]===c.key)?.[2]
- const keywords=(c.goal.match(/[a-z가-힣]{2,20}/gi)||[]).filter(w=>focus?.test(w)).slice(0,3)
- const target=[c.area,...keywords].join(' ')
- const phase=years.map((y,i)=>(i+1)+'. '+y.topic+' '+(y.job?y.skill:y.method)).join('\n')
- return [target+' '+c.route+' 5년 계획. 배경은 '+experience+'.',roles.length?'직무 역량은 '+roles.join(', ')+'.':'',
-  '‘'+theme+'’ 프로젝트를 5년간 발전시키세요. 각 단계의 주제 단어를 넣고 구체적인 실습 한 문장씩 쓰세요. 한국어로 1~5번만, 각 35자 이내로 작성하세요.',phase].filter(Boolean).join('\n')
+ const rows=years.map((y,i)=>{
+  const [a,,b]=practice73[c.key][i]
+  return (i+1)+'년 '+stages77[y.stage][0]+' '+y.skill+' 1'+a+' 2'+b
+ })
+ const role=areas68.find(row=>row[0]===c.key)?.[2]
+ const focus=(c.goal.match(/[a-z가-힣]{2,20}/gi)||[]).filter(w=>role?.test(w)).slice(0,3)
+ return [c.area+' '+focus.join(' ')+' '+c.route+' 5년 계획. 경험 '+(ctx.strengths.slice(0,4).join(', ')||'탐색 중'),
+  ...rows,'매년 역량에 맞게 프로젝트, 방법, 검증을 한 가지씩 골라 숫자 세 개씩 이어 쓰세요.',
+  '방법 '+methods77.map(([name],i)=>(i+1)+name).join(' '),'검증 1시간 측정 2누락 점검 3독립 검토'].join('\n')
 }
-function parse77(raw,y,used,theme=''){
- if(typeof raw!=='string'||raw.length>650)return null
- const s=raw.replace(/[*#\x60]/g,'').replace(/^[>\s•\-]*(?:(?:제?\d+년차|\d+)[\s.):：\-]+)?/,'').replace(/^(실습|실천|과제|목표|프로젝트)\s*[:：]\s*/,'').trim()
- if(s.length<12||s.length>155||!/[가-힣]{2}/.test(s)||/[<>{}\[\]@]|https?:|www\.|(?:\d[\s-]?){7}|채용|학점|합격|졸업|입사|취업|보장|공고|자격증|필수|연봉|학번|이메일|비밀번호|시험일|장학금|API\s*키|(.)\1{6}|[\u4e00-\u9fff]/i.test(s))return null
- const normalize=v=>v.replace(/\s/g,'').toLowerCase()
- const value=normalize(s)
- const terms=[y.skill,y.topic,y.focus,...(y.topic+' '+theme).split(' ').filter(t=>t.length>=2)]
- if(used.has(value)||!terms.some(t=>t&&value.includes(normalize(t))))return null
- const rest=normalize(s.replaceAll(y.topic,'').replaceAll(y.skill,'').replaceAll(y.method,''))
- if(rest.length<4||/^(및|와|과|을|를)?(기록관리|실천|프로젝트|실습|계획|수행|예정|작성)+[.]?$/.test(rest))return null
- used.add(value)
- return s
-}
-function apply77(raw,years,used){
- const lines=String(raw||'').replace(/<think>[\s\S]*?<\/think>/gi,'').split(/\n+|(?<=\.)\s+(?=[1-5][.)]\s)/).map(x=>x.trim()).filter(Boolean)
- let section=-1
- const revised=new Map()
- for(const [idx,line] of lines.entries()){
-  const number=line.match(/^[*#\s\-]*(?:제)?([1-5])(?:년차|[.):：\s])/)
-  if(number)section=Number(number[1])-1
-  const i=section<0?idx:section,y=years[i]
-  if(!y)continue
-  const task=parse77(line,y,used,years[0].topic)
-  if(!task)continue
-  const concrete=/(하세요|해요|한다|합니다|한다면|만들기|해 보기|비교하기|기록하기|정리하기|분석하기|수집하기|측정하기|구현하기|개선하기|검증하기)[.!。]?$/.test(task)
-  const score=(concrete?100:0)+Math.min(70,task.length)
-  if(!revised.has(i)||score>revised.get(i).score)revised.set(i,{task,score,concrete})
- }
- for(const [i,{task,concrete}] of revised){
-  const y=years[i]
-  // An idea is never a replacement for instructions or evidence.
-  y.idea=task
-  if(concrete)y.task=task+(task.endsWith('.')?' ':'. ')+y.task
-  else if(task.length<=32&&!/[:：]/.test(task))y.experiment=task
-  else y.projects[1]='응용 주제는 ‘'+task+'’입니다. '+y.projects[1]
-  y.generated=true
- }
- return revised.size
+function decisions80(answer,previous){
+ if(!Array.isArray(answer)||answer.length!==15||!answer.every(Number.isInteger))throw Error('validation')
+ const seen=new Set()
+ return Array.from({length:5},(_,i)=>{
+  const [project,method,check]=answer.slice(i*3,i*3+3)
+  if(![1,2].includes(project)||!methods77[method-1]||!checks80[check-1]||seen.has(method)||
+   previous[i]?.[1]===method||previous[i]?.[2]===check)throw Error('validation')
+  seen.add(method)
+  return [project,method,check]
+ })
 }
 async function onDevice77(c,ctx,path,old,signal,progress,create=()=>new Worker('/career-local.js',{type:'module'})){
  const worker=create()
- const used=new Set((old?.years||[]).map(y=>(typeof y.idea==='string'?y.idea:y.task).replace(/\s/g,'').toLowerCase()))
+ const previous=(old?.years||[]).map(y=>Array.isArray(y.choice)&&y.choice.length===3&&y.choice.every(Number.isInteger)?y.choice:null)
  const ask=body=>new Promise((resolve,reject)=>{
   signal.throwIfAborted()
   const abort=()=>reject(Error('cancelled'))
@@ -194,7 +176,7 @@ async function onDevice77(c,ctx,path,old,signal,progress,create=()=>new Worker('
   }
   worker.onmessage=({data})=>{
    if(data.loaded!=null){progress('기기 AI 준비 중 · 모델 '+data.loaded+' / 약 618 MB');return}
-   if(data.chars!=null){progress('5개 연차를 함께 작성 중 · '+data.chars+'자 생성');return}
+   if(data.year){progress(data.year+' / 5년차 · 프로젝트와 검증 방법을 조합하고 있어요.');return}
    done(data.answer,data.error)
   }
   worker.onerror=()=>done(null,'runtime')
@@ -205,9 +187,10 @@ async function onDevice77(c,ctx,path,old,signal,progress,create=()=>new Worker('
   progress('기기 AI를 준비하고 있어요. 처음에는 모델을 내려받아요.')
   await ask({load:true})
   progress('5개 연차의 이력과 과제를 함께 읽고 있어요.')
-  const answer=await ask({prompt:prompt77(c,ctx,path.years)})
-  path.written=apply77(answer,path.years,used)
-  if(!path.written)throw Error('validation')
+  const answer=await ask({prompt:prompt77(c,ctx,path.years),previous})
+  const decisions=decisions80(answer,previous)
+  const verified=anchors77(c,ctx,old,Math.random,decisions,path.years)
+  Object.assign(path,verified,{written:5,structured:true})
  }finally{worker.terminate()}
 }
 async function startFresh77(p,c,action){
