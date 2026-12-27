@@ -1,9 +1,9 @@
 // Dedicated module worker. Only public runtime/model files are fetched.
-let generator,TextStreamer,phase='runtime'
+let generator,LogitsProcessorList,phase='runtime'
 async function loadModel(){
  const runtime=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/dist/transformers.min.js')
  const {pipeline,env}=runtime
- TextStreamer=runtime.TextStreamer
+ LogitsProcessorList=runtime.LogitsProcessorList
  env.allowLocalModels=false
  env.useBrowserCache=true
  env.backends.onnx.wasm.numThreads=1
@@ -27,15 +27,36 @@ self.onmessage=async({data})=>{
    postMessage({ready:true})
    return
   }
-  // Suppress Qwen3's optional reasoning mode. Do not offer a tool or a URL.
+  // Constrained decoding. Generate exactly five (project, method, check)
+  // triples. The vocabulary is fixed, not the sequence or the year's brief.
   const prompt='<|im_start|>user\n'+data.prompt+' /no_think<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n'
-  let chars=0
-  const streamer=new TextStreamer(generator.tokenizer,{skip_prompt:true,callback_function:part=>{
-   chars+=part.length
-   postMessage({chars})
-  }})
-  const [answer]=await generator(prompt,{return_full_text:false,max_new_tokens:184,streamer,
-   do_sample:true,temperature:0.68,top_p:0.85,top_k:24,repetition_penalty:1.09})
-  postMessage({answer:answer.generated_text})
+  const {tokenizer,model}=generator
+  const inputs=tokenizer(prompt)
+  const digits=[1,2,3,4,5,6,7].map(i=>Number(tokenizer.encode(String(i),{add_special_tokens:false})[0]))
+  const decode=id=>digits.indexOf(Number(id))+1
+  const processors=new LogitsProcessorList()
+  const start=inputs.input_ids.dims[1]
+  processors.push((ids,scores)=>{
+   const prefix=Array.from(ids[0].slice(start),decode)
+   const step=prefix.length,year=Math.floor(step/3),column=step%3
+   const limit=[2,7,3][column]
+   const previous=data.previous[year]
+   const keep=[]
+   for(let i=1;i<=limit;i++){
+    if(column===1&&(prefix.some((v,k)=>k%3===1&&v===i)||i===previous?.[1]))continue
+    if(column===2&&i===previous?.[2])continue
+    const id=digits[i-1]
+    const value=scores.data[id]-(column===0&&previous?.[0]===i?2:0)
+    if(Number.isFinite(value))keep.push([id,value])
+   }
+   if(!keep.length)throw Error('vocabulary')
+   scores.data.fill(-Infinity)
+   for(const [id,value] of keep)scores.data[id]=value
+   if(column===0)postMessage({year:year+1})
+   return scores
+  })
+  const output=await model.generate({...inputs,logits_processor:processors,max_new_tokens:15,
+   do_sample:true,temperature:1.05,top_p:1,top_k:7,repetition_penalty:1})
+  postMessage({answer:output.tolist()[0].slice(start).map(decode)})
  }catch{postMessage({error:phase})}
 }

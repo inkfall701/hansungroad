@@ -444,7 +444,7 @@ test('기기 생성은 최소한의 역량만 사용하고 매년 받는 실습�
   if(!prompt)return this.onmessage({data:{ready:true}})
   assert.doesNotMatch(prompt,/비공개|직무예시|greenhouse|lever\.co/)
   count++
-  const answer=path.years.map((y,i)=>(i+1)+'. '+y.skill+' 관련 입력을 '+(i+1)+'번 바꾼 뒤 응답이 일치하는지 확인하세요.').join('\n')
+  const answer=[1,1,1,2,2,3,1,3,2,2,4,1,2,5,3]
   this.onmessage({data:{answer}})
  },terminate(){closed++}}
  const run=s=>ctx.onDevice77(c,data,path,null,s,()=>{},()=>worker)
@@ -454,25 +454,45 @@ test('기기 생성은 최소한의 역량만 사용하고 매년 받는 실습�
  assert.equal(count,1)
  assert.equal(result.written,5)
  assert.equal(closed,1)
- assert.ok(result.years.every(y=>y.task.includes('입력을')))
+ assert.ok(result.years.every(y=>y.generated&&y.choice.length===3))
  assert.ok(result.years.slice(1).every((y,i)=>y.prep.includes(result.years[i].topic)))
  const restored=structuredClone(result)
  restored.written='<b>5</b>'
  assert.equal(ctx.validPlan77(restored),false)
- const fresh=ctx.anchors77(c,data),first=fresh.years[0]
- const baseTask=first.task
- const brief='1. '+first.topic+' : 시연 계획 수립과 예시 모음'
- const detail='실습: '+first.topic+' 결과를 세 조건으로 나눠 비교하세요.'
- assert.equal(ctx.apply77(brief+'\n'+detail,fresh.years,new Set()),1)
- assert.ok(first.task.includes(baseTask))
- assert.ok(first.task.includes('세 조건으로'))
- assert.equal(ctx.parse77('동네 사진 디지털 전시 및 기록 관리',{topic:'동네 사진 디지털 전시',skill:'기록 관리',method:'대안 비교'},new Set()),null)
- const y=path.years[0]
- for(const raw of ['무관한 텍스트입니다.','<script>'+y.skill+' 과제로 실행하세요.</script>',y.skill+' 합격 보장입니다. 지금 취업하세요.',y.skill+' 실습 링크 https://example.test']){
-  assert.equal(ctx.parse77(raw,y,new Set()),null)
+ assert.equal(new Set(result.years.map(y=>y.method)).size,5)
+ assert.ok(result.years.every(y=>y.job?.company==='직무예시'))
+ const answer=result.years.flatMap(y=>y.choice)
+ for(const raw of ['문자열',[],[...answer,0],answer.slice(0,12),Array(15).fill(1),[4,...answer.slice(1)]]){
+  assert.throws(()=>ctx.decisions80(raw,[]))
  }
+ assert.throws(()=>ctx.decisions80(answer,result.years.map(y=>y.choice)))
+ assert.doesNotMatch(JSON.stringify(result),/https?:\/\/example\.test|<script>/)
  const ac=new AbortController()
  worker.postMessage=()=>ac.abort()
  await assert.rejects(run(ac.signal))
  assert.equal(closed,2)
+})
+test('기기 워커는 5개 연차마다 과제·접근법·검증 순서만 생성하고 이전 방법의 반복을 막는다',async()=>{
+ const script=readFileSync(new URL('../career-local.js',import.meta.url),'utf8')
+ const messages=[],scope={self:{},postMessage:value=>messages.push(value)}
+ const tokenizer=()=>({input_ids:{dims:[1,2]}})
+ tokenizer.encode=s=>[Number(s)+10]
+ const fake={tokenizer,model:{generate:async({logits_processor:list,max_new_tokens:n})=>{
+  const ids=[0n,0n]
+  for(let i=0;i<n;i++){
+   const scores={data:new Float32Array(100)}
+   scores.data[99]=99
+   list[0]([ids],scores)
+   const key=scores.data.indexOf(Math.max(...scores.data))
+   assert.ok(key>=11&&key<=17)
+   ids.push(BigInt(key))
+  }
+  return {tolist:()=>[ids]}
+ }}}
+ Object.assign(scope,{fake,proc:Array})
+ runInNewContext(script+'\ngenerator=fake;LogitsProcessorList=proc',scope)
+ const previous=Array(5).fill([1,1,1])
+ await scope.self.onmessage({data:{prompt:'진로 계획',previous}})
+ assert.deepEqual(messages.map(x=>x.year).filter(Boolean),[1,2,3,4,5])
+ assert.deepEqual(Array.from(messages.at(-1).answer),[2,2,2,2,3,2,2,4,2,2,5,2,2,6,2])
 })
