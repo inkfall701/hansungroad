@@ -49,7 +49,7 @@ function personalize69(p,c){
  return c
 }
 function source69(c,ai){
- if(ai?.version===77)return (ai.engine==='qwen'?'기기 AI '+(ai.written||5)+'/5년 · HEXA 추천':'HEXA 빠른 추천')+
+ if(ai?.version===77)return (ai.engine==='qwen'?'HEXA + 기기 AI'+(ai.written?' '+Number(ai.written)+'/5년':''):'HEXA 빠른 추천')+
   (ai.years.some(y=>y.job)?' · 공고 반영':' · 일치 공고 없음')
  return ai?'기기 AI 생성':c.refs.length?'HSU HEXA 맞춤 추천':'분야별 기본안'
 }
@@ -84,7 +84,7 @@ function prepareCareer69(){
 function actions69(p,c,ai){
  const action=(key,name,primary='')=>'<button type="button" class="btn sm '+primary+'" data-ai69="'+key+'">'+name+'</button>'
  const busy=run69?.p===p&&run69.stamp===c.stamp
- const text=busy?run69.message:message69||'기기 AI는 처음에 약 650MB를 내려받고 이 기기에서 작성해요. 빠른 추천은 다운로드 없이 바로 볼 수 있어요.'
+ const text=busy?run69.message:message69||'기기 AI는 처음에 약 650MB를 내려받고 작성에 몇 분 걸릴 수 있어요. 빠른 추천은 다운로드 없이 바로 볼 수 있어요.'
  const reset=ai?action('base','기본안 보기'):''
  const restore=draftCareer69.has(p)&&selectedCareer69(p,c,false)&&ai!==p.career68?.ai?action('restore','저장한 계획 보기'):''
  const create=action('local',ai?'기기 AI로 다시 작성':'기기 AI로 새로 작성','primary')+action('fresh','빠른 추천')

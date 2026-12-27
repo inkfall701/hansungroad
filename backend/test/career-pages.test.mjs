@@ -455,6 +455,18 @@ test('기기 생성은 최소한의 역량만 사용하고 매년 받는 실습�
  assert.equal(result.written,5)
  assert.equal(closed,1)
  assert.ok(result.years.every(y=>y.task.includes('입력을')))
+ assert.ok(result.years.slice(1).every((y,i)=>y.prep.includes(result.years[i].topic)))
+ const restored=structuredClone(result)
+ restored.written='<b>5</b>'
+ assert.equal(ctx.validPlan77(restored),false)
+ const fresh=ctx.anchors77(c,data),first=fresh.years[0]
+ const baseTask=first.task
+ const brief='1. '+first.topic+' : 시연 계획 수립과 예시 모음'
+ const detail='실습: '+first.topic+' 결과를 세 조건으로 나눠 비교하세요.'
+ assert.equal(ctx.apply77(brief+'\n'+detail,fresh.years,new Set()),1)
+ assert.ok(first.task.includes(baseTask))
+ assert.ok(first.task.includes('세 조건으로'))
+ assert.equal(ctx.parse77('동네 사진 디지털 전시 및 기록 관리',{topic:'동네 사진 디지털 전시',skill:'기록 관리',method:'대안 비교'},new Set()),null)
  const y=path.years[0]
  for(const raw of ['무관한 텍스트입니다.','<script>'+y.skill+' 과제로 실행하세요.</script>',y.skill+' 합격 보장입니다. 지금 취업하세요.',y.skill+' 실습 링크 https://example.test']){
   assert.equal(ctx.parse77(raw,y,new Set()),null)

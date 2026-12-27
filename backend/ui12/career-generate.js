@@ -77,10 +77,22 @@ function anchors77(c,context,previous,random=Math.random){
  return {years,certs:m.certs.filter(x=>!x.stale).map(({name,url,checked})=>({name,url,checked})),partial:!!(m.busy||m.partial)}
 }
 function linkYears77(years){
+ const start=years[0].topic
  years.forEach((y,i)=>{
   y.prior=years[i-1]?.output||''
   y.finish=years[i+1]?.output||y.output
-  if(y.prior)y.prep=['','첫 결과에서 확인하지 못한 조건을 찾으세요. ','작년 기록에서 결과가 달라진 지점을 골라 보세요. ','앞서 만든 보고서에서 다른 사람이 재현하기 어려운 부분을 표시하세요. ','지난 검토에서 결론을 내리지 못한 항목을 먼저 짚어 보세요. '][i]+y.prep
+  const prior=years[i-1]
+  if(prior){
+   const transition=[
+    '',
+    '‘'+start+'’ 결과에서 빠진 예외 한 가지를 이번 과제의 비교 대상으로 삼으세요. ',
+    '‘'+prior.topic+'’에서 시도한 '+prior.method+' 결과를 기준으로 개선 폭을 측정하세요. ',
+    '‘'+prior.topic+'’ 기록에서 동료가 재현하기 어려운 부분을 표시하세요. ',
+    '첫해 ‘'+start+'’부터 지난해 ‘'+prior.topic+'’까지의 결과를 모아 가장 큰 변화 두 가지를 고르세요. '
+   ]
+   y.prep=transition[i]+y.prep
+  }
+  if(y.idea)y.experiment='기기 AI 제안 · '+y.experiment
  })
 }
 function snapshot77(c,ctx,path,local){
@@ -96,6 +108,7 @@ function validPlan77(ai){
   Array.isArray(ai.refs)&&ai.refs.length<=3&&ai.refs.every(r=>Array.isArray(r)&&r.length===3&&r.every(str))&&
   Array.isArray(ai.certs)&&ai.certs.length<=3&&ai.certs.every(x=>x&&str(x.name)&&safeCert71(x)&&Number.isFinite(Date.parse(x.checked)))&&
   Array.isArray(ai.years)&&ai.years.length===5&&new Set(ai.years.map(y=>y?.task)).size===5&&
+  (ai.written===undefined||Number.isInteger(ai.written)&&ai.written>=1&&ai.written===ai.years.filter(y=>y?.generated).length)&&
   new Set(ai.years.map(y=>y?.output)).size===5&&ai.years.every((y,i)=>y&&
    ['entry','prep','experiment','task','move','decision','output','finish','skill'].every(k=>str(y[k]))&&
    y.prior===(ai.years[i-1]?.output||'')&&y.finish===(ai.years[i+1]?.output||y.output)&&
@@ -118,42 +131,58 @@ function sources77(ai){
 // Only labels from HEXA taxonomies enter the local model. Generate the five
 // connected projects in one context, then check each line against its own brief.
 function prompt77(c,ctx,years){
- const rows=years.map((y,i)=>(i+1)+'. '+y.topic+' / '+y.skill+' / '+y.method)
- return [c.area+' '+c.route+' 5년 계획. 경험 역량 '+(ctx.strengths.slice(0,4).join(', ')||'탐색 중')+'.',
-  '각 주제와 역량을 활용해 서로 이어지는 실습을 한 줄씩 제안하세요. 각 줄에 주제 단어와 구체적인 행동을 넣으세요. 번호순으로 한국어 다섯 문장만 쓰세요.',...rows].join('\n')
+ const theme=years[0].topic
+ const roles=[...new Set(years.filter(y=>y.job).map(y=>y.skill))]
+ const experience=ctx.strengths.slice(0,3).join(', ')||'직무 탐색'
+ const focus=areas68.find(row=>row[0]===c.key)?.[2]
+ const keywords=(c.goal.match(/[a-z가-힣]{2,20}/gi)||[]).filter(w=>focus?.test(w)).slice(0,3)
+ const target=[c.area,...keywords].join(' ')
+ const phase=years.map((y,i)=>(i+1)+'. '+y.topic+' '+(y.job?y.skill:y.method)).join('\n')
+ return [target+' '+c.route+' 5년 계획. 배경은 '+experience+'.',roles.length?'직무 역량은 '+roles.join(', ')+'.':'',
+  '‘'+theme+'’ 프로젝트를 5년간 발전시키세요. 각 단계의 주제 단어를 넣고 구체적인 실습 한 문장씩 쓰세요. 한국어로 1~5번만, 각 35자 이내로 작성하세요.',phase].filter(Boolean).join('\n')
 }
-function parse77(raw,y,used){
+function parse77(raw,y,used,theme=''){
  if(typeof raw!=='string'||raw.length>650)return null
- const s=raw.replace(/[*#\x60]/g,'').replace(/^[>\s•\-]*(?:(?:제?\d+년차|\d+)[\s.):：\-]+)?/,'').trim()
- if(s.length<14||s.length>175||!/[가-힣]{2}/.test(s)||/[<>{}\[\]@]|https?:|www\.|(?:\d[\s-]?){7}|채용|학점|합격|졸업|입사|취업|보장|공고|자격증|필수|연봉|학번|이메일|비밀번호|시험일|장학금|API\s*키|(.)\1{6}|[\u4e00-\u9fff]/i.test(s))return null
+ const s=raw.replace(/[*#\x60]/g,'').replace(/^[>\s•\-]*(?:(?:제?\d+년차|\d+)[\s.):：\-]+)?/,'').replace(/^(실습|실천|과제|목표|프로젝트)\s*[:：]\s*/,'').trim()
+ if(s.length<12||s.length>155||!/[가-힣]{2}/.test(s)||/[<>{}\[\]@]|https?:|www\.|(?:\d[\s-]?){7}|채용|학점|합격|졸업|입사|취업|보장|공고|자격증|필수|연봉|학번|이메일|비밀번호|시험일|장학금|API\s*키|(.)\1{6}|[\u4e00-\u9fff]/i.test(s))return null
  const normalize=v=>v.replace(/\s/g,'').toLowerCase()
  const value=normalize(s)
- if(used.has(value)||![y.skill,y.topic,y.focus,...y.topic.split(' ').filter(t=>t.length>=2)].some(t=>t&&value.includes(normalize(t))))return null
- if(value===normalize([y.topic,y.skill,y.method].join('/')))return null
+ const terms=[y.skill,y.topic,y.focus,...(y.topic+' '+theme).split(' ').filter(t=>t.length>=2)]
+ if(used.has(value)||!terms.some(t=>t&&value.includes(normalize(t))))return null
+ const rest=normalize(s.replaceAll(y.topic,'').replaceAll(y.skill,'').replaceAll(y.method,''))
+ if(rest.length<4||/^(및|와|과|을|를)?(기록관리|실천|프로젝트|실습|계획|수행|예정|작성)+[.]?$/.test(rest))return null
  used.add(value)
  return s
 }
 function apply77(raw,years,used){
  const lines=String(raw||'').replace(/<think>[\s\S]*?<\/think>/gi,'').split(/\n+|(?<=\.)\s+(?=[1-5][.)]\s)/).map(x=>x.trim()).filter(Boolean)
- const revised=new Set()
+ let section=-1
+ const revised=new Map()
  for(const [idx,line] of lines.entries()){
   const number=line.match(/^[*#\s\-]*(?:제)?([1-5])(?:년차|[.):：\s])/)
-  const i=number?Number(number[1])-1:idx
-  if(!years[i]||revised.has(i))continue
-  const y=years[i],task=parse77(line,y,used)
+  if(number)section=Number(number[1])-1
+  const i=section<0?idx:section,y=years[i]
+  if(!y)continue
+  const task=parse77(line,y,used,years[0].topic)
   if(!task)continue
-  revised.add(i)
-  y.projects[0]=y.topic+' 실습'
-  y.projects[1]=y.task
-  y.task=task
-  y.experiment='기기 AI 제안 · '+y.topic
+  const concrete=/(하세요|해요|한다|합니다|한다면|만들기|해 보기|비교하기|기록하기|정리하기|분석하기|수집하기|측정하기|구현하기|개선하기|검증하기)[.!。]?$/.test(task)
+  const score=(concrete?100:0)+Math.min(70,task.length)
+  if(!revised.has(i)||score>revised.get(i).score)revised.set(i,{task,score,concrete})
+ }
+ for(const [i,{task,concrete}] of revised){
+  const y=years[i]
+  // An idea is never a replacement for instructions or evidence.
+  y.idea=task
+  if(concrete)y.task=task+(task.endsWith('.')?' ':'. ')+y.task
+  else if(task.length<=32&&!/[:：]/.test(task))y.experiment=task
+  else y.projects[1]='응용 주제는 ‘'+task+'’입니다. '+y.projects[1]
   y.generated=true
  }
  return revised.size
 }
 async function onDevice77(c,ctx,path,old,signal,progress,create=()=>new Worker('/career-local.js',{type:'module'})){
  const worker=create()
- const used=new Set((old?.years||[]).map(y=>y.task.replace(/\s/g,'').toLowerCase()))
+ const used=new Set((old?.years||[]).map(y=>(typeof y.idea==='string'?y.idea:y.task).replace(/\s/g,'').toLowerCase()))
  const ask=body=>new Promise((resolve,reject)=>{
   signal.throwIfAborted()
   const abort=()=>reject(Error('cancelled'))
