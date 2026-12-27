@@ -1,13 +1,13 @@
 .ideas20 .pick-actions{display:flex;gap:8px;margin-top:10px}
 .ideas20 .pick-actions .btn{flex:1 1 0;min-height:36px;width:auto;margin:0;text-align:center}
 /* Keep form controls consistent with the roadmap picker. */
-#main :is(.filter11,.select12) select,#main :is(#simterm,#actualleave,#pcalsem),.history42 :is(input[type=search],select){
+#main :is(.filter11,.select12) select,#main :is(#simterm,#actualleave),.history42 :is(input[type=search],select){
  min-width:0;max-width:100%;height:38px;padding:6px 10px;border:1px solid #cbd5e3;border-radius:6px;background:#fff;color:#203955;font:inherit;font-size:14px;font-weight:500
 }
 #main .filter11{display:flex;align-items:center;gap:10px}
 #main .select12 label{flex:0 1 auto}
 #main .select12 select{min-width:94px}
-#main :is(#simterm,#actualleave,#pcalsem),.history42 :is(input[type=search],select){width:100%}
+#main :is(#simterm,#actualleave),.history42 :is(input[type=search],select){width:100%}
 #main :is(.filter11,.select12) select:focus-visible,.history42 :is(input,select):focus-visible{outline:2px solid #2668b3;outline-offset:1px}
 .hr-content [role=status].hr-note{display:flex;align-items:center;gap:10px}
 .hr-content [role=status].hr-note:before{content:"";flex:none;width:14px;height:14px;border:2px solid #bad3eb;border-top-color:#195bad;border-radius:50%}

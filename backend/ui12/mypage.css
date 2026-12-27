@@ -34,8 +34,9 @@
 .my66-form .field>label{display:block;color:var(--my66-ink);font-size:14px;font-weight:650;margin:0 0 6px}
 .my66-form :is(select,input,textarea){background:white;color:#223d5e;width:100%;min-width:0;max-width:100%;min-height:40px;padding:8px 10px;border:1px solid #cbd8e7;border-radius:7px;font:inherit;font-size:14px}
 .my66-form p{font-size:13px;line-height:1.6;margin:14px 0 0;color:var(--my66-muted)}
-.my66-term{display:grid;grid-template-columns:minmax(82px,.7fr) minmax(0,1.3fr);gap:8px}
-.my66-term label{display:block;min-width:0;margin:0}
+.my66-form :is(input,select){box-sizing:border-box;height:40px;margin:0;padding-block:0;line-height:20px}
+.my66-term{display:grid;align-items:center;grid-template-columns:minmax(82px,.7fr) minmax(0,1.3fr);gap:8px}
+.my66-term label{display:grid;align-items:center;min-width:0;margin:0}
 .my66-sr{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
 .my66-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
 .my66-actions .btn{min-height:38px}
