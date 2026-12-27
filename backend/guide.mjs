@@ -70,8 +70,26 @@ export function electiveSource63(item,slot,state,selected,credits){
  if(rows.every(a=>a.track&&!selected.includes(a.track)&&['전기','전필','전선'].includes(a.category)))return 'outside'
  return ''
 }
+// Derive one roadmap's targets without mutating shared cohort data.
+export function planRules98(rules,tracks){
+ if(!rules?.majorPrograms||!tracks?.[0]||tracks[1])return rules
+ const name=tracks[0],creative=['문학문화콘텐츠학과','AI응용학과','융합보안학과','미래모빌리티학과','AI기계로봇공학과'].includes(name)
+ // Future Plus orientation guide, pp. 23–24 (2026)
+ // https://www.hansung.ac.kr/bbs/futureplus/1790/60979/download.do
+ const department=['융합행정학과','호텔외식경영학과','뷰티디자인학과','비즈니스컨설팅학과','ICT융합디자인학과','AI·소프트웨어학과'].includes(name)
+ const program=department?'학과제':creative&&rules.majorPrograms['창의융합대학 심화']?'창의융합대학 심화':'심화전공'
+ const block=department?[9,12,57]:rules.majorPrograms[program]?.[0]
+ if(!block?.length||!block.every(Number.isFinite))return rules
+ const trackMin=block.reduce((a,b)=>a+b,0)
+ const byName=rules.tracks?{...rules.tracks,[name]:{...rules.tracks[name],minCredits:trackMin}}:undefined
+ return {...rules,program,trackMin,majorBasic:block.length===3?block[0]:0,majorRequired:block.length===3?block[1]:0,
+  ...(department?{majorPrograms:{...rules.majorPrograms,[program]:[block]}}:{}),
+  ...(department&&rules.entry===2026?{minAreas:0,distribution:15,core98:['GEN0868','GEN0765','GEN0878','GEN0892','GEN0962']}:{}),
+  ...(byName?{tracks:byName}:{})}
+}
 export function progress(state,items,rules){
  const plan=state.plans.find(x=>x.id===state.active), selected=plan.tracks;
+ rules=planRules98(rules,selected)
  const catalog=new Map(items.map(x=>[x.code,x])), groups=new Map(), unknown=new Set();
  let gradeSum=0,gradeCr=0;
  const credit=[0,0],req=[0,0],foundation=[0,0],areas=new Set(), required=new Set(),pointsByTerm=new Map();
@@ -124,7 +142,7 @@ export function progress(state,items,rules){
   }
   if(['선필교','일교','교필','교양','소양','핵심','기초','자율'].includes(c.baseCategory)){
     general+=c.credits;
-    if(c.area){areas.add(c.area);distribution+=c.credits;}
+    if(rules?.core98?rules.core98.includes(c.code):c.area){if(c.area)areas.add(c.area);distribution+=c.credits;}
     if(c.baseCategory==='교필'&&!(state.profile.entry<2024&&c.code==='GEN0924')){
       const old=state.profile.entry>=2019&&state.profile.entry<=2023;
       const name=c.name.replaceAll(' ','');
@@ -173,7 +191,7 @@ export function progress(state,items,rules){
 
 // Serialize only pure calculation functions. Never include account data in a static asset.
 export function browserProgress(){
- return `const {academic121,electiveSource63}=(()=>{
+ return `${planRules98.toString()}\nconst {academic121,electiveSource63}=(()=>{
    const grades=${JSON.stringify(grades)},terms=${JSON.stringify(terms)},majorLabels=${JSON.stringify(majorLabels)};
    const distinct=values=>[...new Set(values)];
    ${termOf.toString()}

@@ -31,7 +31,7 @@ export function builderEngine87(env){
    }
   }
   return {...blank,entries,external17,name:settings.name.trim(),aim:settings.goal.trim(),
-   origin87:rows.some(r=>r.auto)?'ai':'manual',career68:{area:settings.area,route:settings.route,interestTrack:settings.interestTrack}}
+   roadmap98:true,origin87:rows.some(r=>r.auto)?'ai':'manual',career68:{area:settings.area,route:settings.route,kind98:settings.kind98,area2:settings.area2||'',goal2:settings.goal2||''}}
  }
  function load(t,rows){
   const codes=[...fixed,...rows].filter(x=>x.term===t&&catalog[x.code]?.cr)
@@ -50,7 +50,7 @@ export function builderEngine87(env){
   const skip=new Set(protectedKeys)
   for(const row of rows)if(row.code)skip.add(identity(row.code))
   const seen=new Set()
-  const focus=matchGoal(settings)
+  const primary=matchGoal(settings,0),secondary=settings.kind98==='split'?matchGoal(settings,1):null
   const prior=base.tracks.map(x=>({...x}))
   const counts={교필:base.basic,선필교:base.dist}
   // Reservations steer variety without making unconfirmed credits official.
@@ -60,7 +60,8 @@ export function builderEngine87(env){
     prior[i].total+=x.cr
     if(x.category==='전필')prior[i].required+=x.cr
     if(x.category==='전기')prior[i].foundation+=x.cr
-   }else if(Object.hasOwn(counts,x.category))counts[x.category]+=x.cr
+   }else if(env.rules.core98?.includes(x.code))counts.선필교+=x.cr
+   else if(Object.hasOwn(counts,x.category)&&!(env.rules.core98&&x.category==='선필교'))counts[x.category]+=x.cr
   }
   const list=[]
   for(const c of coursePool(t,blank)){
@@ -80,20 +81,34 @@ export function builderEngine87(env){
     if(prior[i].total<target.trackMin)score+=14
     score+=5
    }else if(category==='교필'&&counts.교필<target.minBasic)need(40,'교양필수 보완')
-   else if(category==='선필교'&&counts.선필교<target.distribution)need(27,'선필교 보완')
+   else if((target.core98?target.core98.includes(c.id):category==='선필교')&&counts.선필교<target.distribution)need(27,target.core98?'핵심역량 보완':'선필교 보완')
    const careerStart=score,academicReasons=why.length
-   const jobFit=focus.role?.test(c.name.replace(/\s/g,''))
-   const interest=!!settings.interestTrack&&c.tracks?.includes(settings.interestTrack)
-   if(jobFit)need(42,'직무 연관')
-   if(interest)need(15,settings.interestTrack+' 연계')
-   const fieldMatch=focus.pattern?.test(c.name)
-   if(fieldMatch)score+=22
+   // A shared course can be allocated to either major. Score each
+   // allocation against that slot's job, then let degree priority decide.
+   const fit=(focus,index)=>{
+    let points=0
+    const reasons=[]
+    const jobFit=focus.role?.test(c.name.replace(/\s/g,''))
+    if(jobFit){points+=42;reasons.push(secondary&&index>=0?(index+1)+'트랙 직무 연관':'직무 연관')}
+    const match=focus.pattern?.test(c.name)
+    if(match)points+=22
+    if(ai){
+     const weight=areaScore(c.name,focus.key)
+     if(weight>0.22)points+=Math.min(35,12+weight*16)
+     if((weight>0.22||match)&&!jobFit)reasons.push(focus.title+' 연관')
+     const hit=skill(c.name,focus.key)
+     if(hit&&(index>=0||weight>0.22||match)){points+=28;reasons.push(hit)}
+    }
+    return {points,reasons}
+   }
+   const bySlot=index=>fit(secondary&&index===1?secondary:primary,index)
+   let best=bySlot(i)
+   if(secondary&&i<0){
+    const other=fit(secondary,i)
+    if(other.points>best.points)best=other
+   }
+   score+=best.points;why.push(...best.reasons)
    if(ai){
-    const weight=areaScore(c.name,focus.key)
-    if(weight>0.22)score+=Math.min(35,12+weight*16)
-    if((weight>0.22||fieldMatch)&&!jobFit&&!interest)why.push(focus.title+' 연관')
-    const hit=skill(c.name,focus.key)
-    if(hit&&(i>=0||weight>0.22||focus.pattern?.test(c.name)))need(28,hit)
     const g=Math.ceil(Math.floor(grade(blank,t))/2)
     if(level&&level>g)continue
     if(level===g)score+=6
@@ -104,7 +119,12 @@ export function builderEngine87(env){
     if(category==='전기'&&g<3)score+=4
    }
    const careerWhy=why.slice(academicReasons,academicReasons+2).join(' · ')
-   list.push({recent:info.recent,recency:info.recency||0,area:info.area,liberal:info.liberal??!track,assignments:info.assignments,
+   const assignments=secondary&&ai?info.assignments?.map(a=>{
+    if(a.track===track)return a
+    const alternate=bySlot(tracks.indexOf(a.track))
+    return {...a,careerScore:score-careerStart-best.points+alternate.points,careerWhy:alternate.reasons.slice(0,2).join(' · ')}
+   }):info.assignments
+   list.push({recent:info.recent,recency:info.recency||0,area:info.area,liberal:info.liberal??!track,assignments,
     careerScore:score-careerStart,careerWhy,kind:'course',code:c.id,name:c.name,term:t,track,category,year,level,confirmed,cr:c.cr,
     score:score+(info.recency||0),why:why.slice(0,2).join(' · ')||track||category})
   }

@@ -68,9 +68,10 @@ function values(model){
  const get=id=>rows.find(x=>x.id===id)||{}
  const group=(key,target,types)=>({earned:d.now[key],expected:d.after[key],target:basis||state.profile.tracksPending&&key!=='free'?target:null,
   unknown:model.gap||model.retake||hasUnknownResults(m,c=>!c||types.includes(c.base))})
- const targets=[get('track1').target??r.trackMin,get('track2').target??r.trackMin]
+ const single=model.p?.tracks?.[0]&&!model.p.tracks[1]
+ const targets=[get('track1').target??r.trackMin,...(single?[]:[get('track2').target??r.trackMin])]
  const auto=[r.minTotalCredits,r.minGeneralCredits,...targets].every(x=>Number.isFinite(x)&&x>0)?
-  r.minTotalCredits-r.minGeneralCredits-targets[0]-targets[1]:0
+  r.minTotalCredits-r.minGeneralCredits-targets[0]-(targets[1]||0):0
  const goal=Number(state.profile.freeGoal11)
  const personal=goal>0&&goal<=300
  const free={...group('free',personal?goal:auto>0?auto:null,['일선','일교','일반선택','일반교양','교양']),personal,
@@ -96,7 +97,8 @@ function radar(model){
  const freeCount=(r,i)=>i===4&&!r.target&&!r.unknown&&Number.isFinite(r.expected)
  const names=labels.map((l,i)=>{const [x,y]=xy(i,1.36);return '<text x="'+x+'" y="'+(y-1)+'">'+l+'<tspan x="'+x+'" dy="18">'+ (freeCount(rows[i],i)?rows[i].expected+'학점':fmt(pct(rows[i],'earned'))) +'</tspan></text>'}).join('')
  const detail=rows.map((r,i)=>{
-  if(model&&state.profile.tracksPending&&(i===2||i===3)){
+  if(model?.p?.tracks?.[0]&&!model.p.tracks[1]&&i===3)return '<button disabled><b>제2트랙</b><span>'+(gates91()?.department?'학과제':'단일전공')+'</span><strong>해당 없음</strong></button>'
+  if(model&&state.profile.tracksPending&&!model.p?.tracks?.some(Boolean)&&(i===2||i===3)){
    const exempt=r.status==='해당 없음'
    return `<button data-action="nav:settings"><b>제${i-1}트랙</b><span>${exempt?'학과제':'트랙 확정 후 학점을 표시해요.'}</span><strong>${exempt?'해당 없음':'미선택'}</strong></button>`
   }

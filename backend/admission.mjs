@@ -198,6 +198,19 @@ export function admissions83(year){
    if(!b&&((get(approved)||r)?.optional||['학사편입','외국인 유학생'].includes(c.student)))return ''
    return reason(b,2,mode,a)
   }
+  // Plans may project an initial choice before registration. This never
+  // writes to either of the registered slots on the student profile.
+  const planningMode=p.tracksPending?'initial':'change'
+  const department=r?.type==='department'?r.unit:''
+  function planSlot(name,slot,partner=''){
+   if(department)return slot===1&&name===department?'':'소속 학과의 단일전공으로만 설계할 수 있어요.'
+   return reason(name,slot,planningMode,partner)
+  }
+  function planPair(ts){
+   if(!Array.isArray(ts)||ts.length!==2||ts.some(t=>typeof t!=='string'))return '로드맵의 전공·트랙을 확인하세요.'
+   if(department)return ts[1]?'학과제에는 제2트랙이 없어요.':planSlot(ts[0],1)
+   return pair(ts,planningMode)
+  }
   function interest(t){
    if(!t)return '관심 트랙을 선택하세요.'
    if(own.includes(t)||r?.type==='department'&&t===r.unit)return ''
@@ -206,9 +219,34 @@ export function admissions83(year){
    if(!a||!b)return ''
    return a===b||t===self||r?.type==='plus'?a:'1트랙 · '+a+' 2트랙 · '+b
   }
-  return {r,list,transferUnits,historic,reason,pair,interest,registration}
+  return {r,list,transferUnits,historic,reason,pair,planSlot,planPair,department,interest,registration}
  }
  return {rows,get,stage,eligibility,shifts,shiftFor,basis,separate,activeNames,retired}
+}
+
+// Preserve blank starter plans and old snapshots. Only explicit roadmap
+// projections can carry majors while the student's registration is pending.
+export function pendingPlans98(body,priorPlans=[]){
+ const p=body.profile,g=admissions83(p.entry)?.eligibility(p,body.history)
+ const old=new Map(priorPlans.map(q=>[q.id,q]))
+ for(const q of body.plans){
+  const saved=old.get(q.id)
+  if(q.versions&&!Array.isArray(q.versions))return '계획 복원 내역을 확인하세요.'
+  for(const row of [q,...(q.versions||[])]){
+   if(!row)return '계획 복원 내역을 확인하세요.'
+   const ts=row.tracks
+   if(row!==q&&ts===undefined)continue
+   if(Array.isArray(ts)&&ts.length===2&&ts.every(t=>t===''))continue
+   if(q.roadmap98!==true||!g)return '트랙 신청 전에는 로드맵에서만 희망 전공을 선택할 수 있어요.'
+   const prior=saved?.roadmap98&&[saved,...(saved.versions||[])].some(x=>
+    Array.isArray(ts)&&ts.length===2&&ts.every((t,i)=>x?.tracks?.[i]===t))
+   if(prior&&row!==q)continue
+   if(prior&&saved.tracks.every((t,i)=>ts[i]===t))continue
+   const issue=g.planPair(ts)
+   if(issue)return issue
+  }
+ }
+ return ''
 }
 
 export function checkAdmission83(previous,body,priorPlans=[]){
@@ -250,10 +288,9 @@ export function checkAdmission83(previous,body,priorPlans=[]){
  if(p.tracksPending!==pending)return '트랙 적용 학기를 확인하세요.'
  if(unchanged&&prior&&!pending)return reviewPlans()
  if(pending){
-  const blank=ts=>Array.isArray(ts)&&ts.length===2&&ts.every(t=>t==='')
-  if(p.track1!==''||p.track2!==''||!body.plans.every(q=>blank(q.tracks)&&(!q.versions||
-     Array.isArray(q.versions)&&q.versions.every(v=>v&&(!v.tracks||blank(v.tracks))))))
-   return '트랙 적용 전에는 트랙이 지정된 계획을 저장할 수 없어요.'
+  if(p.track1!==''||p.track2!=='')return '트랙 적용 전에는 내 정보에 트랙을 등록할 수 없어요.'
+  const issue=pendingPlans98(body,priorPlans)
+  if(issue)return issue
  }else{
   const problem=gates.pair([p.track1,p.track2],'register')
   if(problem)return problem

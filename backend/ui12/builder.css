@@ -177,3 +177,22 @@
 .preview93{background:#eff8f6;color:#115950;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px;padding:10px 12px;border-radius:9px;font-size:13px;margin:10px 0}
 .preview93 button{padding:2px 0;text-decoration:underline;text-underline-offset:3px}
 .maker87 :is(.tile87,.result87) button.course93{padding:0;width:auto;height:auto;text-align:left;max-width:100%;border:0;white-space:normal;overflow-wrap:anywhere;color:inherit;font:inherit;text-decoration:underline;text-decoration-color:#aac5df;text-underline-offset:3px}
+
+.maker87 :is(.modes98,.pair98){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,275px),1fr));gap:18px}
+.maker87 .modes98 .choice89{padding:24px 18px;min-height:118px}
+.maker87 .slot98{min-width:0;border:1px solid #d6e3f0;border-radius:16px;padding:16px;background:#f7fafe}
+.slot98 .head98,.result98{display:flex;align-items:center;gap:12px;flex-wrap:wrap;color:#143e69;font-size:16px;font-weight:700}
+.slot98 .head98 span{border-radius:7px;padding:6px 10px;background:#dfebfc;color:#175ca7;font-size:13px}
+.slot98 p{margin:10px 0 15px;font-size:14px;color:#506781}
+.maker87 .slot98 .tracks89{grid-template-columns:minmax(0,1fr);gap:9px}
+.maker87 .slot98 .tracks89 button.choice89{width:100%;padding:13px 16px;background:white}
+.maker87 .slot98 .tracks89 button[aria-pressed=true]{background:#eef6ff}
+.maker87 .slot98 .tracks89 button:disabled{background:#edf1f6}
+.slot98 .guide89{margin-top:5px}
+.slot98 details{margin-bottom:0}
+.slot98 details .tracks89{max-height:420px;overflow:auto;padding:6px 4px 10px}
+.maker87 .slot98 details :is(.blocked91,.conditional97) [role=tooltip]{bottom:auto;top:8px;max-width:94%}
+.maker87 .result98{margin:16px 0 8px;font-size:14px}
+.maker87 .result98:focus-visible{outline:2px solid #386bb2;outline-offset:4px}
+@container(max-width:840px){.maker87 .steps89{flex-wrap:wrap;gap:7px}.maker87 .steps89 li{white-space:nowrap}}
+@container(max-width:440px){.maker87 .steps89 li:not([aria-current]){font-size:0;gap:0}.maker87 .steps89 li[aria-current]{flex:2}}
