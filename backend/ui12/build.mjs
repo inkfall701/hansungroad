@@ -84,8 +84,8 @@ export function apply12(path,s){
   s=edit(s,"simResult=b;persistUi();render()","simResult=b;render();$('sim-summary')?.focus({preventScroll:false})")
   s=replaceBlock(s,"case 'savesim':","case 'runrecover':","case 'savesim':applySimulation();break;case 'cancelsim':cancelSimulation();break;")
   s=replaceBlock(s,"case 'restore':{const v=p.versions","default:return false;}}","case 'restore':restorePlan(Number(d.index));return true;\n ")
-  s=replaceBlock(s,'${p.versions.length?p.versions.map','<div class="tiny muted">복원은 계획에만 적용됩니다.',
-   '<p class="restore63-hint">화살표는 현재 계획에서 복원할 계획으로 바뀌는 내용을 보여줘요.</p>${versionList63(p)}')
+  // The restore tab renders its own list. Other panels do not need to build the history.
+  s=replaceBlock(s,'<div class="card section"><h2>계획 변경 이력</h2>','<div class="card section"><h2>변경 기록</h2>','')
   s=replaceBlock(s,"p.versions.unshift({reason:'통합 수정안","p.entries=clone(r.entries);","p.versions.unshift(planSnapshot(p,'통합 수정안 · '+events.length+'건 검토'));")
   s=applyTrackSimulation22(s)
   s=edit(s,'휴학 시작 실제 학기 (계획 연차 기준)','휴학 시작 학기')
@@ -136,6 +136,7 @@ export function apply12(path,s){
   return replaceBlock(s,'function progressMark(s){',null,asset('history.js'))
  case 'src/workspace.js':
   s='let records13=false;\n'+s
+  s=edit(s,"getPanel(recoveryPage(),'계획 변경 이력')","versionHistory65(plan())")
   s=replaceBlock(s,'function missingView(){','function simView(){',"function missingView(){return heading('내게 맞는 과목 찾기','')}\n")
   s=edit(s,"history:()=>historyView()","history:()=>records13?historyView():trackCourseView()")
   s=edit(s,'page===id||id==="track"','planMenuParent(page)===id||id==="track"')
