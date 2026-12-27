@@ -7,6 +7,7 @@ function trackTargetError22(current,chosen,names){
  if(!Array.isArray(chosen)||chosen.length!==2||chosen.some(t=>typeof t!=='string'||!Object.hasOwn(names,t)))return '두 트랙을 모두 선택하세요.'
  if(chosen[0]===chosen[1])return '서로 다른 트랙을 선택하세요.'
  if(chosen.every((t,i)=>t===current[i]))return '하나 이상의 트랙을 변경하세요.'
+ if(typeof gates91==='function')return gates91()?.pair(chosen)||''
  return ''
 }
 
@@ -23,15 +24,21 @@ function syncSimTargets22(p){
 
 function simFields22(p){
  syncSimTargets22(p)
- const names=Object.keys(trackNames)
+ const gates=typeof gates91==='function'?gates91():null
+ const names=[...new Set([...(gates?.list||Object.keys(trackNames)),...p.tracks.filter(Boolean)])]
  const title=t=>t==='글로컬역사'?'글로컬역사 (모집 중지)':t==='역사문화큐레이션'?'역사문화큐레이션 (구 글로컬역사)':trackNames[t]||t
  const fields=p.tracks.map((current,i)=>{
-  const missing=!Object.hasOwn(trackNames,simChoices22[i])
-  const options=(missing?'<option value="" selected disabled>트랙 선택</option>':'')+names.map(t=>`<option value="${esc(t)}"${t===simChoices22[i]?' selected':''}>${esc(title(t))}${t===current?' (유지)':''}</option>`).join('')
+  const missing=!simChoices22[i]||!Object.hasOwn(trackNames,simChoices22[i])
+  const options=(missing?'<option value="" selected disabled>트랙 선택</option>':'')+names.map(t=>{
+   const reason=gates?.reason(t,i+1,'change')
+   return '<option value="'+esc(t)+'"'+(t===simChoices22[i]?' selected':'')+
+    (reason?' disabled title="'+esc(reason)+'"':'')+'>'+esc(title(t))+(t===current?' (유지)':'')+
+    (reason?' · '+esc(reason):'')+'</option>'
+  }).join('')
   return `<div class="field"><label for="simtrack${i+1}">제${i+1}트랙</label><select id="simtrack${i+1}">${options}</select><span class="tiny muted">현재 로드맵: ${esc(trackNames[current]||current||'미설정')}</span></div>`
  }).join('')
- const duplicate=simChoices22[0]&&simChoices22[0]===simChoices22[1]
- return fields+`<p class="small ${duplicate?'notice info':'muted'}" role="status">${duplicate?'서로 다른 트랙을 선택하세요.':'한 트랙만 바꾸거나 두 트랙을 함께 변경할 수 있어요. 현재 트랙을 선택하면 유지돼요.'}</p>`
+ const duplicate=gates?.pair(simChoices22)
+ return fields+`<p class="small ${duplicate?'notice info':'muted'}" role="status">${duplicate?esc(duplicate):'한 트랙만 바꾸거나 두 트랙을 함께 변경할 수 있어요. 현재 트랙을 선택하면 유지돼요.'}</p>`
 }
 
 function applyTrackSimulation22(s){

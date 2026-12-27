@@ -3,8 +3,19 @@
 // School notice 225681 (2026 entrants), 2027 admissions guide pp. 4, 34,
 // https://www.hansung.ac.kr/hansung/7573/subview.do and /global/7586/subview.do.
 export function admissions83(year){
- if(![2026,2027].includes(year))return null
+ // The current application catalogue is separate from the student's intake.
+ // Older department-system entrants must explicitly confirm track conversion.
+ if(!Number.isInteger(year)||year<2000||year>2027)return null
  const next=year===2027,rows=[]
+ const retired={
+  '이민·다문화':2021,'시스템경영공학':2021,'생산물류시스템':2021,'컨설팅':2021,
+  '문학문화콘텐츠':2022,'글로컬역사':2022,'역사문화콘텐츠':2022,'제품·서비스디자인':2022,
+  '지능시스템':2022,'사물인터넷':2022,'ICT융합엔터테인먼트':2022,
+  '영미문학문화':2023,'금융·데이터분석':2023,'정보시스템':2023,'사이버보안':2023
+ }
+ const previousNames={'글로컬역사':'역사문화큐레이션','역사문화콘텐츠':'역사콘텐츠','제품·서비스디자인':'UX/UI디자인','영미문학문화':'영미문화콘텐츠','금융·데이터분석':'경제금융투자'}
+ const historicUnit=t=>['영미문학문화','글로컬역사','역사문화콘텐츠','문학문화콘텐츠','이민·다문화'].includes(t)?'크리에이티브인문학부':
+  t==='제품·서비스디자인'?'ICT디자인학부':t==='금융·데이터분석'?'미래융합사회과학대학':'IT공과대학'
  const design=next?'AI디자인대학':'디자인대학',ai=next?'AI융합대학':'창의융합대학'
  const arts='크리에이티브인문예술대학',future='미래플러스대학',global='글로벌인재대학'
  const add=(college,unit,type,choices=[],blocked=[])=>rows.push({college,unit,type,choices,blocked})
@@ -17,7 +28,8 @@ export function admissions83(year){
  fixed(design,next?'AI뷰티디자인학과':'뷰티디자인매니지먼트학과')
  add('IT공과대학','IT공과대학','division',['모바일소프트웨어','빅데이터',next?'지능형실감미디어공학':'디지털콘텐츠·가상현실','웹공학','전자','시스템반도체',...next?[]:['기계시스템디자인','AI로봇융합'],'산업공학','응용산업데이터공학'])
  add(ai,'상상력인재학부','open')
- for(const major of ['문학문화콘텐츠학과','AI응용학과','융합보안학과','미래모빌리티학과',...next?['AI기계로봇공학과']:[]])fixed(ai,major)
+ const separate=['문학문화콘텐츠학과','AI응용학과','융합보안학과','미래모빌리티학과',...next?['AI기계로봇공학과']:[]]
+ for(const major of separate)if(year>=(major==='미래모빌리티학과'?2024:major==='융합보안학과'?2023:2022))fixed(ai,major)
  const international=[
   ['한국언어문화교육학과','한국어교육'],['글로벌K비즈니스학과','글로벌비즈니스'],
   [next?'K-영상콘텐츠학과':'영상엔터테인먼트학과','영상·애니메이션디자인'],
@@ -25,16 +37,19 @@ export function admissions83(year){
   ['SW융합학과','AI응용학과','융합보안학과'],['글로벌벤처창업학과','글로벌비즈니스']
  ]
  if(next)international.push(['글로벌정책학과'])
- for(const [unit,...blocked] of international)add(global,unit,'international',[unit],blocked)
+ if(year>=2025)for(const [unit,...blocked] of international.filter(([u])=>year>=2026||u!=='글로벌벤처창업학과'))add(global,unit,'international',[unit],blocked)
  if(next)add(future,'AI디지털융합인재학부','plus',['AI디지털융합','AX디자인','AI경영컨설팅','AI법행정융합'])
- else for(const unit of ['융합행정학과','호텔외식경영학과','뷰티디자인학과','비즈니스컨설팅학과','ICT융합디자인학과','AI·소프트웨어학과'])add(future,unit,'department')
- const pool=rows.filter(r=>['division','arts','fixed'].includes(r.type)).flatMap(r=>r.choices)
+ else if(year>=2018)for(const unit of ['융합행정학과','호텔외식경영학과','뷰티디자인학과','비즈니스컨설팅학과','ICT융합디자인학과','AI·소프트웨어학과'])add(future,unit,'department')
+ const pool=[...new Set([...rows.filter(r=>['division','arts','fixed'].includes(r.type)).flatMap(r=>r.choices),...separate])]
+ const self='자기설계전공',open='상상력인재학부'
+ const all=[...pool,'창업',self,...rows.filter(r=>['international','plus','department'].includes(r.type)).flatMap(r=>r.type==='department'?[r.unit]:r.choices)]
+ const activeNames=[...new Set([...all,...Object.keys(retired)])]
  function get(unit){
   const r=rows.find(x=>x.unit===unit)
   if(!r)return null
   const {type,choices}=r,optional=['arts','fixed','international','plus'].includes(type)
-  const first=type==='open'?[...rows.filter(x=>['division','fixed'].includes(x.type)).flatMap(x=>x.choices),'자기설계전공']:choices
-  const second=type==='department'?[]:type==='plus'?choices:[...pool,'창업'].filter(t=>!r.blocked.includes(t))
+  const first=type==='open'?[...rows.filter(x=>['division','fixed'].includes(x.type)).flatMap(x=>x.choices),...year>=2025?[self]:[]]:choices
+  const second=type==='department'?[]:type==='plus'?choices:[...pool,'창업',...(type==='international'?rows.filter(x=>x.type==='international'&&x.unit!==unit).map(x=>x.unit):[])].filter(t=>!r.blocked.includes(t))
   const info={
    division:'입학한 모집단위 안에서 제1트랙을 선택해요. 제2트랙은 다른 모집단위에서도 선택할 수 있어요.',
    open:'자율전공으로 입학해요. 제1트랙 소속으로 옮기거나 요건을 갖춰 자기설계전공을 선택할 수 있어요. 예술학부와 글로벌인재대학은 제1트랙에서 제외돼요.',
@@ -46,16 +61,17 @@ export function admissions83(year){
   }[type]
   // In notice 225681 (III.2.e), a single major is entered twice in the SIS.
   // HEXA keeps one credit-bearing slot so courses cannot be counted twice.
-  const sameMajor=!next&&(type==='arts'||type==='fixed')
-  const guidance=sameMajor?info+' 단일전공을 신청할 때는 종합정보시스템에서 제2트랙에도 제1전공과 같은 전공을 선택하세요.':info
+  const sameMajor=['arts','fixed','international'].includes(type)
+  const baseInfo=type==='open'&&year<2025?'제1트랙으로 선택한 모집단위가 소속이 돼요. 자기설계전공은 2025학번부터 선택할 수 있어요.':info
+  const guidance=sameMajor?baseInfo+' 단일전공을 신청할 때는 종합정보시스템에서 제2트랙에도 제1전공과 같은 전공을 선택하세요.':baseInfo
   return {...r,first,second,optional,info:guidance,sameMajor}
  }
  function stage(unit,studyTerm,calendarYear,semester,now=Date.now()){
   const r=get(unit)
   if(!r)return null
   const exempt=r.type==='department',active=studyTerm>=3&&!exempt
-  const standard=!next&&calendarYear===2026&&semester>=2&&studyTerm>=2&&studyTerm<3
-  const announced=standard||(!next&&studyTerm<2&&calendarYear===2026)
+  const standard=year===2026&&calendarYear===2026&&semester>=2&&studyTerm>=2&&studyTerm<3
+  const announced=standard||(year===2026&&studyTerm<2&&calendarYear===2026)
   const window=now<Date.parse('2026-11-02T10:00:00+09:00')?'신청 전':now<=Date.parse('2026-11-20T17:00:00+09:00')?'신청 기간':'신청 마감'
   const phase=exempt?'학과제':active?'배정 결과 확인':studyTerm<2?'신청 전':standard?window:'신청 공지 확인'
   const when=exempt?'일반 트랙 신청 대상 아님':active?'종합정보시스템에 반영된 전공과 트랙을 확인해 주세요.':
@@ -66,29 +82,181 @@ export function admissions83(year){
    'https://www.hansung.ac.kr/bbs/hansung/2127/225681/artclView.do'
   return {...r,active,exempt,phase,when,source}
  }
- return {rows,get,stage}
+  // See 2026-2 track change notice (sections 2, 3 and 5), 225681,
+ // /hansung/6213/subview.do and /hansung/7573/subview.do. Do not
+ // carry a past semester's seat count forward as a standing permission.
+ const shiftFor=t=>{
+  if(t==='게임그래픽디자인')return next?'주간':'야간'
+  if(['한국어교육','융합보안학과','미래모빌리티학과',self,open].includes(t)||
+     rows.some(r=>(r.type==='arts'||r.type==='international'||r.unit===(next?'AI융합디자인학부':'ICT디자인학부')||
+      next&&(r.college===ai||r.college==='IT공과대학'))&&r.choices.includes(t)))return '주간'
+  return ''
+ }
+ function shifts(r){
+  if(!r)return []
+  if(r.type==='department')return ['야간']
+  if(r.type==='plus')return ['주간','야간']
+  if(['arts','international','open'].includes(r.type)||next&&[ai,'IT공과대학'].includes(r.college))return ['주간']
+  return ['주간','야간'].filter(s=>r.first.some(t=>!shiftFor(t)||shiftFor(t)===s))
+ }
+ function home(t){
+  if(Object.hasOwn(retired,t))return historicUnit(t)
+  if(t===self)return open
+  return rows.find(r=>r.choices.includes(t))?.unit
+ }
+ function basis(p){
+  const u=p.admissionUnit||home(p.track1)
+  return get(u)
+ }
+ function gradeReason(p,history,code,mode){
+  const title=code==='CTE0001'?'컴퓨터프로그래밍':'웹프로그래밍기초'
+  const entries=history.filter(x=>x.code===code&&x.term<=p.current)
+  const done=entries.filter(x=>x.status==='done'&&x.grade!=null&&x.grade!=='').sort((a,b)=>b.term-a.term)[0]
+  const grade=String(done?.grade||'').trim().toUpperCase()
+  if(/^[AB](?:0|\+)?$/.test(grade))return ''
+  const manual=p.conditions?.[code]
+  if(!done&&manual==='B0 이상')return ''
+  if(mode!=='register'&&(!done&&manual==='수강 중'||entries.some(x=>x.status==='doing'&&x.term===p.current)))
+   return title+' 수강 중이에요. B0 이상 확정 전에는 예비 트랙이 필요해요.'
+  return title+' B0 이상이 필요해요. '+(grade?'확인 성적 '+grade:'내 정보에서 이수 결과를 확인하세요.')
+ }
+ function eligibility(p,history=[],previous=null){
+  const r=basis(p),c=p.conditions||{},term=Math.floor(p.studyTerm??p.current),own=[p.track1,p.track2]
+  const approved=c.transfer,options=shifts(r),shift=c.shift||(options.length===1?options[0]:'')
+  const assigned=previous?[previous.track1,previous.track2]:[]
+  const oldGroup=home(own[0]),registered=r?.type==='open'&&own[0]&&own[0]!==self?get(oldGroup):r
+  const effective=approved&&get(approved)||registered
+  const currentYear=year+Math.floor((p.current-1)/2)
+  const historic=Object.keys(retired).filter(t=>year<retired[t])
+  const list=[...new Set([...activeNames,...own.filter(Boolean)])]
+  function registration(){
+   if(!r||r.college!==p.admissionCollege)return '입학 단과대학과 모집단위를 확인하세요.'
+   if(!shifts(r).includes(shift))return '소속의 주간·야간 구분을 선택하세요.'
+   if(year<2017&&c.converted!=='트랙제 전환 완료')return '2016학번 이전은 종정시에서 트랙제 전환 여부를 확인하세요.'
+   if(r.type==='international'&&c.student!=='외국인 유학생')return '글로벌인재대학은 소속 외국인 유학생만 선택할 수 있어요.'
+   if(approved&&(!transferUnits.includes(approved)||term<3))return '전과 승인 소속을 확인하세요.'
+   if(next&&r.type==='international'&&(!['영어트랙','한국어트랙'].includes(c.language)||
+     (r.unit!=='글로벌K비즈니스학과'&&c.language!==(r.unit==='글로벌정책학과'?'영어트랙':'한국어트랙'))))return '소속 학과의 입학 언어 트랙을 확인하세요.'
+   if(c.selected&&!separate.includes(c.selected))return '제2트랙 선발 학과를 확인하세요.'
+   return ''
+  }
+  const transferUnits=rows.filter(x=>['division','fixed'].includes(x.type)&&x.unit!==r?.unit&&
+   !['ICT디자인학부','AI융합디자인학부'].includes(x.unit)&&(!shift||shifts(get(x.unit)).includes(shift))).map(x=>x.unit)
+  function reason(name,slot,mode='change',partner=''){
+   const first=slot===1,record=mode==='register',before=record?assigned:own
+   if(!name)return '전공·트랙을 선택하세요.'
+   if(name===partner)return '같은 트랙을 중복으로 선택할 수 없어요.'
+   if(!record&&name===own[slot-1])return ''
+   if(!record&&!shift&&first&&shiftFor(name))return '내 정보에서 주간·야간을 확인하세요.'
+   if(!r)return '내 정보에서 입학 소속을 먼저 확인하세요.'
+   if(r.type==='international'&&c.student!=='외국인 유학생')return '내 정보에서 글로벌인재대학 소속 유학생 여부를 확인하세요.'
+   if(r.type==='department')return '학과제 소속으로 다른 트랙을 선택할 수 없어요.'
+   if(record&&name===before[slot-1]&&previous?.admissionUnit===r.unit&&previous?.conditions?.shift===shift&&
+      previous?.conditions?.transfer===approved)return ''
+   if(!record&&mode!=='initial'&&(term<3||term>7))return '트랙 변경은 정규 3~7학기에 가능해요.'
+   if(r.type==='plus'&&!r.choices.includes(name))return 'AI디지털융합인재학부 안에서만 선택할 수 있어요.'
+   if(first&&name==='창업')return '창업은 제2트랙으로만 선택할 수 있어요.'
+   const origin=record||mode==='initial'?get(approved)||r:effective
+   const legacy=Object.hasOwn(retired,name)
+   if(legacy&&!(record&&historic.includes(name)&&(c.existing==='종정시 배정 확인'||before.includes(name))))
+    return retired[name]+'년 모집 중지 · 기존 배정은 유지되며 예외 변경은 학사운영팀 확인이 필요해요.'
+   if(!record&&before.some(t=>previousNames[t]===name))return '기존 트랙의 일대일 개편 대상이라 변경할 수 없어요.'
+   if(name===self&&(year<2025||r.unit!==open||!first))return '2025학번부터 상상력인재학부 제1트랙으로만 선택할 수 있어요.'
+   if(name===self&&!['이수','수강 중'].includes(c.design))return '창의융합전공설계를 이수했거나 수강 중이어야 해요.'
+   if(rows.some(x=>x.type==='international'&&x.unit===name)&&
+      (r.type!=='international'||c.student!=='외국인 유학생'))return '글로벌인재대학 소속 외국인 유학생 전용이에요.'
+   if(first){
+    if(!origin)return '내 정보에서 현재 소속을 확인하세요.'
+    if(!origin.first.includes(name)&&!(legacy&&(origin.unit===historicUnit(name)||origin.type==='open'))){
+     if(origin.type==='open')return '상상력인재학부의 제1트랙 선택 범위에 포함되지 않아요.'
+     if(['fixed','arts','international'].includes(origin.type))return '제1전공은 배정받은 소속 전공으로 고정돼요.'
+     return '소속 밖 제1트랙은 전과 선발 후 내 정보에 승인 소속을 등록하세요.'
+    }
+    const required=shiftFor(name)
+    if(required&&required!==shift&&!(record&&name==='한국어교육'&&year<=2024&&c.existing==='종정시 배정 확인'))
+     return required+' 제1트랙이에요. 주야간 교차 선택은 제2트랙에서만 가능해요.'
+   }else{
+    const unit=get(approved)||r
+    if(unit.blocked.includes(name))return '소속 학과의 모트랙이라 제2트랙으로 선택할 수 없어요.'
+    if(!unit.second.includes(name)&&!legacy)return '소속에서 선택할 수 없는 제2트랙이에요.'
+    if(separate.includes(name)&&c.selected!==name&&!(record&&before[1]===name))
+     return '제2트랙은 별도 선발 대상이에요. 내 정보에 해당 학과의 합격 결과를 입력하세요.'
+   }
+   if(name==='창업'&&currentYear===2026&&term>4)return '2026년 신설 창업트랙은 해당 연도 2학년만 신청할 수 있어요.'
+   if(name==='미래모빌리티학과'&&currentYear===2026&&term>6)return '2026년에는 2·3학년만 신청할 수 있어요.'
+   if(record&&before[slot-1]===name)return ''
+   if(year>=2023){
+    if(['모바일소프트웨어','빅데이터'].includes(name))return gradeReason(p,history,'CTE0001',mode)
+    if(['디지털콘텐츠·가상현실','지능형실감미디어공학','웹공학'].includes(name))return gradeReason(p,history,'CTE0002',mode)
+   }
+   return ''
+  }
+  function pair(ts,mode='change'){
+   const a=ts?.[0],b=ts?.[1]
+   const one=reason(a,1,mode)
+   if(one)return one
+   if(!b&&((get(approved)||r)?.optional||['학사편입','외국인 유학생'].includes(c.student)))return ''
+   return reason(b,2,mode,a)
+  }
+  function interest(t){
+   if(!t)return '관심 트랙을 선택하세요.'
+   if(own.includes(t)||r?.type==='department'&&t===r.unit)return ''
+   const mode=p.tracksPending?'initial':'change'
+   const a=reason(t,1,mode),b=reason(t,2,mode)
+   if(!a||!b)return ''
+   return a===b||t===self||r?.type==='plus'?a:'1트랙 · '+a+' 2트랙 · '+b
+  }
+  return {r,list,transferUnits,historic,reason,pair,interest,registration}
+ }
+ return {rows,get,stage,eligibility,shifts,shiftFor,basis,separate,activeNames,retired}
 }
 
-export function checkAdmission83(previous,body){
+export function checkAdmission83(previous,body,priorPlans=[]){
  const p=body?.profile,prior=previous?.admissionPolicy===1
  if(!p||!body.setupDone)return prior?'등록된 입학 정보를 유지해 주세요.':''
  const policy=admissions83(p.entry)
- const required=prior||p.admissionPolicy!==undefined||(!previous&&policy)
- if(!required)return p.tracksPending?'입학 정보를 확인하세요.':''
- if(!policy||p.admissionPolicy!==1||!Number.isInteger(p.studyTerm*2)||typeof p.studyTerm!=='number'||p.studyTerm<1||
-    !Number.isInteger(p.current*2)||p.studyTerm>p.current||body.timelineBase!==p.entry||
+ const unchanged=previous&&['entry','track1','track2','admissionUnit','admissionCollege','admissionPolicy','tracksPending','studyTerm'].every(k=>previous[k]===p[k])&&
+   JSON.stringify(previous.conditions)===JSON.stringify(p.conditions)
+ if(!policy)return unchanged?'':'지원하는 입학 연도를 확인하세요.'
+ const gates=policy.eligibility(p,body.history,previous)
+ const reviewPlans=()=>{
+  const old=new Map(priorPlans.map(q=>[q.id,q]))
+  for(const q of body.plans){
+   const saved=old.get(q.id),interest=q.career68?.interestTrack
+   if(interest&&interest!==saved?.career68?.interestTrack){
+    const blocked=gates.interest(interest)
+    if(blocked)return blocked
+   }
+   if(!p.tracksPending&&(!saved||saved.tracks.some((t,i)=>t!==q.tracks[i]))){
+    const issue=gates.pair(q.tracks)
+    if(issue)return issue
+   }
+  }
+  return ''
+ }
+ // Existing records were created without shift and selection evidence.
+ // Keep their exact assignments, but validate new simulations and interests.
+ if(unchanged&&!p.tracksPending&&!prior)return reviewPlans()
+ if(unchanged&&prior&&p.tracksPending&&!p.conditions&&p.studyTerm>=3&&gates.r?.type!=='department')return '트랙 적용 학기를 확인하세요.'
+ if(p.admissionPolicy!==1||!Number.isInteger(p.studyTerm*2)||typeof p.studyTerm!=='number'||p.studyTerm<1||
+    typeof p.current!=='number'||!Number.isInteger(p.current*2)||p.studyTerm>14||p.studyTerm>p.current||body.timelineBase!==p.entry||
     (prior&&(previous.entry!==p.entry||previous.admissionUnit!==p.admissionUnit||p.studyTerm<previous.studyTerm)))
   return '입학 연도와 소속, 이수 학기를 확인하세요.'
  const r=policy.get(p.admissionUnit)
  if(!r||r.college!==p.admissionCollege)return '입학 모집단위를 확인하세요.'
+ const missing=gates.registration()
+ if(missing&&!(unchanged&&prior&&!previous.conditions))return missing
  const pending=p.studyTerm<3||r.type==='department'
  if(p.tracksPending!==pending)return '트랙 적용 학기를 확인하세요.'
+ if(unchanged&&prior&&!pending)return reviewPlans()
  if(pending){
   const blank=ts=>Array.isArray(ts)&&ts.length===2&&ts.every(t=>t==='')
   if(p.track1!==''||p.track2!==''||!body.plans.every(q=>blank(q.tracks)&&(!q.versions||
      Array.isArray(q.versions)&&q.versions.every(v=>v&&(!v.tracks||blank(v.tracks))))))
    return '트랙 적용 전에는 트랙이 지정된 계획을 저장할 수 없어요.'
- }else if(!r.first.includes(p.track1)||p.track1===p.track2||!(r.second.includes(p.track2)||r.optional&&p.track2===''))
-  return '학교에 등록된 제1·2트랙을 확인하세요.'
- return ''
+ }else{
+  const problem=gates.pair([p.track1,p.track2],'register')
+  if(problem)return problem
+ }
+ return reviewPlans()
 }

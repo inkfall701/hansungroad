@@ -6,7 +6,7 @@ import {admissions83,checkAdmission83} from '../admission.mjs'
 import {writeSpace} from '../spaces.mjs'
 
 function student(year,r,term=1,track1='',track2=''){
- const profile={name:'예시',entry:year,admissionPolicy:1,admissionUnit:r.unit,admissionCollege:r.college,current:term,studyTerm:term,track1,track2,tracksPending:term<3||r.type==='department'}
+ const profile={conditions:{language:r.unit==='글로벌정책학과'?'영어트랙':'한국어트랙',shift:admissions83(year).shifts(admissions83(year).get(r.unit))[0],student:r.type==='international'?'외국인 유학생':'',CTE0001:'B0 이상',CTE0002:'B0 이상'},name:'예시',entry:year,admissionPolicy:1,admissionUnit:r.unit,admissionCollege:r.college,current:term,studyTerm:term,track1,track2,tracksPending:term<3||r.type==='department'}
  return {setupDone:true,timelineBase:year,active:'a',profile,history:[],plans:[{id:'a',entries:[],leave:[],tracks:[track1,track2],versions:[]}]}
 }
 const rules=admissions83(2026),next=admissions83(2027)
@@ -16,11 +16,11 @@ test('2026 단일전공은 종정시와 동일하게 선택하고 로드맵에�
   calendarSlot:(y,s)=>(y-2026)*2+s,ALL_TERMS:[1,1.5,2,2.5,3],$:k=>fields[k],applyProfile:p=>ctx.state.profile=p,
   save:()=>true,navigate:()=>{},pendingHistory:()=>[],toast:msg=>notices.push(msg)}
  for(const file of ['admission-form.js','profile.js'])runInNewContext(readFileSync(new URL('../ui12/'+file,import.meta.url),'utf8'),ctx)
- const cases=rules.rows.filter(r=>['arts','fixed'].includes(r.type))
- assert.equal(cases.length,10)
+ const cases=rules.rows.filter(r=>['arts','fixed','international'].includes(r.type))
+ assert.equal(cases.length,16)
  for(const row of cases){
   const r=rules.get(row.unit),name=r.first[0]
-  const form={pentry:2026,pcalyear:2027,pcalsem:1,pcurrent:3,pname:'예시',pcollege:r.college,punit:r.unit,ptrack1:name,ptrack2:''}
+  const form={pc91shift:'주간',pc91student:r.type==='international'?'외국인 유학생':'',pc91CTE0001:'B0 이상',pentry:2026,pcalyear:2027,pcalsem:1,pcurrent:3,pname:'예시',pcollege:r.college,punit:r.unit,ptrack1:name,ptrack2:''}
   ctx.state={...student(2026,r,2),drafts:{}}
   const prior=structuredClone(ctx.state.profile)
   const html=ctx.admissionFields83(form)
@@ -45,7 +45,7 @@ test('2026 단일전공은 종정시와 동일하게 선택하고 로드맵에�
  }
  assert.equal(notices.length,0)
  for(const r of rules.rows.filter(r=>!cases.includes(r)))assert.equal(rules.get(r.unit).sameMajor,false)
- for(const r of next.rows)assert.equal(next.get(r.unit).sameMajor,false)
+ for(const r of next.rows)assert.equal(next.get(r.unit).sameMajor,['arts','fixed','international'].includes(r.type))
  const it=rules.get('IT공과대학')
  assert.ok(checkAdmission83(null,student(2026,it,3,'빅데이터','빅데이터')))
 })
@@ -134,7 +134,7 @@ test('모집단위 선택부터 학적 반영까지 실제 입력 폼을 통해 
  for(const file of ['admission-form.js','profile.js'])runInNewContext(readFileSync(new URL('../ui12/'+file,import.meta.url),'utf8'),ctx)
  for(const year of [2026,2027])for(const r of admissions83(year).rows){
   ctx.state={setupDone:false,profile:{current:1},drafts:{},history:[],plans:[{tracks:['','']}]}
-  const form={pentry:year,pcalyear:year,pcalsem:1,pcurrent:1,pname:'학생',pcollege:r.college,punit:r.unit}
+  const form={pc91language:r.unit==='글로벌정책학과'?'영어트랙':'한국어트랙',pc91shift:admissions83(year).shifts(admissions83(year).get(r.unit))[0],pc91student:r.type==='international'?'외국인 유학생':'',pentry:year,pcalyear:year,pcalsem:1,pcurrent:1,pname:'학생',pcollege:r.college,punit:r.unit}
   const html=ctx.admissionFields83(form)
   assert.ok(html.includes(r.unit))
   assert.doesNotMatch(html,/id="ptrack[12]"/)

@@ -30,14 +30,22 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
    const start=js.indexOf(';(()=>{\nconst family69=')
    assert.ok(start>0)
    js=js.slice(start,js.indexOf('// Weekly schedule stays',start))
-    .replace('workspaceViews.builder=render87','globalThis.editor=()=>view;globalThis.actions={guidance89,pathAction89,trackList89,careers89,generate87,store87,add87,remove87};workspaceViews.builder=render87')
+    .replace('workspaceViews.builder=render87','globalThis.editor=()=>view;globalThis.actions={select91,html87,editDraft91,edited91,routes91,guidance89,pathAction89,trackList89,careers89,generate87,store87,add87,remove87};workspaceViews.builder=render87')
   }
   runInNewContext(js,ctx,{filename:src})
   if(src.endsWith('home.js'))break
  }
- const state=run('state'),snapshot=JSON.stringify(state)
+ const state=run('state')
+ state.profile.conditions={shift:'주간',CTE0001:'B0 이상'}
+ const snapshot=JSON.stringify(state)
  run("careerFeed69={ranked17:()=>[],outsideRows17:()=>[]}")
- const markup=run("page='builder'; workspaceViews.builder()")
+ const picker=run("page='builder'; workspaceViews.builder()")
+ assert.match(picker,/기존 로드맵 수정/)
+ assert.match(picker,/새 로드맵 만들기/)
+ const target=ctx.actions.select91('edit',state.active)
+ assert.equal(target.s.name,state.plans[0].name)
+ assert.equal(JSON.stringify(state),snapshot)
+ const markup=ctx.actions.html87(ctx.actions.select91('new'))
  assert.match(markup,/어떤 분야에 관심이 있나요/)
  assert.doesNotMatch(markup,/직접 만들기|AI 추천으로 만들기|id="goal87"/)
  assert.ok(run("NAV.some(([id])=>id==='builder')"))
@@ -62,7 +70,7 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
    const tracks=actions.trackList89({goal,area})
    assert.equal(tracks.length,3,goal)
    assert.equal(new Set(tracks.map(r=>r.name)).size,3)
-   assert.ok(tracks.every(r=>run("profileTracks66()").includes(r.name)))
+   assert.ok(tracks.every(r=>actions.routes91().list.includes(r.name)))
   }
  }
  go('field','data')
@@ -184,6 +192,48 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
  assert.equal(JSON.stringify(state.history),JSON.stringify(JSON.parse(snapshot).history))
  assert.ok(validState(state))
  assert.equal(JSON.parse(run('campusStore.load()')).plans[1].name,v.s.name)
+ // Edit an inactive plan. The old course IDs, other plans and history stay intact.
+ const targetId=state.plans[1].id
+ const editBefore=structuredClone(state.plans[1])
+ state.active=state.plans[0].id
+ run("page='builder'; workspaceViews.builder.reset91()")
+ const update=actions.select91('edit',targetId)
+ assert.ok(update.ready)
+ assert.match(actions.html87(update),/수정사항 저장/)
+ const oldName=update.s.name
+ update.s.name='수정한 로드맵'
+ assert.equal(state.plans[1].name,oldName)
+ assert.ok(update.rows.length)
+ const removed=update.rows.at(-1)
+ update.rows.pop()
+ await actions.store87(update)
+ assert.equal(state.plans.length,2)
+ assert.equal(state.plans[1].name,'수정한 로드맵')
+ assert.equal(state.plans[1].id,targetId)
+ assert.equal(state.plans[1].versions[0].edit91.name,oldName)
+ assert.equal(JSON.stringify(state.plans[1].versions[0].entries),JSON.stringify(editBefore.entries))
+ assert.equal(state.plans[1].entries.some(x=>x.id===removed.id),false)
+ assert.equal(JSON.stringify(state.plans[0]),JSON.stringify(JSON.parse(snapshot).plans[0]))
+ assert.equal(JSON.stringify(state.history),JSON.stringify(JSON.parse(snapshot).history))
+ assert.equal(state.representative,JSON.parse(snapshot).representative)
+ run("page='builder';workspaceViews.builder.reset91()")
+ const blocked=actions.select91('new')
+ const profile=state.profile
+ state.profile={...profile,entry:2027,admissionUnit:'AI디지털융합인재학부',track1:'AX디자인',track2:'AI경영컨설팅'}
+ const grid=actions.html87(blocked)
+ assert.match(grid,/aria-disabled="true"/)
+ assert.match(grid,/role="tooltip"/)
+ assert.match(grid,/AI디지털융합인재학부 안에서만/)
+ assert.match(grid,/class="choice89" disabled/)
+ actions.pathAction89(blocked,'field','archive')
+ assert.equal(blocked.step,0)
+ actions.pathAction89(blocked,'field','design')
+ actions.pathAction89(blocked,'role','UX 디자이너')
+ actions.pathAction89(blocked,'interest','빅데이터')
+ assert.equal(blocked.path.interestTrack,'')
+ actions.pathAction89(blocked,'interest','AX디자인')
+ assert.equal(blocked.path.interestTrack,'AX디자인')
+ state.profile=profile
  const allItems=JSON.parse(textContent).items
 const sid=new Set('XP14067 XP14130 XP14097 XP14100 XP14239 XP14073 XP14215 XP14238 XP14289'.split(' '))
 for(let i of [1,2]){
@@ -193,7 +243,7 @@ for(let i of [1,2]){
  p.entries=p.entries.filter(h=>!h.code.startsWith('XP')&&h.term<=f.profile.current)
  ctx.example=f
  run("state.profile=example.profile;state.timelineBase=example.timelineBase;state.history=example.history;state.plans=example.plans;state.active=example.active;campusStore.rules(state.profile.entry);page='builder';workspaceViews.builder()")
- const w=ctx.editor()
+ const w=actions.select91('new')
  const proposals=await w.engine.recommend([],w.s,async()=>{})
  const check=w.engine.inspect(proposals,w.s)
  assert.equal(check.open,false,JSON.stringify(check.lines))
@@ -204,10 +254,10 @@ for(let i of [1,2]){
 }
  const fresh=run(`state.history=[];state.profile.current=state.profile.studyTerm=1;state.profile.tracksPending=true;
    state.profile.track1=state.profile.track2='';trackRules['']={credits:null,required:[]};
-   plan().entries=[];plan().tracks=['',''];state.timelineBase=state.profile.entry=2026;
+   plan().entries=[];plan().tracks=['',''];state.timelineBase=state.profile.entry=2026;state.profile.admissionUnit='IT공과대학';
    page='builder';workspaceViews.builder()`)
  assert.match(fresh,/관심 분야/)
- const d=ctx.editor()
+ const d=actions.select91('new')
  actions.pathAction89(d,'field','design')
  actions.pathAction89(d,'role','UX 디자이너')
  assert.match(fields.maker87.outerHTML,/트랙 선택 전/)
