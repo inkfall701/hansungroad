@@ -3,7 +3,13 @@ export function builderEngine87(env){
  const {catalog,history,source,entry,makeId,current,slots,limit,grade,check,
   offering,identity,areaScore,skill,base,coursePool,credit,matchGoal}=env
  const fixed=history.filter(h=>catalog[h.code]&&['done','doing'].includes(h.status))
-  .map(h=>({...entry(h.code,h.term),assignedTrack:h.assignedTrack||''}))
+  .map(h=>{
+   // Comparisons identify the same attempt by its stable ID across plans.
+   const old=source.entries?.find(x=>x.code===h.code&&x.term===h.term)
+   const fixedEntry=entry(h.code,h.term)
+   if(old?.id)fixedEntry.id=old.id
+   return {...fixedEntry,assignedTrack:h.assignedTrack||old?.assignedTrack||''}
+  })
  const protectedKeys=new Set(fixed.map(e=>identity(e.code)))
  const tracks=source.tracks.slice()
  const blank={id:makeId(),tracks,entries:fixed,leave:[...source.leave],post:'',public:false,
@@ -24,7 +30,7 @@ export function builderEngine87(env){
    }
   }
   return {...blank,entries,external17,name:settings.name.trim(),aim:settings.goal.trim(),
-   career68:{area:settings.area,route:settings.route}}
+   origin87:rows.some(r=>r.auto)?'ai':'manual',career68:{area:settings.area,route:settings.route}}
  }
  function load(t,rows){
   const codes=[...fixed,...rows].filter(x=>x.term===t&&catalog[x.code]?.cr)

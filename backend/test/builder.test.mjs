@@ -51,6 +51,11 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
  const manual=v.engine.planOf(v.rows,v.s)
  assert.ok(validState({...state,plans:[...state.plans,manual],active:manual.id}))
  assert.equal(manual.public,false)
+ assert.equal(manual.origin87,'manual')
+ for(const x of state.plans[0].entries){
+  if(state.history.some(h=>h.code===x.code&&h.term===x.term&&['done','doing'].includes(h.status)))
+   assert.ok(manual.entries.some(y=>y.id===x.id&&y!==x))
+ }
  assert.notEqual(manual.id,state.active)
  assert.ok(manual.entries.some(x=>x.code===first.code&&x.term===first.term))
  v.mode='ai'
@@ -80,6 +85,7 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
  await actions.store87(v)
  assert.equal(state.plans.length,2)
  assert.equal(state.active,state.plans[1].id)
+ assert.equal(state.plans[1].origin87,'ai')
  assert.equal(state.representative,JSON.parse(snapshot).representative)
  assert.equal(JSON.stringify(state.plans[0]),JSON.stringify(JSON.parse(snapshot).plans[0]))
  assert.equal(JSON.stringify(state.history),JSON.stringify(JSON.parse(snapshot).history))
