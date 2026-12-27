@@ -21,9 +21,18 @@ function replaceBlock(s,start,end,replacement){
  if(a<0||b<=a)throw Error('Review v1.3 adapter: '+start)
  return s.slice(0,a)+replacement+s.slice(b)
 }
+// Only replace existing plan links. The road editor retains its own selector.
+function planChoice100(){
+ const current=plan().id
+ const choices=state.plans.map(p=>
+  `<option value="${esc(p.id)}"${p.id===current?' selected':''}>${esc(p.name)}${p.id===state.representative?' · 대표':''}</option>`).join('')
+ return `<label class="plan-choice100"><span>계획 선택</span><select id="planselect" aria-label="계획 선택" title="${esc(plan().name)}">${choices}<option value="">로드맵 보관함 열기</option></select></label>`
+}
 export function apply12(path,s){
  switch(path){
  case 'src/core.js':
+  s=edit(s,"else if(id==='planselect'){state.active=e.target.value;save();render()}",
+   "else if(id==='planselect'){const selected=e.target.value;if(!selected){e.target.value=state.active;navigate('saved');return}if(state.plans.some(a=>a.id===selected)&&state.active!==selected){state.active=selected;save();render()}}")
   s=edit(s,'function valid32(x){','function valid32(x){prepareAdmission83(x?.profile);')
   // An empty track is expected during the first year. Only show the
   // missing-cohort warning when the actual year's rules are unavailable.
@@ -160,17 +169,16 @@ export function apply12(path,s){
   s=edit(s,'const items=shown.filter(e=>roadGroup','const items=arr.filter(e=>roadGroup')
   s=edit(s,"btn('실행 취소','roadundo'","btn('되돌리기','roadundo'")
   s=edit(s,'학기를 이동했습니다. 실행 취소할 수 있습니다.','학기를 이동했습니다. 되돌릴 수 있어요.')
-  s=edit(s,'항목 추가 · 실행 취소 가능','항목 추가 · 되돌리기 가능')
+  s=edit(s,'＋ 과목·활동 추가','＋ 과목 추가')
   s=edit(s,'다른 변경이 있어 실행 취소할 수 없습니다.','다른 변경이 있어 되돌릴 수 없습니다.')
   s=edit(s,'직전 계획 편집을 취소했습니다.','직전 계획 변경을 되돌렸어요.')
   s=edit(s,'function editIssue(p,q,id){const before=audit(p),after=audit(q)', 'function editIssue(p,q,id,before=audit(p)){const after=audit(q)')
   s=edit(s,'function batchReason(c,p,t){','function batchReason(c,p,t,before){')
   s=edit(s,"if(audit(p).pending.some(h=>h.code===c.id))return '지난 이수 결과 확인 필요';const q=clone(p),id='__batch_probe__';q.entries.push({id,code:c.id,term:t});return editIssue(p,q,id);",
    "before??=audit(p);if(before.pending.some(h=>h.code===c.id))return '지난 이수 결과 확인 필요';const id='__batch_probe__',q={...p,entries:[...p.entries,{id,code:c.id,term:t}]};return editIssue(p,q,id,before);")
-  s=replaceBlock(s,'function batchModal(t,', 'function batchCount()',asset('road-add.js')+'\n')
-  s=edit(s,"if(b)b.disabled=!batchSelected.size||$('addtarget')?.nextElementSibling?.dataset.valid==='false'","if(b)b.disabled=!batchSelected.size||$('addtarget').disabled||$('addresults').inert")
-  s=edit(s,"if(!batchSelected.size||$('addtarget').nextElementSibling?.dataset.valid==='false')","if(!batchSelected.size||$('addtarget').disabled||$('addresults').inert||picker39?.p!==p||picker39.term!==t||[...batchSelected].some(k=>!picker39.available.has(k)))")
-  s=replaceBlock(s,"document.addEventListener('input',e=>{if(e.target.closest('#addtarget + .numeric-term'))","if(e.target.matches('[data-batch-code]'))","document.addEventListener('change',e=>{")
+  s=edit(s,", batchScope='all', batchSelected=new Set()",'')
+  s=replaceBlock(s,'function batchPool(p){','function batchDuplicate(','')
+  s=replaceBlock(s,'function batchModal(t,','function road31Action(',asset('road-add.js')+'\n')
   s=edit(s,'closeModal=function(){const old=modalFocus31;', 'closeModal=function(){picker39=null;const old=modalFocus31;')
   return edit(s,'after.issues.find(x=>x.id===id||!old.has(key(x)))',"after.issues.find(x=>x.type!=='unverified12'&&(x.id===id||!old.has(key(x))))")
  case 'src/course-ui.js':
@@ -179,7 +187,8 @@ export function apply12(path,s){
  case 'src/workspace.js':
   s=edit(s,'대표 계획과 복사본을 선택하고 관리합니다.','저장한 로드맵을 열거나 대표 계획을 선택하세요.')
   s=edit(s,"p.leaveScenario?'휴학 비교':'일반 계획'","p.leaveScenario?'휴학 비교':p.origin87==='ai'?'AI 추천':p.origin87==='manual'?'직접 설계':'일반 계획'")
-  s=edit(s,"const currentLine=()=>","const currentLine=()=>state.profile.tracksPending&&!plan().tracks.some(Boolean)?admissionLine83():")
+  s=edit(s,"go('계획 선택','saved','sm')","planChoice100()")
+  s=edit(s,"const currentLine=()=>",planChoice100.toString()+'\n'+"const currentLine=()=>state.profile.tracksPending&&!plan().tracks.some(Boolean)?admissionLine83():")
   s=s.replace('입학 연도와 두 트랙을 설정하면','입학 연도와 소속을 등록하면')
   s='let records13=false;\n'+s
   s=replaceBlock(s,'function settingsView(){','const workspaceViews=',
@@ -236,6 +245,7 @@ export function apply12(path,s){
   s=edit(s,"const missing32=r=>","const missing32=r=>r.subMissing||")
   return edit(s,"${B(fav?'★ 현재 메뉴 해제':'☆ 현재 메뉴 저장','star')}",'')
  case 'src/home.js':
+  s=edit(s,"go('계획 선택','saved','sm')","planChoice100()")
   s=edit(s,"esc(p.tracks.join(' / '))","esc(state.profile.tracksPending&&!p.tracks.some(Boolean)?state.profile.admissionUnit+' · '+pendingLabel83():p.tracks.filter(Boolean).join(' / '))")
   s=edit(s,"if(!model.basis)a.push","if(!model.basis&&!state.profile.tracksPending)a.push")
   // The activity helpers live in the home view closure. Pass those exact

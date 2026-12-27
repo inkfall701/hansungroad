@@ -140,17 +140,16 @@ function courseLevels93(c,focus){
    if(!groups.has(group))groups.set(group,[])
    groups.get(group).push(a)
   }
-  variants='<details><summary>학기·소속별 편성 학년</summary>'+[...groups].map(([key,items])=>{
+  variants='<div>학기·소속별 편성 학년</div>'+[...groups].map(([key,items])=>{
    const years=levels(items)
    return '<div>'+esc(key)+' · '+(years.length?years.join('·')+'학년':'확인 필요')+'</div>'
-  }).join('')+'</details>'
+  }).join('')
  }
  const note=term?registrationNote93(c.id,year,term):
   [...new Set(byYear.map(a=>a.term))].map(k=>registrationNote93(c.id,source,k)).join('')
- return `<section class="level93" aria-label="수강 대상 학년">
-  <div class="listrow"><span>수강 대상 학년</span><b>${label}</b></div>
+ return {label,info:`<details class="level93"><summary>학년·분반별 수강 안내</summary>
   <small>${esc(band?scope+' 분반 기준':grades.length?basis:note?'아래 학기별 안내를 확인하세요.':'학년 정보가 명시되지 않았어요.')} 분반별 수강 조건은 종합정보시스템에서 확인하세요.</small>
-  ${variants}${note}</section>`
+  ${variants}${note}</details>`}
 }
 function courseDetails55(c,p,m,track,schedule='',actions){
  const s=c.progress,pass=m.audit.done.get(c.id),done=pass?.term===s.term?pass:null
@@ -164,7 +163,8 @@ function courseDetails55(c,p,m,track,schedule='',actions){
   field('기본 이수구분',c.base),field('내 계획 인정 구분',category),
   field('인정 트랙',c.tracks.map(t=>trackNames[t]||t).join(', ')||'공통 / 해당 없음')]
  if(matches.length>1)fields.push(field('배정 트랙',own||'배정 확인 필요'))
- fields.push(field('개설 학기',transcriptOffering57(c)),courseLevels93(c,focus),field('선수과목',c.pre?.map(id=>catalog[id]?.name||id).join(', ')||'없음'))
+ const levels=courseLevels93(c,focus)
+ fields.push(field('개설 학기',transcriptOffering57(c)),field('수강 대상 학년',levels.label),field('선수과목',c.pre?.map(id=>catalog[id]?.name||id).join(', ')||'없음'))
  if(Number.isFinite(s.term))fields.push(field(s.key==='new'?'배치 검토 학기':s.key==='planned'?'계획 학기':'수강 학기',s.key==='new'?calendarLabel(s.term):transcriptTerm55(c)))
  const lines=attempts.map(h=>{
   const result=failedAttempt55(h)?'미취득':h.status==='cancelled'?'수강 취소':
@@ -177,7 +177,7 @@ function courseDetails55(c,p,m,track,schedule='',actions){
  const history=lines.length?'<h3>학기별 기록</h3><ul>'+lines.join('')+'</ul>':'<p>수강 기록이 없어요.</p>'
  const link=actions??(Number.isFinite(s.term)?`<button type="button" class="btn sm" data-road55 data-term="${s.term}">로드맵에서 학기 보기</button>`:'')
  return `<div class="course-detail55"><div class="row">${progressMark(s)}<span class="tag blue">교과</span></div>
-  ${schedule}${fields.join('')}${history}${link}</div>`
+  ${schedule}${fields.join('')}${levels.info}${history}${link}</div>`
 }
 function compactTrackRows(items,p,m,track){
  return items.map(c=>{

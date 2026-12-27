@@ -445,6 +445,24 @@ for(let i of [1,2]){
   actions.results87(filtered)
   assert.ok(filtered.list.length&&filtered.list.every(x=>(x.track||x.category)===group),group)
  }
+ // Compare both actual pickers over the same saved plan and registrar data.
+ const modal={v:run('courseDraft100')(calendarProbe.p),term:null,page:0,selected:new Map()}
+ const page39=run('page39')
+ for(const group of ['','교필','선필교','일교','일선','웹공학','빅데이터','all']){
+  for(const query of ['', ' v022003 ']){
+   const a={...calendarProbe,term:1,pool:firstTerm,category:group,query,offset:0}
+   actions.results87(a)
+   const b=page39(modal,1,query,group)
+   assert.deepEqual(Array.from(b.rows.slice(0,4),x=>[x.code,x.track,x.category]),Array.from(a.list,x=>[x.code,x.track,x.category]))
+   assert.ok(b.rows.every(r=>!r.level||r.level<=3))
+  }
+ }
+ assert.equal(page39(modal,1,'V022008','all').total,0)
+ assert.equal(page39(modal,3,'V022008','all').total,1)
+ const shared=firstTerm.find(r=>new Set(r.assignments.map(a=>a.track)).size>1)
+ assert.ok(shared)
+ const alternate=shared.assignments.find(a=>a.track!==shared.track).track
+ assert.equal(page39(modal,1,shared.code,alternate).rows[0].track,alternate)
  const repeat=firstTerm.find(x=>x.code==='V022003')
  const booked={...calendarProbe,term:3,rows:[repeat],category:'all',query:repeat.code,pool:null}
  actions.results87(booked)
