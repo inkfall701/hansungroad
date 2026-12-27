@@ -6,6 +6,7 @@ import {material,describe} from '../school.mjs'
 import {showcase} from '../showcase.mjs'
 import {validState} from '../spaces.mjs'
 import {exams} from '../career-market.mjs'
+import {careerContext} from '../career-grounding.mjs'
 import {careerMatcher69} from '../ui12/career-fit.mjs'
 import {courseMatcher69,pathInput69} from '../ui12/career-model.mjs'
 import trained from '../ui12/career-trained.json' with {type:'json'}
@@ -355,4 +356,112 @@ test('공동 개설 과목은 개설 트랙보다 실제 과목의 역량을 우
  const course={name:'세미나'},cache=new Map([[course.name,{skills:[],fields:[['media',0.73],['full',0.21]]}]])
  assert.equal(model.select('media',[course],cache).skill,'전공 응용')
  assert.equal(model.select('full',[course],cache),undefined)
+})
+function ground77(f,route='work',area='backend',jobs=[]){
+ const {state,p}=f
+ return careerContext(model,state,items,()=>({jobs,certs:[],status:[],busy:false}),{planId:p.id,area,route})
+}
+function jobs77(){
+ const blank={required:[],preferred:[],work:[]}
+ const job={company:'직무예시',title:'Backend Engineer',area:'backend',checked:new Date().toISOString(),
+  url:'https://jobs.lever.co/example/00ee1111-1111-2222-3333-444444444444',certificates:blank,
+  skills:{...blank,required:['Docker','SQL'],preferred:['Java'],work:['Redis']}}
+ return [job,{...job,company:'과거',expires:Date.now()-10},{...job,company:'타직무',area:'archive'},
+  {...job,company:'미확인',stale:true},{...job,url:'javascript:bad',company:'오류'}]
+}
+test('로그인한 활성 계획에 대해 완료한 이력과 최근 공고만 다시 조회',()=>{
+ const f=fixture(),{state,p}=f
+ const attempt=(req)=>careerContext(model,state,[],()=>({jobs:[],certs:[]}),req)
+ assert.equal(attempt({planId:p.id+'x'}).status,409)
+ assert.ok(attempt({planId:p.id,area:'__proto__',route:'work'}).error)
+ const catalog=[{code:'a',name:'네트워크',credits:3},{code:'b',name:'데이터베이스',credits:3}]
+ state.history=[{status:'done',code:'a',grade:'F'},{status:'doing',code:'b'}]
+ state.outside17=[{name:'프로젝트 발표',done:false}]
+ state.portfolio={role:'웹서버프로그래밍',note:'포트폴리오 메모 테스트용 비공개 텍스트'}
+ const context=()=>careerContext(model,state,catalog,()=>({jobs:jobs77(),certs:[],status:[]}),{planId:p.id,route:'work',area:'backend'})
+ const before=context()
+ assert.deepEqual(before.refs.map(r=>r[0]),['프로젝트'])
+ assert.equal(before.sequence[0],'extend')
+ assert.doesNotMatch(JSON.stringify(before),/비공개|과거|미확인|타직무/)
+ state.history[1].status='done'
+ assert.equal(context().refs[0][1],'데이터베이스')
+})
+test('모든 분야와 진로 방향에서 연차·실습·인계가 연결되고 재요청하면 내용이 바뀐다',()=>{
+ const f=fixture(),{ctx,p}=f
+ for(const area of runInNewContext('areas68.map(a=>a[0])',ctx)){
+  for(const route of ['work','research','startup']){
+   const c=ctx.careerPlan68(p,{area,route,goal:''}),data=ground77(f,route,area)
+   const fresh=old=>ctx.snapshot77(c,data,ctx.anchors77(c,data,old,()=>0.4),false)
+   const first=fresh(),second=fresh(first)
+   assert.equal(ctx.validPlan77(first),true)
+   assert.match(ctx.source69(c,first),/일치 공고 없음/)
+   for(const [i,y] of second.years.entries()){
+    assert.notEqual(y.task,first.years[i].task)
+    assert.notEqual(y.method,first.years[i].method)
+    if(i)assert.ok(y.prep.includes(second.years[i-1].output))
+   }
+   const damaged=structuredClone(first)
+   damaged.years[1].prior='없음'
+   assert.equal(ctx.validPlan77(damaged),false)
+  }
+ }
+})
+test('빠른 추천은 매번 서버를 조회하고 생성 시점의 공고와 전체 계획을 명시적으로 저장하고 인쇄한다',async()=>{
+ const f=fixture(),{ctx,p,state}=f,choice=ctx.careerSettings68(p,true),c=ctx.careerPlan68(p,choice)
+ let count=0
+ ctx.campusStore.flush=async()=>{}
+ ctx.campusStore.request=async(name,body)=>{
+  assert.equal(name,'career-context')
+  assert.equal(body.planId,p.id)
+  count++
+  return ground77(f,'work','backend',jobs77())
+ }
+ const saved=JSON.stringify(state)
+ await ctx.startFresh77(p,c,'fresh')
+ const first=ctx.selectedCareer69(p,c,true)
+ assert.equal(first?.engine,'rank')
+ assert.equal(JSON.stringify(state),saved)
+ assert.match(ctx.goalView(),/생성 당시 공고 · 직무예시/)
+ assert.doesNotMatch(ctx.goalView(),/생성 당시 공고 · 오류/)
+ assert.doesNotMatch(ctx.exportView(),/직무예시/)
+ await ctx.startFresh77(p,c,'fresh')
+ const second=ctx.selectedCareer69(p,c,true)
+ assert.equal(count,2)
+ assert.notEqual(first.years[2].task,second.years[2].task)
+ assert.ok(ctx.saveCareer68(p,choice))
+ assert.ok(validState(JSON.parse(ctx.saved)))
+ const report=ctx.printBody68(p,{career:true})
+ assert.match(report,/직무예시/)
+ assert.ok(report.includes(second.years[2].task))
+ assert.ok(!report.includes(first.years[2].task))
+})
+test('기기 생성은 최소한의 역량만 사용하고 매년 받는 실습을 검증하며 중단 시 워커를 해제한다',async()=>{
+ const f=fixture(),{ctx,p}=f,c=ctx.careerPlan68(p,ctx.careerSettings68(p)),data=ground77(f,'work','backend',jobs77())
+ data.refs.push(['이수','비공개과목명','문제 해결'])
+ const path=ctx.anchors77(c,data)
+ let count=0,closed=0
+ const worker={postMessage({prompt}){
+  if(!prompt)return this.onmessage({data:{ready:true}})
+  assert.doesNotMatch(prompt,/비공개|직무예시|greenhouse|lever\.co/)
+  const y=path.years[count++]
+  const answer=['제목: 신규 프로젝트','준비: 기존 절차에서 가장 오래 걸리는 단계를 찾으세요.',
+   '실행: '+y.skill+' 관련 입력을 '+count+'번 바꾼 뒤 응답이 일치하는지 확인하세요.',
+   '검증: 처리 시간의 중앙값을 비교해 개선율을 확인하세요.','결과물: 비교 보고서'].join('\n')
+  this.onmessage({data:{answer}})
+ },terminate(){closed++}}
+ const run=s=>ctx.onDevice77(c,data,path,null,s,()=>{},()=>worker)
+ await run(new AbortController().signal)
+ const result=ctx.snapshot77(c,data,path,true)
+ assert.equal(result.engine,'qwen')
+ assert.equal(count,5)
+ assert.equal(closed,1)
+ assert.ok(result.years.every(y=>y.task.includes('입력을')))
+ const y=path.years[0]
+ for(const raw of ['무관한 텍스트입니다.','<script>'+y.skill+' 과제로 실행하세요.</script>',y.skill+' 합격 보장입니다. 지금 취업하세요.',y.skill+' 실습 링크 https://example.test']){
+  assert.equal(ctx.parse77(raw,y,new Set()),null)
+ }
+ const ac=new AbortController()
+ worker.postMessage=()=>ac.abort()
+ await assert.rejects(run(ac.signal))
+ assert.equal(closed,2)
 })
