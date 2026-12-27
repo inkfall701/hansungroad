@@ -37,7 +37,10 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as w:
  assert '09:00~11:00' in p.locator('.w29-block.class').inner_text()
  p.locator('.w29-block.class').click()
  assert p.locator('.course-detail55 textarea,.course-detail55 input,.course-detail55 select').count()==0
- assert '09:00~11:00' in p.locator('#course-schedule58').inner_text()
+ details=p.locator('#course-schedule58 details')
+ assert not details.evaluate('(el)=>el.open')
+ details.locator('summary').click()
+ assert '09:00~11:00' in details.inner_text()
  assert '내 계획 인정 구분' in p.locator('.course-detail55').inner_text()
  p.click('[data-w29="course-week"]')
  p.locator('[data-w29="slot"][data-date29="2026-12-22"][data-start29="18:00"]').click()
