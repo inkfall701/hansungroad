@@ -163,7 +163,7 @@ export function apply12(path,s){
  case 'src/workspace.js':
   s='let records13=false;\n'+s
   s=replaceBlock(s,'function settingsView(){','const workspaceViews=',
-   [asset('mypage.js'),asset('career-pages.js'),asset('career-paths.js'),careerMatcher69.toString(),pathInput69.toString(),
+   [asset('mypage.js'),asset('career-pages.js'),asset('career-fields.js'),asset('career-paths.js'),careerMatcher69.toString(),pathInput69.toString(),
     'const learned69='+JSON.stringify(trained.weights),asset('career-ai.js'),asset('career-market.js'),asset('career-practice.js')].join('\n')+'\n')
   s=edit(s,'settings:settingsView,goal:goalView','settings:settingsView,profileEdit:settings,goal:goalView')
   s=edit(s,'future:futureView,','')

@@ -115,47 +115,6 @@ const practice73={
  ]
 }
 
-// Three ordered activities per milestone. Keep the original personalized or
-// saved AI text as the goal and render the hands-on guidance alongside it.
-const pathway73={
- work:[
-  ['첫 결과물의 범위 정하기','관심 공고에서 직접 보여 줄 업무를 하나 고르세요. 누가 어떤 상황에서 쓰는지 적고, 처음부터 끝까지 혼자 시연할 수 있는 범위로 줄이세요.',
-   '첫 결과물 완성하기','첫 시연 자료 만들기'],
-  ['반복되는 문제 재현하기','첫 결과물에서 실패했거나 오래 걸린 부분을 고르세요. 문제가 생긴 입력, 작업 순서, 기대한 결과와 실제 결과를 나란히 적으세요.',
-   '한 가지 조건만 바꿔 보기','개선 전후 비교표 작성하기'],
-  ['전문성을 보여 줄 질문 고르기','지난 비교표에서 원인을 설명하기 어려운 항목을 찾으세요. 해결 방법을 두 가지로 좁히고 속도·정확도·비용 중 무엇을 우선할지 정하세요.',
-   '두 대안 비교하기','선택 근거 기록하기'],
-  ['팀의 역할과 책임 정하기','혼자 처리했던 일을 요청·실행·검토로 나눠 보세요. 각 단계의 담당자와 다음 사람에게 넘길 자료, 완료 기준을 먼저 합의하세요.',
-   '팀 단위로 운영하기','인수인계 문서 검증하기'],
-  ['다음 역할의 기대 수준 파악하기','목표 직무의 경력 공고를 살펴보고 직접 판단해야 하는 업무를 고르세요. 지난 결과물 중 그 판단을 뒷받침할 사례와 부족한 근거를 나누세요.',
-   '의사결정 제안서 만들기','포트폴리오 완성하기']
- ],
- research:[
-  ['선행 연구에서 빈틈 찾기','관련 논문을 읽으며 질문, 자료, 분석 방법과 한계를 표로 만드세요. 서로 다른 결론을 내린 논문에서 직접 확인할 수 있는 차이를 하나 고르세요.',
-   '검증 가능한 질문 만들기','연구계획서 초안 쓰기'],
-  ['예비 실험 설계하기','첫해의 질문에서 바꿀 조건과 고정할 조건을 구분하세요. 자료 이용 조건과 필요한 연구 윤리 절차를 확인한 뒤 작은 표본을 정하세요.',
-   '소규모 실험 실행하기','본 실험 가능성 판단하기'],
-  ['평가 기준 확정하기','예비 실험에서 유리했던 조건만 남지 않도록 별도 평가 자료를 확보하세요. 비교 대상과 결과를 판정할 규칙을 실행 전에 기록하세요.',
-   '결과의 일관성 확인하기','세미나 발표 준비하기'],
-  ['공동 연구 범위 합의하기','별도 검토가 필요한 결과를 선정하세요. 함께 연구할 사람과 용어, 자료 공유 범위, 역할과 결과물의 기여 표기 방식을 맞추세요.',
-   '독립적으로 재현하기','공동 연구 기록 남기기'],
-  ['핵심 기여 정리하기','최초 질문과 최종 결과를 나란히 두세요. 기존 연구와 다른 발견, 아직 근거가 부족한 주장을 구분해 논문의 목차를 짜세요.',
-   '적용 범위 시험하기','논문과 후속 과제 완성하기']
- ],
- startup:[
-  ['반복되는 고객 문제 찾기','비슷한 상황을 겪는 사람들을 정하고 최근 실제로 불편했던 순간을 물어보세요. 지금 어떤 방법으로 해결하며 시간과 비용이 얼마나 드는지 적으세요.',
-   '해결 가설 보여 주기','첫 고객군 선택하기'],
-  ['시제품의 핵심 행동 정하기','인터뷰에서 가장 자주 나온 문제를 해결할 행동 하나를 정하세요. 처음 접한 사람이 도움 없이 끝내면 성공으로 볼 지점을 표시하세요.',
-   '시제품으로 사용 과정 관찰하기','재사용 여부 살피기'],
-  ['가격과 제공 범위 정하기','시제품으로 절약한 시간과 고객 한 명을 지원하는 비용을 계산하세요. 제공할 서비스와 예상 가격, 실험을 멈출 기준을 먼저 정하세요.',
-   '수요 확인하기','사업성 가정 수정하기'],
-  ['반복 업무와 병목 찾기','고객 문의부터 서비스 제공까지 작업 시간을 재세요. 요청이 두 배가 될 때 가장 먼저 밀릴 업무와 필요한 담당자를 정하세요.',
-   '운영 절차 시험하기','운영비 다시 계산하기'],
-  ['확장 후보 비교하기','기존 고객이 얼마나 오래 남고 왜 떠나는지 확인하세요. 비슷한 문제를 겪는 새 고객군과 비교하고 확장에 쓸 수 있는 예산 한도를 정하세요.',
-   '작은 규모로 확장 시험하기','확대 또는 보류 기준 정하기']
- ]
-}
-
 // Suggested preparation times, not official exam dates or requirements.
 const examIdeas73={
  '정보처리기사':[0,'작은 서비스의 요구사항을 표로 옮기고 데이터 구조와 테스트 사례를 직접 작성해 보세요.'],
@@ -180,7 +139,6 @@ function examGuide73(c,i){
  return `<div class="exam73"><strong>자격시험 준비 예시</strong>${entries}<small>추천 시점은 예시예요. 공식 안내에서 응시 자격과 취득 요건, 시험 일정을 확인한 뒤 준비할 시험을 정하세요.</small></div>`
 }
 function practiceGuide73(c,i,year=journey74(c)[i]){
- const path=pathway73[year.route][i]
  const [a,first,b,second,check]=(practice73[c.key]||practice73.explore)[i]
  const example=(name,action)=>`<div><b>${esc(name)}</b><p>${esc(action)}</p></div>`
  const projects=`<div class="practice74"><div class="caption74">응용 프로젝트 <small>관심 있는 예시 하나를 골라 연습해 보세요.</small></div>
@@ -190,9 +148,9 @@ function practiceGuide73(c,i,year=journey74(c)[i]){
  const phase=(n,title,body,period,note)=>`<li><h4><span>${n+1}</span>${esc(title)}</h4><small>${period}</small><p>${esc(body)}</p><div class="handoff74">${esc(note)}</div></li>`
  const exam=examGuide73(c,i)
  return `<ol class="phases73" aria-label="${i+1}년차 진행 순서">
- ${phase(0,path[0],path[1],'1~3개월',intake)}
- ${phase(1,path[2],year.task,'4~9개월','결과물 · '+year.output)}
- ${phase(2,year.move,year.decision,'10~12개월','마무리 · '+path[3])}
+ ${phase(0,year.entry,year.prep,'1~3개월',intake)}
+ ${phase(1,year.experiment,year.task,'4~9개월','결과물 · '+year.output)}
+ ${phase(2,year.move,year.decision,'10~12개월',(year.route==='work'&&i<4?'다음 목표 · ':'마무리 · ')+year.finish)}
  </ol><div class="options74${exam?' withExam74':''}">${projects}${exam}</div>`
 }
 function jumps73(c,steps){

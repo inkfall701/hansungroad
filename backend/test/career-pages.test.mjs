@@ -305,3 +305,39 @@ test('상단의 5년 요약과 연차 이동은 상세 계획과 순서가 같�
  assert.match(preview,/5년 요약으로/)
  assert.doesNotMatch(report,/class="jump73"|data-year73/)
 })
+test('같은 이력과 진로 방향에서 분야명과 결과물 이름을 가려도 15개 단계의 본문이 서로 다르다',()=>{
+ const {ctx,p}=fixture()
+ const areas=runInNewContext('areas68.slice(0,-1).map(a=>a.slice(0,2))',ctx)
+ assert.equal(areas.length,15)
+ for(const route of ['work','research','startup']){
+  const seen=Array.from({length:15},()=>new Set())
+  for(const [area,label] of areas){
+   const c=ctx.careerPlan68(p,{area,route,goal:''})
+   const path=ctx.journey74(c)
+   const hide=[label,...path.flatMap(y=>[y.output,y.name])]
+   const html=ctx.steps68(c.steps,c)
+   const blocks=[...html.matchAll(/<ol class="phases73"[^>]*>([\s\S]*?)<\/ol>/g)]
+   assert.equal(blocks.length,5)
+   const paragraphs=blocks.flatMap(m=>[...m[1].matchAll(/<p>([^<]+)<\/p>/g)].map(s=>s[1]))
+   assert.equal(paragraphs.length,15)
+   paragraphs.forEach((body,i)=>{
+    const masked=hide.reduce((t,k)=>t.replaceAll(k,''),body)
+    assert.ok(masked.length>20&&!seen[i].has(masked),[route,area,i,masked].join(' '))
+    seen[i].add(masked)
+   })
+  }
+ }
+})
+test('분야별 판단 기준과 연구 질문, 고객 문제가 서로 섞이지 않는다',()=>{
+ const {ctx,p}=fixture()
+ const show=(area,route='work')=>ctx.careerPreview68(p,{goal:'',area,route})
+ assert.match(show('backend'),/좌석 수와 확정 건수/)
+ assert.match(show('finance'),/연결·별도 재무제표/)
+ assert.match(show('data'),/미래 값이 빈칸/)
+ assert.match(show('design'),/시안 노출 순서/)
+ assert.doesNotMatch(show('marketing'),/결산월|중복 예약|제어값/)
+ assert.match(show('data','research'),/휴일 정보를 추가하면/)
+ assert.match(show('data','startup'),/통근 차량 담당자/)
+ assert.match(show('finance','research'),/일회성 비용을 분리/)
+ assert.match(show('finance','startup'),/소형 매장 운영자/)
+})
