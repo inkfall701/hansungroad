@@ -212,6 +212,10 @@ export function apply12(path,s){
   s=edit(s,"const missing32=r=>","const missing32=r=>r.subMissing||")
   return edit(s,"${B(fav?'★ 현재 메뉴 해제':'☆ 현재 메뉴 저장','star')}",'')
  case 'src/home.js':
+  // The activity helpers live in the home view closure. Pass those exact
+  // validators to the planner rather than duplicating source and expiry rules.
+  s=edit(s,'function ranked17(p,records,feed=feed17(),now=Date.now()){',
+   'careerFeed69={feed17,outsideRows17,key17,url17,limit17}\nfunction ranked17(p,records,feed=feed17(),now=Date.now()){')
   s=edit(s,"let preview=false,section='now'","let preview=false,section='chart'")
   s=edit(s,"[['now','이번 학기'],['chart','학기별 학점']","[['chart','학기별 학점'],['now','이번 학기']")
   s=edit(s,"ex.actualRatio+'%'", "Number(ex.actualRatio.toFixed(1))+'%'")

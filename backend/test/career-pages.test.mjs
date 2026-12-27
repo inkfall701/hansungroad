@@ -177,8 +177,11 @@ test('미완성·중복·링크 포함 응답은 폐기하고 이미 저장된 �
 test('교외 공고는 분야가 일치하고 마감 전인 원문만 보여주며 인쇄와 생성 프롬프트에서는 제외한다',()=>{
  const {ctx}=fixture()
  const x={name:'백엔드 실습',type:'교육',url:'https://career.hansung.ac.kr/',org:'기관',eligibility:'대학생',end:'2099-01-01'}
- Object.assign(ctx,{feed17:()=>({rows:[x,{...x,name:'백엔드 마감',end:'2001-01-01'},{...x,name:'백엔드 제한',minStudy:80},{...x,name:'금융 강의'}]}),
-   key17:t=>t,url17:()=>true,limit17:r=>Date.parse(r.end),outsideRows17:()=>[]})
+ const home=files['src/home.js']
+ const glue=home.slice(home.indexOf('const outsideRows17='),home.indexOf('function ranked17('))
+ assert.ok(glue.includes('careerFeed69='))
+ ctx.campusStore.data.externalFeed={rows:[x,{...x,name:'백엔드 마감',end:'2001-01-01'},{...x,name:'백엔드 제한',minStudy:80},{...x,name:'금융 강의'}].map((row,i)=>({...row,id:'HS'+(500+i),url:row.url+'ko/recruitment/activity/program/view/'+(500+i)}))}
+ runInNewContext('(()=>{'+glue+'})()',ctx)
  const html=ctx.goalView()
  assert.match(html,/백엔드 실습/)
  assert.doesNotMatch(html,/백엔드 마감|백엔드 제한|금융 강의/)

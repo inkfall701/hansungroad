@@ -29,7 +29,7 @@ function personalize69(p,c){
  const topic=areas68.find(r=>r[0]===c.key)
  const choices={begin,practice,measure,team,lead}
  if(a)choices.apply=[a.skill+' 실전 적용',practice[1]+' '+a.action]
- if(b)choices.share=[b.skill+' 경험으로 협업 넓히기',team[1]+' ‘'+brief69(b.name,38)+'’ 경험을 살려 다음 모임에서 결과를 공유하세요.']
+ if(b)choices.share=[team[0]+' · 결과 공유',team[1]+' ‘'+brief69(b.name,38)+'’ 경험을 살려 팀원에게 개선 과정을 설명하고 피드백을 받으세요.']
  if(d){
   choices.extend=[route==='research'?'프로젝트에서 연구 질문 찾기':'기존 프로젝트 확장',
    '‘'+d.name+'’ 경험에서 개선할 점을 골라 '+c.area+' 분야의 다음 과제로 발전시키세요. '+d.action]
@@ -100,8 +100,10 @@ function basis69(c,ai){
 }
 // Short-lived opportunities are never printed, persisted as milestones, or
 // inserted into an AI prompt. Reuse the verified links and deadlines.
+let careerFeed69=null
 function opportunities69(p,c){
- if(typeof feed17!=='function')return ''
+ if(!careerFeed69)return ''
+ const {feed17,outsideRows17,key17,url17,limit17}=careerFeed69
  const feed=feed17(),test=areas68.find(row=>row[0]===c.key)?.[2]
  if(!feed?.rows?.length||!test)return ''
  const known=new Set(outsideRows17(p).map(row=>key17(row.name)))
