@@ -341,3 +341,18 @@ test('분야별 판단 기준과 연구 질문, 고객 문제가 서로 섞이�
  assert.match(show('finance','research'),/일회성 비용을 분리/)
  assert.match(show('finance','startup'),/소형 매장 운영자/)
 })
+test('공동 개설 과목은 개설 트랙보다 실제 과목의 역량을 우선하고 관련 없는 포트폴리오는 제외한다',()=>{
+ const name='웹프로그래밍',candidates=[{name}]
+ const scores=new Map(model.index([{status:'done',grade:'A',code:'a'}],[{code:'a',name,credits:3}]))
+ assert.equal(model.select('media',candidates,scores),undefined)
+ assert.equal(model.select('circuit',candidates,scores),undefined)
+ assert.equal(model.select('full',candidates,scores).skill,'화면 구현')
+ assert.equal(model.select('media',[...candidates,{name:'영상편집'}],scores).name,'영상편집')
+ const {ctx,p,state}=fixture()
+ state.portfolio={role:'전기전자공학 회로설계',note:'임베디드 마이크로프로세서'}
+ const c=ctx.careerPlan68(p,{goal:'영상편집',area:'media',route:'research'})
+ assert.ok(!c.refs.some(row=>row[1]==='전기전자공학 회로설계'))
+ const course={name:'세미나'},cache=new Map([[course.name,{skills:[],fields:[['media',0.73],['full',0.21]]}]])
+ assert.equal(model.select('media',[course],cache).skill,'전공 응용')
+ assert.equal(model.select('full',[course],cache),undefined)
+})

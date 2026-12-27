@@ -62,7 +62,13 @@ export function careerMatcher69(features,weights,school=()=>[]){
    if(!cache.has(text))cache.set(text,{skills:classify(text),fields:[]})
    const entry=cache.get(text)
    const affinity=entry.fields.find(x=>x[0]===area)?.[1]||0
-   if(affinity>=0.32)ranked.push({name,term,skill:'전공 응용',action:'관련 수업의 과제를 다시 풀고 새로 배운 방법과 비교하세요.',direct:true,score:affinity,rank:1.05+affinity/3})
+   // A course offered by multiple tracks is not evidence of every track's
+   // skills. Prefer the classified subject. Only use a clear curriculum
+   // match as a fallback when the title does not identify a specialty.
+   const specific=entry.skills.some(([i])=>skills[i][0]!=='*')
+   const peak=Math.max(0,...entry.fields.map(([,value])=>value))
+   const unique=entry.fields.filter(([,value])=>value>=peak*0.85).length===1
+   if(!specific&&affinity>=0.32&&affinity===peak&&unique)ranked.push({name,term,skill:'전공 응용',action:'관련 수업의 과제를 다시 풀고 새로 배운 방법과 비교하세요.',direct:true,score:affinity,rank:1.05+affinity/3})
    for(const [i,score] of entry.skills){
     const [fields,,skill,action]=skills[i]
     const direct=fields.split(' ').includes(area)

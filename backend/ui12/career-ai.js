@@ -23,7 +23,7 @@ function personalize69(p,c){
  const refs=[],course=a?.name||c.subject
  if(course)refs.push(['이수',course,a?.skill||c.area])
  if(b)refs.push(['활동',brief69(b.name),b.skill])
- if(record)refs.push(['프로젝트',record.name,d?.skill||'프로젝트 경험'])
+ if(d)refs.push(['프로젝트',record.name,d.skill])
  const route=routes68.find(r=>r[1]===c.route)?.[0]
  // Use the learned sequence to personalize each year's brief without
  // moving a domain milestone away from its prerequisite or deliverable.
