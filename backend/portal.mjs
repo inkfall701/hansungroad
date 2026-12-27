@@ -88,4 +88,6 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('PORT 값을 확인하세요.');
   const app = await createPortal();
   await app.listen(port, process.env.HOST ?? '127.0.0.1');
+  if(process.env.RENDER==='true') void import('./registrar-source.mjs').then(m=>m.inspectRegistrar())
+    .catch(e=>console.warn('Registrar check',e.cause?.code||e.message.slice(0,75)));
 }

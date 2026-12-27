@@ -314,15 +314,17 @@ const openCourse58=(()=>{
   const key=keyFor29(p,entry),saved=saved29()?.classes.find(c=>classKey29(c)===classKey29(key))
   const {options,rows,index,row}=courseInfo39(p,entry,saved)
   const note=str=>'<div class="w58-source">'+h(str)+'</div>'
+  const fold=(mode,section,body)=>'<details class="w58-choices"><summary>분반별 수업 정보'+
+   (section?' · '+h([mode,section+'분반'].filter(Boolean).join(' ')):'')+'</summary><div>'+body+'</div></details>'
   if(!options.length){
-   if(row)return meetingRows58(row,null)+note(row.source==='manual'?'이전에 입력한 시간표':'이전에 저장한 종정시 시간표')
+   if(row)return fold(row.mode,row.section,meetingRows58(row,null)+note(row.source==='manual'?'이전에 입력한 시간표':'이전에 저장한 종정시 시간표'))
    if(!evidence&&!evidenceFailed&&sameOrigin())return note('종정시 분반 자료 불러오는 중…')
    return note(evidence?'해당 학기의 분반 자료가 없어요.':'종정시 분반 자료를 불러오지 못했어요.')
   }
   const i=options.length===1?0:index
   const sectionAt=j=>meetingRows58(rows[j]||{...key,source:'school',mode:options[j].mode,section:options[j].section,raw:options[j].time},options[j])
   const stamp=evidence.instructorsAsOf?' · '+evidence.instructorsAsOf.replaceAll('-','.')+' 확인':''
-  if(i>=0)return sectionAt(i)+note((rows[i]?period39(rows[i])+' · ':'')+'종정시 기준'+stamp)
+  if(i>=0)return fold(options[i].mode,options[i].section,sectionAt(i)+note((rows[i]?period39(rows[i])+' · ':'')+'종정시 기준'+stamp))
   return '<details class="w58-choices"><summary>분반별 수업 정보 '+options.length+'개</summary>'+
    options.map((_,j)=>'<div>'+sectionAt(j)+'</div>').join('')+'</details>'+note('수강 분반 미확인 · 종정시 기준'+stamp)
  }
