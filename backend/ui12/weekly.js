@@ -355,10 +355,10 @@ const openCourse58=(()=>{
    options.map((s,j)=>'<div>'+sectionAt(j)+(s.verifiedOn?note(s.verifiedOn.replaceAll('-','.')+' 확인'):'')+'</div>').join('')+'</details>'+
    note((reselect?'기존 분반 변경 · 재선택 필요':'수강 분반 미확인')+' · 종정시 기준'+(options.some(s=>s.verifiedOn)?'':stamp))
  }
- function showCourse58(entry,{track,actions,fromWeek=false}={}){
+ function showCourse58(entry,{track,actions,fromWeek=false,draft,candidate=false}={}){
   const original=catalog[entry.code]
   if(!original?.cr)return
-  const {p,m}=requirementModel(),c=transcriptCourse13(original,m)
+  const {p,m}=requirementModel(draft),c=transcriptCourse13(original,m)
   let progress=transcriptStatus54(c,p,m)
   const term=entry.term??progress.term,course={...entry,term}
   if(Number.isFinite(term)&&term!==progress.term){
@@ -366,6 +366,7 @@ const openCourse58=(()=>{
    const key=attempt&&failedAttempt55(attempt)?'failed':status(course)
    progress={key,term,calendar:attempt?.calendar,note:key==='planned'&&m.audit.held.get(entry.code)?.term===term?'예상 학점 제외':''}
   }
+  if(candidate)progress={key:'new',term,note:'배치 검토 중'}
   const hasTerm=Number.isFinite(term)
   const pending=hasTerm?loadEvidence29():null
   const schedule=hasTerm?'<div id="course-schedule58" aria-live="polite">'+schedule58(p,course)+'</div>':''

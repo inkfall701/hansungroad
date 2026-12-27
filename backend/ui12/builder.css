@@ -167,3 +167,13 @@
 }
 .wizard89 .guide89{display:block;font-weight:600;color:#18589d;font-size:12.5px;margin:10px 0 0;line-height:1.6}
 .wizard89 small a{color:#1657a0;text-decoration:underline;text-underline-offset:3px}
+
+.strategy93{display:grid;gap:7px;margin:16px 0 12px}
+.maker87 .strategy93 button{position:relative;text-align:left;border:1px solid var(--line87);border-radius:10px;padding:10px 12px 10px 36px}
+.strategy93 button:before{content:'';position:absolute;top:13px;left:12px;width:14px;height:14px;box-sizing:border-box;border-radius:50%;border:1px solid #9aafc7;background:white}
+.maker87 .strategy93 button[aria-pressed=true]{border-color:var(--blue87);background:#f0f6ff;color:var(--blue87)}
+.strategy93 button[aria-pressed=true]:before{border:4px solid var(--blue87)}
+.strategy93 small{margin:2px 0 0}
+.preview93{background:#eff8f6;color:#115950;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px;padding:10px 12px;border-radius:9px;font-size:13px;margin:10px 0}
+.preview93 button{padding:2px 0;text-decoration:underline;text-underline-offset:3px}
+.maker87 :is(.tile87,.result87) button.course93{padding:0;width:auto;height:auto;text-align:left;max-width:100%;border:0;white-space:normal;overflow-wrap:anywhere;color:inherit;font:inherit;text-decoration:underline;text-decoration-color:#aac5df;text-underline-offset:3px}

@@ -78,16 +78,15 @@ function setup87(p){
   const cal=calendar(t),r=record12(c.id)
   if(!r||!offered39(c,q,'all',cal))return null
   const {parts}=offering13(r,cal.catalogYear,cal.term)
-  const hit=parts.find(a=>q.tracks.includes(a.track)&&['전기','전선','전필'].includes(a.category))
-  const free=parts.find(a=>['일교','일선','교양','일반교양','일반선택','교필','선필교'].includes(a.category))
+  const {hit,free,majors}=placement93(parts,q.tracks,yearOf(studyAt(q,t)))
   if(parts.length&&!hit&&!free)return null
   const track=hit?.track||(!parts.length&&c.tracks.find(t=>q.tracks.includes(t)))||''
-  const assignments=parts.filter(a=>q.tracks.includes(a.track)&&['전기','전선','전필'].includes(a.category))
+  const assignments=majors
    .map(a=>({track:a.track,category:a.category,level:a.level,...evidence89(r,cal,a.track,latest)}))
   const liberal=!track&&(free?.category||c.base)!=='일선'||parts.length>0&&parts.every(a=>a.unit==='L11H'&&a.category==='일선')
   const history=evidence89(r,cal,track,latest)
   return {...history,track,area:r.area,assignments,liberal,category:(hit||free)?.category||c.byTrack?.[track]||c.base,
-   level:Number((hit||free)?.level||r.level||0),year:cal.catalogYear,confirmed:!availability12(c.id,t)}
+   level:Number((hit||free)?.level??r.level??0),year:cal.catalogYear,confirmed:!availability12(c.id,t)}
  }
  const settings=careerSettings68(p)
  const engine=builderEngine87({
@@ -134,6 +133,27 @@ const short87=t=>calendarLabel(t).replace('년 ',' · ').replace(' 계절학기'
 const options87=(rows,value)=>rows.map(([k,title])=>`<option value="${esc(String(k))}" ${k===value?'selected':''}>${esc(title)}</option>`).join('')
 const choose87=(key,title,on,value)=>`<button type="button" data-make="${key}" data-value="${esc(String(value))}" aria-pressed="${on}">${esc(title)}</button>`
 const selected87=v=>v.engine.available.map(t=>[t,calendarLabel(t)])
+function strategy93(v){
+ if(!v.editing||v.mode!=='ai')return ''
+ const option=(value,title,description)=>`<button type="button" data-make="strategy" data-value="${value}" aria-pressed="${v.strategy===value}">
+  <b>${title}</b><small>${description}</small></button>`
+ return `<div class="strategy93" role="group" aria-label="AI 추천 범위">
+  <strong>어떻게 추천할까요?</strong>
+  ${option('fill','부족한 부분만 채우기','담아 둔 과목과 교내외 활동은 그 학기에 두고, 부족한 학점과 포인트를 보완해요.')}
+  ${option('rebuild','전체 다시 짜기','편집 가능한 과목과 활동을 모두 비우고, 선택한 시작 학기부터 새로 추천해요.')}
+  <small>이수·수강 중인 기록과 휴학 일정은 유지돼요. 수정사항을 저장해야 원본에 반영돼요.</small>
+ </div>`
+}
+function undoPreview93(v){
+ if(!v.preview)return
+ const {rows,term,reviewed}=v.preview
+ Object.assign(v,{rows,term,reviewed,preview:null,pool:null,offset:0,notice:'AI 추천 전 배치로 되돌렸어요.'})
+}
+function selectStrategy93(v,value){
+ if(!v.editing||v.mode!=='ai'||!['fill','rebuild'].includes(value))return
+ v.strategy=value
+ paint87(v)
+}
 function controls(v){
  const {s,engine,p,mode}=v
  const ai=mode==='ai',trial=campusStore.data.trial
@@ -144,17 +164,20 @@ function controls(v){
   <div class="switch87" aria-label="만들기 방식">
    ${choose87('mode','직접 만들기',!ai,'manual')}${choose87('mode','AI 추천으로 만들기',ai,'ai')}
   </div>
+  ${strategy93(v)}
   <label for="name87">로드맵 이름</label>
   <input id="name87" maxlength="48" value="${esc(s.name)}" placeholder="로드맵 이름">
   <div class="focus89"><div class="line89"><b>${esc(title89(s.area)||'관심 분야 미선택')}</b><button type="button" data-make="changePath">${missing?'진로 설정':'진로 변경'}</button></div>
    <strong>${esc(s.goal||'희망 직무 미입력')}</strong><small>관심 전공·트랙 · ${esc(s.interestTrack?(trackNames[s.interestTrack]||s.interestTrack):'미선택')}</small>
    <small>졸업 기준 · ${esc(p.tracks.filter(Boolean).join(' · ')||state.profile.admissionUnit||'트랙 선택 전')}</small></div>
+  ${v.preview?`<div class="preview93"><b>${v.preview.strategy==='rebuild'?'전체 다시 짜기':'부족한 부분만 채우기'} 미리보기</b>
+   <button type="button" data-make="undoPreview">추천 전으로 되돌리기</button></div>`:''}
   ${ai&&missing?`<small role="status">${esc(missing)} 기존 일정은 유지돼요.</small>
   <button type="button" class="btn primary generate87" data-make="changePath">추천을 위한 진로 설정</button>`:ai?`<div class="pair87"><label>시작 학기<select id="start87">${options87(choices.map(t=>[t,short87(t)]),s.start)}</select></label>
   <label>학기당 목표<select id="cap87">${options87([['auto','자동 조정'],...[9,12,15,18].map(n=>[n,n+'학점'])],s.autoCap?'auto':s.cap)}</select></label></div>
   <label class="summer89"><input type="checkbox" id="seasons89" ${s.seasons?'checked':''}>부족하면 계절학기 활용</label>
-  <button type="button" class="btn primary generate87" data-make="generate" ${!s.start?'disabled':''}>${v.rows.some(x=>x.auto)?'다시 추천받기':'추천안 만들기'}</button>
-  <small>졸업요건을 먼저 채우고, 직전 학기 개설 이력과 진로 적합도를 반영해요. 자동 조정은 15학점을 기본으로, 졸업에 필요하면 내 수강 한도까지 늘려요. 직접 담은 항목은 유지돼요.</small>`:
+  <button type="button" class="btn primary generate87" data-make="generate" ${!s.start||v.editing&&!v.strategy?'disabled':''}>${v.editing&&!v.strategy?'추천 방식을 선택하세요':v.strategy==='rebuild'?'전체 다시 짜기 미리보기':v.strategy==='fill'?'부족한 부분 채우기 미리보기':v.rows.some(x=>x.auto)?'다시 추천받기':'추천안 만들기'}</button>
+  <small>졸업요건을 먼저 채우고, 직전 학기 개설 이력과 진로 적합도를 반영해요. 자동 조정은 15학점을 기본으로, 졸업에 필요하면 내 수강 한도까지 늘려요.${v.editing?' 교외활동은 직접 선택해 담아 주세요.':' 직접 담은 항목은 유지돼요.'}</small>`:
   '<small>배치 학기를 고른 뒤 ‘＋ 담기’를 눌러 보세요. 학기별 설계에서 담은 항목을 확인할 수 있어요.</small>'}
   ${trial?'<small class="trial87">체험 모드 · 새로고침하면 초기화돼요.</small>':''}
  </section>`
@@ -173,6 +196,9 @@ function find87(v){
   <div id="results87">${results87(v)}</div>
  </section>`
 }
+function title93(x,source,index){
+ return x.kind==='course'?`<button type="button" class="course93" aria-haspopup="dialog" data-make="${source}" data-value="${index}">${esc(x.name)}</button>`:esc(x.name)
+}
 function results87(v){
  if(!v.term)return '<p class="empty87">계획 가능한 학기가 없어요.</p>'
  const key=v.query.trim().toLowerCase()
@@ -188,8 +214,8 @@ function results87(v){
  const full=course&&(load.credits>=termLimitHEXA(v.term)||v.term%1&&load.count>=2)
  return v.list.map((x,i)=>{
   const why=course?(full?'학기 수강 한도 도달':v.engine.reason(catalog[x.code],v.term,v.rows,v.s)):''
-  const info=course?[x.code,x.track,x.category,x.cr+'학점',x.recent,v.mode==='ai'&&x.why!==x.track&&x.why!==x.category?x.why:'']:[x.category,x.why]
-  const title=x.kind==='outside'?`<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.name)} ↗</a>`:esc(x.name)
+  const info=course?[x.code,x.track,x.category,x.cr+'학점',levelText93(x.level,yearOf(studyAt(v.engine.blank,v.term)),x.code,v.term),x.recent,v.mode==='ai'&&x.why!==x.track&&x.why!==x.category?x.why:'']:[x.category,x.why]
+  const title=x.kind==='outside'?`<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.name)} ↗</a>`:title93(x,'courseResult',i)
   return `<div class="result87"><div><strong>${title}</strong><small>${esc(info.filter(Boolean).join(' · '))}</small>${why?'<small>'+esc(why)+'</small>':''}</div>
    <button type="button" data-make="add" data-value="${i}" aria-label="${esc(x.name)} 담기" ${why?'disabled':''}>＋ 담기</button></div>`
  }).join('')+`<div class="page87"><span>${v.offset+1}–${v.offset+v.list.length} / ${matches.length}개</span><button type="button" aria-label="이전 목록" data-make="prev" ${!v.offset?'disabled':''}>‹</button><button type="button" aria-label="다음 목록" data-make="next" ${v.offset+size>=matches.length?'disabled':''}>›</button></div>`
@@ -215,7 +241,7 @@ function board87(v){
   if(hs.length){
    if(!past.has(y))past.set(y,[])
    const title=hs.some(h=>h.status==='doing')?'수강 중':'이수 완료'
-   past.get(y).push(`<div><strong>${short87(t)} · ${title}</strong><div>${hs.map(h=>esc(catalog[h.code].name)).join(' · ')}</div></div>`)
+   past.get(y).push(`<div><strong>${short87(t)} · ${title}</strong><div>${hs.map(h=>catalog[h.code].cr?title93({kind:'course',name:catalog[h.code].name},'courseHistory',state.history.indexOf(h)):esc(catalog[h.code].name)).join(' · ')}</div></div>`)
   }
   if(!editable||t!==term&&!added.length&&(t%1||y>4))continue
   const heading=`<span>${esc(termName(g))}</span><b>${load.credits}학점</b>`
@@ -223,10 +249,10 @@ function board87(v){
   const prior=hs.length?`<small>이수·수강 중 ${hs.length}건 포함</small>`:''
   const pending=added.some(x=>x.cr&&!x.confirmed)
   const items=added.map(r=>{
-   const info=r.cr?[r.category,r.cr+'학점',r.recent].filter(Boolean):[label87(r.kind)]
+   const info=r.cr?[r.category,r.cr+'학점',levelText93(r.level,y,r.code,r.term),r.recent].filter(Boolean):[label87(r.kind)]
    const why=r.auto&&r.why!==r.category?'<small>'+esc(r.why)+'</small>':''
    return `<div class="tile87 ${r.auto?'auto87':''}">
-    <div><strong>${esc(r.name)}</strong><small>${r.auto?'AI 추천':'직접'} · ${esc(info.join(' · '))}</small>${why}</div>
+    <div><strong>${title93(r,'courseRow',rows.indexOf(r))}</strong><small>${r.auto?'AI 추천':'직접'} · ${esc(info.join(' · '))}</small>${why}</div>
     <button type="button" data-make="remove" data-value="${rows.indexOf(r)}" aria-label="${esc(r.name)} 빼기">×</button>
    </div>`
   }).join('')
@@ -359,7 +385,11 @@ function editDraft91(p){
   const c=catalog[x.code]
   if(!c){v.locked.push(x);continue}
   const track=x.assignedTrack||c.tracks?.find(t=>p.tracks.includes(t))||''
-  v.rows.push({id:x.id,kind:c.cr?'course':'program',name:c.name,code:x.code,term:x.term,cr:c.cr||0,
+  const cal=c.cr&&v.calendar(x.term),r=c.cr&&record12(c.id)
+  const parts=r&&offering13(r,cal.catalogYear,cal.term)?.parts||[]
+  const {hit,free}=placement93(parts,track?[track]:p.tracks,yearOf(studyAt(p,x.term)))
+  const level=(hit||free)?.level??r?.level
+  v.rows.push({id:x.id,level,kind:c.cr?'course':'program',name:c.name,code:x.code,term:x.term,cr:c.cr||0,
    track,category:c.byTrack?.[track]||c.base,confirmed:!c.cr||!availability12(x.code,x.term),original:x})
  }
  for(const x of p.external17||[])if(!v.pastOutside.includes(x))v.rows.push({...x,cr:0,kind:'outside',original:x})
@@ -469,13 +499,18 @@ async function generate87(v){
  if(!v.ready||v.step!==3||!v.s.start||v.busy)return
  const reason=planError91(v.p)||careerIssue92(v.s)
  if(reason)return toast(reason)
- const root=$('maker87'),btn=root.querySelector('[data-make="generate"]')
+ if(v.editing&&!['fill','rebuild'].includes(v.strategy))return notice87(v,'추천 방식을 선택하세요.')
+ const root=$('maker87'),btn=root.querySelector('[data-make="generate"]'),label=btn.textContent
  v.busy=true
  root.inert=true
  root.setAttribute('aria-busy','true')
  try{
-  const direct=v.rows.filter(x=>!x.auto)
-  const next=await v.engine.recommend(v.rows,v.s,async t=>{
+  // Never remove editable items from the draft while generation is pending.
+  // For a second comparison, fill the pre-rebuild schedule, not the replacement.
+  const rebuild=v.editing&&v.strategy==='rebuild'
+  const source=v.preview?.strategy==='rebuild'&&!rebuild?[...v.preview.rows,...v.rows.filter(x=>!x.auto)]:v.rows
+  const direct=rebuild?[]:source.filter(x=>!x.auto)
+  const next=await v.engine.recommend(direct,v.s,async t=>{
    if(!root.isConnected)throw Error('cancelled')
    btn.textContent=calendarLabel(t)+' 분석 중…'
    await new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)))
@@ -483,20 +518,26 @@ async function generate87(v){
   if(!root.isConnected)return
   planPoints89(v,next)
   if(!validate89(v.engine.planOf(next,v.s)))return notice87(v,'수강 조건이 맞지 않아 기존 계획을 유지했어요. 직접 담은 과목을 확인하세요.')
-  v.reviewed=true
   const count=next.length-direct.length
   if(!count){
-   v.rows=next
-   notice87(v,'추가로 배치할 항목이 없어요. 아래 졸업요건 점검에서 남은 항목을 확인하세요.')
+   v.reviewed=true
+   if(!v.editing)v.rows=next
+   notice87(v,'추가로 배치할 항목이 없어 현재 배치를 유지했어요. 아래 졸업요건 점검에서 남은 항목을 확인하세요.')
    paint87(v)
    return
   }
+  if(v.editing){
+   if(!v.preview||rebuild&&v.preview.strategy!=='rebuild')v.preview={rows:v.rows.slice(),term:v.term,reviewed:v.reviewed}
+   v.preview.strategy=v.strategy
+  }
+  v.reviewed=true
   v.rows=next
   v.term=next[direct.length].term
   v.kind='course';v.query='';v.category=''
   const n=new Set(next.filter(x=>x.auto).map(r=>r.term)).size
   const points=next.filter(x=>x.auto&&x.kind==='program').length
-  notice87(v,v.s.goal+' · '+n+'개 학기에 과목 '+(count-points)+'개'+(points?'와 비교과 '+points+'개':'')+'를 추천했어요. 저장 전 남은 요건을 확인하세요.')
+  const summary=!v.editing?'':rebuild?'전체 다시 짜기 · ':'기존 배치 '+direct.length+'건 유지 · '
+  notice87(v,summary+v.s.goal+' · '+n+'개 학기에 과목 '+(count-points)+'개'+(points?'와 비교과 '+points+'개':'')+'를 추천했어요. 저장 전 남은 요건을 확인하세요.')
   paint87(v)
   $('note87').scrollIntoView({block:'start'})
  }catch(err){
@@ -505,7 +546,7 @@ async function generate87(v){
   v.busy=false
   root.inert=false
   root.removeAttribute('aria-busy')
-  btn.textContent=v.rows.some(x=>x.auto)?'다시 추천받기':'추천안 만들기'
+  btn.textContent=label
  }
 }
 async function store87(v){
@@ -604,6 +645,18 @@ document.addEventListener('click',e=>{
    break
   }
   case 'term':select87(v,Number(value));break
+  case 'courseHistory':{
+   const h=state.history[Number(value)]
+   if(h&&catalog[h.code]?.cr)openCourse58(h,{track:h.assignedTrack,actions:'',draft:v.engine.planOf(v.rows,v.s)})
+   break
+  }
+  case 'courseRow':case 'courseResult':{
+   const x=(make==='courseRow'?v.rows:v.list)[Number(value)]
+   if(x?.kind==='course')openCourse58(x,{track:x.track,actions:'',draft:v.engine.planOf(v.rows,v.s),candidate:make==='courseResult'})
+   break
+  }
+  case 'strategy':selectStrategy93(v,value);break
+  case 'undoPreview':undoPreview93(v);paint87(v);break
   case 'generate':void generate87(v);break
   case 'save':void store87(v);break
  }

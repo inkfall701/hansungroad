@@ -42,6 +42,29 @@ function offered39(c,p,scope,calendar){
  const tracks=scope==='all'?p.tracks:[p.tracks[scope==='track1'?0:1]]
  return offer.parts.some(a=>tracks.includes(a.track))
 }
+// Curriculum levels describe offerings. They do not encode section permissions.
+function placement93(parts,tracks,year){
+ const majors=parts.filter(a=>tracks.includes(a.track)&&['전기','전선','전필'].includes(a.category))
+ const general=parts.filter(a=>['일교','일선','교양','일반교양','일반선택','교필','선필교'].includes(a.category))
+ const pick=options=>options.find(a=>a.level===year)||options.find(a=>!a.level||a.level<year)||options[0]
+ return {majors,hit:pick(majors),free:pick(general)}
+}
+function levelText93(level,year,code,t){
+ const band=sectionBand93(code,year12(t),term12(t))
+ if(band)return band
+ if(!level)return '편성 학년 확인 필요'
+ const text=level+'학년 편성'
+ return level===year?text:text+' · 배치 '+year+'학년 (수강 조건 확인)'
+}
+function pickerLevel93(c,x){
+ const {catalogYear,term}=x.calendar,r=record12(c.id)
+ if(!r||!c.cr)return ''
+ const parts=offering13(r,catalogYear,term)?.parts||[]
+ const year=yearOf(studyAt(x.p,x.term))
+ const tracks=batchScope==='all'?x.p.tracks:[x.p.tracks[batchScope==='track1'?0:1]]
+ const {hit,free}=placement93(parts,tracks,year)
+ return ' · '+levelText93((hit||free)?.level??r.level,year,c.id,x.term)
+}
 function ordered39(p,calendar){
  const required=new Set(basisAvailable(p)?p.tracks.flatMap(k=>trackRules[k]?.required||[]):[])
  const compare=new Intl.Collator('ko').compare
@@ -90,7 +113,7 @@ addResults=function(){
   const name={SPRING:'1학기',SUMMER:'여름 계절학기',FALL:'2학기',WINTER:'겨울 계절학기'}[term]
   $('batch-term39').textContent=!catalogYear?name+' 개설 자료 없음':
    catalogYear<year?catalogYear+'년 '+name+' 참고 · 개설 미확정':year+'년 '+name+' 개설 과목'
-  x.root.innerHTML=rows.map(({c,required,reason})=>`<label class="batch-row ${reason?'unavailable':''}"><input type="checkbox" data-batch-code="${esc(c.id)}" ${batchSelected.has(c.id)?'checked':''} ${reason?'disabled':''}><span><b>${esc(c.name)}</b><small>${esc(c.id)} · ${esc(classify(c,x.p))} · ${roadUnit(c)}${required?' · 필수요건':''}</small>${reason?`<small>${esc(reason)}</small>`:''}</span></label>`).join('')||(q?'<p class="empty">이 학기에는 검색 결과가 없어요.</p>':'<p class="empty">해당 학기에 표시할 과목이 없어요.</p>')
+  x.root.innerHTML=rows.map(({c,required,reason})=>`<label class="batch-row ${reason?'unavailable':''}"><input type="checkbox" data-batch-code="${esc(c.id)}" ${batchSelected.has(c.id)?'checked':''} ${reason?'disabled':''}><span><b>${esc(c.name)}</b><small>${esc(c.id)} · ${esc(classify(c,x.p))} · ${roadUnit(c)}${esc(pickerLevel93(c,x))}${required?' · 필수요건':''}</small>${reason?`<small>${esc(reason)}</small>`:''}</span></label>`).join('')||(q?'<p class="empty">이 학기에는 검색 결과가 없어요.</p>':'<p class="empty">해당 학기에 표시할 과목이 없어요.</p>')
   x.root.inert=false
   x.root.removeAttribute('aria-busy')
   x.root.scrollTop=0

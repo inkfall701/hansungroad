@@ -105,7 +105,7 @@ export function builderEngine87(env){
    }
    const careerWhy=why.slice(academicReasons,academicReasons+2).join(' · ')
    list.push({recent:info.recent,recency:info.recency||0,area:info.area,liberal:info.liberal??!track,assignments:info.assignments,
-    careerScore:score-careerStart,careerWhy,kind:'course',code:c.id,name:c.name,term:t,track,category,year,confirmed,cr:c.cr,
+    careerScore:score-careerStart,careerWhy,kind:'course',code:c.id,name:c.name,term:t,track,category,year,level,confirmed,cr:c.cr,
     score:score+(info.recency||0),why:why.slice(0,2).join(' · ')||track||category})
   }
   return list.sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name,'ko')||a.code.localeCompare(b.code))

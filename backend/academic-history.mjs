@@ -120,8 +120,8 @@ export function archivedCatalog(known){
 }
 
 export function previousAssignments(code){
- return historical.get(code)?.map(({year,term,unit,track,category,credits,name,active,capstone})=>
-   ({year,term,unit,track,category,credits,name:name==='null'?'과목명 확인 필요':name,active,capstone}))
+ return historical.get(code)?.map(({year,term,unit,track,category,credits,level,name,active,capstone})=>
+   ({year,term,unit,track,category,credits,level,name:name==='null'?'과목명 확인 필요':name,active,capstone}))
 }
 
 // History never participates in offering13 or future planning. A missing table does

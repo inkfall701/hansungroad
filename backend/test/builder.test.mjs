@@ -30,7 +30,7 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
    const start=js.indexOf(';(()=>{\nconst family69=')
    assert.ok(start>0)
    js=js.slice(start,js.indexOf('// Weekly schedule stays',start))
-    .replace('workspaceViews.builder=render87','globalThis.editor=()=>view;globalThis.actions={select91,html87,editDraft91,edited91,routes91,guidance89,pathAction89,trackList89,careers89,generate87,store87,add87,remove87};workspaceViews.builder=render87')
+    .replace('workspaceViews.builder=render87','globalThis.editor=()=>view;globalThis.actions={select91,html87,selectStrategy93,undoPreview93,editDraft91,edited91,routes91,guidance89,pathAction89,trackList89,careers89,generate87,store87,add87,remove87};workspaceViews.builder=render87')
   }
   runInNewContext(js,ctx,{filename:src})
   if(src.endsWith('home.js'))break
@@ -74,7 +74,10 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
  assert.doesNotMatch(actions.guidance89('AI응용학과',{entry:2026,admissionUnit:'AI응용학과'}),/별도 선발/)
  assert.doesNotMatch(actions.guidance89('빅데이터',{entry:2026,admissionUnit:'IT공과대학'}),/단일전공/)
  assert.match(actions.guidance89('글로벌비즈니스',{entry:2026,admissionUnit:'글로벌K비즈니스학과'}),/탐색용/)
+ const titles=Object.values(actions.careers89).flat().map(row=>row[0])
+ assert.equal(new Set(titles).size,120)
  for(const [area,jobs] of Object.entries(actions.careers89)){
+  assert.equal(jobs.length,8)
   for(const [goal] of jobs){
    const tracks=actions.trackList89({goal,area})
    assert.equal(tracks.length,3,goal)
@@ -84,6 +87,10 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
  }
  go('field','data')
  assert.match(fields.maker87.outerHTML,/데이터 분석가/)
+ assert.match(fields.maker87.outerHTML,/자연어 처리 엔지니어/)
+ assert.match(fields.maker87.outerHTML,/추천 시스템 개발자/)
+ assert.notDeepEqual(actions.trackList89({area:'data',goal:'컴퓨터 비전 엔지니어'}).map(t=>t.name),
+  actions.trackList89({area:'data',goal:'비즈니스 인텔리전스 분석가'}).map(t=>t.name))
  assert.doesNotMatch(fields.maker87.outerHTML,/공공기관 행정직|AI 추천으로 만들기/)
  go('role','백엔드 개발자')
  assert.equal(v.step,1)
@@ -134,6 +141,7 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
  assert.ok(manual.entries.some(x=>x.code===first.code&&x.term===first.term))
  v.mode='ai'
  v.s.goal='백엔드 개발자';v.s.area='backend'
+ assert.doesNotMatch(actions.html87(v),/AI 추천 범위/)
  await actions.generate87(v)
  assert.ok(v.rows.some(x=>x.auto),v.notice)
  assert.equal(v.rows[0].code,first.code)
@@ -166,6 +174,9 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
  for(const x of auto){
    assert.doesNotMatch(x.name,/IPP|인턴십|현장실습/)
   assert.ok(x.term>=v.s.start&&Number.isInteger(x.term))
+  const year=run('yearOf')(run('studyAt')(v.engine.blank,x.term))
+  assert.ok(!x.level||x.level<=year)
+  if(/캡스톤|졸업작품|졸업논문/.test(x.name))assert.ok(year>=4)
   assert.ok(v.engine.load(x.term,v.rows).credits<=v.s.cap)
   assert.ok(!state.history.some(h=>h.code===x.code&&['done','doing'].includes(h.status)))
   assert.ok(run('record12')(x.code).offeredTerms.includes(run('term12')(x.term)))
@@ -212,6 +223,53 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
  assert.equal(update.s.goal,editBefore.aim)
  assert.equal(update.s.area,editBefore.career68.area)
  assert.equal(update.s.interestTrack,editBefore.career68.interestTrack)
+ // Compare both strategies without saving or changing the active plan.
+ const previewSource=structuredClone(state.plans[1])
+ previewSource.external17=[{id:'outside-93',term:update.s.start,name:'교외 행사',org:'기관',url:'https://www.hansung.ac.kr/'}]
+ const activity=target.rows.find(x=>x.kind==='program')
+ if(activity&&!previewSource.entries.some(x=>x.code===activity.code))previewSource.entries.push({...activity.original})
+ const probe=actions.editDraft91(previewSource)
+ const original=JSON.stringify(probe.rows),unchanged=JSON.stringify(state)
+ probe.mode='ai'
+ const choices=actions.html87(probe)
+ assert.match(choices,/부족한 부분만 채우기/)
+ assert.match(choices,/전체 다시 짜기/)
+ assert.match(choices,/data-make="generate" disabled/)
+ assert.match(choices,/data-make="courseRow"/)
+ await actions.generate87(probe)
+ assert.equal(JSON.stringify(probe.rows),original)
+ actions.selectStrategy93(probe,'fill')
+ const saved=probe.rows.slice()
+ await actions.generate87(probe)
+ assert.ok(saved.every((x,i)=>x===probe.rows[i]),probe.notice)
+ assert.ok(probe.rows.some(x=>x.auto),probe.notice)
+ assert.ok(probe.rows.some(x=>x.kind==='outside'))
+ actions.undoPreview93(probe)
+ assert.equal(JSON.stringify(probe.rows),original)
+ actions.selectStrategy93(probe,'rebuild')
+ const recommend=probe.engine.recommend
+ probe.engine.recommend=async()=>[]
+ await actions.generate87(probe)
+ assert.equal(JSON.stringify(probe.rows),original)
+ probe.engine.recommend=async()=>{throw Error('interrupted')}
+ await actions.generate87(probe)
+ assert.equal(JSON.stringify(probe.rows),original)
+ probe.engine.recommend=recommend
+ await actions.generate87(probe)
+ assert.ok(probe.rows.length&&probe.rows.every(x=>x.auto&&!x.original),probe.notice)
+ assert.match(actions.html87(probe),/추천 전으로 되돌리기/)
+ const rebuilt=actions.edited91(probe,probe.engine.planOf(probe.rows,probe.s))
+ assert.equal(rebuilt.id,previewSource.id)
+ assert.ok(probe.locked.every(old=>rebuilt.entries.some(x=>x.id===old.id)))
+ assert.equal(rebuilt.external17.length,0)
+ assert.equal(rebuilt.versions[0].edit91.external17[0].id,'outside-93')
+ assert.deepEqual([...rebuilt.leave],[...previewSource.leave])
+ actions.selectStrategy93(probe,'fill')
+ await actions.generate87(probe)
+ assert.ok(saved.every((x,i)=>x===probe.rows[i]))
+ actions.undoPreview93(probe)
+ assert.equal(JSON.stringify(probe.rows),original)
+ assert.equal(JSON.stringify(state),unchanged)
  const oldName=update.s.name
  update.s.name='수정한 로드맵'
  assert.equal(state.plans[1].name,oldName)
@@ -244,6 +302,7 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
  assert.match(actions.html87(older),/희망 직무 미입력/)
  older.mode='ai'
  assert.match(actions.html87(older),/추천을 위한 진로 설정/)
+ assert.match(actions.html87(older),/AI 추천 범위/)
  actions.pathAction89(older,'changePath')
  assert.equal(older.step,0)
  actions.pathAction89(older,'resume')
@@ -296,6 +355,20 @@ for(let i of [1,2]){
   assert.ok(proposals.some(x=>w.engine.load(x.term,proposals).credits===18))
  }else assert.equal(proposals.filter(x=>/^V02[1-4]008$/.test(x.code)).length,1)
 }
+ // Exercise real registrar rows across all four terms and future reference years.
+ run("state.history=[]; state.timelineBase=2026; state.profile.current=1; state.profile.studyTerm=5; state.unverifiedGap=[]")
+ const calendarProbe=actions.editDraft91({...state.plans[0],tracks:['빅데이터','웹공학'],entries:[],external17:[],leave:[]})
+ const offered=(t,ai=false)=>new Set(calendarProbe.engine.choices(t,[],calendarProbe.s,ai).map(x=>x.code))
+ for(const ai of [false,true]){
+  const spring=offered(1,ai),summer=offered(1.5,ai),fall=offered(2,ai),winter=offered(2.5,ai)
+  assert.ok(spring.has('V022003')&&!fall.has('V022003'))
+  assert.ok(fall.has('V022004')&&!spring.has('V022004'))
+  assert.ok(!summer.has('V020010')&&winter.has('V020010'))
+  assert.ok(!spring.has('V020010')&&fall.has('V020010'))
+ }
+ assert.ok(!offered(1,true).has('V022008')&&offered(3,true).has('V022008'))
+ assert.equal(calendarProbe.calendar(3).catalogYear,2026)
+ assert.equal(calendarProbe.calendar(3).year,2027)
  const fresh=run(`state.history=[];state.profile.current=state.profile.studyTerm=1;state.profile.tracksPending=true;
    state.profile.track1=state.profile.track2='';trackRules['']={credits:null,required:[]};
    plan().entries=[];plan().tracks=['',''];state.timelineBase=state.profile.entry=2026;state.profile.admissionUnit='IT공과대학';
