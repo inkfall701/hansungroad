@@ -1,7 +1,9 @@
 // Dedicated module worker. Only public runtime/model files are fetched.
-let generator,phase='runtime'
+let generator,TextStreamer,phase='runtime'
 async function loadModel(){
- const {pipeline,env}=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/dist/transformers.min.js')
+ const runtime=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/dist/transformers.min.js')
+ const {pipeline,env}=runtime
+ TextStreamer=runtime.TextStreamer
  env.allowLocalModels=false
  env.useBrowserCache=true
  env.backends.onnx.wasm.numThreads=1
@@ -26,9 +28,14 @@ self.onmessage=async({data})=>{
    return
   }
   // Suppress Qwen3's optional reasoning mode. Do not offer a tool or a URL.
-  const prompt='<|im_start|>system\n한국어 진로 코치입니다. 구체적인 실습을 제안하세요. 회사명, 자격증, 채용 조건, 링크, 개인정보, 이력 추측을 쓰지 마세요.<|im_end|>\n<|im_start|>user\n'+data.prompt+' /no_think<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n'
-  const [answer]=await generator(prompt,{return_full_text:false,max_new_tokens:288,
-   do_sample:true,temperature:0.72,top_p:0.85,top_k:24,repetition_penalty:1.09})
+  const prompt='<|im_start|>user\n'+data.prompt+' /no_think<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n'
+  let chars=0
+  const streamer=new TextStreamer(generator.tokenizer,{skip_prompt:true,callback_function:part=>{
+   chars+=part.length
+   postMessage({chars})
+  }})
+  const [answer]=await generator(prompt,{return_full_text:false,max_new_tokens:224,streamer,
+   do_sample:true,temperature:0.68,top_p:0.85,top_k:24,repetition_penalty:1.09})
   postMessage({answer:answer.generated_text})
  }catch{postMessage({error:phase})}
 }

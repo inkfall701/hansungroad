@@ -398,7 +398,7 @@ test('모든 분야와 진로 방향에서 연차·실습·인계가 연결되�
    for(const [i,y] of second.years.entries()){
     assert.notEqual(y.task,first.years[i].task)
     assert.notEqual(y.method,first.years[i].method)
-    if(i)assert.ok(y.prep.includes(second.years[i-1].output))
+    if(i)assert.equal(y.prior,second.years[i-1].output)
    }
    const damaged=structuredClone(first)
    damaged.years[1].prior='없음'
@@ -443,17 +443,16 @@ test('기기 생성은 최소한의 역량만 사용하고 매년 받는 실습�
  const worker={postMessage({prompt}){
   if(!prompt)return this.onmessage({data:{ready:true}})
   assert.doesNotMatch(prompt,/비공개|직무예시|greenhouse|lever\.co/)
-  const y=path.years[count++]
-  const answer=['제목: 신규 프로젝트','준비: 기존 절차에서 가장 오래 걸리는 단계를 찾으세요.',
-   '실행: '+y.skill+' 관련 입력을 '+count+'번 바꾼 뒤 응답이 일치하는지 확인하세요.',
-   '검증: 처리 시간의 중앙값을 비교해 개선율을 확인하세요.','결과물: 비교 보고서'].join('\n')
+  count++
+  const answer=path.years.map((y,i)=>(i+1)+'. '+y.skill+' 관련 입력을 '+(i+1)+'번 바꾼 뒤 응답이 일치하는지 확인하세요.').join('\n')
   this.onmessage({data:{answer}})
  },terminate(){closed++}}
  const run=s=>ctx.onDevice77(c,data,path,null,s,()=>{},()=>worker)
  await run(new AbortController().signal)
  const result=ctx.snapshot77(c,data,path,true)
  assert.equal(result.engine,'qwen')
- assert.equal(count,5)
+ assert.equal(count,1)
+ assert.equal(result.written,5)
  assert.equal(closed,1)
  assert.ok(result.years.every(y=>y.task.includes('입력을')))
  const y=path.years[0]

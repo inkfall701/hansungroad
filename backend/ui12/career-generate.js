@@ -59,13 +59,19 @@ function anchors77(c,context,previous,random=Math.random){
   const direction=context.route==='research'?'관련 문헌 두 편에서 ‘'+metric+'’의 측정 방법을 비교하고 이번 실험의 가설을 정하세요.':
    context.route==='startup'?'잠재 고객에게 기존 해결 방식의 불편을 묻고 ‘'+metric+'’ 중 바꾸고 싶은 항목을 정하세요.':
    '검토자에게 보여 줄 작업 범위와 ‘'+metric+'’ 중 확인할 항목을 정하세요.'
-  const link=ref?'‘'+ref[0]+' · '+ref[1]+'’ 경험에서 '+ref[2]+' 역량을 어떻게 활용할지 적어 보세요. ':''
+  const link=ref&&!context.refs.slice(0,i).includes(ref)?'‘'+ref[1]+'’에서 익힌 '+ref[2]+' 방법 중 다시 쓸 수 있는 부분을 고르세요. ':''
   const practice=pick?skill+assignment71(skill,{...c,refs:context.refs}):direction
+  const milestones={
+   work:['첫 검토에서 보여 줄 핵심 기능을 정하고','예외 상황에 대처할 수 있도록','방법을 바꾼 전후를 비교할 수 있게','동료가 같은 업무를 맡을 수 있게','지원 직무에서 맡고 싶은 역할을 정하고'],
+   research:['선행 연구에 남은 질문을 찾고','가설을 시험할 작은 표본을 정하고','다른 표본에서도 결과가 유지되는지 살피고','동료 연구자와 판단이 갈린 대목을 찾고','연구의 한계와 다음에 검증할 가설을 정하고'],
+   startup:['잠재 고객의 어려움을 직접 듣고','고객이 제품을 처음 쓰는 과정을 관찰하고','다시 이용한 고객과 떠난 고객의 차이를 찾고','고객이 늘 때의 운영 비용을 추정하고','수익과 고객 반응을 근거로 지속 여부를 정하고']
+  }
+  const summary=milestones[context.route][i]+' ‘'+topic+'’ 과제에서 '+skill+' 역량을 '+(pick?.known?'더 깊게 활용해 보세요.':'연습하세요.')
   return {stage,topic,skill,method:method[0],route:context.route,output,
    job:pick?{url:pick.job.url,company:pick.job.company,title:pick.job.title,checked:pick.job.checked,senior:!!pick.job.senior,label:pick.label}:null,
-   entry:goal,prep:link+stages77[stage][1]+' '+method[1],experiment:topic,task:exercise+' '+practice,
-   move:method[0]+' 결과 검토',decision:method[2],summary:direction,
-   title:topic+' · '+method[0],projects:[topic+' 응용',practice+' '+method[1],other,extra,check],
+   entry:goal,prep:link+stages77[stage][1]+' '+method[1],experiment:topic,task:exercise+(pick?' '+practice:''),
+   move:method[0]+' 결과 검토',decision:method[2],summary,
+   title:topic+' · '+method[0],projects:[topic+' 응용',direction+' '+method[2],other,extra,check],
    focus:ref?.[2]||'',known:!!pick?.known}
  })
  return {years,certs:m.certs.filter(x=>!x.stale).map(({name,url,checked})=>({name,url,checked})),partial:!!(m.busy||m.partial)}
@@ -74,8 +80,7 @@ function linkYears77(years){
  years.forEach((y,i)=>{
   y.prior=years[i-1]?.output||''
   y.finish=years[i+1]?.output||y.output
-  if(y.prior)y.prep='지난해 ‘'+y.prior+'’에서 미해결 항목 하나를 이어 가세요. '+y.prep
-  y.summary='‘'+y.skill+'’ '+(y.known?'경험을 확장해':'활용을 연습해')+' ‘'+y.output+'’에 과정을 남기세요. '+y.summary
+  if(y.prior)y.prep=['','첫 결과에서 확인하지 못한 조건을 찾으세요. ','작년 기록에서 결과가 달라진 지점을 골라 보세요. ','앞서 만든 보고서에서 다른 사람이 재현하기 어려운 부분을 표시하세요. ','지난 검토에서 결론을 내리지 못한 항목을 먼저 짚어 보세요. '][i]+y.prep
  })
 }
 function snapshot77(c,ctx,path,local){
@@ -110,59 +115,41 @@ function sources77(ai){
  return `<details class="market71"><summary>생성 당시 참고 자료 · 공고 ${links.size}건 · 관련 자격 ${ai.certs.length}개</summary>
  <p>${day71(ai.created)} 기준이에요. 지원 조건과 현재 모집 여부는 원문을 확인하세요. 자격증은 선택 사항이에요.</p><ul>${jobs}${certs}</ul></details>`
 }
-// Only labels from HEXA taxonomies go to the worker. No names, job text,
-// application URLs, project notes, or free-form instructions enter the prompt.
-function prompt77(c,ctx,y,i,previous,retry){
- const terms=areas68.find(x=>x[0]===c.key)
- const directions={work:'실무에서 보여 줄 사례',research:'가설을 검증하는 연구',startup:'고객 문제를 해결하는 사업 실험'}
- return [
-  '졸업 후 '+(i+1)+'년차의 '+c.area+' 분야 '+directions[ctx.route]+'를 설계하세요.',
-  '기존 경험에서 파악한 역량은 '+(ctx.strengths.join(', ')||'미확인')+'입니다.',
-  y.job?'실제 직무에서 언급된 역량은 '+y.skill+'입니다.':'직무 탐색 과제입니다. '+terms[4]+'에 주목하세요.',
-  '이번 목표는 '+stages77[y.stage][0]+'이고 접근 방법은 '+y.method+'입니다.',
-  previous?'전년도 결과물 '+previous+'에서 발전시키세요.':'작은 규모로 직접 시작하세요.',
-  '프로젝트 소재는 '+y.topic+'입니다. '+(y.focus||c.area)+' 경험과 연결해 독창적인 과제를 고안하세요.',
-  '각 줄을 한국어 한 문장으로 작성하세요. 프로젝트와 실행 단계에 '+y.skill+' 또는 '+y.topic+' 표현을 그대로 넣으세요.',
-  '제목, 준비, 실행, 검증, 결과물 순으로 다섯 줄만 쓰세요. 실행에는 구체적인 행동, 검증에는 수치나 판정 기준을 쓰세요.',
-  '제목과 결과물은 각각 15자 이내 명사구로 쓰세요.',retry?'특히 실행 단계를 한국어로 자세히 쓰세요.':''
- ].join('\n')
+// Only labels from HEXA taxonomies enter the local model. Generate the five
+// connected projects in one context, then check each line against its own brief.
+function prompt77(c,ctx,years){
+ const rows=years.map((y,i)=>(i+1)+'. '+y.topic+' / '+y.skill+' / '+y.method)
+ return [c.area+' '+c.route+' 5년 계획. 경험 역량 '+(ctx.strengths.slice(0,4).join(', ')||'탐색 중')+'.',
+  '각 주제와 역량을 활용해 서로 이어지는 실습을 한 줄씩 제안하세요. 각 줄에 주제 단어와 구체적인 행동을 넣으세요. 번호순으로 한국어 다섯 문장만 쓰세요.',...rows].join('\n')
 }
 function parse77(raw,y,used){
- if(typeof raw!=='string'||raw.length>4000)return null
- const lines=raw.replace(/<think>[\s\S]*?<\/think>/gi,'').trim().split(/\n+/)
- const clean=s=>s.replace(/[*#\x60]/g,'').replace(/^[>\s\d.()\-•:：]+/,'').trim()
- const list=[],fields={}
- for(const line of lines){
-  const s=clean(line),field=s.match(/^(제목|준비|실행|검증|결과물|프로젝트|과제|목표|결과)(?:\s*단계)?\s*[:：\-]\s*(.+)$/)
-  const value=clean(field?field[2]:s)
-  if(!value)continue
-  if(field)fields[field[1]]=value
-  list.push(value)
- }
- const safe=s=>s&&s.length<=175&&/[가-힣]{2}/.test(s)&&!/[<>{}\[\]@]|https?:|www\.|(?:\d[\s-]?){7}|채용|학점|합격|졸업|입사|취업|보장|공고|자격증|필수|연봉|학번|이메일|비밀번호|시험일|장학금|API\s*키|(.)\1{6}|[\u4e00-\u9fff]/i.test(s)
- const normalize=s=>s.replace(/\s/g,'').toLowerCase()
- const related=s=>[y.skill,y.topic,y.focus,...y.topic.split(' ').filter(t=>t.length>=2)].some(t=>t&&normalize(s).includes(normalize(t)))
- const detail=s=>safe(s)&&s.length>=14&&!used.has(normalize(s))
- const task=[fields.실행,fields.과제,list[2],...list].find(s=>detail(s)&&related(s))
- if(!task)return null
- const take=s=>detail(s)&&s!==task?s:''
- const short=s=>safe(s)&&s.length<=26&&!/[.!?。]$/.test(s)?s:''
- const title=short(fields.제목||fields.프로젝트||list[0])
- const output=short(fields.결과물||fields.결과||list[4])
- const prep=take(fields.준비||list[1]),decision=take(fields.검증||list[3])
- used.add(normalize(task))
- return {task,title,output,prep,decision:decision!==prep?decision:''}
+ if(typeof raw!=='string'||raw.length>650)return null
+ const s=raw.replace(/[*#\x60]/g,'').replace(/^[>\s•\-]*(?:(?:제?\d+년차|\d+)[\s.):：\-]+)?/,'').trim()
+ if(s.length<14||s.length>175||!/[가-힣]{2}/.test(s)||/[<>{}\[\]@]|https?:|www\.|(?:\d[\s-]?){7}|채용|학점|합격|졸업|입사|취업|보장|공고|자격증|필수|연봉|학번|이메일|비밀번호|시험일|장학금|API\s*키|(.)\1{6}|[\u4e00-\u9fff]/i.test(s))return null
+ const normalize=v=>v.replace(/\s/g,'').toLowerCase()
+ const value=normalize(s)
+ if(used.has(value)||![y.skill,y.topic,y.focus,...y.topic.split(' ').filter(t=>t.length>=2)].some(t=>t&&value.includes(normalize(t))))return null
+ if(value===normalize([y.topic,y.skill,y.method].join('/')))return null
+ used.add(value)
+ return s
 }
-function apply77(y,draft){
- const {task,title,output,prep,decision}=draft
- if(title)y.title=title+' · '+y.method
- if(output)y.output=output+' · '+y.method
- y.experiment=title||y.topic
- const alternative=y.projects.slice(2,4)
- y.projects=[y.topic,y.task,...alternative,decision||y.projects[4]]
- y.task=task
- if(prep)y.prep+=' '+prep
- if(decision)y.decision=decision
+function apply77(raw,years,used){
+ const lines=String(raw||'').replace(/<think>[\s\S]*?<\/think>/gi,'').split(/\n+|(?<=\.)\s+(?=[1-5][.)]\s)/).map(x=>x.trim()).filter(Boolean)
+ const revised=new Set()
+ for(const [idx,line] of lines.entries()){
+  const number=line.match(/^[*#\s\-]*(?:제)?([1-5])(?:년차|[.):：\s])/)
+  const i=number?Number(number[1])-1:idx
+  if(!years[i]||revised.has(i))continue
+  const y=years[i],task=parse77(line,y,used)
+  if(!task)continue
+  revised.add(i)
+  y.projects[0]=y.topic+' 실습'
+  y.projects[1]=y.task
+  y.task=task
+  y.experiment='기기 AI 제안 · '+y.topic
+  y.generated=true
+ }
+ return revised.size
 }
 async function onDevice77(c,ctx,path,old,signal,progress,create=()=>new Worker('/career-local.js',{type:'module'})){
  const worker=create()
@@ -178,6 +165,7 @@ async function onDevice77(c,ctx,path,old,signal,progress,create=()=>new Worker('
   }
   worker.onmessage=({data})=>{
    if(data.loaded!=null){progress('기기 AI 준비 중 · 모델 '+data.loaded+' / 약 618 MB');return}
+   if(data.chars!=null){progress('5개 연차를 함께 작성 중 · '+data.chars+'자 생성');return}
    done(data.answer,data.error)
   }
   worker.onerror=()=>done(null,'runtime')
@@ -187,26 +175,21 @@ async function onDevice77(c,ctx,path,old,signal,progress,create=()=>new Worker('
  try{
   progress('기기 AI를 준비하고 있어요. 처음에는 모델을 내려받아요.')
   await ask({load:true})
-  for(const [i,y] of path.years.entries()){
-   let result
-   for(let t=0;t<2&&!result;t++){
-    progress((i+1)+' / 5년차 · '+(t?'실습 내용을 검토하고 다시 쓰고 있어요.':'기기에서 새 과제를 작성하고 있어요.'))
-    const prompt=prompt77(c,ctx,y,i,path.years[i-1]?.output,t)
-    result=parse77(await ask({prompt}),y,used)
-   }
-   if(!result)throw Error('validation')
-   apply77(y,result)
-  }
+  progress('5개 연차의 이력과 과제를 함께 읽고 있어요.')
+  const answer=await ask({prompt:prompt77(c,ctx,path.years)})
+  path.written=apply77(answer,path.years,used)
+  if(!path.written)throw Error('validation')
  }finally{worker.terminate()}
 }
 async function startFresh77(p,c,action){
  cancelCareer69()
  const controller=new AbortController(),{signal}=controller
  const request=run69={p,stamp:c.stamp,controller,message:'완료한 이력과 최근 채용 공고를 대조하고 있어요.'}
- const current=()=>run69===request&&page==='goal'&&plan()===p&&careerPlan68(p,careerSettings68(p,true)).stamp===c.stamp
+ const current=()=>run69===request&&plan()===p&&careerPlan68(p,careerSettings68(p,true)).stamp===c.stamp
  const progress=msg=>{
-  if(run69!==request||page!=='goal'||plan()!==p){controller.abort();return}
+  if(run69!==request||plan()!==p){controller.abort();return}
   request.message=msg
+  if(page!=='goal')return
   const label=$('preview68')?.querySelector?.('.ai-msg69')
   if(label)label.textContent=msg
  }

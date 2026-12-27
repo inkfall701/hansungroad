@@ -49,7 +49,7 @@ function personalize69(p,c){
  return c
 }
 function source69(c,ai){
- if(ai?.version===77)return (ai.engine==='qwen'?'기기 생성형 AI · Qwen3':'HEXA 빠른 추천')+
+ if(ai?.version===77)return (ai.engine==='qwen'?'기기 AI '+(ai.written||5)+'/5년 · HEXA 추천':'HEXA 빠른 추천')+
   (ai.years.some(y=>y.job)?' · 공고 반영':' · 일치 공고 없음')
  return ai?'기기 AI 생성':c.refs.length?'HSU HEXA 맞춤 추천':'분야별 기본안'
 }
