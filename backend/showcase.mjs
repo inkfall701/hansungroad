@@ -71,8 +71,8 @@ export async function provisionFreshman(db,encoded){
  const match=/^(26\d{5}):([0-9a-f]{32}:[0-9a-f]{128})$/.exec(encoded);
  if(!match)throw Error('Check freshman input');
  const [,id,passwordHash]=match;
- const body={profile:{name:'',entry:2026,current:1,studyTerm:1,track1:'',track2:'',goal:''},
-  timelineBase:2026,setupDone:false,isSample:false,history:[],
+ const body={profile:{name:'가상학생 D',admissionUnit:'IT공과대학',tracksPending:true,entry:2026,current:1,studyTerm:1,track1:'',track2:'',goal:''},
+  timelineBase:2026,setupDone:true,isSample:false,history:[],
   plans:[{id:'main',name:'나의 첫 로드맵',tracks:['',''],entries:[],leave:[],post:'',public:false,versions:[],appliedEvents:[]}],
   active:'main',representative:'main',event:null,eventLog:[],portfolio:{role:'',url:'',note:''},imports:[],drafts:{}};
  if(!validState(body))throw Error('Invalid freshman space');

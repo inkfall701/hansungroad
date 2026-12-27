@@ -9,6 +9,12 @@ const campusStore=(()=>{
  }
  const real=new Map(data.items.map(c=>[c.code,c]));
  for(const name of names)dataset.trackNames[name]+=' (예시)';
+ if(data.body?.profile?.tracksPending){
+  // Keep two empty slots usable by the credit ledger, but never offer
+  // either as a real track or assign a graduation target to it.
+  Object.defineProperty(dataset.trackNames,'',{value:'미선택'});
+  Object.defineProperty(dataset.trackRules,'',{value:{credits:null,required:[]}});
+ }
  dataset.courses=dataset.courses.filter(c=>!real.has(c.id));
  for(const row of data.items){
    if(row.kind==='PROGRAM'&&Object.hasOwn(PROGRAM_BY_ID,row.code))continue;

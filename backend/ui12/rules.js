@@ -101,6 +101,13 @@ function adjust12(model){
  const d=details12(model.p,model.m)
  model.detail12=d
  model.graduation=model.m.confirmed121?.graduation||[]
+ if(state.profile.tracksPending){
+  model.graduation=[]
+  for(const r of model.rows)if(r.id==='track1'||r.id==='track2'){
+   r.label='제'+r.id.slice(-1)+'트랙 · 미선택'
+   r.status='선택 전'
+  }
+ }
  if(!model.basis)return model
  for(const r of model.rows){
   const i=['track1','track2'].indexOf(r.id)

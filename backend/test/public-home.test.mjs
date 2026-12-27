@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import {createPortal} from '../portal.mjs';
-import {validState} from '../spaces.mjs';
+import {validState,writeSpace} from '../spaces.mjs';
 import {mountHome} from '../home/site.mjs';
 import {provisionFreshman} from '../showcase.mjs';
 
@@ -30,10 +30,30 @@ test('신입생 계정은 첫 학기의 비어 있는 공간을 한 번만 생�
  assert.equal(created,1);
  assert.equal(validState(body),true);
  assert.deepEqual([body.profile.entry,body.profile.current,body.profile.studyTerm],[2026,1,1]);
- assert.deepEqual([body.setupDone,body.isSample],[false,false]);
+ assert.deepEqual([body.setupDone,body.isSample],[true,false]);
+ assert.deepEqual([body.profile.name,body.profile.admissionUnit,body.profile.tracksPending,body.profile.track1,body.profile.track2],['가상학생 D','IT공과대학',true,'','']);
  assert.deepEqual(body.history,[]);
  assert.deepEqual(body.plans[0].entries,[]);
  assert.deepEqual(body.plans[0].tracks,['','']);
+ const user={name:'sample',incoming:structuredClone(body.profile)};
+ const write=body=>writeSpace({$queryRaw:async()=>[{rev:1}]},user,{account:user.name,body,rev:0});
+ assert.equal((await write(body)).rev,1);
+ assert.equal((await write(null)).status,400);
+ for(const change of [
+  s=>s.profile.tracksPending=false,
+  s=>s.profile.track1='웹공학',
+  s=>s.plans[0].tracks[1]='빅데이터',
+  s=>s.plans[0].versions.push({tracks:['웹공학','빅데이터']})
+ ]){
+  const other=structuredClone(body);change(other);
+  assert.equal((await write(other)).status,400);
+ }
+ const ctx={state:body,plan:()=>body.plans[0],page:'simtrack',esc:String,icon:()=>'',go:()=>'',calendarLabel:String,termName:String,heading:String,panel:(a,b)=>a+b};
+ for(const f of ['profile','mypage','simulation-view'])runInNewContext(readFileSync(new URL('../ui12/'+f+'.js',import.meta.url),'utf8'),ctx);
+ const view=ctx.settings();
+ assert.ok(view.includes('가상학생 D')&&view.includes('IT공과대학')&&view.includes('미선택'));
+ assert.doesNotMatch(view,/ptrack|profileEdit|누락 정보/);
+ assert.match(ctx.simView(),/아직 트랙을 선택하기 전/);
 });
 
 test('공개 홈페이지와 로그인, 가상 학생 체험은 서로 분리된다',async t=>{
