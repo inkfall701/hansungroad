@@ -34,7 +34,7 @@ export function apply12(path,s){
   s=edit(s,'if(!target&&!state.drafts[g[0]])return;', 'if(!target&&(!state.drafts[g[0]]||JSON.stringify(vals)===JSON.stringify(state.drafts[g[0]])))return;')
   s=replaceBlock(s,'function historyModal(i){','function eventAction(a,b){',asset('history-picker.js')+'\n')
   s=edit(s,"case 'savehistory':{let code=$('hcode').value,", "case 'savehistory':{if(!$('hcode').value||$('hterm').disabled&&!$('hterm').value)return toast('과목과 학기를 선택하세요.');let code=$('hcode').value,")
-  s=edit(s,"['settings','학생 정보 설정']","['settings','마이페이지']")
+  s=edit(s,"['settings','학생 정보 설정'],","")
   s=edit(s,"<p class=\"empty-sync\">학사 정보가 연결되면 여기에 표시돼요.</p>",
    "<p class=\"empty-sync\">입학 연도와 트랙을 입력하면 로드맵을 시작할 수 있어요.</p>'+go('내 정보 등록','settings','primary')+'")
   s=replaceBlock(s,'function termPicker(t){','const views=',asset('profile.js')+'\n')
@@ -78,7 +78,7 @@ export function apply12(path,s){
   // These screens remain addressable from their parent pages and old shortcuts.
   s=edit(s,",['simcompare','비교안 보관함']","")
   s=replaceBlock(s," ['학적 및 경로 관리','recover',"," ['로드맵 탐색','library',",'')
-  s=edit(s,"...GROUPS.flatMap(g=>g[2])];","...GROUPS.flatMap(g=>g[2]),['profileEdit','학적 정보 정정'],['simcompare','저장한 계획 비교'],['leave','휴학·복학 기록'],['changes','학업 변경사항'],['recover','경로 재설계'],['versions','계획 복원']];")
+  s=edit(s,"...GROUPS.flatMap(g=>g[2])];","...GROUPS.flatMap(g=>g[2]),['settings','내 정보'],['profileEdit','학적 정보 정정'],['simcompare','저장한 계획 비교'],['leave','휴학·복학 기록'],['changes','학업 변경사항'],['recover','경로 재설계'],['versions','계획 복원']];")
   s=replaceBlock(s,'function simulation(){',"${simType==='track'?`<div class=\"field\">",
    "function simulation(){const p=plan();return `<div class=\"card\"><h2>${simType==='track'?'트랙 선택':'휴학 기간 선택'}</h2>")
   s=replaceBlock(s,"${btn('비교안 생성','runsim'",'function invalidateSim(){',
@@ -148,11 +148,10 @@ export function apply12(path,s){
   return replaceBlock(s,'function progressMark(s){',null,asset('history.js'))
  case 'src/workspace.js':
   s='let records13=false;\n'+s
-  s=edit(s,'GROUPS.map(([name,ic,items],i)=>',"GROUPS.map(([name,ic,items],i)=>ic==='settings'?myMenu66():")
-  s=replaceBlock(s,'function settingsView(){','function exportView(){',asset('mypage.js')+'\n')
+  s=replaceBlock(s,'function settingsView(){','function goalView(){',asset('mypage.js')+'\n')
   s=edit(s,'settings:settingsView,goal:goalView','settings:settingsView,profileEdit:settings,goal:goalView')
   s=edit(s,"if(state.drafts.profile)state.drafts.profile.pgoal=v;","")
-  s=s.replaceAll('학생 정보 설정','내 정보 등록').replace("go('내 정보 등록','settings')","go('마이페이지','settings')")
+  s=s.replaceAll('학생 정보 설정','내 정보 등록').replace("go('내 정보 등록','settings')","go('내 정보','settings')")
   s=edit(s,"getPanel(recoveryPage(),'계획 변경 이력')","versionHistory65(plan())")
   s=replaceBlock(s,'function missingView(){','function simView(){',"function missingView(){return heading('내게 맞는 과목 찾기','')}\n")
   s=edit(s,"history:()=>historyView()","history:()=>records13?historyView():trackCourseView()")

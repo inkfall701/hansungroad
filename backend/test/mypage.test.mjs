@@ -25,19 +25,33 @@ function setup(){
   navigate:p=>ctx.page=p,persist:()=>true,storageDamage:false,writes:0,save:()=>{ctx.writes++;return true},toast:t=>ctx.error=t}
  runInNewContext([line('calendarLabel'),line('year12'),line('termName'),line('yearOf'),line('calendarSlot'),line('applyProfile'),line('actualBlocked'),
   block(core,'function profileTracks66','const views='),block(core,'const profileFields=','function updateSaveIndicator'),
-  block(work,'function myMenu66','function exportView()')].join('\n'),ctx)
+  block(work,'function settingsView','function goalView()')].join('\n'),ctx)
  return {ctx,state,fields}
 }
-test('마이페이지 첫 화면은 학적과 계획을 구분하고 기존 기능을 한 번에 연결한다',()=>{
+test('마이페이지는 기존 네 메뉴를 펼치고 내 정보와 휴학 기록은 계정에서 연다',()=>{
+ const groups=runInNewContext(block(core,'const GROUPS =','const NAV=')+'\nGROUPS')
+ const i=groups.findIndex(([name])=>name==='마이페이지')
+ assert.ok(i>=0)
+ const ctx={GROUPS:groups,page:'goal',closedGroups:new Set(groups.map((_,k)=>k)),icon:()=>'',planMenuParent:id=>id}
+ const sidebar=runInNewContext(block(work,'function sidebarHTML()','const panel=')+'\nsidebarHTML',ctx)
+ assert.doesNotMatch(sidebar(),/nav:goal|nav:settings/)
+ ctx.closedGroups.delete(i)
+ const html=sidebar()
+ assert.match(html,/진로 목표 설정.*나의 포트폴리오.*졸업 후 계획.*로드맵 출력/s)
+ assert.doesNotMatch(html,/nav:settings|nav:profileEdit|학생 정보 설정/)
+ assert.match(work,/function goalView\(\).*heading\('진로 목표 설정'/)
+ assert.match(work,/function portfolioView\(\).*panel\('완료한 활동'/)
+ assert.match(files['src/home.js'],/tab\('settings','내 정보'\)\+tab\('leave','휴학·복학 기록'\)/)
+ assert.match(readFileSync(new URL('../campus-ui.js',import.meta.url),'utf8'),/button\('내 정보',\(\)=>navigate\('settings'\)\)/)
+})
+test('내 정보는 실제 소속을 보여 주고 학적 정정 화면으로 연결한다',()=>{
  const {ctx,state}=setup(),prior=structuredClone(state)
  const html=ctx.settingsView()
- assert.match(ctx.myMenu66(),/nav:settings.*마이페이지/)
  assert.match(html,/학생 &lt;A>/)
  assert.match(html,/2026년 겨울 계절학기.*2학년 겨울 계절학기.*제1트랙.*웹공학.*제2트랙.*기업경영/)
- assert.match(html,/대표 계획 · 계획 B/)
- assert.match(html,/창업/)
+ assert.match(html,/nav:profileEdit/)
+ assert.doesNotMatch(html,/nav:(goal|future|portfolio|export)/)
  assert.doesNotMatch(html,/빅데이터|profileform|학생 정보 설정|종정시 연동/)
- for(const id of ['profileEdit','leave','goal','future','portfolio','export'])assert.ok(html.includes('nav:'+id))
  assert.match(html,/<details class="my66-data">/)
  assert.doesNotMatch(html,/<details[^>]*open/)
  assert.deepEqual(state,prior)
