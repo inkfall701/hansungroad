@@ -167,7 +167,8 @@ export function progress(state,items,rules){
  if(checkHistory.length&&graduation.length)graduation[0].summary+=' 구분 변경·명칭 중복·과목표 미확보 항목은 종정시 이수구분과 대조하세요. '+[...new Set(checkHistory)].join(', ')
  return {recognized,total,projected,general,liberalElectives,outsideElectives,areas:[...areas],distribution,basic,points,unassigned,credit,req,foundation,sharedBasic,checkHistory,historicalCourses,graduation,
   gpa:gradeCr?(gradeSum/gradeCr).toFixed(2):null,unknown:unknown.size,checkOffering:offered.size,
-  missing:missing.filter(([k])=>!required.has(k)).map(x=>x[1]),targets:rules||null};
+  missing:missing.filter(([k])=>!required.has(k)).map(x=>x[1]),
+  missingCourses:missing.filter(([k])=>!required.has(k)).map(([code,label])=>({code,label})),targets:rules||null};
 }
 
 // Serialize only pure calculation functions. Never include account data in a static asset.

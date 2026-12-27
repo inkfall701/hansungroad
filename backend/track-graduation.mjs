@@ -38,9 +38,13 @@ export function trackGraduation(selected,entry,month,completed,directory,source)
   const check=(label,status,detail='')=>result.checks.push({label,status,detail})
   const link=(label,url)=>result.links.unshift([label,url])
   const find=(code,index=i)=>completed.find(c=>c.code===code&&c.owner===index)
-  const course=(label,c,candidate=false)=>check(label,c?(candidate?'인정 확인':'이수 확인'):'이수 기록 없음',c?c.name+' ('+c.code+')':'')
+  const course=(label,c,candidate=false,codes=[])=>{
+   check(label,c?(candidate?'인정 확인':'이수 확인'):'이수 기록 없음',c?c.name+' ('+c.code+')':'')
+   // Candidates guide planning only. They never mark a submission or a waiver as approved.
+   if(!c&&codes.length)(result.courseOptions??=[]).push({label,codes,candidate})
+  }
   const capstone=(label,code,credit=find(code),candidate=false)=>{
-   course(label,credit,candidate)
+   course(label,credit,candidate,[code])
    if(!credit&&!candidate)result.capstoneCode=code
   }
   if(!unit){check('학부 기준','확인 필요');return result}
@@ -100,7 +104,7 @@ export function trackGraduation(selected,entry,month,completed,directory,source)
   }else if(['T025','T026','T027','T028'].includes(unit)){
    check('외부 공모전 참가·작품집·졸업전시','증빙 확인')
   }else if(['V033','V034'].includes(unit)){
-   course('기계설계·기계자동화 캡스톤',find('V033002')||find('V034002'),true)
+   course('기계설계·기계자동화 캡스톤',find('V033002')||find('V034002'),true,['V033002','V034002'])
   }else if(unit==='R01E'){
    capstone('스마트도시 캡스톤디자인','R01E001')
    check('어학·자격 및 대체 인정','학부 확인')
@@ -119,26 +123,26 @@ export function trackGraduation(selected,entry,month,completed,directory,source)
   }else if(['V036','V037'].includes(unit)){
    const design=unit==='V036'
    link('트랙 졸업요건','https://hansung.ac.kr/Engineering/'+(design?'4934':'4941')+'/subview.do')
-   course(design?'창의적 기계설계':'로봇공학기초',find(design?'CTE0005':'CTE0027'))
+   course(design?'창의적 기계설계':'로봇공학기초',find(design?'CTE0005':'CTE0027'),false,[design?'CTE0005':'CTE0027'])
    capstone('해당 트랙 캡스톤',unit+'002')
    const count=completed.filter(c=>c.owner===i).length
    check('트랙 이수 과목',count+' / 13과목','2~3학년 지정 5과목 중 4과목 이수 여부는 학부 확인이 필요해요.')
   }else if(['V031','V032','K181'].includes(unit)){
    if(date&&date<'2026-02')check('전자·시스템반도체·정보시스템 종합설계 중 하나','이수 확인 필요')
-   else course('전자종합설계프로젝트',find('V030046'))
+   else course('전자종합설계프로젝트',find('V030046'),false,['V030046'])
    check('작품 출품 또는 인정 공모전 입상','학부 확인','설계 과목 이수와 작품 출품 또는 교수회의가 인정한 교외 공모전 입상 중 하나를 확인하세요.')
   }else if(unit==='V035'){
    if(date&&date<'2026-02')check('종합설계 1과목과 작품 1개 출품','학부 확인')
-   else course('시스템반도체 또는 SoC 캡스톤',find('V030068')||find('V030065'))
+   else course('시스템반도체 또는 SoC 캡스톤',find('V030068')||find('V030065'),false,['V030068','V030065'])
    check('이수 연도·학기 기준','학부 확인','2026년부터 1학기 시스템반도체 캡스톤 미수강 시 2학기 SoC 캡스톤. 전자종합설계와 별도입니다.')
   }else if(unit==='Y030'){
    link('AI응용학과 졸업요건','https://hansung.ac.kr/CreCon/2781/subview.do')
-   if(!date||date>='2027-02')course('인공지능 캡스톤 (예외 확인)',find('Y030028'))
-   if(entry>=2025)course('기업연계 프로젝트 관련 교과',find('Y030035')||find('Y030033'),true)
+   if(!date||date>='2027-02')course('인공지능 캡스톤 (예외 확인)',find('Y030028'),false,['Y030028'])
+   if(entry>=2025)course('기업연계 프로젝트 관련 교과',find('Y030035')||find('Y030033'),true,['Y030035','Y030033'])
    check('졸업인증','학부 확인','인정 대회 참여·어학·논문 중 하나를 증빙하세요.')
   }else if(unit==='Y070'){
    link('창업트랙 안내 및 교과구성(안)','https://www.hansung.ac.kr/bbs/hansung/143/79644/download.do')
-   for(const [code,name] of [['001','AI창업의 이해와 전략'],['004','스타트업 사례분석'],['006','AI활용 스타트업 사업기획'],['008','실전형 AI 활용'],['010','AI응용 창업 프로젝트'],['014','AI심화 창업 프로젝트']])course(name,find('Y070'+code))
+   for(const [code,name] of [['001','AI창업의 이해와 전략'],['004','스타트업 사례분석'],['006','AI활용 스타트업 사업기획'],['008','실전형 AI 활용'],['010','AI응용 창업 프로젝트'],['014','AI심화 창업 프로젝트']])course(name,find('Y070'+code),false,['Y070'+code])
    check('확정 교육과정·추가 심사','학부 확인','학교 교과구성(안)은 제2트랙 선택을 안내합니다. 제1트랙 적용은 별도로 확인하세요.')
   }else check('학부별 심사·증빙','확인 필요',row.summary)
   return result

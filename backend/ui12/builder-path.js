@@ -1,0 +1,232 @@
+// Curated career examples. A track is a learning interest, never a registration.
+// Job, skills, course-title evidence, ordered candidate names from the school catalogue.
+const careers89={
+ backend:[
+  ['백엔드 개발자','서버 개발 · 데이터베이스',/서버|데이터베이스|웹프레임워크|네트워크프로그래밍|API/i,'웹공학|정보시스템|빅데이터'],
+  ['클라우드 엔지니어','클라우드 · 네트워크',/클라우드|네트워크|분산|운영체제|가상화/,'웹공학|사이버보안|사물인터넷'],
+  ['데브옵스 엔지니어','배포 자동화 · 시스템 운영',/오픈소스|서버|클라우드|운영체제|시스템프로그래밍/,'웹공학|사이버보안|정보시스템'],
+  ['데이터베이스 관리자','데이터 설계 · 성능 관리',/데이터베이스|데이터모델|SQL|데이터관리/i,'정보시스템|빅데이터|웹공학']],
+ full:[
+  ['프론트엔드 개발자','웹 화면 · 인터랙션',/웹프로그래밍|인터페이스|프론트|웹디자인|웹프레임워크/,'웹공학|UX/UI디자인|모바일소프트웨어'],
+  ['모바일 앱 개발자','앱 설계 · 모바일 프로그래밍',/모바일|안드로이드|스마트폰|iOS|앱개발/i,'모바일소프트웨어|웹공학|UX/UI디자인'],
+  ['풀스택 개발자','웹 서비스 · 서버 연동',/웹|서버|데이터베이스|클라우드/,'웹공학|모바일소프트웨어|정보시스템'],
+  ['소프트웨어 QA 엔지니어','기능 검증 · 테스트 자동화',/소프트웨어공학|테스트|품질|설계패턴/,'웹공학|모바일소프트웨어|산업공학']],
+ data:[
+  ['데이터 분석가','통계 분석 · 데이터 시각화',/통계|데이터분석|데이터시각화|애널리틱스|조사방법|계량|SQL/i,'빅데이터|비즈니스애널리틱스|금융·데이터분석'],
+  ['AI 엔지니어','머신러닝 · 인공지능 모델',/인공지능|머신러닝|기계학습|딥러닝|컴퓨터비[전젼]|자연어|선형대수|AI/i,'빅데이터|지능시스템|AI응용학과'],
+  ['데이터 엔지니어','데이터베이스 · 데이터 처리',/데이터베이스|클라우드|빅데이터프로그래밍|분산|데이터처리/,'빅데이터|정보시스템|응용산업데이터공학'],
+  ['데이터 사이언티스트','예측 모델링 · 실험 설계',/예측|통계|기계학습|데이터마이닝|최적화|선형대수/,'빅데이터|응용산업데이터공학|비즈니스애널리틱스']],
+ security:[
+  ['정보보호 전문가','정보 보호 · 위험 관리',/정보보|보안|개인정보|암호/,'사이버보안|융합보안학과|정보시스템'],
+  ['보안 관제 분석가','네트워크 분석 · 침해 대응',/네트워크|관제|침해|포렌식|시스템보안/,'사이버보안|융합보안학과|사물인터넷'],
+  ['개인정보 보호 담당자','개인정보 · 법과 정책',/개인정보|정보법|정보보호|정책|데이터베이스/,'사이버보안|법&정책|융합보안학과'],
+  ['클라우드 보안 엔지니어','접근 관리 · 인프라 보안',/클라우드|네트워크보안|서버|운영체제/,'사이버보안|웹공학|사물인터넷']],
+ robot:[
+  ['로봇 엔지니어','로봇 제어 · 센서',/로봇|제어|센서|메카트로닉스/,'AI로봇융합|기계시스템디자인|지능시스템'],
+  ['기계 설계 엔지니어','기구 설계 · 역학',/기계설계|역학|기계요소|CAD/i,'기계시스템디자인|기계시스템공학과|기계전자공학부'],
+  ['자율주행 엔지니어','모빌리티 · 영상 인식',/자동차|모빌리티|자율주행|영상처리|컴퓨터비[전젼]/,'미래모빌리티학과|AI로봇융합|지능시스템'],
+  ['생산 기술 엔지니어','공정 설계 · 자동화',/생산|제조|자동화|공정/,'생산물류시스템|산업공학|기계시스템디자인']],
+ circuit:[
+  ['반도체 엔지니어','소자 · 반도체 공정',/반도체|소자|공정|전자재료/,'시스템반도체|전자|전자정보공학과'],
+  ['회로 설계 엔지니어','전자회로 · 디지털 설계',/회로|디지털논리|논리설계|전자공학/,'전자|시스템반도체|기계전자공학부'],
+  ['임베디드 개발자','펌웨어 · 프로세서',/임베디드|마이크로|펌웨어|컴퓨터구조/,'사물인터넷|전자|시스템반도체'],
+  ['통신 엔지니어','신호 처리 · 무선 통신',/통신|신호|무선|전파/,'전자|사물인터넷|전자정보공학과']],
+ design:[
+  ['UX 디자이너','사용자 조사 · 경험 설계',/사용자|인터랙션|경험디자인|UX|인터페이스/i,'UX/UI디자인|제품·서비스디자인|미디어디자인'],
+  ['시각 디자이너','타이포그래피 · 그래픽',/시각|타이포|그래픽|편집디자인/,'시각디자인|미디어디자인|게임그래픽디자인'],
+  ['공간 디자이너','실내 공간 · 전시 연출',/인테리어|실내|공간|전시/,'인테리어디자인|VMD·전시디자인|제품·서비스디자인'],
+  ['패션 디자이너','의복 구성 · 컬렉션 기획',/패션|의복|소재|의상/,'패션디자인|패션크리에이티브디렉션|패션마케팅']],
+ marketing:[
+  ['브랜드 마케터','브랜드 전략 · 소비자 조사',/브랜드|소비자|마케팅|광고/,'기업경영|패션마케팅|시각디자인'],
+  ['퍼포먼스 마케터','광고 성과 · 고객 데이터',/광고|분석|통계|데이터|디지털마케팅/,'비즈니스애널리틱스|기업경영|빅데이터'],
+  ['콘텐츠 마케터','콘텐츠 기획 · 채널 운영',/콘텐츠|스토리텔링|홍보|미디어/,'문학문화콘텐츠|미디어디자인|기업경영'],
+  ['상품 기획자','상품 구성 · 시장 조사',/상품|유통|시장|마케팅/,'패션마케팅|기업경영|글로벌비즈니스']],
+ media:[
+  ['영상 제작자','촬영 · 편집 · 연출',/영상|촬영|편집|연출|영화/,'영상·애니메이션디자인|미디어디자인|영상엔터테인먼트학과'],
+  ['게임 기획자','게임 시스템 · 시나리오',/게임|가상현실|시나리오|인터랙티브/,'인터랙티브엔터테인먼트|디지털콘텐츠·가상현실|게임그래픽디자인'],
+  ['문화 콘텐츠 기획자','스토리텔링 · 문화 기획',/스토리텔링|콘텐츠|문화기획|서사/,'문학문화콘텐츠|역사문화콘텐츠|영미문화콘텐츠'],
+  ['공연 기획자','공연 제작 · 예술 경영',/공연|무용|예술|무대/,'예술학부|현대무용전공|한국무용전공']],
+ finance:[
+  ['회계사','재무회계 · 회계 감사',/회계|감사|원가/,'회계·재무경영|기업경영|경제학과'],
+  ['금융 분석가','투자 분석 · 금융 데이터',/금융|증권|투자|계량/,'금융·데이터분석|경제금융투자|기업·경제분석'],
+  ['세무사','세무 회계 · 조세',/세무|세법|조세|회계/,'회계·재무경영|부동산세무경영학과|법&정책'],
+  ['재무 기획자','예산 관리 · 기업 재무',/재무|기업분석|관리회계|투자/,'회계·재무경영|기업·경제분석|기업경영']],
+ global:[
+  ['무역 사무원','통관 · 무역 실무',/무역|통관|관세|국제상무/,'국제무역|글로벌비즈니스|무역학과'],
+  ['해외 영업 담당자','해외 시장 · 비즈니스 영어',/해외|비즈니스|영어|국제경영/,'글로벌비즈니스|국제무역|영미언어정보'],
+  ['물류 관리자','공급망 · 재고 운영',/물류|재고|공급|생산관리/,'생산물류시스템|산업공학|국제무역'],
+  ['통번역가','외국어 · 문화 간 소통',/번역|통역|영어|회화/,'영미언어정보|영미문학문화|글로벌비즈니스']],
+ public:[
+  ['공공기관 행정직','행정 실무 · 정책 집행',/행정|정책|공공|공기업/,'공공행정|법&정책|행정학과'],
+  ['정책 연구원','정책 분석 · 사회 조사',/정책|조사|사회통계|행정/,'법&정책|공공행정|기업·경제분석'],
+  ['도시 계획가','도시 설계 · 교통 계획',/도시|교통|지역계획|부동산/,'스마트도시·교통계획|부동산|공공행정'],
+  ['사회복지사','복지 정책 · 지역사회',/복지|지역사회|다문화|사회정책/,'공공행정|이민·다문화|법&정책']],
+ education:[
+  ['한국어 교원','한국어 교수법 · 언어 교육',/한국어|국어교육|언어교육|교수법/,'한국어교육|한국언어문화교육학과|국어국문전공'],
+  ['교육 콘텐츠 기획자','학습 설계 · 교육 매체',/교육|교수|학습|콘텐츠/,'한국어교육|문학문화콘텐츠|미디어디자인'],
+  ['상담사','심리 이해 · 상담 소통',/심리|상담|의사소통|사회복지/,'이민·다문화|공공행정|사회과학부'],
+  ['영어 교육 강사','언어 지도 · 의사소통',/영어|언어학|영문|영작/,'영미언어정보|영미문학문화|영어영문학부']],
+ archive:[
+  ['학예사','사료 조사 · 전시 기획',/박물관|문화유산|전시|큐레이|사료/,'역사문화큐레이션|글로컬역사|역사문화콘텐츠'],
+  ['기록물 관리사','기록 보존 · 디지털 아카이브',/기록|아카이브|정보관리|보존/,'문헌정보전공|지식정보문화|디지털인문정보학'],
+  ['사서','자료 분류 · 정보 서비스',/도서관|문헌|분류|목록|정보서비스/,'문헌정보전공|지식정보문화|디지털인문정보학'],
+  ['역사 연구원','사료 해석 · 지역 연구',/역사|한국사|동양사|서양사|사료/,'글로컬역사|역사문화콘텐츠|역사문화큐레이션']],
+ product:[
+  ['서비스 기획자','고객 요구 분석 · 서비스 설계',/서비스|사용자|기획|UX|마케팅/i,'제품·서비스디자인|기업경영|UX/UI디자인'],
+  ['프로덕트 매니저','제품 전략 · 지표 관리',/제품|분석|경영전략|통계/,'기업경영|비즈니스애널리틱스|제품·서비스디자인'],
+  ['경영 컨설턴트','경영 분석 · 사업 전략',/컨설팅|경영|전략|관리회계/,'컨설팅|기업경영|기업·경제분석'],
+  ['창업가','사업 모델 · 시장 검증',/창업|사업|벤처|비즈니스/,'창업|벤처창업연계전공|기업경영']]
+}
+const symbols89={
+ backend:'M4 5h16v5H4zM4 14h16v5H4zM7 7.5h1M7 16.5h1',
+ full:'M8 7l-5 5 5 5m8-10 5 5-5 5M14 4l-4 16',
+ data:'M4 20h16M6 16v-5m6 5V4m6 12V8',
+ security:'M12 3l8 3v6q-1 6-8 9-7-3-8-9V6zM9 12l2 2 4-4',
+ circuit:'M6 6h12v12H6zM10 10h4v4h-4zM9 3v3m6-3v3M9 18v3m6-3v3M3 9h3m-3 6h3M18 9h3m-3 6h3',
+ robot:'M7 7h10q3 0 3 3v7q0 2-3 2H7q-3 0-3-2v-7q0-3 3-3M12 3v4M9 11v2m6-2v2m-5 3h4M2 12h2m16 0h2',
+ design:'M4 16L16 4q1-1 2 0l2 2q1 1 0 2L8 20l-5 1zM14 6l4 4M5 15l4 4',
+ marketing:'M4 9h5l11-5v15L9 14H4zM9 9v5l2 6H7l-2-6',
+ media:'M4 4h16v16H4zM10 9l5 3-5 3zM4 7h16',
+ finance:'M3 9l9-6 9 6H3zM6 12v5m6-5v5m6-5v5M3 20h18',
+ global:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M3 12h18M12 3q-8 9 0 18 8-9 0-18',
+ public:'M7 12a4 4 0 1 0 0-8 4 4 0 1 0 0 8M2 20v-1q0-4 5-4t5 4v1M15 5q7 3 0 7m1 3q5 0 5 5',
+ education:'M2 9l10-5 10 5-10 5zM6 12v5q6 5 12 0v-5M22 9v7',
+ archive:'M3 5q5-2 9 1 4-3 9-1v14q-5-2-9 1-4-3-9-1zM12 6v14',
+ product:'M4 7h16v13H4zM9 7V4h6v3M4 12q8 4 16 0M12 13v3'
+}
+const areas89=Object.keys(careers89).map(k=>areas68.find(a=>a[0]===k))
+const title89=k=>areas89.find(a=>a[0]===k)?.[1]||''
+const icon89=k=>`<svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="${symbols89[k]}"/></svg>`
+function role89(s){
+ const goal=s.goal.trim(),jobs=careers89[s.area]||[]
+ const exact=jobs.find(a=>a[0]===goal)||Object.values(careers89).flat().find(a=>a[0]===goal)
+ if(exact)return exact
+ // A free-text role is never interpolated into a regular expression.
+ const [key,,pattern]=area68(goal,[],[],'')
+ const group=careers89[key]||jobs
+ const words=goal.toLowerCase().split(/[\s·/]+/).filter(w=>w.length>=2&&!/^(개발자|엔지니어|전문가|담당자|기획자)$/.test(w))
+ return [goal,'',{test:name=>words.some(w=>name.toLowerCase().includes(w))||!!pattern?.test(name)},
+   group.map(a=>a[3].split('|')[0]).join('|')]
+}
+function trackList89(s){
+ const [,skills,match,order]=role89(s)
+ const names=profileTracks66()
+ const primary=order.split('|')
+ const family=new Set(careers89[s.area].flatMap(a=>a[3].split('|')))
+ const subjects=new Map(names.map(t=>[t,new Set()]))
+ for(const c of C){
+  const row=record12(c.id)
+  if(!c.cr||!c.tracks.length||!row?.catalogYear||row.demo||row.inactive||row.retired||row.titleMissing||!row.offeredTerms?.length||/IPP|현장실습|캡스톤|인턴십|세미나/i.test(c.name))continue
+  if(match.test(c.name.replace(/\s/g,'')))for(const t of c.tracks)subjects.get(t)?.add(c.name)
+ }
+ return names.map(name=>{
+  const examples=[...subjects.get(name)]
+  const i=primary.indexOf(name)
+  const score=(i>=0?80-i*9:0)+(family.has(name)?6:0)+Math.min(examples.length,8)*2
+  return {name,score,examples:examples.slice(0,2),skills:i>=0?skills:''}
+ }).filter(r=>r.score>0).sort((a,b)=>b.score-a.score).slice(0,3)
+}
+// Guidance on initial selection only. Retain registered tracks for the audit.
+// 2027-1 selection notice, https://www.hansung.ac.kr/bbs/hansung/2127/225681/artclView.do
+function guidance89(name,profile=state.profile){
+ const unit=admissions83(Number(profile.entry))?.get(profile.admissionUnit)
+ const normal=unit?.first.includes(name),second=unit?.second.includes(name)
+ const label=!unit?'모집단위별 신청 범위 확인':unit.type==='department'?'학과제 · 진로 탐색용':
+  normal&&['fixed','arts','international'].includes(unit.type)?'입학 전공':
+  normal&&second?'1·2트랙 검토':normal?'1트랙 검토':second?'2트랙 검토':'진로 탐색용'
+ const checks=[label]
+ if(profile.entry>=2023&&profile.entry<=2026){
+  if(['빅데이터','모바일소프트웨어'].includes(name))checks.push('신규 선택 시 컴퓨터프로그래밍 B0 이상')
+  if(['웹공학','디지털콘텐츠·가상현실'].includes(name))checks.push('신규 선택 시 웹프로그래밍기초 B0 이상')
+ }
+ if(Number(profile.entry)===2026&&second&&!normal&&['문학문화콘텐츠학과','AI응용학과','융합보안학과','미래모빌리티학과'].includes(name))checks.push('별도 선발')
+ if(name==='자기설계전공'&&unit?.type==='open')checks.push('창의융합전공설계 이수 여부 확인')
+ return checks.join(' · ')
+}
+function pathScreen89(v){
+ const {step,path:s}=v
+ const prompt=['어떤 분야에 관심이 있나요?','어떤 일을 하고 싶나요?','어떤 전공이나 트랙을 더 알아볼까요?'][step]
+ const hints=['관심 분야를 하나 고르면 관련 직업을 보여드려요.',
+  '희망 직무를 고르면 관련 역량을 기를 수 있는 전공과 트랙을 추천해요.',
+  '관심 트랙은 과목 추천에만 쓰여요. '+(v.p.tracks.some(Boolean)?'졸업요건은 현재 로드맵의 '+v.p.tracks.filter(Boolean).join(' · ')+' 기준으로 계산해요.':'트랙 선택 전에는 공통 요건을 먼저 확인해요.')]
+ const steps=['관심 분야','희망 직무','전공·트랙','로드맵 만들기']
+ const crumbs=steps.map((title,i)=>`<li ${i===step?'aria-current="step"':''} class="${i<step?'done89':''}"><span>${i<step?'✓':i+1}</span>${title}</li>`).join('')
+ const chain=[title89(s.area),s.goal].slice(0,step).map(esc).join('　›　')
+ const card=(action,key,title,caption,icon,on)=>`<button type="button" class="choice89" data-make="${action}" data-value="${esc(key)}" aria-pressed="${on}">
+   ${icon?'<span class="glyph89">'+icon89(icon)+'</span>':''}<span class="words89"><strong>${esc(title)}</strong><small>${esc(caption)}</small>${action==='interest'?'<span class="guide89">'+esc(guidance89(key))+'</span>':''}</span>
+   <span aria-hidden="true" class="arrow89">${action==='interest'?(on?'✓':'○'):'›'}</span></button>`
+ let content=''
+ if(!step){
+  content='<div class="fields89">'+areas89.map(([k,title])=>card('field',k,title,careers89[k].slice(0,2).map(x=>x[0]).join(' · '),k,s.area===k)).join('')+'</div>'
+ }else if(step===1){
+  const jobs=careers89[s.area]
+  const other=jobs.some(x=>x[0]===s.goal)?'':s.goal
+  content=`<div class="jobs89">${jobs.map(([goal,skills])=>card('role',goal,goal,skills,s.area,s.goal===goal)).join('')}</div>
+   <div class="other89"><label for="custom89">다른 희망 직무</label><input id="custom89" maxlength="60" value="${esc(other)}" placeholder="목록에 없는 직무를 입력하세요"><button class="btn" type="button" data-make="custom">추천 트랙 보기</button></div>`
+ }else{
+  const tracks=v.suggested,more=profileTracks66().filter(name=>!tracks.some(x=>x.name===name))
+  content=`<div class="tracks89">${tracks.map(x=>card('interest',x.name,(trackNames[x.name]||x.name)+(v.p.tracks.includes(x.name)?' · 내 트랙':''),
+    x.examples.length?'관련 과목 · '+x.examples.join(', '):x.skills||title89(s.area)+' 연관 분야','',s.interestTrack===x.name)).join('')}</div>
+   <div class="other89"><label for="another89">다른 전공·트랙</label>
+   <select id="another89">${options87([['','목록에서 직접 선택'],...more.map(t=>[t,trackNames[t]||t])],s.interestTrack)}</select></div>
+   ${more.includes(s.interestTrack)?'<p class="guide89">'+esc(guidance89(s.interestTrack))+'</p>':''}
+   <small>직무와 관련된 전공을 소개해요. 실제 신청 범위는 입학 연도와 모집단위, 주야 구분, 선발 조건에 따라 달라져요. <a href="https://www.hansung.ac.kr/bbs/hansung/2127/225681/artclView.do" target="_blank" rel="noopener noreferrer">학교 트랙선택 안내 ↗</a></small>
+   ${v.rows.some(r=>r.auto)?'<small>진로를 바꾸면 이전 AI 추천은 지우고 직접 담은 항목은 유지해요.</small>':''}`
+ }
+ return `<div class="maker87" id="maker87"><section class="box87 wizard89">
+  <ol class="steps89" aria-label="로드맵 만들기 순서">${crumbs}</ol>
+  <div class="prompt89">${chain?'<b>'+chain+'</b>':''}<h2 tabindex="-1" id="prompt89">${prompt}</h2><p>${esc(hints[step])}</p></div>
+  ${content}
+  ${step||v.ready?`<div class="foot89">${step?'<button class="btn" type="button" data-make="back">이전 단계</button>':''}
+    ${v.ready?'<button class="btn" type="button" data-make="resume">변경 취소</button>':''}
+    ${step===2?`<button class="btn primary" type="button" data-make="begin" ${s.interestTrack?'':'disabled'}>로드맵 만들기 <span aria-hidden="true">→</span></button>`:''}</div>`:''}
+ </section></div>`
+}
+function pathAction89(v,action,value=''){
+ const s=v.path
+ let focus=true
+ const next=goal=>{
+  if(goal!==s.goal)s.interestTrack=''
+  s.goal=goal
+  v.suggested=trackList89(s)
+  v.step=2
+ }
+ switch(action){
+  case 'changePath':v.path={area:v.s.area,goal:v.s.goal,interestTrack:v.s.interestTrack};v.step=0;break
+  case 'resume':if(!v.ready)return;v.step=3;break
+  case 'back':if(v.step>0)v.step--;break
+  case 'field':
+   if(v.step!==0||!title89(value))return
+   if(s.area!==value){s.area=value;s.goal='';s.interestTrack=''}
+   v.step=1;break
+  case 'role':
+   if(v.step!==1||!careers89[s.area].some(r=>r[0]===value))return
+   next(value);break
+  case 'custom':{
+   const goal=$('custom89')?.value.trim().slice(0,60)
+   if(!goal)return toast('희망 직무를 입력하세요.')
+   next(goal);break
+  }
+  case 'interest':
+   if(v.step!==2||value&&!profileTracks66().includes(value))return
+   s.interestTrack=value;focus=false;break
+  case 'begin':
+   if(v.step!==2||!title89(s.area)||!s.goal.trim()||!profileTracks66().includes(s.interestTrack))return
+   if(v.ready&&Object.keys(s).some(k=>s[k]!==v.s[k])){
+    v.rows=v.rows.filter(r=>!r.auto)
+    v.reviewed=false;v.notice='진로 선택을 바꿨어요. 직접 담은 항목은 유지했어요.'
+   }
+   Object.assign(v.s,s)
+   v.ready=true;v.step=3;break
+  default:return
+ }
+ paint87(v)
+ if(focus){
+  const el=$(v.step===3?'name87':'prompt89')
+  el?.focus({preventScroll:true})
+  $('maker87')?.scrollIntoView?.({block:'start'})
+ }else{
+  const target=[...($('maker87').querySelectorAll?.('[data-make="interest"]')||[])].find(x=>x.dataset.value===value)||$('another89')
+  target?.focus({preventScroll:true})
+ }
+}

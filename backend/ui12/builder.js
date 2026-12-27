@@ -3,7 +3,7 @@ const drafts=new WeakMap(),topicCache=new Map(),skills=new Map()
 let model,view
 function focus87(s){
  const [key,title,pattern]=area68(s.goal,plan().tracks,[],s.area)
- return {key,title,pattern}
+ return {key,title,pattern,role:role89(s)[2]}
 }
 function areaScore(name,key){
  if(!model)model=courseMatcher69(training87)
@@ -14,8 +14,62 @@ function skill(name,key){
  const hit=matcher69.select(key,[{name}],skills)
  return hit?.direct?hit.skill:''
 }
+// Run the same cohort calculator on a temporary copy only. No student record,
+// grade, application or verified award is written by this projection.
+function forecast89(q,rows){
+ const finish=ALL_TERMS.find(t=>t>=Math.floor(state.profile.current)&&Number.isInteger(t)&&
+  !planBlocked(q,t)&&!state.unverifiedGap?.includes(t)&&studyAt(q,t)>=8)
+ const last=Math.max(state.profile.current,...rows.map(r=>r.term),finish||0)
+ const month=year12(last)+(Math.floor(last)%2?0:1)+'-'+(Math.floor(last)%2?'08':'02')
+ const nominal={...q,entries:[],graduationMonth:finish?month:undefined}
+ const history=state.history.filter(h=>h.term<=state.profile.current).map(h=>
+  h.status==='doing'&&h.term===state.profile.current?{...h,status:'done',grade:null}:h)
+ const records=new Map(history.map(h=>[h.code,record12(h.code)]).filter(([,r])=>r))
+ for(const x of rows){
+  if(!x.code)continue
+  const row=record12(x.code)
+  if(!row)continue
+  // Resolve the chosen semester's section. An outside major cannot supply liberal credits.
+  if(!records.has(x.code))records.set(x.code,x.cr?{...row,baseCategory:x.category}:row)
+  history.push({code:x.code,term:x.term,studyTerm:Math.floor(studyAt(q,x.term)),assignedTrack:x.track,
+   status:'done',grade:null,recognitionVerified:x.kind==='program'&&row.points>0})
+ }
+ const copy={profile:{...state.profile,current:last},timelineBase:state.timelineBase,history,plans:[nominal],active:q.id}
+ const stats=academic121(copy,[...records.values()],rules12())
+ return {...stats,finish,month:finish?month:null}
+}
+function validate89(q){
+ const ids=new Set(q.entries.filter(e=>status(e)==='planned').map(e=>e.id))
+ return !audit(q).issues.some(i=>ids.has(i.id)&&i.type!=='unverified12')
+}
+function planPoints89(v,next){
+ if(!rules12().minPoints)return
+ const snapshot=list=>v.engine.inspect(list,v.s)
+ let gap=snapshot(next).points
+ if(!gap)return
+ const pool=activities({...v,rows:next},'program',true)
+   .filter(x=>x.term>=v.s.start&&studyAt(v.engine.blank,x.term)<=8.5&&x.points>0)
+   .sort((a,b)=>b.score-a.score||b.points-a.points)
+ for(const x of pool){
+  if(!gap)break
+  const projected=snapshot([...next,x])
+  if(projected.points>=gap)continue
+  next.push({...x,auto:true,why:'비교과 '+x.points+'P · 별도 신청 필요'})
+  gap=projected.points
+ }
+}
 function setup87(p){
  const pools=new Map(),terms=new Map()
+ let latest=-Infinity
+ for(const c of C){
+  const r=record12(c.id)
+  if(!r?.catalogYear||r.inactive||r.retired||r.legacy||r.demo||r.titleMissing)continue
+  for(const term of ['SPRING','FALL']){
+   if(!offering13(r,r.catalogYear,term))continue
+   const slot=2*r.catalogYear+Number(term==='FALL')
+   if(slot<=2*year12(state.profile.current)+Number(['FALL','WINTER'].includes(term12(state.profile.current))))latest=Math.max(latest,slot)
+  }
+ }
  const calendar=t=>{
   if(!terms.has(t))terms.set(t,termCatalog39(t))
   return terms.get(t)
@@ -28,14 +82,18 @@ function setup87(p){
   const free=parts.find(a=>['일교','일선','교양','일반교양','일반선택','교필','선필교'].includes(a.category))
   if(parts.length&&!hit&&!free)return null
   const track=hit?.track||(!parts.length&&c.tracks.find(t=>q.tracks.includes(t)))||''
-  return {track,category:(hit||free)?.category||c.byTrack?.[track]||c.base,
+  const assignments=parts.filter(a=>q.tracks.includes(a.track)&&['전기','전선','전필'].includes(a.category))
+   .map(a=>({track:a.track,category:a.category,level:a.level,...evidence89(r,cal,a.track,latest)}))
+  const liberal=!track&&(free?.category||c.base)!=='일선'||parts.length>0&&parts.every(a=>a.unit==='L11H'&&a.category==='일선')
+  const history=evidence89(r,cal,track,latest)
+  return {...history,track,area:r.area,assignments,liberal,category:(hit||free)?.category||c.byTrack?.[track]||c.base,
    level:Number((hit||free)?.level||r.level||0),year:cal.catalogYear,confirmed:!availability12(c.id,t)}
  }
  const settings=careerSettings68(p)
  const engine=builderEngine87({
   catalog,history:state.history,source:p,entry:item,makeId:uid,current:state.profile.current,
   slots:q=>ALL_TERMS.filter(t=>visibleTerm13(t,state.profile.current,planBlocked(q,t),state.unverifiedGap)),
-  limit:t=>termLimitHEXA(t),grade:studyAt,check:batchReason,offering,
+  limit:t=>termLimitHEXA(t),grade:studyAt,check:batchReason,offering,project:forecast89,valid:validate89,
   identity:k=>record12(k)?.equivalenceGroup||k,
   areaScore,skill,base:requirementModel(p).detail12.now,rules:rules12(),
   credit:x=>catalog[x.code]?.cr||0,matchGoal:focus87,
@@ -47,8 +105,8 @@ function setup87(p){
  const first=engine.start
  let n=1
  while(state.plans.some(x=>x.name==='나의 로드맵 '+n))n++
- return {p,engine,calendar,stamp:recoveryStamp(p),rows:[],mode:'manual',kind:'course',term:first,
-  s:{...settings,name:'나의 로드맵 '+n,start:first,cap:15},query:'',category:'',offset:0,notice:'',busy:false}
+ return {p,engine,calendar,stamp:recoveryStamp(p),step:0,path:{area:'',goal:'',interestTrack:''},ready:false,rows:[],mode:'manual',kind:'course',term:first,
+  s:{...settings,name:'나의 로드맵 '+n,start:first,cap:21,autoCap:true,seasons:false},query:'',category:'',offset:0,notice:'',busy:false}
 }
 function activities(v,kind,all=false){
  const {s,engine,term,rows}=v,q=engine.planOf(rows,s)
@@ -59,9 +117,10 @@ function activities(v,kind,all=false){
    if(!catalog[x.id])continue
    const d=programPlan61(x,q)
    if(!d.can||(!all&&term!==d.term)||!engine.available.includes(d.term))continue
+   const job=focus.role.test(x.name.replace(/\s/g,''))
    const related=focus.pattern?.test(x.name)||skill(x.name,focus.key)
-   result.push({kind,code:x.id,id:uid(),name:x.name,term:d.term,cr:0,score:related?1:0,
-    why:(related?focus.title+' · ':'')+programClock61(x),category:x.points==null?'포인트 미정':x.points+'pt'})
+   result.push({kind,code:x.id,id:uid(),name:x.name,term:d.term,points:x.points,cr:0,score:(job?2:0)+(related?1:0),
+    why:(job?'희망 직무 · ':related?focus.title+' · ':'')+programClock61(x),category:x.points==null?'포인트 미정':x.points+'pt'})
   }
   return result.sort((a,b)=>b.score-a.score)
  }
@@ -86,16 +145,14 @@ function controls(v){
   </div>
   <label for="name87">로드맵 이름</label>
   <input id="name87" maxlength="48" value="${esc(s.name)}" placeholder="새 로드맵 이름">
-  <label for="goal87">희망 직무</label>
-  <input type="search" id="goal87" maxlength="100" list="jobs87" value="${esc(s.goal)}" placeholder="예) 데이터 분석가">
-  <datalist id="jobs87">${['백엔드 개발자','데이터 분석가','로봇 엔지니어','반도체 엔지니어','마케터','UX 디자이너','정보보호 전문가','서비스 기획자','학예사','영상 제작자','회계사','사회복지사','상담사','무역 사무원'].map(x=>'<option value="'+x+'"></option>').join('')}</datalist>
-  <label for="area87">관심 분야</label>
-  <select id="area87">${options87([['','직무·트랙에 맞춰 선택'],...areas68.slice(0,-1)],s.area)}</select>
-  <div class="context87">${esc(p.tracks.filter(Boolean).join(' · ')||state.profile.admissionUnit||'트랙 선택 전')}<small>${esc(focus87(s).title)} 중심으로 과목을 정렬해요.</small></div>
+  <div class="focus89"><div class="line89"><b>${esc(title89(s.area))}</b><button type="button" data-make="changePath">진로 변경</button></div>
+   <strong>${esc(s.goal)}</strong><small>관심 전공·트랙 · ${esc(trackNames[s.interestTrack]||s.interestTrack)}</small>
+   <small>졸업 기준 · ${esc(p.tracks.filter(Boolean).join(' · ')||state.profile.admissionUnit||'트랙 선택 전')}</small></div>
   ${ai?`<div class="pair87"><label>시작 학기<select id="start87">${options87(choices.map(t=>[t,short87(t)]),s.start)}</select></label>
-  <label>학기당 목표<select id="cap87">${options87([9,12,15,18].map(n=>[n,n+'학점']),s.cap)}</select></label></div>
+  <label>학기당 목표<select id="cap87">${options87([['auto','자동 조정'],...[9,12,15,18].map(n=>[n,n+'학점'])],s.autoCap?'auto':s.cap)}</select></label></div>
+  <label class="summer89"><input type="checkbox" id="seasons89" ${s.seasons?'checked':''}>부족하면 계절학기 활용</label>
   <button type="button" class="btn primary generate87" data-make="generate" ${!s.start?'disabled':''}>${v.rows.some(x=>x.auto)?'다시 추천받기':'추천안 만들기'}</button>
-  <small>선택한 학기부터 정규학기 위주로 배치해요. 다시 추천해도 직접 담은 과목과 활동은 유지돼요.</small>`:
+  <small>졸업요건을 먼저 채우고, 직전 학기 개설 이력과 진로 적합도를 반영해요. 자동 조정은 15학점을 기본으로, 졸업에 필요하면 내 수강 한도까지 늘려요. 직접 담은 항목은 유지돼요.</small>`:
   '<small>배치 학기를 고른 뒤 ‘＋ 담기’를 눌러 보세요. 학기별 설계에서 담은 항목을 확인할 수 있어요.</small>'}
   ${trial?'<small class="trial87">체험 모드 · 새로고침하면 초기화돼요.</small>':''}
  </section>`
@@ -129,7 +186,7 @@ function results87(v){
  const full=course&&(load.credits>=termLimitHEXA(v.term)||v.term%1&&load.count>=2)
  return v.list.map((x,i)=>{
   const why=course?(full?'학기 수강 한도 도달':v.engine.reason(catalog[x.code],v.term,v.rows,v.s)):''
-  const info=course?[x.code,x.track,x.category,x.cr+'학점',v.mode==='ai'&&x.why!==x.track&&x.why!==x.category?x.why:'']:[x.category,x.why]
+  const info=course?[x.code,x.track,x.category,x.cr+'학점',x.recent,v.mode==='ai'&&x.why!==x.track&&x.why!==x.category?x.why:'']:[x.category,x.why]
   const title=x.kind==='outside'?`<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.name)} ↗</a>`:esc(x.name)
   return `<div class="result87"><div><strong>${title}</strong><small>${esc(info.filter(Boolean).join(' · '))}</small>${why?'<small>'+esc(why)+'</small>':''}</div>
    <button type="button" data-make="add" data-value="${i}" aria-label="${esc(x.name)} 담기" ${why?'disabled':''}>＋ 담기</button></div>`
@@ -164,7 +221,7 @@ function board87(v){
   const prior=hs.length?`<small>이수·수강 중 ${hs.length}건 포함</small>`:''
   const pending=added.some(x=>x.cr&&!x.confirmed)
   const items=added.map(r=>{
-   const info=r.cr?[r.category,r.cr+'학점']:[label87(r.kind)]
+   const info=r.cr?[r.category,r.cr+'학점',r.recent].filter(Boolean):[label87(r.kind)]
    const why=r.auto&&r.why!==r.category?'<small>'+esc(r.why)+'</small>':''
    return `<div class="tile87 ${r.auto?'auto87':''}">
     <div><strong>${esc(r.name)}</strong><small>${r.auto?'AI 추천':'직접'} · ${esc(info.join(' · '))}</small>${why}</div>
@@ -192,15 +249,57 @@ function summary87(v){
   <div>수강·확정 계획 포함 <b>${m.expected}${total?.target?' / '+total.target:''}학점</b></div>
  </div>
  <button type="button" class="btn primary" data-make="save" ${!v.rows.length?'disabled':''}>새 로드맵 저장</button></div>
- <div class="review87">${rows.filter(x=>['track1','track2','general','total'].includes(x.id)).map(r=>`<span>${esc(r.label.split(' · ')[0])} <b>${esc(r.unknown?'확인 필요':r.short>0?r.short+'학점 부족':r.status)}</b></span>`).join('')}</div>
+ <div class="review87">${v.reviewed?'<strong>개설 미확정 과목 제외</strong>':''}${rows.filter(x=>['track1','track2','general','total'].includes(x.id)).map(r=>`<span>${esc(r.label.split(' · ')[0])} <b>${esc(r.unknown?'확인 필요':r.short>0?r.short+'학점 부족':r.status)}</b></span>`).join('')}</div>
  <small>${pending?'개설 미확정 등 보류 '+pending+'학점은 예상 학점에서 제외했어요. ':''}세부 졸업심사는 졸업요건 종합분석에서 확인하세요.</small>
  </section>`
 }
+function report89(v){
+ if(!v.reviewed)return ''
+ const d=v.engine.inspect(v.rows,v.s),s=d.stats,r=rules12()
+ if(!d.known)return '<section class="box87 check89"><h2>졸업요건 확인 대기</h2><p>이 입학 연도의 졸업 기준이 미등록이라 진로와 관련된 과목만 제안했어요. 학점 충족 여부는 보류했어요.</p></section>'
+ const gpa=s.gpa===null?'평점 확인 필요':Number(s.gpa)<r.minGpa?'현재 평점 '+s.gpa+' · '+r.minGpa+' 이상 필요':'현재 평점 '+s.gpa+' / 기준 '+r.minGpa
+ const term=s.month?s.month.slice(0,4)+'년 '+Number(s.month.slice(-2))+'월':'졸업 시기 확인 필요'
+ const needs=[...d.specific.map(x=>x.name),...d.lines.map(x=>x.name+' '+x.count+x.unit)]
+ const qualify=v.p.tracks.filter(Boolean).length===2
+ const issues=[]
+ if(!qualify)issues.push('트랙 선택과 이수 유형 확정 후 전공 요건을 다시 계산하세요.')
+ if(s.unknown||s.unassigned||s.checkHistory?.length)issues.push('이수구분이나 트랙 배정이 불확실한 이력이 있어요. 종합정보시스템과 대조하세요.')
+ if(state.unverifiedGap?.length||!s.finish)issues.push('이수 학기나 휴학 기록을 확인해야 졸업 시기를 계산할 수 있어요.')
+ if(d.total&&qualify){
+  const terms=v.engine.windowTerms(v.s).filter(Number.isInteger)
+  const extra=terms.reduce((n,t)=>n+Math.max(0,termLimitHEXA(t)-Math.max(v.s.cap,v.engine.load(t,v.rows).credits)),0)
+  issues.push(extra?'학기당 목표를 조정하면 정규학기에 최대 '+extra+'학점을 더 배치할 여지가 있어요.':!v.s.seasons?'계절학기 활용을 선택해 다시 추천받거나 추가 학기를 검토하세요.':'개설 학기와 수강 한도를 확인하고 추가 학기를 검토하세요.')
+ }
+ if(d.specific.length)issues.push('미배치 지정 과목은 개설 학기와 대상 학년, 대체 인정 여부를 확인하세요.')
+ const reviews=s.graduation.filter(g=>g.track).map(g=>{
+  const details=g.checks.filter(c=>!['이수 확인','교과 이수 확인','각 15학점'].includes(c.status))
+  return '<div><strong>'+esc(g.track)+'</strong><ul>'+details.map(c=>'<li>'+esc(c.label+' · '+c.status)+(c.detail?'<small>'+esc(c.detail)+'</small>':'')+'</li>').join('')+'</ul></div>'
+ })
+ const periods=new Set(v.engine.available.filter(t=>t>=v.s.start&&studyAt(v.engine.blank,t)<9).map(Math.floor))
+ const points=d.points?(periods.size?'남은 '+periods.size+'개 정규학기 구간에 평균 '+Math.ceil(d.points/periods.size)+'P가 필요해요. 학기별 인정 한도와 실제 지급 여부를 확인하세요.':'추가 활동과 인정 시기를 확인하세요.'):'계획에 담은 활동은 참여 후 포인트가 지급돼야 인정돼요.'
+ const text=!qualify?'전공 요건 확인 필요':d.open?'교과 요건 보완 필요':'교과 학점·지정 과목 계획 충족'
+ return `<section class="box87 check89" aria-label="추천안 졸업요건 점검">
+  <div class="line87"><h2>계획대로 이수하면</h2><strong>${text}</strong></div>
+  <div class="metrics89"><div>졸업 목표<b>${term}</b></div><div>총학점<b>${s.total} / ${r.minTotalCredits}</b></div>
+   <div>비교과 포인트<b>${s.points} / ${r.minPoints}P</b></div></div>
+  ${needs.length?'<p><b>남은 교과 요건</b> '+esc(needs.join(' · '))+'</p>':''}
+  <p><b>${d.points?'비교과 '+d.points+'P 부족':'비교과 계획 충족'}</b> ${points}</p>
+  ${issues.map(x=>'<small>'+esc(x)+'</small>').join('')}
+  <details><summary>이수구분별 학점과 트랙별 심사 확인</summary>
+   <div class="detail89">${v.p.tracks.map((name,i)=>name?`<div><strong>${i+1}트랙 · ${esc(name)}</strong><p>전공 ${s.credit[i]} / ${r.trackMin} · 전필 ${s.req[i]} / ${r.majorRequired} · 전기 ${s.foundation[i]}${s.sharedBasic?' (공통)':' / '+r.majorBasic}</p></div>`:'').join('')}
+   <div><strong>교양 ${s.general} / ${r.minGeneralCredits}</strong><p>교필 ${s.basic} / ${r.minBasic}${r.distribution?' · 선필교 '+s.distribution+' / '+r.distribution+' · '+s.areas.length+' / '+r.minAreas+'개 영역':''}</p></div></div>
+   <p>${gpa} · 향후 성적은 미반영</p>
+   <div class="detail89">${reviews.join('')}</div>
+  </details>
+  <small>미확정 과목의 개설·이수와 교내 활동의 포인트 지급을 가정한 결과예요. 실제 졸업은 성적과 학부 심사를 거쳐 결정돼요.</small>
+ </section>`
+}
 function html87(v){
+ if(v.step<3||!v.ready)return pathScreen89(v)
  return `<div class="maker87" id="maker87">
   <div class="top87">${controls(v)}${find87(v)}</div>
   <div id="note87" role="status">${esc(v.notice)}</div>
-  ${opportunities87(v)}${board87(v)}${summary87(v)}
+  ${report89(v)}${opportunities87(v)}${board87(v)}${summary87(v)}
  </div>`
 }
 function render87(){
@@ -260,8 +359,8 @@ function remove87(v,index){
 }
 
 async function generate87(v){
- if(!v.s.start||v.busy)return
- if(!v.s.goal.trim()&&!v.s.area&&!v.p.tracks.some(Boolean))return toast('관심 분야를 선택하거나 희망 직무를 입력하세요.')
+ if(!v.ready||v.step!==3||!v.s.start||v.busy)return
+ if(!v.s.goal.trim()||!v.s.area||!v.s.interestTrack)return toast('진로 선택을 마쳐 주세요.')
  const root=$('maker87'),btn=root.querySelector('[data-make="generate"]')
  v.busy=true
  root.inert=true
@@ -274,13 +373,22 @@ async function generate87(v){
    await new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)))
   })
   if(!root.isConnected)return
+  planPoints89(v,next)
+  if(!validate89(v.engine.planOf(next,v.s)))return notice87(v,'수강 조건이 맞지 않아 기존 계획을 유지했어요. 직접 담은 과목을 확인하세요.')
+  v.reviewed=true
   const count=next.length-direct.length
-  if(!count)return notice87(v,'추가로 추천할 수 있는 과목이 없어요. 시작 학기와 관심 분야를 확인하세요.')
+  if(!count){
+   v.rows=next
+   notice87(v,'추가로 배치할 항목이 없어요. 아래 졸업요건 점검에서 남은 항목을 확인하세요.')
+   paint87(v)
+   return
+  }
   v.rows=next
   v.term=next[direct.length].term
   v.kind='course';v.query='';v.category=''
   const n=new Set(next.filter(x=>x.auto).map(r=>r.term)).size
-  notice87(v,focus87(v.s).title+' 분야와 이수내역을 반영해 '+n+'개 학기에 '+count+'과목을 추천했어요. 과목을 빼거나 활동을 더한 뒤 저장하세요.')
+  const points=next.filter(x=>x.auto&&x.kind==='program').length
+  notice87(v,v.s.goal+' · '+n+'개 학기에 과목 '+(count-points)+'개'+(points?'와 비교과 '+points+'개':'')+'를 추천했어요. 저장 전 남은 요건을 확인하세요.')
   paint87(v)
   $('note87').scrollIntoView({block:'start'})
  }catch(err){
@@ -293,6 +401,7 @@ async function generate87(v){
  }
 }
 async function store87(v){
+ if(!v.ready||v.step!==3)return
  if(v.busy||!v.rows.length)return
  if(!v.s.name.trim()){toast('로드맵 이름을 입력하세요.');$('name87').focus();return}
  if(state.plans.some(p=>p.name===v.s.name.trim()))return toast('같은 이름의 계획이 있어요. 다른 이름을 입력하세요.')
@@ -322,6 +431,11 @@ async function store87(v){
   toast(campusStore.data.trial?'체험용 로드맵을 만들었어요. 계정에는 저장되지 않아요.':'새 로드맵을 보관함에 저장했어요.')
  }catch(e){toast('서버 저장 실패 · 이 탭에서 다시 저장해 주세요.')}
 }
+document.addEventListener('keydown',e=>{
+ if(page==='builder'&&view?.step===1&&e.target.id==='custom89'&&e.key==='Enter'&&!e.isComposing){
+  e.preventDefault();pathAction89(view,'custom')
+ }
+})
 workspaceViews.builder=render87
 const buildRoad87=workspaceViews.road
 workspaceViews.road=()=>{
@@ -336,7 +450,6 @@ document.addEventListener('input',e=>{
  if(page!=='builder'||!v||v.busy)return
  switch(e.target.id){
   case 'name87':v.s.name=e.target.value;break
-  case 'goal87':v.s.goal=e.target.value;break
   case 'find87':v.query=e.target.value;resultOnly87(v);break
  }
 })
@@ -346,14 +459,11 @@ document.addEventListener('change',e=>{
  const val=e.target.value
  switch(e.target.id){
   case 'term87':v.term=Number(val);v.notice='';break
-  case 'area87':v.s.area=val;break
+  case 'another89':pathAction89(v,'interest',val);return
+  case 'seasons89':v.s.seasons=e.target.checked;break
   case 'start87':v.s.start=Number(val);break
-  case 'cap87':v.s.cap=Number(val);break
+  case 'cap87':v.s.autoCap=val==='auto';v.s.cap=v.s.autoCap?21:Number(val);break
   case 'group87':v.category=val;resultOnly87(v);return
-  case 'goal87':
-   v.s.goal=val;v.pool=null
-   $('maker87').querySelector('.context87 small').textContent=focus87(v.s).title+' 중심으로 과목을 정렬해요.'
-   resultOnly87(v);return
   default:return
  }
  paint87(v)
@@ -362,6 +472,7 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('#maker87 [data-make]'),v=view
  if(!b||!v||page!=='builder'||v.busy||b.disabled)return
  const {make,value}=b.dataset
+ if(v.step<3||make==='changePath')return pathAction89(v,make,value)
  switch(make){
   case 'mode':v.mode=value;v.notice='';paint87(v);break
   case 'type':v.kind=value;v.query='';v.category='';v.notice='';paint87(v);break

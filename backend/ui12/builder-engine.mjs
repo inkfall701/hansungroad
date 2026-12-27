@@ -1,3 +1,4 @@
+import {degreeGaps89,planDegree89} from './degree-planner.mjs'
 // The workspace holds only proposed additions. History remains owned by the student.
 export function builderEngine87(env){
  const {catalog,history,source,entry,makeId,current,slots,limit,grade,check,
@@ -30,7 +31,7 @@ export function builderEngine87(env){
    }
   }
   return {...blank,entries,external17,name:settings.name.trim(),aim:settings.goal.trim(),
-   origin87:rows.some(r=>r.auto)?'ai':'manual',career68:{area:settings.area,route:settings.route}}
+   origin87:rows.some(r=>r.auto)?'ai':'manual',career68:{area:settings.area,route:settings.route,interestTrack:settings.interestTrack}}
  }
  function load(t,rows){
   const codes=[...fixed,...rows].filter(x=>x.term===t&&catalog[x.code]?.cr)
@@ -80,55 +81,45 @@ export function builderEngine87(env){
     score+=5
    }else if(category==='교필'&&counts.교필<target.minBasic)need(40,'교양필수 보완')
    else if(category==='선필교'&&counts.선필교<target.distribution)need(27,'선필교 보완')
-   if(focus.pattern?.test(c.name))need(22,focus.title+' 관련')
+   const careerStart=score,academicReasons=why.length
+   const jobFit=focus.role?.test(c.name.replace(/\s/g,''))
+   const interest=!!settings.interestTrack&&c.tracks?.includes(settings.interestTrack)
+   if(jobFit)need(42,'직무 연관')
+   if(interest)need(15,settings.interestTrack+' 연계')
+   const fieldMatch=focus.pattern?.test(c.name)
+   if(fieldMatch)score+=22
    if(ai){
     const weight=areaScore(c.name,focus.key)
-    if(weight>0.22)need(Math.min(35,12+weight*16),focus.title+' 연관')
+    if(weight>0.22)score+=Math.min(35,12+weight*16)
+    if((weight>0.22||fieldMatch)&&!jobFit&&!interest)why.push(focus.title+' 연관')
     const hit=skill(c.name,focus.key)
     if(hit&&(i>=0||weight>0.22||focus.pattern?.test(c.name)))need(28,hit)
     const g=Math.ceil(Math.floor(grade(blank,t))/2)
     if(level&&level>g)continue
     if(level===g)score+=6
     // Do not assume an internship, placement or a separately selected cohort.
-    if(/\bIPP\b|인턴십|현장실습|일학습병행|계약학과/i.test(c.name))continue
+    if(/\bIPP\b|인턴십|현장실습|일학습병행|계약학과|유학생|외국인전용/i.test(c.name))continue
     if(/캡스톤|졸업작품|졸업논문|졸업프로젝트/.test(c.name)&&g<4)continue
     if(/기초|입문|개론/.test(c.name)&&g<=2)score+=5
     if(category==='전기'&&g<3)score+=4
    }
-   list.push({kind:'course',code:c.id,name:c.name,term:t,track,category,year,confirmed,cr:c.cr,
-    score,why:why.slice(0,2).join(' · ')||track||category})
+   const careerWhy=why.slice(academicReasons,academicReasons+2).join(' · ')
+   list.push({recent:info.recent,recency:info.recency||0,area:info.area,liberal:info.liberal??!track,assignments:info.assignments,
+    careerScore:score-careerStart,careerWhy,kind:'course',code:c.id,name:c.name,term:t,track,category,year,confirmed,cr:c.cr,
+    score:score+(info.recency||0),why:why.slice(0,2).join(' · ')||track||category})
   }
   return list.sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name,'ko')||a.code.localeCompare(b.code))
  }
- async function recommend(rows,settings,onTerm){
-  const kept=rows.filter(x=>!x.auto),next=kept.slice()
-  const regular=available.filter(t=>t>=settings.start&&Number.isInteger(t)&&
-   (grade(blank,t)<9||t===settings.start))
-  const goals=regular.length?regular:[settings.start]
-  for(const t of goals){
-   if(!available.includes(t))continue
-   await onTerm(t)
-   const target=Math.min(settings.cap,limit(t))
-   let remaining=target-load(t,next).credits
-   if(remaining<=0)continue
-   const pool=choices(t,next,settings,true)
-   const taken=new Set(),mix=new Map()
-   // Re-rank after each pick so one specialty cannot crowd out other requirements.
-   while(remaining>0&&pool.length){
-    const rank=x=>x.score-13*(mix.get(x.track||x.category)||0)
-    let i=0
-    for(let j=1;j<pool.length;j++)if(rank(pool[j])>rank(pool[i]))i=j
-    const x=pool.splice(i,1)[0],key=identity(x.code)
-    if(x.cr>remaining||taken.has(key)||x.score<=0)continue
-    if(mix.has(x.track||x.category)&&x.category==='교필'&&mix.get('교필')>=2)continue
-    if(reason(catalog[x.code],t,next,settings))continue
-    next.push({...x,id:makeId(),auto:true})
-    taken.add(key)
-    remaining-=x.cr
-    mix.set(x.track||x.category,(mix.get(x.track||x.category)||0)+1)
-   }
-  }
-  return next
+ function windowTerms(settings){
+  return available.filter(t=>t>=settings.start&&(grade(blank,t)<9||t===settings.start)&&
+    (Number.isInteger(t)||settings.seasons&&grade(blank,t)<8))
  }
- return {available,start,blank,planOf,load,reason,choices,recommend}
+ function inspect(rows,settings){
+  return degreeGaps89(env.project(planOf(rows,settings),rows),env.rules,tracks)
+ }
+ async function recommend(rows,settings,onTerm){
+  return planDegree89({rows,settings,terms:windowTerms(settings),engine:api,env,onTerm})
+ }
+ const api={available,start,blank,planOf,load,reason,choices,recommend,inspect,windowTerms}
+ return api
 }
