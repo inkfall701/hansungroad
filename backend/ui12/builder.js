@@ -105,7 +105,7 @@ function setup87(p){
  const first=engine.start
  let n=1
  while(state.plans.some(x=>x.name==='나의 로드맵 '+n))n++
- return {p,engine,calendar,stamp:recoveryStamp(p),step:0,path:{area:'',goal:'',interestTrack:''},ready:false,rows:[],mode:'manual',kind:'course',term:first,
+ return {p,engine,calendar,stamp:stamp91(p),step:0,path:{area:'',goal:'',interestTrack:''},ready:false,rows:[],mode:'manual',kind:'course',term:first,
   s:{...settings,name:'나의 로드맵 '+n,start:first,cap:21,autoCap:true,seasons:false},query:'',category:'',offset:0,notice:'',busy:false}
 }
 function activities(v,kind,all=false){
@@ -248,7 +248,7 @@ function summary87(v){
   <div>취득 <b>${m.earned}학점</b></div><div>새로 담은 학점 <b>${planned}학점</b></div>
   <div>수강·확정 계획 포함 <b>${m.expected}${total?.target?' / '+total.target:''}학점</b></div>
  </div>
- <button type="button" class="btn primary" data-make="save" ${!v.rows.length?'disabled':''}>새 로드맵 저장</button></div>
+ <button type="button" class="btn primary" data-make="save" ${!v.editing&&!v.rows.length?'disabled':''}>${v.editing?'수정사항 저장':'새 로드맵 저장'}</button></div>
  <div class="review87">${v.reviewed?'<strong>개설 미확정 과목 제외</strong>':''}${rows.filter(x=>['track1','track2','general','total'].includes(x.id)).map(r=>`<span>${esc(r.label.split(' · ')[0])} <b>${esc(r.unknown?'확인 필요':r.short>0?r.short+'학점 부족':r.status)}</b></span>`).join('')}</div>
  <small>${pending?'개설 미확정 등 보류 '+pending+'학점은 예상 학점에서 제외했어요. ':''}세부 졸업심사는 졸업요건 종합분석에서 확인하세요.</small>
  </section>`
@@ -295,25 +295,122 @@ function report89(v){
  </section>`
 }
 function html87(v){
- if(v.step<3||!v.ready)return pathScreen89(v)
+ const bar=existing91().length?'<div class="bar91"><b>'+esc(v.editing?'수정 중 · '+v.p.name:'새 로드맵')+'</b><button type="button" class="btn sm" data-start91="back">다시 선택</button></div>':''
+ if(v.step<3||!v.ready)return pathScreen89(v).replace('id="maker87">','id="maker87">'+bar)
  return `<div class="maker87" id="maker87">
-  <div class="top87">${controls(v)}${find87(v)}</div>
+  ${bar}<div class="top87">${controls(v)}${find87(v)}</div>
   <div id="note87" role="status">${esc(v.notice)}</div>
   ${report89(v)}${opportunities87(v)}${board87(v)}${summary87(v)}
  </div>`
 }
+function planError91(p){
+ const g=gates91()
+ if(!g)return '입학 연도와 소속을 확인하세요.'
+ if(state.profile.tracksPending)return p.tracks.some(Boolean)?'학적에 맞는 로드맵을 선택하세요.':''
+ return g.pair(p.tracks)
+}
+// The empty starter is a storage container, not a saved design.
+function existing91(){
+ return state.plans.filter(p=>state.plans.length>1||p.id!=='main'||p.name!=='나의 첫 로드맵'||p.origin87||p.career68||
+  p.aim||p.external17?.length||p.versions?.length||p.leave?.length||
+  p.entries.some(x=>!state.history.some(h=>h.code===x.code&&h.term===x.term)))
+}
+function chooser91(){
+ const plans=existing91()
+ const items=plans.map(p=>{
+  const reason=planError91(p)
+  return '<option value="'+esc(p.id)+'" '+(reason?'disabled':p.id===state.active?'selected':'')+'>'+esc(p.name)+
+   (p.id===state.active?' · 현재 계획':'')+(reason?' · '+esc(reason):'')+'</option>'
+ }).join('')
+ return `<div class="maker87" id="maker87"><section class="box87 start91">
+  <h2 tabindex="-1" id="prompt89">어떻게 시작할까요?</h2>
+  <div class="fork91"><div><h3>기존 로드맵 수정</h3><p>일정을 불러와 수정해요. 저장하면 수정 전 계획을 복원할 수 있어요.</p>
+  <label for="edit91">수정할 로드맵</label><select id="edit91">${items}</select>
+  <button type="button" class="btn primary" data-start91="edit" ${plans.every(p=>planError91(p))?'disabled':''}>선택한 로드맵 수정</button></div>
+  <div><h3>새로 만들기</h3><p>기존 계획은 유지하고, 관심 분야와 희망 직무부터 새로 선택해요.</p>
+  <button type="button" class="btn" data-start91="new">새 로드맵 만들기</button></div></div>
+  </section></div>`
+}
+function stamp91(p){
+ return JSON.stringify([recoveryStamp(p),p.name,p.aim,p.career68,p.external17,state.profile.conditions,state.profile.admissionUnit])
+}
+function editDraft91(p){
+ const v=setup87(p)
+ v.editing=true
+ v.s.name=p.name
+ const linked=p.career68||{}
+ if(linked.area&&p.aim&&linked.interestTrack){
+  v.path={area:linked.area,goal:p.aim,interestTrack:linked.interestTrack}
+  if(!routeError91(v.path)){
+   Object.assign(v.s,v.path)
+   v.step=3;v.ready=true
+  }else v.path={area:'',goal:'',interestTrack:''}
+ }
+ const fixed=x=>state.history.some(h=>h.term===x.term&&h.code===x.code&&['done','doing'].includes(h.status))
+ // Keep immutable records and previously scheduled items outside the editable range verbatim.
+ v.locked=p.entries.filter(x=>fixed(x)||!v.engine.available.includes(x.term))
+ v.pastOutside=(p.external17||[]).filter(x=>!v.engine.available.includes(x.term))
+ for(const x of p.entries){
+  if(v.locked.includes(x))continue
+  const c=catalog[x.code]
+  if(!c){v.locked.push(x);continue}
+  const track=x.assignedTrack||c.tracks?.find(t=>p.tracks.includes(t))||''
+  v.rows.push({id:x.id,kind:c.cr?'course':'program',name:c.name,code:x.code,term:x.term,cr:c.cr||0,
+   track,category:c.byTrack?.[track]||c.base,confirmed:!c.cr||!availability12(x.code,x.term),original:x})
+ }
+ for(const x of p.external17||[])if(!v.pastOutside.includes(x))v.rows.push({...x,cr:0,kind:'outside',original:x})
+ return v
+}
+function select91(mode,id){
+ const p=mode==='edit'?existing91().find(q=>q.id===id):plan()
+ if(!p)return toast('수정할 계획을 선택하세요.')
+ const msg=planError91(p)
+ if(msg)return toast(msg)
+ const saved=drafts.get(p)?.[mode]
+ view=saved&&saved.stamp===stamp91(p)?saved:mode==='edit'?editDraft91(p):setup87(p)
+ drafts.set(p,{...drafts.get(p),[mode]:view})
+ return view
+}
+function edited91(v,q){
+ const p=v.p,entries=[...v.locked],external17=[...v.pastOutside]
+ for(const row of v.rows){
+  const out=row.kind==='outside'
+  const item=row.original||(out?q.external17:q.entries).find(x=>x.id===row.id)
+  if(!item)throw Error('Missing roadmap item')
+  ;(out?external17:entries).push({...item})
+ }
+ // Copy history IDs only when they already belonged to the selected plan.
+ const backup=planSnapshot(p,'진로로드맵 수정 전')
+ return {...p,name:q.name,aim:q.aim,career68:{...p.career68,...q.career68},origin87:q.origin87,
+  entries,external17,versions:[backup,...(p.versions||[])]}
+}
 function render87(){
- const head=heading('진로로드맵 만들기','내 이수내역을 바탕으로 새 계획을 설계해 보세요. 기존 로드맵은 그대로 유지돼요.',go('나의 진로로드맵','road','sm'))
+ const head=heading('진로로드맵 만들기','이수내역을 기준으로 학기별 계획을 설계하세요.',go('나의 진로로드맵','road','sm'))
  if(!state.setupDone)return head+go('내 정보 등록','settings','primary')
- const p=plan()
- view=drafts.get(p)
- if(!view||view.stamp!==recoveryStamp(p)){
-  view=setup87(p)
-  drafts.set(p,view)
+ if(view&&(!state.plans.includes(view.p)||view.stamp!==stamp91(view.p)))view=null
+ if(!view){
+  if(existing91().length)return head+chooser91()
+  const msg=planError91(plan())
+  if(msg)return head+panel('현재 로드맵의 트랙을 확인하세요','<p>'+esc(msg)+'</p>'+go('내 정보','settings','sm'))
+  select91('new')
  }
  view.pool=null
  return head+html87(view)
 }
+document.addEventListener('click',e=>{
+ const action=e.target.closest('#maker87 [data-start91]')?.dataset.start91
+ if(page!=='builder'||!action||view?.busy)return
+ if(action==='back'){
+  view=null
+  $('maker87').outerHTML=chooser91()
+ }else{
+  const next=select91(action,$('edit91')?.value)
+  if(!next)return
+  $('maker87').outerHTML=html87(next)
+ }
+ $('prompt89')?.focus({preventScroll:true})
+ $('maker87')?.scrollIntoView?.({block:'start'})
+})
 function paint87(v,reset=true){
  if(view!==v||page!=='builder'||!$('maker87'))return
  if(reset){v.pool=null;v.offset=0}
@@ -360,6 +457,8 @@ function remove87(v,index){
 
 async function generate87(v){
  if(!v.ready||v.step!==3||!v.s.start||v.busy)return
+ const reason=routeError91(v.s)||planError91(v.p)
+ if(reason)return toast(reason)
  if(!v.s.goal.trim()||!v.s.area||!v.s.interestTrack)return toast('진로 선택을 마쳐 주세요.')
  const root=$('maker87'),btn=root.querySelector('[data-make="generate"]')
  v.busy=true
@@ -402,33 +501,41 @@ async function generate87(v){
 }
 async function store87(v){
  if(!v.ready||v.step!==3)return
- if(v.busy||!v.rows.length)return
+ if(v.busy||!v.rows.length&&!v.editing)return
+ const reason=routeError91(v.s)||planError91(v.p)
+ if(reason)return toast(reason)
  if(!v.s.name.trim()){toast('로드맵 이름을 입력하세요.');$('name87').focus();return}
- if(state.plans.some(p=>p.name===v.s.name.trim()))return toast('같은 이름의 계획이 있어요. 다른 이름을 입력하세요.')
- if(state.plans.length>=50)return toast('저장한 계획이 50개예요. 보관함을 확인하세요.')
- if(v.stamp!==recoveryStamp(plan()))return toast('학적이나 이수내역이 바뀌었어요. 만들기 화면을 다시 열어 주세요.')
- const q=v.engine.planOf(v.rows,v.s)
+ if(state.plans.some(p=>(!v.editing||p!==v.p)&&p.name===v.s.name.trim()))return toast('같은 이름의 계획이 있어요. 다른 이름을 입력하세요.')
+ if(!v.editing&&state.plans.length>=50)return toast('저장한 계획이 50개예요. 보관함을 확인하세요.')
+ if(!state.plans.includes(v.p)||v.stamp!==stamp91(v.p))return toast('학적이나 이수내역이 바뀌었어요. 만들기 화면을 다시 열어 주세요.')
+ const draft=v.engine.planOf(v.rows,v.s)
+ const q=v.editing?edited91(v,draft):draft
  if(q.entries.length>550||q.external17.length>100)return toast('저장할 수 있는 항목 수를 초과했어요.')
- const problem=audit(q).issues.find(x=>x.type!=='unverified12'&&v.rows.some(r=>r.id===x.id))
+ const problem=audit(q).issues.find(x=>x.type!=='unverified12'&&v.rows.some(r=>!r.original&&r.id===x.id))
  if(problem)return toast(problem.text)
  for(const r of v.rows){
+  if(r.original)continue
   if(r.kind==='program'&&!programPlan61(PROGRAM_BY_ID[r.code],v.engine.blank).can)return toast(r.name+' 참여 조건을 확인하고 해당 항목을 빼 주세요.')
   if(r.kind==='outside'&&!activities({...v,rows:[],term:r.term},'outside').some(x=>x.id===r.id))return toast(r.name+' 모집 상태를 확인하고 해당 항목을 빼 주세요.')
  }
  v.busy=true
- const previous=state.active
- state.plans.push(q)
+ const previous=state.active,index=state.plans.indexOf(v.p)
+ if(v.editing)state.plans[index]=q
+ else state.plans.push(q)
  state.active=q.id
  if(!save()){
-  state.plans.pop();state.active=previous;v.busy=false
+  if(v.editing)state.plans[index]=v.p
+  else state.plans.pop()
+  state.active=previous;v.busy=false
   return
  }
  drafts.delete(v.p)
- year=yearOf(Math.min(...v.rows.map(r=>r.term)))
+ view=null
+ year=yearOf(v.rows.length?Math.min(...v.rows.map(r=>r.term)):state.profile.current)
  navigate('road')
  try{
   await campusStore.flush()
-  toast(campusStore.data.trial?'체험용 로드맵을 만들었어요. 계정에는 저장되지 않아요.':'새 로드맵을 보관함에 저장했어요.')
+  toast(campusStore.data.trial?'체험용 로드맵에 반영했어요. 계정에는 저장되지 않아요.':v.editing?'수정사항을 저장했어요. 계획 복원에서 되돌릴 수 있어요.':'새 로드맵을 보관함에 저장했어요.')
  }catch(e){toast('서버 저장 실패 · 이 탭에서 다시 저장해 주세요.')}
 }
 document.addEventListener('keydown',e=>{
@@ -437,12 +544,13 @@ document.addEventListener('keydown',e=>{
  }
 })
 workspaceViews.builder=render87
+render87.reset91=()=>{view=null}
 const buildRoad87=workspaceViews.road
 workspaceViews.road=()=>{
  const html=buildRoad87()
  if(!state.setupDone)return html
  const d=part(html)
- d.querySelector('.heading .row')?.insertAdjacentHTML('afterbegin',go('새 로드맵 만들기','builder','sm'))
+ d.querySelector('.heading .row')?.insertAdjacentHTML('afterbegin',go('로드맵 만들기·수정','builder','sm'))
  return d.innerHTML
 }
 document.addEventListener('input',e=>{
@@ -459,7 +567,6 @@ document.addEventListener('change',e=>{
  const val=e.target.value
  switch(e.target.id){
   case 'term87':v.term=Number(val);v.notice='';break
-  case 'another89':pathAction89(v,'interest',val);return
   case 'seasons89':v.s.seasons=e.target.checked;break
   case 'start87':v.s.start=Number(val);break
   case 'cap87':v.s.autoCap=val==='auto';v.s.cap=v.s.autoCap?21:Number(val);break

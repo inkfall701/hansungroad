@@ -21,6 +21,8 @@ function settings(){
  const options=(pairs,current)=>pairs.map(([v,label])=>'<option value="'+esc(String(v))+'"'+(v===current?' selected':'')+'>'+esc(label)+'</option>').join('')
  const sem=(s.current-1)%2+1
  const years=year12(s.current)
+ const known=!first&&admissions83(s.entry)?.basis(s)
+ const conditions=Object.fromEntries(conditionKeys91.map(k=>['pc91'+k,s.conditions?.[k]||'']))
  return heading(first?'내 정보 등록':'학적 정보 정정',first?'입학 연도와 소속을 등록하고 첫 로드맵을 시작하세요.':'종합정보시스템의 학적 정보와 다른 항목만 수정하세요.')+
  `<form class="my66-form" id="profileform">
  <div class="my66-grid">
@@ -29,7 +31,7 @@ function settings(){
  <div class="field"><label for="pcalyear">현재 학기</label><div class="my66-term"><input type="number" aria-label="현재 연도" id="pcalyear" min="2000" max="2100" value="${years}" required>
  <label><span class="my66-sr">현재 학기 구분</span><select id="pcalsem" required>${options([[1,'1학기'],[1.5,'여름 계절학기'],[2,'2학기'],[2.5,'겨울 계절학기']],sem)}</select></label></div></div>
  <div class="field"><label for="pcurrent">이수 학기</label><select id="pcurrent" required>${options(ALL_TERMS.filter(t=>t<=14).map(t=>[t,termName(t)]),s.studyTerm)}</select></div>
- <div id="admission83">${admissionFields83({pentry:s.entry,pcalyear:years,pcalsem:sem,pcurrent:s.studyTerm,pcollege:s.admissionCollege,punit:s.admissionUnit,ptrack1:s.track1,ptrack2:s.track2,...draft})}</div>
+ <div id="admission83">${admissionFields83({pentry:s.entry,pcalyear:years,pcalsem:sem,pcurrent:s.studyTerm,pcollege:known?.college,punit:known?.unit,...conditions,ptrack1:s.track1,ptrack2:s.track2,...draft})}</div>
  </div>
  <p>${first||s.tracksPending?'이수 학기는 휴학 기간을 제외하고 선택하세요. 계절학기는 정규학기 수에 포함되지 않아요.':'소속 트랙을 정정하면 기존 로드맵을 보존하고 새 트랙으로 계획 사본을 만들어요.'}</p>
  <div class="my66-actions">${first?'':'<button type="button" class="btn" data-action="cancelProfile66">정정 취소</button>'}
@@ -44,21 +46,19 @@ function saveProfile66(){
  if(!name)return toast('이름을 입력하세요.')
  const y=Number(field('pcalyear')),sem=Number(field('pcalsem')),studyTerm=Number(field('pcurrent'))
  const previous=state.profile,policy=admissions83(entry)
- const enrollment=previous.admissionPolicy===1||first&&policy
- const admission={}
- if(enrollment){
-  const r=policy?.stage(field('punit'),studyTerm,y,sem)
-  if(!r||r.college!==field('pcollege'))return toast('입학 단과대학과 모집단위를 선택하세요.')
-  if(!first&&(previous.admissionUnit!==r.unit||entry!==previous.entry||studyTerm<previous.studyTerm))return toast('입학 소속과 이수 학기를 확인하세요.')
-  if(r.active&&r.sameMajor){
-   if(!t2)return toast('종정시 제2트랙에서 단일전공 또는 배정된 다른 트랙을 선택하세요.')
-   if(t2===t1)t2=''
-  }
-  if(r.active?(!r.first.includes(t1)||t1===t2||!(r.second.includes(t2)||r.optional&&!t2)):(t1||t2))return toast('종합정보시스템의 트랙 배정 결과를 확인하세요.')
-  Object.assign(admission,{admissionPolicy:1,admissionCollege:r.college,admissionUnit:r.unit,tracksPending:!r.active})
- }else{
-  const tracks=profileTracks66()
-  if(!tracks.includes(t1)||!tracks.includes(t2)||t1===t2)return toast('서로 다른 두 트랙을 선택하세요.')
+ if(!policy)return toast('입학 연도를 확인하세요.')
+ const r=policy.stage(field('punit'),studyTerm,y,sem)
+ if(!r||r.college!==field('pcollege'))return toast('입학 단과대학과 모집단위를 선택하세요.')
+ if(previous.admissionPolicy&&(!first&&(previous.admissionUnit!==r.unit||entry!==previous.entry||studyTerm<previous.studyTerm)))return toast('입학 소속과 이수 학기를 확인하세요.')
+ const conditions=conditions91(field)
+ const shifts=policy.shifts(r)
+ if(shifts.length===1)conditions.shift=shifts[0]
+ if(entry===2027&&r.type==='international'&&r.unit!=='글로벌K비즈니스학과')conditions.language=r.unit==='글로벌정책학과'?'영어트랙':'한국어트랙'
+ const admission={admissionPolicy:1,admissionCollege:r.college,admissionUnit:r.unit,tracksPending:!r.active,conditions}
+ const origin=policy.get(conditions.transfer)||r
+ if(r.active&&origin.sameMajor){
+  if(!t2)return toast('종정시 제2트랙에서 단일전공 또는 배정된 다른 트랙을 선택하세요.')
+  if(t2===t1)t2=''
  }
  // Only a brand-new account can anchor its timeline on the entry year.
  // Re-anchoring an existing plan would shift every saved calendar date.
@@ -66,11 +66,14 @@ function saveProfile66(){
  if(!Number.isInteger(entry)||entry<2000||entry>2035||!Number.isInteger(y)||y<entry||
     ![1,1.5,2,2.5].includes(sem)||!ALL_TERMS.includes(studyTerm)||studyTerm>14||!ALL_TERMS.includes(current)||actualBlocked(current))
   return toast('입학 연도와 재학 학기를 확인하세요. 휴학 중인 학기는 선택할 수 없어요.')
- if(Math.floor(studyTerm)>Math.floor(current)||enrollment&&studyTerm>current)return toast('이수 학기가 실제 경과 학기보다 클 수 없어요.')
+ if(Math.floor(studyTerm)>Math.floor(current)||studyTerm>current)return toast('이수 학기가 실제 경과 학기보다 클 수 없어요.')
  if(state.history.some(h=>h.term>current)||sourceAttempts().some(h=>h.term>=current))
   return toast('선택한 학기 이후의 이수 기록을 먼저 확인하세요.')
  if(storageDamage)return toast('저장 자료를 먼저 확인하세요.')
  const next={name,entry,current,studyTerm,track1:t1,track2:t2,...admission}
+ const gates=policy.eligibility(next,state.history,first?null:previous)
+ const problem=gates.registration()||(r.active?gates.pair([t1,t2],'register'):(t1||t2?'트랙 적용 전이에요.':''))
+ if(problem)return toast(problem)
  prepareAdmission83(next)
  const changed=first||Object.keys(next).some(k=>next[k]!==state.profile[k])
  delete state.drafts.profile

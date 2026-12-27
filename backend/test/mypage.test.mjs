@@ -16,7 +16,7 @@ function setup(){
   profile:{name:'학생 <A>',current:4.5,studyTerm:4.5,entry:2025,track1:'웹공학',track2:'기업경영',goal:'제품 개발',freeGoal11:8,creditCaps:{winter:6}},
   plans:[{id:'a',name:'계획 A',tracks:['빅데이터','기업경영'],post:'창업',entries:[],versions:[]},
          {id:'b',name:'계획 B',tracks:['웹공학','기업경영']}]}
- const form={pname:'학생 <A>',pentry:'2025',pcalyear:'2026',pcalsem:'2.5',pcurrent:'4.5',ptrack1:'웹공학',ptrack2:'기업경영'}
+ const form={pcollege:'IT공과대학',punit:'IT공과대학',pc91shift:'주간',pc91CTE0001:'B0 이상',pc91CTE0002:'B0 이상',pname:'학생 <A>',pentry:'2025',pcalyear:'2026',pcalsem:'2.5',pcurrent:'4.5',ptrack1:'웹공학',ptrack2:'기업경영'}
  const fields=Object.fromEntries(Object.entries(form).map(([k,value])=>[k,{value}]))
  const ctx={state,page:'settings',catalog:{},plan:()=>state.plans.find(p=>p.id===state.active),trackNames:{웹공학:'웹공학',기업경영:'기업경영',빅데이터:'빅데이터',test:'예시'},
   campusStore:{data:{tracks:['웹공학','기업경영','빅데이터']}},ALL_TERMS:Array.from({length:39},(_,i)=>1+i/2),
@@ -109,7 +109,7 @@ test('중복 트랙, 휴학 중인 학기, 이수내역보다 과거인 학기�
  const {ctx,state,fields}=setup()
  fields.ptrack1.value='기업경영'
  ctx.saveProfile66()
- assert.match(ctx.error,/서로 다른/)
+ assert.match(ctx.error,/소속 밖|중복/)
  fields.ptrack1.value='웹공학'
  state.eventLog=[{type:'leave',term:4,duration:1}]
  ctx.saveProfile66()

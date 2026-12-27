@@ -6,6 +6,8 @@ function settingsView(){
  const label=t=>rule?.exempt?'해당 없음':pending?'미선택':t&&Object.hasOwn(trackNames,t)?trackNames[t]:rule?.optional?'단일전공':'미등록'
  const fields=[
   ...(rule?[['입학 소속',rule.college===rule.unit?rule.unit:rule.college+' · '+rule.unit]]:[]),
+  ...(s.conditions?.shift?[['수업 구분',s.conditions.shift]]:[]),
+  ...(s.conditions?.transfer?[['전과 승인 소속',s.conditions.transfer]]:[]),
   ['입학 연도',s.entry?s.entry+'년':'미등록'],
   ['현재 학기',calendarLabel(s.current)],['이수 학기',termName(s.studyTerm)],
   ['제1트랙',label(s.track1)],['제2트랙',label(s.track2)]

@@ -78,7 +78,10 @@ export async function writeSpace(db,u,b){
         plan.versions.every(v=>v&&(!v.tracks||empty(v.tracks))))))
       return {status:400,error:'신입생 트랙 신청 전에는 소속과 트랙을 변경할 수 없어요.'};
   }else{
-    const error=checkAdmission83(u.incoming,b.body);
+    // Compare to persisted plans so a legacy assignment can be kept without
+    // authorizing a different pair. The revision guard below still controls writes.
+    const stored=u.incoming?(await readSpace(db,u))?.body:null;
+    const error=checkAdmission83(u.incoming,b.body,stored?.plans);
     if(error)return {status:400,error};
   }
   const serialized=JSON.stringify(b.body);

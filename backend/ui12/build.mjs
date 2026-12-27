@@ -42,7 +42,7 @@ export function apply12(path,s){
   s=edit(s,"shown=arr.filter(x=>filter==='전체'||kind(catalog[x.code])===filter)","shown=arr")
   s=replaceBlock(s,'<select id="filter" aria-label="활동 유형">','</div></div><div class="roadlayout">','')
   // Field events already persist real drafts. Browsing alone must not enqueue a server write.
-  s=edit(s,'function navigate(p){captureDraft();persistUi();',"function navigate(p){captureDraft();if(p==='history'||p==='track'){trackCourseFilter='taken';trackGroupFilter='all';}")
+  s=edit(s,'function navigate(p){captureDraft();persistUi();',"function navigate(p){captureDraft();if(p==='builder')workspaceViews.builder?.reset91?.();if(p==='history'||p==='track'){trackCourseFilter='taken';trackGroupFilter='all';}")
   s=edit(s,'simType=type;simResult=null;persistUi();','simType=type;simResult=null;')
   s=edit(s,'if(!target&&!state.drafts[g[0]])return;', 'if(!target&&(!state.drafts[g[0]]||JSON.stringify(vals)===JSON.stringify(state.drafts[g[0]])))return;')
   s=replaceBlock(s,'function historyModal(i){','function eventAction(a,b){',asset('history-picker.js')+'\n')
@@ -65,7 +65,7 @@ export function apply12(path,s){
   s=replaceBlock(s,"if(e.target.id!=='profileform')return;","});let dragged=null;",
    "if(e.target.id!=='profileform')return;e.preventDefault();saveProfile66()")
   s=replaceBlock(s,'const profileFields=',"page==='portfolio'?['portfolio'",
-   "const profileFields=['pname','pentry','pcalyear','pcalsem','pcurrent','pcollege','punit','ptrack1','ptrack2'];\n"+
+   "const profileFields=['pname','pentry','pcalyear','pcalsem','pcurrent','pcollege','punit','ptrack1','ptrack2',...conditionKeys91.map(k=>'pc91'+k)];\n"+
    "function draftGroup(){return page==='profileEdit'||page==='settings'&&!state.setupDone?['profile',profileFields]:")
   s=edit(s,"for(const [id,v] of Object.entries(vals)){const el=$(id);",
    "for(const [id,v] of Object.entries(g[0]==='profile'?profileDraft66(vals):vals)){if(!g[1].includes(id))continue;const el=$(id);")
@@ -250,7 +250,7 @@ export function apply12(path,s){
   const builder=[';(()=>{','const family69='+family69.toString(),courseMatcher69.toString(),evidence89.toString(),degreeGaps89.toString(),planDegree89.toString(),builderEngine87.toString(),
    'const training87='+JSON.stringify(trained.examples),asset('builder-path.js'),asset('builder.js'),'})()'].join('\n')
   return (s+'\n;'+asset('page.js')+'\n;'+asset('plan-tabs.js')+'\n;'+asset('motion.js')+'\n;'+asset('responsive.js')+'\n'+builder+'\n;'+weeklyBrowser29()+'\n;'+asset('weekly.js')).replaceAll("go('학생 정보 설정','settings')","go('내 정보 등록','settings')")
- case 'src/home.css':return s+'\n'+asset('style.css')+'\n'+asset('motion.css')+'\n'+asset('weekly.css')+'\n'+asset('road-add.css')+'\n'+asset('responsive.css')+'\n'+asset('mypage.css')+'\n'+asset('career-pages.css')+'\n'+asset('builder.css')
+ case 'src/home.css':return s+'\n'+asset('style.css')+'\n'+asset('motion.css')+'\n'+asset('weekly.css')+'\n'+asset('road-add.css')+'\n'+asset('responsive.css')+'\n'+asset('mypage.css')+'\n'+asset('career-pages.css')+'\n'+asset('builder.css')+'\n'+asset('eligibility.css')
  default:return s
  }
 }

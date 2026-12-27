@@ -5,6 +5,7 @@ function planMenuParent(id){
 
 function planSnapshot(p,reason){
  return {
+  edit91:clone({name:p.name,aim:p.aim||'',external17:p.external17||[],career68:p.career68||null,origin87:p.origin87||''}),
   reason,date:new Date().toLocaleString('ko-KR'),
   tracks:[...p.tracks],entries:clone(p.entries),leave:[...p.leave],
   appliedEvents:clone(p.appliedEvents||[]),leaveScenario:clone(p.leaveScenario||null)
@@ -31,6 +32,7 @@ function leaveDescription63(plan){
 }
 function versionTitle63(v,older){
  const reason=String(v.reason||'')
+ if(reason==='진로로드맵 수정 전')return reason
  if(/^휴학 (계획 적용 전|반영 전)/.test(reason))return '휴학 반영 전'
  if(/^트랙 변경 전/.test(reason))return '트랙 변경 전'
  if(/^통합 수정안/.test(reason))return '경로 재설계 전'
@@ -122,6 +124,9 @@ function restorePlan(index){
  // Older recovery snapshots captured the schedule only.
  if(Array.isArray(v.tracks))fields.tracks=v.tracks
  if(Object.hasOwn(v,'leaveScenario'))fields.leaveScenario=v.leaveScenario
+ if(v.edit91){
+  for(const k of ['name','aim','external17','career68','origin87'])if(Object.hasOwn(v.edit91,k))fields[k]=v.edit91[k]
+ }
  const title=backupTitle63(p,v)
  commitRoadChange(p,fields,[title,...p.tracks,leaveDescription63(p)].join(' · '),title)
 }
