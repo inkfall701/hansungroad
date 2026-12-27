@@ -23,5 +23,5 @@
  document.querySelector('.topbar').after(bar);
  const pageName=new URLSearchParams(location.search).get('view');
  if(fresh)navigate('settings');
- if(['road','grad','timetable','activity','simtrack','goal'].includes(pageName))navigate(pageName);
+ if(['builder','road','grad','timetable','activity','simtrack','goal'].includes(pageName))navigate(pageName);
 })();
