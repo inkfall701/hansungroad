@@ -1,13 +1,18 @@
 /* Disabled options keep their explanation reachable by focus and touch. */
 .maker87 .guide91{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;line-height:1.6;color:#52647c;margin:0 0 16px}
 .maker87 .blocked91{position:relative;min-width:0;display:flex;cursor:not-allowed;border-radius:13px;outline-offset:3px}
+.maker87 .conditional97{position:relative;min-width:0;display:grid}
+.maker87 .info97{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;margin-left:5px;border:1px solid currentColor;border-radius:50%;font:700 11px/1 sans-serif;vertical-align:1px}
 .maker87 .blocked91:focus-visible{outline:2px solid #456f9b}
 .maker87 .blocked91 button.choice89:disabled{width:100%;opacity:1;background:#f1f3f6;color:#697585;border-color:#d8dfe7;box-shadow:none;pointer-events:none;transform:none}
 .maker87 .blocked91 button.choice89:disabled :is(strong,small,.arrow89,.glyph89){color:#667281}
 .maker87 .blocked91 button.choice89:disabled .glyph89{background:#e5e9ee}
 .maker87 .limit91{display:block;margin-top:7px;font-size:12px;font-weight:600;line-height:1.45;color:#596576}
-.maker87 .blocked91 [role=tooltip]{position:absolute;z-index:12;bottom:calc(100% - 6px);left:50%;transform:translateX(-50%) translateY(3px);box-sizing:border-box;width:max-content;max-width:min(240px,115%);border-radius:8px;background:#233046;color:#fff;box-shadow:0 5px 16px #1b2c4926;padding:9px 12px;font-size:12px;line-height:1.65;font-weight:500;word-break:keep-all;overflow-wrap:anywhere;visibility:hidden;opacity:0;transition:opacity .12s ease;pointer-events:none}
-.maker87 .blocked91:is(:hover,:focus,:focus-within) [role=tooltip]{visibility:visible;opacity:1;transform:translateX(-50%)}
+.maker87 :is(.blocked91,.conditional97) [role=tooltip]{position:absolute;z-index:12;bottom:calc(100% - 6px);left:50%;transform:translateX(-50%) translateY(3px);box-sizing:border-box;width:max-content;max-width:min(240px,115%);border-radius:8px;background:#233046;color:#fff;box-shadow:0 5px 16px #1b2c4926;padding:9px 12px;font-size:12px;line-height:1.65;font-weight:500;word-break:keep-all;overflow-wrap:anywhere;visibility:hidden;opacity:0;transition:opacity .12s ease;pointer-events:none}
+.maker87 :is(.blocked91,.conditional97):is(:hover,:focus,:focus-within) [role=tooltip]{visibility:visible;opacity:1;transform:translateX(-50%)}
+@media(hover:none){
+ .maker87 .conditional97 .choice89[aria-pressed=true]+[role=tooltip]{position:static;transform:none;visibility:visible;opacity:1;width:100%;max-width:100%;margin-top:4px}
+}
 .maker87 .wizard89,.maker87 .fields89,.maker87 .jobs89,.maker87 .tracks89,.more91{overflow:visible}
 .more91,.checks91{grid-column:1/-1;border:1px solid #d7e1ec;background:#fff;border-radius:12px;padding:14px 16px;margin:12px 0;min-width:0}
 .more91 summary,.checks91 summary{font-size:14px;font-weight:650;cursor:pointer;color:#334f74}
@@ -16,7 +21,7 @@
 #profileform .field,#profileform select,.sim-layout select{min-width:0;max-width:100%;text-overflow:ellipsis}
 #profileform option:disabled,.sim-layout option:disabled{background:#f2f4f7;color:#717d8c}
 @media(hover:none),(max-width:620px){
- .maker87 .blocked91 [role=tooltip]{max-width:100%}
+ .maker87 :is(.blocked91,.conditional97) [role=tooltip]{max-width:100%}
  .maker87 .blocked91:focus [role=tooltip]{bottom:12px}
 }
 

@@ -116,7 +116,10 @@ test('로그인 사용자의 소개 화면은 기존 종합현황으로 안내�
  assert.ok(page(true).includes('종합현황으로'));
  assert.ok(page(true,'guide').includes('href="/">HSU HEXA'));
  assert.ok(!page(true).includes('href="/login"'));
- assert.ok(page(true).includes('href="/demo"'));
+ for(const signedIn of [true,false]){
+  assert.doesNotMatch(page(signedIn),/href="\/demo|체험하기/)
+  assert.match(page(signedIn,'login'),/계정 없이 체험하기/)
+ }
 });
 test('체험 중 저장, 새로고침과 계정 작업은 실제 세션을 사용하지 않는다',async()=>{
  const sample={trial:true,body:{active:'main'},tracks:[],items:[]};

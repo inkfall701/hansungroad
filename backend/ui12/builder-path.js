@@ -204,7 +204,7 @@ function routes91(){
   if(jobs.some(job=>!role(k,job)))return ''
   return jobs.length?'신청할 수 있는 연계 트랙이 없어요. '+role(k,jobs[0]):'관심 분야를 다시 선택하세요.'
  }
- return {list,why,area,role,extra,related}
+ return {list,why,area,role,extra,related,guide:name=>guidance89(name,state.profile,policy,gates)}
 }
 function routeError91(s){
  const route=routes91(),problem=route.area(s.area)
@@ -235,23 +235,29 @@ function trackList89(s){
  if(useful.length&&!top.some(t=>!route.why(t.name)))top[2]=useful[0]
  return top
 }
-// Guidance on initial selection only. Retain registered tracks for the audit.
+// Use the same slot checks as interest(). Guidance must not enable a blocked choice.
 // 2027-1 selection notice, https://www.hansung.ac.kr/bbs/hansung/2127/225681/artclView.do
-function guidance89(name,profile=state.profile){
- const unit=admissions83(Number(profile.entry))?.get(profile.admissionUnit)
- const normal=unit?.first.includes(name),second=unit?.second.includes(name)
- const label=!unit?'모집단위별 신청 범위 확인':unit.type==='department'?'학과제 · 진로 탐색용':
-  normal&&['fixed','arts','international'].includes(unit.type)?'입학 전공':
-  normal&&second?'1·2트랙 검토':normal?'1트랙 검토':second?'2트랙 검토':'진로 탐색용'
- const checks=[label]
+function guidance89(name,profile,policy=admissions83(Number(profile.entry)),gates=policy?.eligibility(profile)){
+ const unit=policy?.get(profile.conditions?.transfer)||gates?.r
+ if(!unit)return {label:'모집단위별 신청 범위 확인',note:''}
+ const mode=profile.tracksPending?'initial':'change'
+ const firstIssue=gates.reason(name,1,mode),secondIssue=gates.reason(name,2,mode)
+ const first=!firstIssue,second=!secondIssue
+ const own=name===unit.unit,major=unit.sameMajor&&unit.first.includes(name)
+ const label=own?'소속 전공':major?'입학 전공':unit.type==='department'?'학과제 · 진로 탐색용':
+  first&&second?'1·2트랙 모두 선택 가능':first?'1트랙 선택 가능':second?'2트랙 선택 가능':'진로 탐색용'
+ const checks=[]
  if(profile.entry>=2023&&profile.entry<=2027){
   if(['빅데이터','모바일소프트웨어'].includes(name))checks.push('신규 선택 시 컴퓨터프로그래밍 B0 이상')
   if(['웹공학','디지털콘텐츠·가상현실','지능형실감미디어공학'].includes(name))checks.push('신규 선택 시 웹프로그래밍기초 B0 이상')
  }
- if(Number(profile.entry)>=2017&&second&&(!normal||unit.type==='open')&&['문학문화콘텐츠학과','AI응용학과','융합보안학과','미래모빌리티학과','AI기계로봇공학과'].includes(name))checks.push('제2트랙은 별도 선발')
- if(normal&&unit.sameMajor)checks.push('단일전공 신청 시 제2트랙에도 같은 전공 선택')
- if(name==='자기설계전공'&&unit?.type==='open')checks.push('창의융합전공설계 이수 여부 확인')
- return checks.join(' · ')
+ if(!major&&unit.second.includes(name)&&policy.separate.includes(name))checks.push('제2트랙은 별도 선발')
+ if(major)checks.push('단일전공 신청 시 제2트랙에도 같은 전공 선택')
+ if(name==='자기설계전공'&&unit.type==='open')checks.push('창의융합전공설계 이수 또는 수강 중')
+ if(unit.first.includes(name)&&firstIssue&&policy.shiftFor(name))checks.push(firstIssue)
+ if(name==='창업'&&Number(profile.entry)+Math.floor((profile.current-1)/2)===2026)checks.push('2026년에는 2학년만 신청 가능')
+ if(name==='미래모빌리티학과'&&Number(profile.entry)+Math.floor((profile.current-1)/2)===2026)checks.push('2026년에는 2·3학년만 신청 가능')
+ return {label,note:checks.join(' · ')}
 }
 function pathScreen89(v){
  const {step,path:s}=v
@@ -267,14 +273,16 @@ function pathScreen89(v){
  const card=(action,key,title,caption,icon,on)=>{
   const why=action==='field'?route.area(key):action==='role'?route.role(s.area,careers89[s.area].find(x=>x[0]===key)):route.why(key)
   const id='why91-'+(++serial)
-  const label=action==='interest'&&!why?(key===state.profile.admissionUnit?'소속 전공':guidance89(key)):''
+  const {label,note}=action==='interest'&&!why?route.guide(key):{}
+  const detail=note?' aria-describedby="'+id+'"':''
+  const marker=note?'<span class="info97" aria-hidden="true">i</span>':''
   const attr=why?'disabled tabindex="-1"':'data-make="'+action+'" data-value="'+esc(key)+'"'
-  const button=`<button type="button" class="choice89" ${attr} aria-pressed="${on}">
-   ${icon?'<span class="glyph89">'+icon89(icon)+'</span>':''}<span class="words89"><strong>${esc(title)}</strong><small>${esc(caption)}</small>${why?'<span class="limit91">선택 제한</span>':label?'<span class="guide89">'+esc(label)+'</span>':''}</span>
+  const button=`<button type="button" class="choice89" ${attr} aria-pressed="${on}"${detail}>
+   ${icon?'<span class="glyph89">'+icon89(icon)+'</span>':''}<span class="words89"><strong>${esc(title)}</strong><small>${esc(caption)}</small>${why?'<span class="limit91">선택 제한</span>':label?'<span class="guide89">'+esc(label)+marker+'</span>':''}</span>
    <span aria-hidden="true" class="arrow89">${action==='interest'?(on?'✓':'○'):'›'}</span></button>`
-  if(!why)return button
-  return '<div class="blocked91" tabindex="0" role="group" aria-disabled="true" aria-label="'+esc(title)+' 선택 제한" aria-describedby="'+id+'">'+button+
-   '<span id="'+id+'" role="tooltip">'+esc(why)+'</span></div>'
+  if(!why&&!note)return button
+  const wrapper=why?'class="blocked91" tabindex="0" role="group" aria-disabled="true" aria-label="'+esc(title)+' 선택 제한" aria-describedby="'+id+'"':'class="conditional97"'
+  return '<div '+wrapper+'>'+button+'<span id="'+id+'" role="tooltip">'+esc(why||note)+'</span></div>'
  }
  let content=''
  if(!step){
