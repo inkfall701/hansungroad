@@ -1,3 +1,5 @@
+import {showcase} from '../showcase.mjs'
+import {evidence89,degreeGaps89} from '../ui12/degree-planner.mjs'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {runInNewContext} from 'node:vm'
@@ -28,7 +30,7 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
    const start=js.indexOf(';(()=>{\nconst family69=')
    assert.ok(start>0)
    js=js.slice(start,js.indexOf('// Weekly schedule stays',start))
-    .replace('workspaceViews.builder=render87','globalThis.editor=()=>view;globalThis.actions={generate87,store87,add87,remove87};workspaceViews.builder=render87')
+    .replace('workspaceViews.builder=render87','globalThis.editor=()=>view;globalThis.actions={guidance89,pathAction89,trackList89,careers89,generate87,store87,add87,remove87};workspaceViews.builder=render87')
   }
   runInNewContext(js,ctx,{filename:src})
   if(src.endsWith('home.js'))break
@@ -36,15 +38,66 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
  const state=run('state'),snapshot=JSON.stringify(state)
  run("careerFeed69={ranked17:()=>[],outsideRows17:()=>[]}")
  const markup=run("page='builder'; workspaceViews.builder()")
- assert.match(markup,/직접 만들기/)
- assert.match(markup,/AI 추천으로 만들기/)
+ assert.match(markup,/어떤 분야에 관심이 있나요/)
+ assert.doesNotMatch(markup,/직접 만들기|AI 추천으로 만들기|id="goal87"/)
  assert.ok(run("NAV.some(([id])=>id==='builder')"))
  const v=ctx.editor(),actions=ctx.actions
+ fields.maker87={isConnected:true,querySelector:()=>({}),setAttribute:quiet,removeAttribute:quiet}
+ fields.note87={scrollIntoView:quiet}
+ const go=(action,val)=>actions.pathAction89(v,action,val)
+ go('begin')
+ assert.equal(v.step,0)
+ assert.equal(Object.keys(actions.careers89).length,15)
+ assert.doesNotMatch(actions.guidance89('웹공학',{entry:2022}),/B0/)
+ assert.match(actions.guidance89('웹공학',{entry:2026,admissionUnit:'IT공과대학'}),/1·2트랙 검토.*B0/)
+ assert.match(actions.guidance89('웹공학',{entry:2026,admissionUnit:'크리에이티브인문학부'}),/^2트랙 검토/)
+ assert.match(actions.guidance89('융합보안학과',{entry:2026,admissionUnit:'IT공과대학'}),/별도 선발/)
+ assert.match(actions.guidance89('글로벌비즈니스',{entry:2026,admissionUnit:'글로벌K비즈니스학과'}),/탐색용/)
+ for(const [area,jobs] of Object.entries(actions.careers89)){
+  for(const [goal] of jobs){
+   const tracks=actions.trackList89({goal,area})
+   assert.equal(tracks.length,3,goal)
+   assert.equal(new Set(tracks.map(r=>r.name)).size,3)
+   assert.ok(tracks.every(r=>run("profileTracks66()").includes(r.name)))
+  }
+ }
+ go('field','data')
+ assert.match(fields.maker87.outerHTML,/데이터 분석가/)
+ assert.doesNotMatch(fields.maker87.outerHTML,/공공기관 행정직|AI 추천으로 만들기/)
+ go('role','백엔드 개발자')
+ assert.equal(v.step,1)
+ go('role','데이터 분석가')
+ assert.match(fields.maker87.outerHTML,/빅데이터/)
+ go('begin')
+ assert.equal(v.step,2)
+ go('interest','빅데이터')
+ go('begin')
+ assert.equal(v.step,3)
+ assert.match(fields.maker87.outerHTML,/직접 만들기/)
+ assert.match(fields.maker87.outerHTML,/AI 추천으로 만들기/)
+ assert.equal(v.s.interestTrack,'빅데이터')
+ const data=await v.engine.recommend([],v.s,async()=>{})
+ assert.equal(v.engine.inspect(data,v.s).open,false)
+ go('changePath')
+ go('field','data')
+ go('role','AI 엔지니어')
+ assert.equal(v.path.interestTrack,'')
+ go('interest','빅데이터')
+ go('begin')
+ const ai=await v.engine.recommend([],v.s,async()=>{})
+ assert.equal(v.engine.inspect(ai,v.s).open,false)
+ assert.notDeepEqual(data.map(x=>x.code).sort(),ai.map(x=>x.code).sort())
+ go('changePath')
+ go('field','backend')
+ go('back')
+ assert.equal(v.step,0)
+ go('field','backend')
+ go('role','백엔드 개발자')
+ go('interest','웹공학')
+ go('begin')
  assert.ok(v.list.length)
  const first=v.list.find(x=>!v.engine.reason(run('catalog')[x.code],x.term,v.rows,v.s))
  assert.ok(first)
- fields.maker87={isConnected:true,querySelector:()=>({}),setAttribute:quiet,removeAttribute:quiet}
- fields.note87={scrollIntoView:quiet}
  actions.add87(v,first)
  assert.equal(v.rows.length,1)
  assert.ok(v.engine.reason(run('catalog')[first.code],first.term,v.rows,v.s))
@@ -64,6 +117,29 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
  assert.ok(v.rows.some(x=>x.auto),v.notice)
  assert.equal(v.rows[0].code,first.code)
  const auto=v.rows.filter(x=>x.auto)
+ const result=v.engine.inspect(v.rows,v.s)
+ assert.equal(result.open,false,JSON.stringify(result.lines))
+ assert.equal(result.stats.total,130)
+ assert.ok(result.stats.credit.every(n=>n>=39))
+ assert.ok(result.stats.req.every(n=>n>=15))
+ assert.ok(result.stats.foundation.every(n=>n>=3))
+ assert.ok(result.stats.general>=31)
+ assert.ok(v.rows.some(x=>x.code==='V024008'))
+ assert.ok(!v.rows.some(x=>/^군사학/.test(x.name)))
+ assert.equal(result.stats.month,'2029-02')
+ assert.match(fields.maker87.outerHTML,/계획대로 이수하면/)
+ assert.match(fields.maker87.outerHTML,/비교과 포인트/)
+ assert.ok(result.points>0)
+ assert.equal(run('requirementModel().m.earned'),67)
+ assert.equal(run('requirementModel().m.expected'),73)
+ const low={...v.s,autoCap:false,cap:9}
+ const scant=await v.engine.recommend([first],low,async()=>{})
+ const gap=v.engine.inspect(scant,low)
+ assert.ok(gap.total>=21)
+ assert.ok([5,6,7,8].every(t=>v.engine.load(t,scant).credits<=9))
+ const summer=await v.engine.recommend([first],{...low,seasons:true},async()=>{})
+ assert.ok(v.engine.inspect(summer,low).total<gap.total)
+ for(const t of [5.5,6.5,7.5])assert.ok(v.engine.load(t,summer).credits<=6&&v.engine.load(t,summer).count<=2)
  const keys=v.rows.map(x=>run('record12')(x.code).equivalenceGroup||x.code)
  assert.equal(new Set(keys).size,keys.length)
  for(const x of auto){
@@ -73,17 +149,30 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
   assert.ok(!state.history.some(h=>h.code===x.code&&['done','doing'].includes(h.status)))
   assert.ok(run('record12')(x.code).offeredTerms.includes(run('term12')(x.term)))
  }
- v.s.area='marketing';v.s.goal='브랜드 마케터'
+ go('changePath')
+ go('field','marketing')
+ go('resume')
+ assert.equal(v.s.goal,'백엔드 개발자')
+ assert.ok(v.rows.length>1)
+ go('changePath')
+ go('field','marketing')
+ go('role','브랜드 마케터')
+ go('interest','패션마케팅')
+ go('begin')
+ assert.equal(v.rows.length,1)
  await actions.generate87(v)
  assert.notDeepEqual(auto.map(x=>x.code),v.rows.filter(x=>x.auto).map(x=>x.code))
  assert.equal(v.rows[0].code,first.code)
  const before=v.rows.length
  actions.remove87(v,1)
  assert.equal(v.rows.length,before-1)
+ assert.ok(v.engine.inspect(v.rows,v.s).open)
  assert.equal(JSON.stringify(state),snapshot)
  run('navigate=id=>page=id;toast=()=>{}')
  await actions.store87(v)
  assert.equal(state.plans.length,2)
+ assert.equal(state.plans[1].career68.interestTrack,'패션마케팅')
+ assert.deepEqual([...state.plans[1].tracks],[...state.plans[0].tracks])
  assert.equal(state.active,state.plans[1].id)
  assert.equal(state.plans[1].origin87,'ai')
  assert.equal(state.representative,JSON.parse(snapshot).representative)
@@ -91,18 +180,46 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
  assert.equal(JSON.stringify(state.history),JSON.stringify(JSON.parse(snapshot).history))
  assert.ok(validState(state))
  assert.equal(JSON.parse(run('campusStore.load()')).plans[1].name,v.s.name)
+ const allItems=JSON.parse(textContent).items
+const sid=new Set('XP14067 XP14130 XP14097 XP14100 XP14239 XP14073 XP14215 XP14238 XP14289'.split(' '))
+for(let i of [1,2]){
+ const f=showcase(i,allItems,sid)
+ const p=f.plans[0]
+ f.history=f.history.filter(h=>!h.code.startsWith('XP')&&h.term<=f.profile.current)
+ p.entries=p.entries.filter(h=>!h.code.startsWith('XP')&&h.term<=f.profile.current)
+ ctx.example=f
+ run("state.profile=example.profile;state.timelineBase=example.timelineBase;state.history=example.history;state.plans=example.plans;state.active=example.active;campusStore.rules(state.profile.entry);page='builder';workspaceViews.builder()")
+ const w=ctx.editor()
+ const proposals=await w.engine.recommend([],w.s,async()=>{})
+ const check=w.engine.inspect(proposals,w.s)
+ assert.equal(check.open,false,JSON.stringify(check.lines))
+ if(i===1){
+  assert.ok(proposals.some(x=>x.code==='V036002')&&proposals.some(x=>x.code==='V037002'))
+  assert.ok(proposals.some(x=>w.engine.load(x.term,proposals).credits===18))
+ }else assert.equal(proposals.filter(x=>/^V02[1-4]008$/.test(x.code)).length,1)
+}
  const fresh=run(`state.history=[];state.profile.current=state.profile.studyTerm=1;state.profile.tracksPending=true;
    state.profile.track1=state.profile.track2='';trackRules['']={credits:null,required:[]};
    plan().entries=[];plan().tracks=['',''];state.timelineBase=state.profile.entry=2026;
    page='builder';workspaceViews.builder()`)
- assert.match(fresh,/트랙 선택 전/)
+ assert.match(fresh,/관심 분야/)
  const d=ctx.editor()
- d.s.area='design';d.s.goal='디자이너'
+ actions.pathAction89(d,'field','design')
+ actions.pathAction89(d,'role','UX 디자이너')
+ assert.match(fields.maker87.outerHTML,/트랙 선택 전/)
+ actions.pathAction89(d,'interest','시각디자인')
+ actions.pathAction89(d,'begin')
+ assert.equal(d.s.interestTrack,'시각디자인')
  const picks=await d.engine.recommend([],d.s,async()=>{})
  assert.ok(picks.length>0)
  assert.ok(picks.every(x=>!x.track))
  assert.equal(d.engine.planOf(picks,d.s).tracks.join(''),'')
  assert.ok(picks.every(x=>x.term<=8))
+ const dReview=d.engine.inspect(picks,d.s)
+ assert.equal(dReview.specific.length,0)
+ assert.ok(dReview.stats.areas.length>=4)
+ assert.ok(dReview.stats.basic>=13)
+ assert.ok(dReview.total>0)
 })
 
 test('계절학기 과목 수와 학점, 중복 인정, 휴학, 선수 과목을 직접·추천에서 함께 검증한다',async()=>{
@@ -113,6 +230,8 @@ test('계절학기 과목 수와 학점, 중복 인정, 휴학, 선수 과목을
   limit:t=>t===4?4:6,identity:k=>k==='B'?'A':k,offering:()=>({category:'교필',track:''}),
   areaScore:()=>1,skill:()=>'',base:{tracks:[],basic:0,dist:0},rules:{minBasic:12},credit:x=>catalog[x.code].cr,
   coursePool:()=>Object.values(catalog),matchGoal:()=>({key:'design',title:'디자인'})}
+ env.project=(_q,rows)=>({total:2+2*rows.length,basic:2*rows.length,areas:[]})
+ env.rules.minTotalCredits=10
  const e=builderEngine87(env),settings={name:'학기 설계',goal:'',cap:15,start:2}
  assert.match(e.reason(catalog.B,2,[],settings),/이미/)
  assert.match(e.reason(catalog.C,2,[],settings),/선수/)
@@ -122,4 +241,52 @@ test('계절학기 과목 수와 학점, 중복 인정, 휴학, 선수 과목을
  const result=await e.recommend([],settings,async()=>{})
  assert.ok(result.every(x=>!['A','B','C'].includes(x.code)&&[2,4].includes(x.term)))
  assert.ok(result.length>0&&e.load(4,result).credits<=4)
+})
+
+test('교과 학점과 별개로 필수과목과 영역, 두 전공의 공통 기초, 포인트를 검증한다',()=>{
+ const rules={minTotalCredits:130,trackMin:39,minGeneralCredits:31,minBasic:13,majorBasic:3,majorRequired:15,distribution:15,minAreas:4,minPoints:800}
+ const a={total:130,credit:[39,39],req:[15,15],foundation:[3,0],sharedBasic:true,general:31,basic:13,distribution:15,areas:['a','b','c'],points:220,
+  missingCourses:[{code:'REQ031',label:'영어 독해·작문'}]}
+ const result=degreeGaps89(a,rules,['a','b'])
+ assert.equal(result.open,true)
+ assert.equal(result.specific[0].codes[0],'REQ031')
+ assert.equal(result.points,580)
+ assert.deepEqual(result.lines,[{name:'선필교 영역',count:1,unit:'개'}])
+})
+test('한 자리에는 높은 직무점수보다 졸업 필수 과목을 먼저 배치한다',async()=>{
+ const catalog={A:{id:'A',name:'추천 수업',cr:3},B:{id:'B',name:'지정 수업',cr:3}}
+ const env={catalog,history:[],source:{tracks:['전공','다른 전공'],leave:[]},entry:()=>({}),current:8,makeId:()=>1,
+  slots:()=>[8],grade:()=>8,check:()=>'',limit:()=>3,identity:k=>k,offering:()=>({category:'일교',track:''}),
+  areaScore:name=>name==='추천 수업'?100:0,skill:()=>'',base:{tracks:[],basic:0,dist:0},rules:{minTotalCredits:130},
+  credit:()=>3,coursePool:()=>Object.values(catalog),matchGoal:()=>({key:'full',title:'개발'}),
+  project:(_,list)=>({areas:[],total:127+list.length*3,missingCourses:list.some(x=>x.code==='B')?[]:[{code:'B',label:'필수'}]})}
+ const e=builderEngine87(env),s={name:'검사',goal:'개발',start:8,cap:3}
+ const rows=await e.recommend([],s,async()=>{})
+ assert.equal(rows.length,1)
+ assert.equal(rows[0].code,'B')
+ assert.equal(e.inspect(rows,s).open,false)
+})
+
+test('직전 정규학기 증거와 동일 유형의 계절학기만 우선하고 휴강·다른 트랙·중복 분반은 제외한다',async()=>{
+ const a={name:'데이터 설계',track:'전공',year:2025,term:'SPRING',active:true,credits:3}
+ const c={name:a.name,credits:3,offeredTerms:['SPRING','FALL'],past:[a,a],assignments:[a,{...a,term:'FALL'}]}
+ const cal={year:2027,term:'SPRING',catalogYear:2026}
+ const recent=evidence89(c,cal,'전공',4053)
+ assert.equal(recent.recent,'2026년 2학기 개설')
+ assert.equal(recent.recency,42)
+ assert.equal(evidence89(c,cal,'타전공',4053).recency,0)
+ assert.equal(evidence89(c,{...cal,term:'WINTER'},'전공',4053).recency,0)
+ c.assignments[1].scheduled=false
+ const older=evidence89(c,cal,'전공',4053)
+ assert.equal(older.recency,2)
+ const catalog={A:{id:'A',name:'가 과목',cr:3},B:{id:'B',name:'나 과목',cr:3}}
+ const env={catalog,history:[],source:{tracks:['전공','다른 전공'],leave:[]},entry:()=>({}),current:8,makeId:()=>1,
+  slots:()=>[8],grade:()=>8,check:()=>'',limit:()=>3,identity:k=>k,
+  offering:c=>({category:'일교',track:'',...(c.id==='B'?recent:older)}),
+  areaScore:()=>0,skill:()=>'',base:{tracks:[],basic:0,dist:0},rules:{minTotalCredits:130},
+  credit:()=>3,coursePool:()=>Object.values(catalog),matchGoal:()=>({key:'full',title:'개발'}),
+  project:(_,list)=>({areas:[],total:127+list.length*3})}
+ const e=builderEngine87(env),s={name:'검사',goal:'개발',start:8,cap:3}
+ assert.equal(e.choices(8,[],s,false)[0].code,'B')
+ assert.equal((await e.recommend([],s,async()=>{}))[0].code,'B')
 })

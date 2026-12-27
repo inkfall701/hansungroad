@@ -81,3 +81,89 @@
 .opportunities87{display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap;padding:0 4px}
 .maker87 .opportunities87 button{display:flex;align-items:center;gap:8px;font-size:13px;color:#174d89;text-align:left;border-radius:6px;padding:6px}
 .opportunities87 button span{border-radius:5px;color:#126d62;background:#e0f4ef;padding:3px 6px;white-space:nowrap}
+.maker87 .summer89{display:flex;align-items:center;gap:8px;margin:10px 0 1px;cursor:pointer}
+.maker87 .summer89 input{width:16px;height:16px;accent-color:var(--blue87);margin:0}
+.check89 h2{font-size:18px;margin:0;color:var(--nav87)}
+.check89 .line87>strong{color:#15569e;font-size:13px;background:#edf5ff;padding:5px 10px;border-radius:7px}
+.metrics89,.detail89{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(225px,100%),1fr));gap:12px}
+.metrics89{margin:14px 0;padding:14px 17px;background:#f5f8fd;border-radius:10px;color:var(--grey87);font-size:13px}
+.metrics89 b{font-size:19px;color:var(--nav87);display:block;font-variant-numeric:tabular-nums}
+.check89 p{margin:6px 0;color:#365775;font-size:13.5px}
+.check89 p b{margin-right:7px;color:#174979}
+.check89 details{border-top:1px solid var(--line87);margin:14px 0 8px;padding-top:12px}
+.check89 summary{color:#1559a6;cursor:pointer;font-size:14px;font-weight:700}
+.detail89{padding:12px 0 6px}
+.detail89 strong{font-size:13.5px}
+.detail89 ul{padding-left:18px;margin:5px 0;font-size:13px}
+.detail89 li{margin-bottom:7px}
+@media(max-width:740px){.metrics89{display:flex;flex-wrap:wrap;gap:9px 24px;padding:12px 14px}.metrics89 b{font-size:16px}.metrics89 div{font-size:12px}.check89 h2{font-size:16px}}
+
+/* Start a new plan with a short, reversible set of choices. */
+#maker87{scroll-margin-top:88px}
+.maker87 .wizard89{padding:clamp(17px,2.6vw,34px);container-type:inline-size}
+.steps89{display:flex;align-items:center;gap:15px;list-style:none;padding:0 0 21px;margin:0;border-bottom:1px solid #e4edf6}
+.steps89 li{display:flex;align-items:center;gap:8px;color:#61738c;font-size:14px;font-weight:600}
+.steps89 li:not(:last-child){flex:1}
+.steps89 li:not(:last-child):after{content:"";flex:1;height:1px;background:#d5e1f0;margin-left:7px}
+.steps89 span{display:grid;place-items:center;min-width:26px;height:26px;border-radius:50%;background:#eef3f9;font-size:13px}
+.steps89 [aria-current],.steps89 .done89{color:#145bad;font-weight:750}
+.steps89 [aria-current] span{color:white;background:#1661b9}
+.steps89 .done89 span{background:#e2f0ff}
+.prompt89{margin:24px 0 20px}
+.prompt89 h2{font-size:clamp(19px,1.65vw,23px);color:var(--nav87);letter-spacing:-.035em;line-height:1.45;margin:0;outline:none}
+.prompt89 p{margin:5px 0 0;color:var(--grey87);font-size:14px;line-height:1.65}
+.prompt89 b{display:block;color:var(--blue87);font-size:14px;margin:0 0 7px}
+.fields89,.jobs89,.tracks89{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.jobs89{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tracks89{grid-template-columns:repeat(3,minmax(0,1fr))}
+.maker87 button.choice89{position:relative;padding:19px 17px;display:flex;align-items:center;text-align:left;gap:14px;border-radius:13px;border:1px solid #d9e4f0;transition:background-color .12s,border-color .12s}
+.maker87 .fields89 .choice89,.maker87 .tracks89 .choice89{flex-direction:column;align-items:start;gap:12px}
+.maker87 button.choice89:hover,.maker87 button.choice89[aria-pressed=true]{background:#f2f7ff;border-color:#4a8dda;color:#155aa4}
+.maker87 button.choice89[aria-pressed=true]{box-shadow:inset 0 0 0 1px #4a8dda}
+.glyph89{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:#1a62bc;background:#eaf3ff;flex:none}
+.fields89 button:nth-child(3n+2) .glyph89{color:#0e7b7c;background:#e4f6f4}
+.fields89 button:nth-child(3n) .glyph89{color:#5c55ae;background:#f0eeff}
+.words89{min-width:0}
+.words89 strong{font-weight:750;font-size:16px;letter-spacing:-.03em}
+.words89 small{font-size:13px;line-height:1.55;margin-top:4px}
+.arrow89{margin-left:auto;color:#8298b0;font-size:21px;line-height:1}
+.fields89 .arrow89,.tracks89 .arrow89{position:absolute;right:15px;top:18px}
+.tracks89 .words89 strong{display:block;padding-right:22px}
+.tracks89 button[aria-pressed=true] .arrow89{color:var(--blue87)}
+.other89,.foot89,.line89{display:flex;align-items:center;gap:10px}
+.other89{padding:16px 18px;background:#f5f8fc;border-radius:12px;margin:16px 0}
+.other89 label,.other89 button{flex:none;font-weight:650}
+.other89 label{margin-right:8px}
+.other89 select,.other89 input{flex:1}
+.foot89{border-top:1px solid #e0eaf4;padding-top:18px;margin-top:20px}
+.foot89 .primary,.line89 button{margin-left:auto}
+.inputs87 .focus89{background:#f2f7ff;border-radius:10px;padding:13px 14px;margin:14px 0}
+.focus89 .line89 b{font-size:13px;color:#205994}
+.focus89 .line89 button{font-size:12.5px;color:#1559ab;border-bottom:1px solid #bed5ef;flex:none;padding:0}
+.focus89 strong{display:block;font-size:17px;margin:3px 0}
+@container (max-width:940px){
+ .fields89{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .maker87 .fields89 .choice89{flex-direction:row;align-items:center;padding:14px 12px}
+ .fields89 .arrow89{display:none}
+ .fields89 .words89 strong{font-size:15px}
+ .glyph89{width:34px;height:34px;border-radius:10px}
+}
+@container (max-width:660px){
+ .fields89{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .jobs89,.tracks89{grid-template-columns:minmax(0,1fr);gap:8px}
+ .maker87 .fields89 .choice89{flex-direction:column;align-items:start;gap:7px}
+ .maker87 .choice89{padding:13px}
+ .maker87 .fields89 .words89 small{font-size:12px}
+ .other89{flex-wrap:wrap;padding:12px}
+ .other89 label{width:100%}
+ .other89 input,.other89 button{min-width:100%}
+ .steps89{gap:4px;padding-bottom:15px;align-items:start}
+ .steps89 li,.steps89 li:not(:last-child){display:flex;flex:1;flex-direction:column;font-size:11.5px;gap:6px;text-align:center;word-break:normal}
+ .steps89 li:not(:last-child):after{display:none}
+ .prompt89{margin:17px 0}
+ .prompt89 p{font-size:13px}
+ .foot89{flex-wrap:wrap;gap:6px}
+ .foot89 .btn{font-size:13px;padding:8px 10px}
+}
+.wizard89 .guide89{display:block;font-weight:600;color:#18589d;font-size:12.5px;margin:10px 0 0;line-height:1.6}
+.wizard89 small a{color:#1657a0;text-decoration:underline;text-underline-offset:3px}
