@@ -4,57 +4,76 @@ import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 const {files}=JSON.parse(readFileSync(new URL('../dist/portal-web.json',import.meta.url),'utf8'))
 const road=files['src/road-ui.js'],core=files['src/core.js'],home=files['src/home.js']
-test('과목 추가는 목록 첫 30건만 검증하고, 검색과 페이지 이동 시 결과와 선택을 재사용한다',()=>{
- const C=Array.from({length:3593},(_,i)=>({id:'X'+i,name:'과목'+i,base:'일선',tracks:[],cr:3}))
+test('일괄 추가는 학기별 후보를 재사용하고 검색과 페이지 이동 시 선택을 유지한다',()=>{
+ const C=Array.from({length:3593},(_,i)=>({id:'X'+i,name:'과목'+i,base:'전필',tracks:['웹공학'],cr:3}))
  const p={tracks:['웹공학'],entries:[]},catalog=Object.fromEntries(C.map(c=>[c.id,c]))
- const auditCalls=[],queue=[],listeners={},controls={},commit={},prev={},next={}
- const ctx={C,catalog,PROGRAM_BY_ID:{},batchScope:'all',batchSelected:new Set(),plan:()=>p,ALL_TERMS:[4,5],state:{history:[],profile:{current:4}},
-  trackRules:{웹공학:{required:['X3333']}},basisAvailable:()=>true,planBlocked:()=>false,addResults:()=>{},esc:x=>x,btn:()=>'',termOptions:()=>'',roadUnit:()=>'',classify:()=>'',status:()=>'',clone:structuredClone,
-  audit:q=>{const e=q.entries.at(-1);auditCalls.push(e);return {pending:[],issues:e?.term===5&&e.code==='X3333'?[{id:e.id,type:'limit',text:'한도 초과'}]:[]}},
-  showModal:()=>{for(const id of ['addresults','addsearch','addtarget','batch-total39','batch-term39','batchcount','page39'])controls[id]={focus(){},setAttribute(){},removeAttribute(){},value:id==='addtarget'?'4':''}},
+ const queue=[],listeners={},controls={},commit={},prev={},next={},messages=[]
+ let calls=0,html=''
+ const ctx={C,catalog,PROGRAM_BY_ID:{},plan:()=>p,ALL_TERMS:[4,5],state:{history:[],profile:{current:4}},
+  trackRules:{웹공학:{required:['X3333']}},basisAvailable:()=>true,planBlocked:()=>false,addResults:()=>{},esc:x=>x,
+  btn:()=>'',calendarLabel:String,termName:String,status:()=>'',clone:structuredClone,rules12:()=>({}),termLimitHEXA:()=>6,
+  item:(code,term)=>({code,term,id:code}),rememberRoadEdit(){},render(){},save:t=>messages.push(t),toast:t=>messages.push(t),closeModal(){},
+  audit:q=>{const e=q.entries.at(-1);return {pending:[],issues:e?.term===5&&e.code==='X3333'?[{id:e.id,type:'limit',text:'한도 초과'}]:[]}},
+  showModal:(_,content)=>{html=content;for(const id of ['addresults','addsearch','addtarget','addgroup100','selected100','batch-total39','batch-term39','batchcount','page39'])
+   controls[id]={focus(){},setAttribute(){},removeAttribute(){},value:id==='addtarget'?'4':''}},
   $:id=>controls[id],document:{addEventListener:(type,fn)=>listeners[type]=fn,querySelector:s=>s.includes('batchcommit')?commit:s.includes('-1')?prev:next},
   requestAnimationFrame:fn=>queue.push(fn),setTimeout:fn=>fn()}
  Object.assign(ctx,{record12:id=>({kind:'COURSE',code:id,catalogYear:2026,offeredTerms:['SPRING','FALL']}),
-  studyAt:(_p,t)=>t,yearOf:t=>Math.ceil(t/2),
-  term12:t=>t===4?'FALL':'SPRING',year12:t=>t===4?2026:2027,
-  offering13:()=>({parts:[{track:'웹공학',category:'전필',level:3}]})})
+  studyAt:(_p,t)=>t,yearOf:t=>Math.ceil(t/2),term12:t=>t===4?'FALL':'SPRING',year12:t=>t===4?2026:2027})
  const issue=road.split('\n').find(line=>line.startsWith('function editIssue('))
  runInNewContext(files['src/course-ui.js'],ctx)
- runInNewContext(issue+'\n'+road.slice(road.indexOf('function batchPool('),road.indexOf('function road31Action(')),ctx)
- ctx.batchModal(4)
- assert.equal(auditCalls.length,0)
- queue.shift()()
- assert.equal(auditCalls.length,31)
+ const selected=()=>runInNewContext('picker39.selected.size',ctx)
+ ctx.draft=()=>({rows:[],s:{},calendar:t=>ctx.termCatalog39(t),engine:{
+  available:[4,5],blank:p,load:(t,rows)=>({credits:rows.length*3,count:rows.length}),planOf:()=>p,
+  reason:()=>'',choices:t=>{calls++;return C.map(c=>({code:c.id,track:'웹공학',category:'전필',cr:3,level:2,name:c.name,term:t}))}
+ }})
+ runInNewContext(issue+'\n'+road.slice(road.indexOf('function batchDuplicate('),road.indexOf('function road31Action('))+'\ncourseDraft100=draft',ctx)
+ ctx.batchModal(4,'track1')
+ assert.match(html,/웹공학" selected/)
+ assert.match(html,/교필 · 교양필수/)
+ assert.match(html,/일선 · 일반선택/)
+ assert.equal(calls,0)
+ const flush=()=>{while(queue.length)queue.shift()()}
+ flush()
+ assert.equal(calls,1)
  assert.equal(controls.addresults.innerHTML.match(/data-batch-code=/g).length,30)
- assert.match(controls.addresults.innerHTML,/X3333/)
- assert.match(controls.addresults.innerHTML,/3학년 편성 · 배치 2학년 \(수강 조건 확인\)/)
+ assert.match(controls.addresults.innerHTML,/2학년 편성/)
  const parts=[{track:'웹공학',level:4,category:'전필'},{track:'빅데이터',level:2,category:'전선'}]
  assert.equal(ctx.placement93(parts,['웹공학','빅데이터'],2).hit.track,'빅데이터')
  assert.equal(ctx.placement93(parts,['웹공학'],2).hit.level,4)
- const change=code=>listeners.change({target:{matches:()=>true,checked:true,dataset:{batchCode:code}}})
- change('X3333')
+ const change=code=>{listeners.change({target:{checked:true,dataset:{batchCode:code}}});flush()}
+ const search=key=>{controls.addsearch.value=key;ctx.addResults()}
+ change('X0')
  assert.equal(commit.disabled,false)
+ assert.match(controls.selected100.innerHTML,/과목0 선택 취소/)
+ assert.doesNotMatch(controls.addresults.innerHTML,/data-batch-code="X0"/)
  listeners.click({target:{closest:()=>({dataset:{page39:'1'}})}})
- queue.shift()()
- assert.equal(auditCalls.length,61)
- controls.addsearch.value='X3421';ctx.addResults()
- controls.addsearch.value='X3333';ctx.addResults()
- queue.shift()();queue.shift()()
- assert.equal(auditCalls.length,61)
- assert.match(controls.addresults.innerHTML,/X3333" checked/)
+ flush()
+ assert.match(controls.addresults.innerHTML,/data-batch-code="X31"/)
+ search('X3421');search(' x3333 ');flush()
+ assert.equal(calls,1)
+ assert.match(controls.addresults.innerHTML,/X3333.*필수요건/)
+ change('X3333')
+ assert.match(controls.addresults.innerHTML,/수강 한도/)
+ assert.equal(selected(),2)
  controls.addtarget.value='5';ctx.addResults()
  assert.equal(commit.disabled,true)
- queue.shift()()
- assert.equal(ctx.batchSelected.size,0)
+ flush()
+ assert.equal(selected(),1)
  assert.match(controls['batch-term39'].textContent,/2026년 1학기 참고 · 개설 미확정/)
- assert.match(controls.addresults.innerHTML,/한도 초과/)
- assert.doesNotMatch(controls.addresults.innerHTML,/수강 조건 확인/)
+ assert.doesNotMatch(controls.addresults.innerHTML,/X3333|한도 초과/)
  assert.equal(p.entries.length,0)
- controls.addsearch.value='X3578';ctx.addResults()
- delete controls.addresults
- queue.shift()()
- assert.equal(auditCalls.length,63)
- assert.match(road,/reason=batchReason\(c,q,t\)/)
+ assert.equal(calls,2)
+ listeners.click({target:{closest:()=>({dataset:{unpick100:'X0'}})}})
+ flush()
+ assert.equal(commit.disabled,true)
+ search('X3578');flush()
+ change('X3578')
+ ctx.batchCommit()
+ assert.deepEqual(p.entries.map(x=>[x.code,x.term,x.assignedTrack]),[['X3578',5,'웹공학']])
+ assert.match(messages.at(-1),/되돌리기/)
+ search('X3570');delete controls.addresults;flush()
+ assert.equal(calls,2)
 })
 
 test('로드맵은 교과목 검색과 페이지 계산 전에 네 학기를 구분하고 다른 학기의 선택을 해제한다',()=>{
@@ -73,22 +92,25 @@ test('로드맵은 교과목 검색과 페이지 계산 전에 네 학기를 구
  add('OTHER',['SPRING'],{sectionUnits:[[2026,'FALL',['Y070']]]})
  add('DIFFERENT',['SPRING','FALL'],{assignments:[{term:'SPRING',credits:3,scheduled:true,active:true,track:'웹공학'},{term:'FALL',credits:3,scheduled:true,active:true,track:'창업'}]})
  const C=Array.from(records,([id])=>({id,name:'검색 '+id,base:'교필',cr:3,tracks:id==='DIFFERENT'?['웹공학','창업']:[]}))
- const catalog=Object.fromEntries(C.map(c=>[c.id,c])),batchSelected=new Set()
- const env={p,C,catalog,batchScope:'all',batchSelected,batchPool:()=>C,record12:k=>records.get(k),audit:()=>({}),
+ const catalog=Object.fromEntries(C.map(c=>[c.id,c])),selected=new Map()
+ const env={p,C,catalog,record12:k=>records.get(k),audit:()=>({}),rules12:()=>({}),termLimitHEXA:()=>18,
   year12:t=>t>=5?2027:2026,term12:t=>terms[Math.round((t-3)*2)%4],basisAvailable:()=>false,batchReason:()=>''}
  const section=core.slice(core.indexOf('function offering13('),core.indexOf('function enrollmentKey13('))
  const helper=road.slice(road.indexOf('function termCatalog39('),road.indexOf('const legacyAddResults31'))
  const page=runInNewContext(section+'\nconst pageSize39=30;\n'+helper+'\npage39',env)
- const x={p,query:'',term:null,page:0,cache:new Map()}
- const codes=(t,q='')=>Array.from(page(x,t,q).rows,r=>r.c.id).sort()
+ const engine={available:[3,3.5,4,4.5,5],blank:p,planOf:()=>p,reason:()=>'',load:()=>({credits:0,count:0}),
+  choices:t=>C.filter(c=>env.offered39(c,p,'all',env.termCatalog39(t))).map(c=>({code:c.id,name:c.name,term:t,category:'교필',cr:3}))}
+ const x={v:{engine,rows:[],s:{}},selected,term:null,page:0}
+ const codes=(t,q='')=>Array.from(page(x,t,q,'').rows,r=>r.code).sort()
  assert.deepEqual(codes(3),['BOTH','DIFFERENT','SPRING'])
- batchSelected.add('SPRING');batchSelected.add('BOTH')
+ for(const row of x.visible)if(['SPRING','BOTH'].includes(row.code))selected.set(row.code,row)
  x.page=4
- assert.deepEqual(codes(4),['BOTH','FALL'])
- assert.deepEqual([...batchSelected],['BOTH'])
+ assert.deepEqual(codes(4),['FALL'])
+ assert.deepEqual([...selected.keys()],['BOTH'])
+ assert.equal(selected.get('BOTH').term,4)
  assert.deepEqual(codes(4,'spring'),[])
  assert.deepEqual(codes(3.5),['SUMMER'])
- assert.equal(batchSelected.size,0)
+ assert.equal(selected.size,0)
  assert.deepEqual(codes(4.5),['WINTER'])
  assert.deepEqual(codes(4.5,'summer'),[])
  assert.deepEqual(codes(5),['BOTH','DIFFERENT','SPRING'])
@@ -98,6 +120,25 @@ test('로드맵은 교과목 검색과 페이지 계산 전에 네 학기를 구
  assert.deepEqual(codes(5),['NEXT'])
 })
 
+test('기존 계획 선택 두 곳에서만 현재 계획 이름을 표시하고 탭과 대표 계획을 유지한다',()=>{
+ const w=files['src/workspace.js']
+ const state={active:'one',representative:'one',plans:[{id:'one',name:'첫 로드맵'},{id:'two',name:'비교 <설계>'}]}
+ const ctx={state,plan:()=>state.plans.find(p=>p.id===state.active),esc:s=>s.replaceAll('<','&lt;'),save(){},render(){},navigate:id=>ctx.target=id}
+ runInNewContext(w.slice(w.indexOf('function planChoice100()'),w.indexOf('const currentLine=')),ctx)
+ assert.match(ctx.planChoice100(),/value="one" selected>첫 로드맵 · 대표/)
+ assert.equal((w.match(/planChoice100\(\)/g)||[]).length,2)
+ assert.equal((home.match(/planChoice100\(\)/g)||[]).length,1)
+ const handle=core.slice(core.indexOf("if(id==='planselect')"),core.indexOf("else if(id==='recterm')",core.indexOf("if(id==='planselect')")))
+ const choose=runInNewContext("(e=>{const id='planselect';"+handle+"})",ctx)
+ choose({target:{value:'two'}})
+ assert.equal(state.active,'two')
+ assert.equal(state.representative,'one')
+ assert.equal(ctx.target,undefined)
+ assert.match(ctx.planChoice100(),/value="two" selected>비교 &lt;설계>/)
+ choose({target:{value:''}})
+ assert.equal(ctx.target,'saved')
+ assert.equal(state.active,'two')
+})
 test('기존 활동 추가는 실제로 선택할 수 있는 활동이 있을 때만 표시한다',()=>{
  const ui=files['src/program-ui.js']
  const ctx={C:[{id:'course',cr:3},{id:'official',cr:0}],PROGRAM_BY_ID:{official:{}},btn:s=>s,
