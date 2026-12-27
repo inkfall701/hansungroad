@@ -1,5 +1,6 @@
 import {readFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
+import {startRegistrar} from './registrar-source.mjs'
 import {jobs} from './guide.mjs'
 import {indexHandbooks,departmentalNotes,enrollmentNotes} from './handbooks.mjs'
 
@@ -225,7 +226,9 @@ export async function syncEvidence(tx,items){
  return {revision:data.revision,...data.counts}
 }
 export function mountEvidence(api,db,items){
- const {revision}=buildEvidence(items)
+ const base=buildEvidence(items),revision=base.revision
+ const registrar=startRegistrar(db,base)
+ api.get('/api/v1/public/academics/registrar-status',(_,res)=>res.set('Cache-Control','no-store').json(registrar.status()))
  let shared
  api.get('/api/v1/public/academics/evidence',async(req,res)=>{
   try{
@@ -233,10 +236,10 @@ export function mountEvidence(api,db,items){
     if(r?.data?.revision!==revision)throw Error('Unknown revision')
     return r.data
    })
-   const data=await shared
-   const payload=req.query?.summary==='1'?{revision,asOf,counts:data.counts,scope}:
-    req.query?.sections==='1'?{revision,year:data.year,sections:data.sections,instructorsAsOf:data.instructorsAsOf}:data
-   res.set('Cache-Control','public, max-age=120').json(payload)
+   const data=await registrar.read(await shared)
+   const payload=req.query?.summary==='1'?{revision:data.revision,asOf,counts:data.counts,scope}:
+    req.query?.sections==='1'?{revision:data.revision,year:data.year,sections:data.sections,instructorsAsOf:data.instructorsAsOf}:data
+   res.set('Cache-Control','public, max-age=60').json(payload)
   }catch{shared=null;res.status(503).json({error:'이 버전의 학사 자료를 검증하는 중입니다.'})}
  })
 }

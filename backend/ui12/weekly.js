@@ -38,14 +38,16 @@ const openCourse58=(()=>{
   const enrolled=term===state.profile.current&&status(course)==='doing'
   const rows=options.map(opt=>schoolRow39(key,opt,term))
   const match=stored?.source==='school'?rows.findIndex(row=>row&&row.section===stored.section&&row.mode===stored.mode):-1
-  const index=(enrolled||stored)&&rows.length===1?0:match
+  const reselect=!!(stored?.source==='school'&&options.length&&match<0&&
+   !options.some(s=>s.mode===stored.mode&&s.section===stored.section))
+  const index=!reselect&&(enrolled||stored)&&rows.length===1?0:match
   let row=rows[index]
   // Keep old selections usable offline. Never use a cached time in place of
   // a published section. If the section has changed, let the student reselect.
   if(!row&&stored?.source==='school'&&(evidenceFailed||!sameOrigin()||evidence&&evidence.year!==key.year))
    row={...stored,...termRange39(term)}
   if(!row&&stored?.source==='manual'&&!enrolled&&!options.length)row=stored
-  return {course,key,stored,enrolled,options,rows,index,row}
+  return {course,key,stored,enrolled,options,rows,index,row,reselect}
  }
  function view29(){
   const p=plan(),saved=saved29()||blank(),byKey=new Map(saved.classes.map(c=>[classKey29(c),c]))
@@ -115,7 +117,7 @@ const openCourse58=(()=>{
  function sectionControl39(info){
   const {course,key,options,rows,index,row}=info,name=catalog[course.code].name
   const label=(s,i)=>[s.mode,s.section+'분반',rows[i]?sectionSummary39(rows[i]):'시간 미정'].filter(Boolean).join(' · ')
-  if(options.length>1&&rows.some(Boolean)){
+  if((options.length>1||info.reselect)&&rows.some(Boolean)){
    return '<select data-enroll39="'+h(classKey29(key))+'" aria-label="'+h(name)+' 분반">'+
     (index<0?'<option value="" disabled selected>분반 선택</option>':'')+
     options.map((s,i)=>rows[i]?opt29(i,label(s,i),index===i):'<option disabled>'+h(label(s,i))+'</option>').join('')+'</select>'
@@ -135,8 +137,9 @@ const openCourse58=(()=>{
     (row?btn29('상세','class-info','w29-link','data-key29="'+h(classKey29(key))+'" aria-label="'+h(name)+' 수업 정보"'):'')+'</div>'
   }).join('')
   const loading=!evidence&&sameOrigin()&&!evidenceFailed
-  const hint=v.enrolled.some(x=>x.options.length>1)?'분반을 고르면 종정시 시간표가 자동으로 반영돼요.':'종정시 분반 시간표를 자동으로 반영해요.'
-  const missingSections=v.enrolled.filter(x=>!x.row&&x.rows.length>1&&x.rows.some(Boolean)).length
+  const hint=v.enrolled.some(x=>x.reselect)?'기존 분반이 없어졌어요. 변경된 분반을 확인해 주세요.':
+   v.enrolled.some(x=>x.options.length>1)?'분반을 고르면 종정시 시간표가 자동으로 반영돼요.':'종정시 분반 시간표를 자동으로 반영해요.'
+  const missingSections=v.enrolled.filter(x=>!x.row&&(x.rows.length>1||x.reselect)&&x.rows.some(Boolean)).length
   const summary=loading?'학교 시간표 확인 중':evidenceFailed?'학교 시간표 연결 실패':selected+'개 반영'+(missingSections?' · '+missingSections+'개 분반 선택 필요':'')
   return '<details class="enroll39"'+(expanded?' open':'')+'><summary><strong>수강 중인 과목 '+v.enrolled.length+'개</strong> <span>'+summary+'</span></summary>'+
    '<div class="enroll-caption39">'+h(calendarLabel(t))+' '+(range?period39(range):'')+' · '+hint+
@@ -268,8 +271,8 @@ const openCourse58=(()=>{
  function sectionSelect29(form){
   const ctx=classContext29(form);if(!ctx)return
   const {stored,enrolled,key,rows}=ctx
-  const row=ctx.row||(!enrolled&&rows.length===1?rows[0]:null)
-  const canAdd=!enrolled&&rows.length===1&&rows[0]&&ctx.index<0
+  const row=ctx.row||(!ctx.reselect&&!enrolled&&rows.length===1?rows[0]:null)
+  const canAdd=!ctx.reselect&&!enrolled&&rows.length===1&&rows[0]&&ctx.index<0
   const summary=row?'<p class="w29-preview">'+h(period39(row))+(row.source==='school'?' · 종정시 기준':'')+
    '<br>'+h(sectionSummary39(row))+'</p>':''
   const choices=rows.length>1||!row?sectionControl39(ctx):'<b>'+h(row.source==='school'?row.mode+' '+row.section+'분반':'이전 저장 내역')+'</b>'
@@ -281,13 +284,22 @@ const openCourse58=(()=>{
     row?btn29('수업 주 보기','course-week','btn primary sm'):'')+
    (stored&&!enrolled?btn29('시간표에서 제외','delete-class'):'')+'</div>'
  }
- function loadEvidence29(){
-  if(evidence||evidenceLoad||!sameOrigin())return evidenceLoad
+ let lastAttempt59=0
+ function loadEvidence29(force=false){
+  if(evidenceLoad||!sameOrigin()||(!force&&lastAttempt59&&Date.now()-lastAttempt59<300000))return evidenceLoad
+  lastAttempt59=Date.now()
+  const previous=evidence?.revision
   evidenceFailed=false
   evidenceLoad=fetch('/api/v1/public/academics/evidence?sections=1',{credentials:'omit'}).then(r=>{if(!r.ok)throw Error('evidence');return r.json()}).then(d=>{
    if(!Number.isInteger(d.year)||!d.sections||typeof d.sections!=='object')throw Error('format')
    evidence=d
-  }).catch(()=>{evidenceFailed=true}).finally(()=>{evidenceLoad=null;const form=document.getElementById('week-class29');if(form?.elements?.code)sectionSelect29(form);paint29()})
+  }).catch(()=>{evidenceFailed=true}).finally(()=>{
+   evidenceLoad=null
+   if(!force&&previous&&previous===evidence?.revision&&!evidenceFailed)return
+   const form=document.getElementById('week-class29')
+   if(form?.elements?.code)sectionSelect29(form)
+   paint29()
+  })
   return evidenceLoad
  }
  function classByKey58(id){
@@ -312,7 +324,7 @@ const openCourse58=(()=>{
  }
  function schedule58(p,entry){
   const key=keyFor29(p,entry),saved=saved29()?.classes.find(c=>classKey29(c)===classKey29(key))
-  const {options,rows,index,row}=courseInfo39(p,entry,saved)
+  const {options,rows,index,row,reselect}=courseInfo39(p,entry,saved)
   const note=str=>'<div class="w58-source">'+h(str)+'</div>'
   const fold=(mode,section,body)=>'<details class="w58-choices"><summary>분반별 수업 정보'+
    (section?' · '+h([mode,section+'분반'].filter(Boolean).join(' ')):'')+'</summary><div>'+body+'</div></details>'
@@ -321,12 +333,14 @@ const openCourse58=(()=>{
    if(!evidence&&!evidenceFailed&&sameOrigin())return note('종정시 분반 자료 불러오는 중…')
    return note(evidence?'해당 학기의 분반 자료가 없어요.':'종정시 분반 자료를 불러오지 못했어요.')
   }
-  const i=options.length===1?0:index
+  const i=options.length===1&&!reselect?0:index
   const sectionAt=j=>meetingRows58(rows[j]||{...key,source:'school',mode:options[j].mode,section:options[j].section,raw:options[j].time},options[j])
-  const stamp=evidence.instructorsAsOf?' · '+evidence.instructorsAsOf.replaceAll('-','.')+' 확인':''
+  const verified=options[i]?.verifiedOn||evidence.instructorsAsOf
+  const stamp=verified?' · '+verified.replaceAll('-','.')+' 확인':''
   if(i>=0)return fold(options[i].mode,options[i].section,sectionAt(i)+note((rows[i]?period39(rows[i])+' · ':'')+'종정시 기준'+stamp))
   return '<details class="w58-choices"><summary>분반별 수업 정보 '+options.length+'개</summary>'+
-   options.map((_,j)=>'<div>'+sectionAt(j)+'</div>').join('')+'</details>'+note('수강 분반 미확인 · 종정시 기준'+stamp)
+   options.map((s,j)=>'<div>'+sectionAt(j)+(s.verifiedOn?note(s.verifiedOn.replaceAll('-','.')+' 확인'):'')+'</div>').join('')+'</details>'+
+   note((reselect?'기존 분반 변경 · 재선택 필요':'수강 분반 미확인')+' · 종정시 기준'+(options.some(s=>s.verifiedOn)?'':stamp))
  }
  function showCourse58(entry,{track,actions,fromWeek=false}={}){
   const original=catalog[entry.code]
@@ -352,7 +366,10 @@ const openCourse58=(()=>{
   showModal(c.name,courseDetails55({...c,progress},p,m,track,schedule,actions))
   const box=document.getElementById('course-schedule58')
   if(box&&pending)pending.then(()=>{
-   if(box===document.getElementById('course-schedule58')&&plan().id===p.id)box.innerHTML=schedule58(p,course)
+   if(box!==document.getElementById('course-schedule58')||plan().id!==p.id)return
+   const wasOpen=box.querySelector('details')?.open
+   box.innerHTML=schedule58(p,course)
+   if(wasOpen&&box.querySelector('details'))box.querySelector('details').open=true
   })
  }
  function classDialog29(t=state.profile.current,code=''){
@@ -413,7 +430,7 @@ const openCourse58=(()=>{
   const a=b.dataset.w29
   if(a==='prev'||a==='next'){const n=shiftDay29(week29(),a==='prev'?-7:7);if(validDate29(n)&&n>='1901-01-01'&&n<='2199-12-31'){chosenWeek=n;paint29()}}
   else if(a==='today'){chosenWeek=null;paint29()}
-  else if(a==='retry'){loadEvidence29();paint29()}
+  else if(a==='retry'){loadEvidence29(true);paint29()}
   else if(a==='termweek'){const r=termRange39(state.profile.current);if(r){showWeek39(r);paint29()}}
   else if(a==='class')classDialog29(Number(b.dataset.term29))
   else if(a==='event')eventDialog29()
@@ -473,7 +490,12 @@ const openCourse58=(()=>{
   }
  })
  // Only the open timetable is refreshed; previous-week navigation is never overwritten.
- function tick29(){if(!state.setupDone||page!=='timetable'||document.hidden)return;if(!chosenWeek&&shownWeek!==monday29(today29()))paint29();void refreshFeed29()}
+ function tick29(){
+  if(!state.setupDone||page!=='timetable'||document.hidden)return
+  if(!chosenWeek&&shownWeek!==monday29(today29()))paint29()
+  if(evidence||evidenceFailed)void loadEvidence29()
+  void refreshFeed29()
+ }
  document.addEventListener('visibilitychange',tick29)
  if(sameOrigin())setInterval(tick29,60000)
  if(page==='timetable')render()
