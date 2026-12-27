@@ -181,7 +181,7 @@ test('세부 부족분이 합계보다 크거나 판정이 보류된 경우 전�
  assert.match(met.track1.summary,/전필 6학점/)
  assert.doesNotMatch(met.track1.summary,/전선|0학점 부족/)
  const unknown=gradGaps62(checks,[['track1',21,24,39,true]])
- assert.match(unknown.track1.body,/확인 필요/)
+ assert.match(unknown.track1.body,/<strong class="field-review62">확인 필요<\/strong>/)
  assert.doesNotMatch(unknown.track1.body,/\d+학점 부족|NaN|전필 6학점/)
 })
 test('종정시 교양 편성 일선만 교양에 반영하고 타 트랙·실습·다른 학기는 구분한다',()=>{
@@ -227,6 +227,8 @@ test('겨울 수강 6학점은 총량에 한 번 반영하고 타 트랙 일선�
  assert.deepEqual([row.electiveReview.available,row.electiveReview.possible,row.status,row.expected,row.short],[6,3,'일선 인정 확인',28,3])
  const panel=gradParts51().summary18(a,{unknown:true})
  assert.match(panel,/인정 시 31 \/ 31학점/)
+ // The global .pending class paints a gray chart segment behind the text.
+ assert.match(panel,/교양 자율선택<\/span><strong class="field-review62">3학점 인정 확인<\/strong>/)
  assert.match(panel,/실전형 AI 활용 3학점.*AI응용 창업 프로젝트 3학점/)
  assert.match(panel,/미인정 시 3학점 부족/)
  assert.equal(after(10,12).rows[0].electiveReview.possible,3)

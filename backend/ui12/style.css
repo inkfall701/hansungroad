@@ -197,7 +197,7 @@
 .field62 small{flex-basis:100%;font-weight:400;word-break:keep-all}
 .field62 .lack{color:#994408}
 .field62 .met{color:#087261}
-.field62 .pending{color:#526581}
+.field62 .field-review62{color:#526581}
 .checks53 li.note62{grid-column:1/-1;background:none;border:none;padding:2px 0;font-size:12px}
 .review-jump51{display:block;border:0;background:none;padding:10px 0 0;color:#175ba6;font:inherit;font-size:13px;font-weight:650;cursor:pointer}
 .review-jump51:hover{text-decoration:underline}
