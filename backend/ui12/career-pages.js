@@ -97,7 +97,8 @@ function saveCareer68(p,choice){
  const isMain=p===representative68()
  p.aim=chosen.aim
  const ai=selectedCareer69(p,chosen,true)
- p.career68={area:selected,route:choice.route,...(ai?{ai}:{})}
+ const {kind98,area2,goal2}=p.career68||{}
+ p.career68={area:selected,route:choice.route,...(kind98?{kind98,area2,goal2}:{}),...(ai?{ai}:{})}
  draftCareer69.delete(p)
  if(isMain){state.profile.goal=chosen.aim;delete state.drafts.goal}
  delete state.drafts['career68:'+p.id]

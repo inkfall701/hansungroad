@@ -1,6 +1,8 @@
 // Standalone draft editor. Never bind form fields to the current plan.
 const drafts=new WeakMap(),topicCache=new Map(),skills=new Map()
 let model,view
+// Reuse the same job-specific skills for live external announcements.
+if(careerFeed69)careerFeed69.rolePattern=(area,goal)=>careers89[area]?.find(r=>r[0]===goal)?.[2]
 function focus87(s,tracks){
  const [key,title,pattern]=area68(s.goal,tracks,[],s.area)
  return {key,title,pattern,role:role89(s)[2]}
@@ -79,7 +81,12 @@ function engine98(original,tracks){
   const cal=calendar(t),r=record12(c.id)
   if(!r||!offered39(c,q,'all',cal))return null
   const {parts}=offering13(r,cal.catalogYear,cal.term)
-  const {hit,free,majors}=placement93(parts,q.tracks,yearOf(studyAt(q,t)))
+  // Check this semester's actual sections before resolving shared courses.
+  // Level zero has no published year. Earlier levels may have returning students.
+  const year=yearOf(studyAt(q,t))
+  const eligible=parts.filter(a=>!a.level||a.level<=year)
+  if(!parts.length&&r.level>year)return null
+  const {hit,free,majors}=placement93(eligible,q.tracks,year)
   if(parts.length&&!hit&&!free)return null
   const track=hit?.track||(!parts.length&&c.tracks.find(t=>q.tracks.includes(t)))||''
   const assignments=majors
@@ -151,8 +158,8 @@ function activities(v,kind,all=false){
   return result.sort((a,b)=>b.score-a.score)
  }
  if(!careerFeed69)return []
- return careerFeed69.ranked17(q,careerFeed69.outsideRows17(q)).map(({id,name,url,org,end,why,score})=>
-  ({kind,id,name,url,org,term,why:(why?why+' · ':'')+end.slice(0,10)+' 마감',category:org,score,cr:0}))
+ return careerFeed69.ranked17(q,careerFeed69.outsideRows17(q)).map(({id,name,url,org,end,why,score,featured})=>
+  ({kind,id,name,url,org,term,featured,matchReason:featured?why:'',why:(why?why+' · ':'')+end.slice(0,10)+' 마감',category:org,score,cr:0}))
 }
 const kinds=[['course','과목'],['program','비교과'],['outside','교외활동']]
 const label87=k=>kinds.find(x=>x[0]===k)?.[1]||''
@@ -210,6 +217,21 @@ function controls(v){
   ${trial?'<small class="trial87">체험 모드 · 새로고침하면 초기화돼요.</small>':''}
  </section>`
 }
+function courseGroups99(v){
+ const core=rules12(v.engine.blank).core98
+ return [['',core?'전공·교필·핵심역량':'전공·교필·선필교'],
+  ...v.engine.blank.tracks.filter(Boolean).map(k=>[k,k]),
+  ...(core?[['core','핵심역량']]:[]),['교필','교필 · 교양필수'],['선필교','선필교 · 선택필수교양'],
+  ['일교','일교 · 일반교양'],['일선','일선 · 일반선택'],['all','전체 과목']]
+}
+function inGroup99(r,group,core){
+ if(group==='all')return true
+ if(r.track)return !group||r.track===group
+ const category=({일반교양:'일교',교양:'일교',일반선택:'일선'})[r.category]||r.category
+ if(group==='core')return core?.includes(r.code)
+ if(group)return category===group
+ return category==='교필'||(core?core.includes(r.code):category==='선필교')
+}
 function find87(v){
  const courses=v.kind==='course'
  const cal=v.term&&v.calendar(v.term)
@@ -218,48 +240,61 @@ function find87(v){
    <select id="term87" aria-label="배치 학기">${options87(selected87(v),v.term)}</select></div>
   <div class="search87">
    <input id="find87" type="search" placeholder="${courses?'과목명 또는 학수번호 검색':'활동명 또는 기관 검색'}" aria-label="${label87(v.kind)} 검색" value="${esc(v.query)}">
-   ${courses?`<select id="group87" aria-label="과목 구분">${options87([['','전체 과목'],...v.engine.blank.tracks.filter(Boolean).map(k=>[k,k]),['general','교양·일선']],v.category)}</select>`:''}
+   ${courses?`<select id="group87" aria-label="과목 구분">${options87(courseGroups99(v),v.category)}</select>`:''}
   </div>
-  <div class="source87">${courses&&cal?.catalogYear?cal.catalogYear+'년 '+short87(v.term).split(' · ')[1]+(cal.year>cal.catalogYear?' 참고 · 개설 미확정':' 개설 자료'):courses?'개설 자료 없음':v.kind==='program'?'이 학기에 참여할 수 있는 교내 모집 공고':'모집 중인 교외활동 · 참여 학기는 직접 선택하세요.'}</div>
+  <div class="source87">${courses&&cal?.catalogYear?termName(studyAt(v.engine.blank,v.term))+' · '+cal.catalogYear+'년 '+short87(v.term).split(' · ')[1]+(cal.year>cal.catalogYear?' 참고 · 개설 미확정':' 개설 자료'):courses?'개설 자료 없음':v.kind==='program'?'이 학기에 참여할 수 있는 교내 모집 공고':'모집 중인 교외활동 · 참여 학기는 직접 선택하세요.'}</div>
   <div id="results87">${results87(v)}</div>
  </section>`
 }
 function title93(x,source,index){
  return x.kind==='course'?`<button type="button" class="course93" aria-haspopup="dialog" data-make="${source}" data-value="${index}">${esc(x.name)}</button>`:esc(x.name)
 }
+// Filter once per draft/term, before search and pagination. Recheck on add.
+function availableCourses99(v){
+ const {engine,rows,s,term}=v
+ const used=engine.load(term,rows),remaining=termLimitHEXA(term)-used.credits
+ if(remaining<=0||term%1&&used.count>=2)return []
+ const q=engine.planOf(rows,s),before=audit(q)
+ return engine.choices(term,rows,s,v.mode==='ai').filter(r=>
+  r.cr<=remaining&&!batchReason(catalog[r.code],q,term,before))
+}
 function results87(v){
  if(!v.term)return '<p class="empty87">계획 가능한 학기가 없어요.</p>'
  const key=v.query.trim().toLowerCase()
  const course=v.kind==='course'
- if(!v.pool||!course)v.pool=course?v.engine.choices(v.term,v.rows,v.s,v.mode==='ai'):activities(v,v.kind)
+ if(!v.pool||!course)v.pool=course?availableCourses99(v):activities(v,v.kind)
  const pool=course&&v.category&&v.engine.blank.tracks.includes(v.category)?v.pool.map(r=>{
   const a=r.assignments?.find(x=>x.track===v.category)
   return a?{...r,...a}:r
  }):v.pool
- const matches=pool.filter(r=>(!course||!v.category||(v.category==='general'?!r.track:r.track===v.category))&&
+ const core=course&&rules12(v.engine.blank).core98
+ const matches=pool.filter(r=>(!course||inGroup99(r,v.category,core))&&
   [r.name,r.code,r.org,r.category].some(x=>x?.toLowerCase().includes(key)))
  const size=4
  if(v.offset>=matches.length)v.offset=0
  v.list=matches.slice(v.offset,v.offset+size)
- if(!matches.length)return `<div class="empty87">${key||v.category?'일치하는 결과가 없어요. 검색어나 필터를 바꿔 보세요.':course?'이 학기에 더 담을 수 있는 과목이 없어요. 다른 학기를 선택해 보세요.':v.kind==='program'?'선택한 학기에 모집 중인 비교과 활동이 없어요.':'현재 담을 수 있는 교외활동 공고가 없어요.'}</div>`
- const load=v.engine.load(v.term,v.rows)
- const full=course&&(load.credits>=termLimitHEXA(v.term)||v.term%1&&load.count>=2)
+ if(!matches.length&&course&&!pool.length){
+  const used=v.engine.load(v.term,v.rows)
+  const full=used.credits>=termLimitHEXA(v.term)||v.term%1&&used.count>=2
+  return '<div class="empty87">'+(full?'이 학기의 수강 한도에 도달했어요.':'이 학년과 학기에 더 담을 수 있는 과목이 없어요.')+'</div>'
+ }
+ if(!matches.length)return `<div class="empty87">${key||v.category?'일치하는 결과가 없어요. 검색어나 필터를 바꿔 보세요.':course?'전공과 필수 교양 중 담을 수 있는 과목이 없어요. 일교·일선은 과목 구분에서 선택해 주세요.':v.kind==='program'?'선택한 학기에 모집 중인 비교과 활동이 없어요.':'현재 담을 수 있는 교외활동 공고가 없어요.'}</div>`
  return v.list.map((x,i)=>{
-  const why=course?(full?'학기 수강 한도 도달':v.engine.reason(catalog[x.code],v.term,v.rows,v.s)):''
   const info=course?[x.code,x.track,x.category,x.cr+'학점',levelText93(x.level,yearOf(studyAt(v.engine.blank,v.term)),x.code,v.term),x.recent,v.mode==='ai'&&x.why!==x.track&&x.why!==x.category?x.why:'']:[x.category,x.why]
   const title=x.kind==='outside'?`<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.name)} ↗</a>`:title93(x,'courseResult',i)
-  return `<div class="result87"><div><strong>${title}</strong><small>${esc(info.filter(Boolean).join(' · '))}</small>${why?'<small>'+esc(why)+'</small>':''}</div>
-   <button type="button" data-make="add" data-value="${i}" aria-label="${esc(x.name)} 담기" ${why?'disabled':''}>＋ 담기</button></div>`
+  return `<div class="result87"><div><strong>${title}</strong><small>${esc(info.filter(Boolean).join(' · '))}</small></div>
+   <button type="button" data-make="add" data-value="${i}" aria-label="${esc(x.name)} 담기">＋ 담기</button></div>`
  }).join('')+`<div class="page87"><span>${v.offset+1}–${v.offset+v.list.length} / ${matches.length}개</span><button type="button" aria-label="이전 목록" data-make="prev" ${!v.offset?'disabled':''}>‹</button><button type="button" aria-label="다음 목록" data-make="next" ${v.offset+size>=matches.length?'disabled':''}>›</button></div>`
 }
 function opportunities87(v){
  if(v.mode!=='ai'||!v.rows.some(x=>x.auto)||!v.term)return ''
  const campus=activities(v,'program',true).find(x=>x.score>0)
- const other=activities(v,'outside').find(x=>x.score>0)
- v.suggestions=[campus,other].filter(Boolean)
+ const outside=activities(v,'outside').filter(x=>x.score>0)
+ const featured=outside.filter(x=>x.featured)
+ v.suggestions=[campus,...(featured.length?featured:outside.slice(0,1))].filter(Boolean)
  if(!v.suggestions.length)return ''
  return '<div class="opportunities87"><strong>함께 보면 좋은 활동</strong>'+v.suggestions.map((x,i)=>
-  `<button type="button" data-make="suggestion" data-value="${i}"><span>${label87(x.kind)}</span>${esc(x.name)} →</button>`).join('')+'</div>'
+  `<button type="button" data-make="suggestion" data-value="${i}"><span>${label87(x.kind)}</span><span>${esc(x.name)} →${x.matchReason?'<small>'+esc(x.matchReason)+'</small>':''}</span></button>`).join('')+'</div>'
 }
 function board87(v){
  const {engine,rows,term}=v

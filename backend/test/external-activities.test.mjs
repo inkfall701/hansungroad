@@ -70,6 +70,28 @@ test('진로와 학기에 맞는 실공고를 3개씩 보여 주고 닫으면 �
  assert.ok(!ctx.ranked17(p,[{name:first.name}]).some(x=>x.id===first.id))
  assert.equal(ctx.ranked17(p,[],seed,deadline('2027-03-01')).length,0)
 })
+test('서로 다른 희망 직무에 맞는 공고를 하나씩 우선 노출하고 공동 공고와 중복·제한을 처리한다',()=>{
+ const {p,ctx}=view()
+ p.aim='반도체 엔지니어'
+ p.tracks=['전자','시각디자인']
+ p.career68={area:'circuit',kind98:'split',area2:'design',goal2:'UX 디자이너'}
+ p.job35='회계'
+ const make=(name,i)=>({name,id:'HS'+(100+i),type:'공모전',end:'2027-01-02',
+  url:'https://career.hansung.ac.kr/ko/recruitment/activity/contest/view/'+(100+i)})
+ const rows=['반도체 과정','반도체 프로젝트','UX 공모전','반도체 UX 공모전','회계 공모전'].map(make)
+ const ranked=(list,records=[])=>Array.from(ctx.ranked17(p,records,{rows:list}))
+ const rankedList=ranked([...rows.slice(0,3),rows[4]])
+ assert.deepEqual(rankedList.map(x=>x.name),['반도체 과정','UX 공모전','반도체 프로젝트'])
+ assert.equal(rankedList[0].why,'1트랙 반도체 엔지니어')
+ assert.equal(rankedList[1].why,'2트랙 UX 디자이너')
+ const joint=ranked([...rows,rows[3]])
+ assert.deepEqual(joint.filter(x=>x.featured).map(x=>x.why),['1트랙 반도체 엔지니어 · 2트랙 UX 디자이너'])
+ assert.equal(joint.filter(x=>x.id===rows[3].id).length,1)
+ assert.deepEqual(ranked([rows[0],rows[2],{...rows[3],minStudy:7},{...rows[1],end:'2025-01-01'},
+  {...rows[4],url:'https://example.com/'}],[{name:'옛 제목',externalId:rows[2].id}]).map(x=>x.id),[rows[0].id])
+ p.career68.kind98='same'
+ assert.ok(ranked(rows).every(x=>!x.why.includes('2트랙')))
+})
 test('교외활동을 선택한 계획과 학기에만 저장하고 이수내역, 포인트 및 교과목은 변경하지 않는다',()=>{
  const {p,state,ctx,click,submit,modal,writes}=view(),ref='BDAI2027'
  const before=structuredClone(state)
