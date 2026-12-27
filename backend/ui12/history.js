@@ -87,6 +87,71 @@ function transcriptOffering57(c){
 function courseField58(label,value){
  return `<div class="listrow"><span>${esc(label)}</span><b>${esc(String(value))}</b></div>`
 }
+// Section-specific notices apply only to the published semester and course codes.
+function sectionBand93(code,year,term){
+ if(year!==2026)return ''
+ if(term==='SPRING'&&/^(GEN092[456]|REQ0(31|42)[1-3])$/.test(code))return '1학년반 · 2~4학년 재학생반'
+ if(term==='FALL'&&(code==='GEN0925'||/^REQ0(31|42)[1-3]$/.test(code)))return '1학년반 · 재학생반'
+ return ''
+}
+function registrationNote93(code,year,term){
+ if(year===2026&&term==='SPRING'&&sectionBand93(code,year,term)){
+  const section=code==='GEN0926'?'9':'7'
+  return '<p>2026년 1학기 · 2~4학년 재학생은 '+section+'분반을 확인하세요. <a href="https://www.hansung.ac.kr/bbs/hansung/143/80918/download.do" target="_blank" rel="noopener noreferrer">학교 시간표 ↗</a></p>'
+ }
+ if(year!==2026||term!=='FALL')return ''
+ let text,url
+ if(code==='GEN0925'||/^REQ0(31|42)[1-3]$/.test(code)){
+  text='1학년 외에는 재학생반이 원칙이에요. 졸업에 꼭 필요한 4학년·초과학기생은 1학년 분반 서면신청 조건을 확인하세요.'
+  url='https://www.hansung.ac.kr/bbs/hansung/2150/223898/artclView.do'
+ }else{
+  const lower=['Y040001','Y040004','Y040005'].includes(code)
+  if(!lower&&!['Y040010','Y040011','Y040012','Y040013','Y040014','Y040015'].includes(code))return ''
+  text='융합보안학과 '+(code==='Y040014'?'A·B':'A')+'분반은 '+(lower?'2~4':'3~4')+'학년의 경우 정정 기간 또는 서면으로만 신청할 수 있어요.'
+  url='https://www.hansung.ac.kr/bbs/CreCon/1951/224319/artclView.do'
+ }
+ return '<p>2026년 2학기 · '+text+' <a href="'+url+'" target="_blank" rel="noopener noreferrer">학교 안내 ↗</a></p>'
+}
+function courseLevels93(c,focus){
+ const r=record12(c.id),t=c.progress.term
+ const termName={SPRING:'1학기',SUMMER:'여름 계절학기',FALL:'2학기',WINTER:'겨울 계절학기'}
+ const dated=Number.isFinite(t)&&Number.isInteger(state.timelineBase)
+ const term=dated?term12(t):null,year=dated?year12(t):null
+ const rows=(r?.assignments||[]).map(a=>({...a,year:a.catalogYear??a.year??r.catalogYear}))
+  .concat(r?.past||[]).filter(a=>a.active&&a.scheduled!==false&&(!term||term===a.term))
+ // Look up a completed attempt in its own year. Only a future plan can use a reference year.
+ const ref=dated&&year>r?.catalogYear?r.catalogYear:year
+ const source=ref??rows.reduce((max,a)=>Math.max(max,a.year),0)
+ const byYear=rows.filter(a=>a.year===source)
+ const own=focus?byYear.filter(a=>a.track===focus):[]
+ const selected=own.length?own:byYear
+ const levels=list=>[...new Set(list.map(a=>a.level).filter(n=>Number.isInteger(n)&&n>=1&&n<=5))].sort()
+ const grades=levels(selected)
+ if(!grades.length&&!rows.length&&!r?.assignments&&!r?.past&&!r?.legacy&&!r?.demo&&r?.level>0&&(!dated||source===r.catalogYear))grades.push(r.level)
+ const band=sectionBand93(c.id,year??source,term)
+ const label=band||(grades.length?grades.join('·')+'학년':'확인 필요')
+ const scope=[source?source+'년':'',termName[term],own.length?focus:''].filter(Boolean).join(' ')
+ const basis=scope+(year&&source!==year?' 편성 참고 · 해당 연도 미확정':' 편성 기준')
+ let variants=''
+ if(new Set(byYear.map(a=>a.level||0)).size>1){
+  const groups=new Map()
+  for(const a of byYear){
+   const group=[termName[a.term],a.track||a.department||'공통'].filter(Boolean).join(' · ')
+   if(!groups.has(group))groups.set(group,[])
+   groups.get(group).push(a)
+  }
+  variants='<details><summary>학기·소속별 편성 학년</summary>'+[...groups].map(([key,items])=>{
+   const years=levels(items)
+   return '<div>'+esc(key)+' · '+(years.length?years.join('·')+'학년':'확인 필요')+'</div>'
+  }).join('')+'</details>'
+ }
+ const note=term?registrationNote93(c.id,year,term):
+  [...new Set(byYear.map(a=>a.term))].map(k=>registrationNote93(c.id,source,k)).join('')
+ return `<section class="level93" aria-label="수강 대상 학년">
+  <div class="listrow"><span>수강 대상 학년</span><b>${label}</b></div>
+  <small>${esc(band?scope+' 분반 기준':grades.length?basis:note?'아래 학기별 안내를 확인하세요.':'학년 정보가 명시되지 않았어요.')} 분반별 수강 조건은 종합정보시스템에서 확인하세요.</small>
+  ${variants}${note}</section>`
+}
 function courseDetails55(c,p,m,track,schedule='',actions){
  const s=c.progress,pass=m.audit.done.get(c.id),done=pass?.term===s.term?pass:null
  const attempts=state.history.filter(h=>h.code===c.id).sort((a,b)=>b.term-a.term)
@@ -99,8 +164,8 @@ function courseDetails55(c,p,m,track,schedule='',actions){
   field('기본 이수구분',c.base),field('내 계획 인정 구분',category),
   field('인정 트랙',c.tracks.map(t=>trackNames[t]||t).join(', ')||'공통 / 해당 없음')]
  if(matches.length>1)fields.push(field('배정 트랙',own||'배정 확인 필요'))
- fields.push(field('개설 학기',transcriptOffering57(c)),field('선수과목',c.pre?.map(id=>catalog[id]?.name||id).join(', ')||'없음'))
- if(Number.isFinite(s.term))fields.push(field(s.key==='planned'?'계획 학기':'수강 학기',transcriptTerm55(c)))
+ fields.push(field('개설 학기',transcriptOffering57(c)),courseLevels93(c,focus),field('선수과목',c.pre?.map(id=>catalog[id]?.name||id).join(', ')||'없음'))
+ if(Number.isFinite(s.term))fields.push(field(s.key==='new'?'배치 검토 학기':s.key==='planned'?'계획 학기':'수강 학기',s.key==='new'?calendarLabel(s.term):transcriptTerm55(c)))
  const lines=attempts.map(h=>{
   const result=failedAttempt55(h)?'미취득':h.status==='cancelled'?'수강 취소':
    h.status==='doing'?(m.audit.current.get(c.id)?.term===h.term?'수강 중':'결과 확인 필요'):h.status==='done'?'이수완료':'확인 필요'

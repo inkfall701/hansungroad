@@ -15,8 +15,11 @@ test('과목 추가는 목록 첫 30건만 검증하고, 검색과 페이지 이
   $:id=>controls[id],document:{addEventListener:(type,fn)=>listeners[type]=fn,querySelector:s=>s.includes('batchcommit')?commit:s.includes('-1')?prev:next},
   requestAnimationFrame:fn=>queue.push(fn),setTimeout:fn=>fn()}
  Object.assign(ctx,{record12:id=>({kind:'COURSE',code:id,catalogYear:2026,offeredTerms:['SPRING','FALL']}),
-  term12:t=>t===4?'FALL':'SPRING',year12:t=>t===4?2026:2027,offering13:()=>({parts:[]})})
+  studyAt:(_p,t)=>t,yearOf:t=>Math.ceil(t/2),
+  term12:t=>t===4?'FALL':'SPRING',year12:t=>t===4?2026:2027,
+  offering13:()=>({parts:[{track:'웹공학',category:'전필',level:3}]})})
  const issue=road.split('\n').find(line=>line.startsWith('function editIssue('))
+ runInNewContext(files['src/course-ui.js'],ctx)
  runInNewContext(issue+'\n'+road.slice(road.indexOf('function batchPool('),road.indexOf('function road31Action(')),ctx)
  ctx.batchModal(4)
  assert.equal(auditCalls.length,0)
@@ -24,6 +27,10 @@ test('과목 추가는 목록 첫 30건만 검증하고, 검색과 페이지 이
  assert.equal(auditCalls.length,31)
  assert.equal(controls.addresults.innerHTML.match(/data-batch-code=/g).length,30)
  assert.match(controls.addresults.innerHTML,/X3333/)
+ assert.match(controls.addresults.innerHTML,/3학년 편성 · 배치 2학년 \(수강 조건 확인\)/)
+ const parts=[{track:'웹공학',level:4,category:'전필'},{track:'빅데이터',level:2,category:'전선'}]
+ assert.equal(ctx.placement93(parts,['웹공학','빅데이터'],2).hit.track,'빅데이터')
+ assert.equal(ctx.placement93(parts,['웹공학'],2).hit.level,4)
  const change=code=>listeners.change({target:{matches:()=>true,checked:true,dataset:{batchCode:code}}})
  change('X3333')
  assert.equal(commit.disabled,false)
@@ -41,6 +48,7 @@ test('과목 추가는 목록 첫 30건만 검증하고, 검색과 페이지 이
  assert.equal(ctx.batchSelected.size,0)
  assert.match(controls['batch-term39'].textContent,/2026년 1학기 참고 · 개설 미확정/)
  assert.match(controls.addresults.innerHTML,/한도 초과/)
+ assert.doesNotMatch(controls.addresults.innerHTML,/수강 조건 확인/)
  assert.equal(p.entries.length,0)
  controls.addsearch.value='X3578';ctx.addResults()
  delete controls.addresults
