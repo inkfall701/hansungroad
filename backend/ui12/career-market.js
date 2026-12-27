@@ -92,7 +92,7 @@ function careerMarket71(c,feed=feed71,now=Date.now()){
  const topics=new Set([skills[0]?.job,credential?.job,...skills.map(x=>x.job),...pool.map(x=>x.j)].filter(Boolean))
  const refs=[...topics].slice(0,4)
  const stamp=pool[0]?.j.checked||certs[0]?.checked
- return {skills,credential,certs:certs.slice(0,2),refs,total:pool.length,stamp,
+ return {skills,credential,certs:certs.slice(0,3),refs,total:pool.length,stamp,
    stale:!!(issue71||refs.some(j=>j.stale)||certs[0]?.stale),partial:feed.status.some(x=>x.failed),busy:feed.busy}
 }
 function assignment71(skill,c){
@@ -118,7 +118,7 @@ function assignment71(skill,c){
 function marketAdvice71(c){
  const m=c.market
  if(!m)return {}
- const [primary,second]=m.skills,cert=m.credential||m.certs[0],tips={}
+ const [primary,second]=m.skills,cert=m.credential,tips={}
  if(primary){
   const skill=primary.name
   const source=primary.job.company+' '+primary.label
@@ -131,9 +131,8 @@ function marketAdvice71(c){
   tips[year]=second.job.company+' '+second.label+' · '+second.name+(next===assignment71(primary.name,c)?' 활용 과제를 하나 골라 시행착오와 결과를 기록하세요.':next)
  }
  if(cert){
-  const year=m.credential?.job.senior||cert.name.startsWith('Professional ')?3:1
-  const msg=m.credential?m.credential.job.company+' '+cert.label+' · '+cert.name+' 관련 조건을 공고에서 확인하고 준비 여부를 정하세요.':
-   '선택 자격 · '+cert.name+' 시험 범위와 응시 조건을 확인하고 준비 여부를 정하세요.'
+  const year=cert.job.senior||cert.name.startsWith('Professional ')?3:1
+  const msg=cert.job.company+' '+cert.label+' · '+cert.name+' 관련 경력과 대체 가능한 조건을 공고 원문에서 확인하세요.'
   tips[tips[year]?4:year]=msg
  }
  return tips

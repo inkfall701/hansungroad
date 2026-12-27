@@ -12,6 +12,7 @@ export const exams=[
   ['9746','물류관리사','global'],
   ['0483','전산회계운용사2급','finance'],
   ['9511','직업상담사2급','education public'],
+  ['9659','박물관 및 미술관 준학예사','archive'],
   ['9545','멀티미디어콘텐츠제작전문가','media']
  ].map(([code,name,areas])=>({id:'q'+code,name,areas:areas.split(' '),org:'Q-Net',
   url:'https://www.q-net.or.kr/crf005.do?gId=&gSite=Q&id=crf00503&jmCd='+code})),

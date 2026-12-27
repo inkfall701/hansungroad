@@ -61,13 +61,14 @@ function careerPlan68(p,choice){
 function steps68(steps,career){
  const advice=career?marketAdvice71(career):{}
  return '<ol class="steps68">'+steps.map(([title,action],i)=>`<li>
- <span class="year68">${i+1}년차</span><div><h3>${esc(title)}</h3><p>${esc(action)}</p>${advice[i]?'<p class="advice71">'+esc(advice[i])+'</p>':''}</div></li>`).join('')+'</ol>'
+ <span class="year68">${i+1}년차</span><div><h3>${esc(title)}</h3><p>${esc(action)}</p>${advice[i]?'<p class="advice71">'+esc(advice[i])+'</p>':''}
+ ${career?practiceGuide73(career,i):''}</div></li>`).join('')+'</ol>'
 }
 function careerPreview68(p,choice){
  const c=careerPlan68(p,choice),ai=selectedCareer69(p,c,true)
  return boxHead68('road','졸업 후 5년 계획','<span class="pill68">'+source69(c,ai)+'</span>')+
   '<div class="focus68"><div><strong>'+esc(c.goal)+'</strong><span>'+esc([c.area!==c.goal?c.area:'',c.route].filter(Boolean).join(' · '))+'</span></div>'+
-  actions69(p,c,ai)+'</div>'+basis69(c,ai)+steps68(ai?.steps||c.steps,c)+marketPanel71(c)+opportunities69(p,c)
+  actions69(p,c,ai)+'</div>'+basis69(c,ai)+jumps73(c)+steps68(ai?.steps||c.steps,c)+marketPanel71(c)+opportunities69(p,c)
 }
 function saveCareer68(p,choice){
  if(!state.setupDone||p!==plan()||storageDamage)return false
