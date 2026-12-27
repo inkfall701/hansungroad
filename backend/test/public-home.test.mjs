@@ -73,6 +73,12 @@ test('공개 홈페이지와 로그인, 가상 학생 체험은 서로 분리된
  const guide=await (await get('/home/guide')).text();
  assert.ok(guide.includes('HSU HEXA 사용법')&&guide.includes('aria-current="page">사용법'));
  assert.doesNotMatch(guide,/class="intro"|<form/);
+ assert.ok(page.includes('신입생이라면')&&page.includes('재학생이라면'));
+ for(const [i,view] of ['freshman','road','timetable','grad','goal'].entries()){
+  assert.ok(guide.includes('aria-controls="step'+(i+1)+'"')&&guide.includes('id="step'+(i+1)+'"'));
+  assert.ok(guide.includes('href="/demo?view='+view+'"'));
+ }
+ assert.equal((guide.match(/<section id="step\d" hidden>/g)||[]).length,4);
  assert.ok(page.includes('HEXA 시작하기'));
  assert.ok(!page.includes('campusData'));
  for(const path of ['/login','/login.html']){
