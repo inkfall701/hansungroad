@@ -27,10 +27,12 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
   let js=await (await fetch(new URL(src,url))).text()
   if(src.endsWith('workspace.js'))js=js.replace('migrateStability();render();','migrateStability();render=()=>{};')
   if(src.endsWith('home.js')){
+   const outside=js.slice(js.indexOf('const outsideRows17='),js.indexOf('let more17='))
+   run('(()=>{'+outside+'})()')
    const start=js.indexOf(';(()=>{\nconst family69=')
    assert.ok(start>0)
    js=js.slice(start,js.indexOf('// Weekly schedule stays',start))
-    .replace('workspaceViews.builder=render87','globalThis.editor=()=>view;globalThis.actions={select91,html87,selectStrategy93,undoPreview93,editDraft91,edited91,routes91,guidance89,pathAction89,trackList89,careers89,generate87,store87,add87,remove87};workspaceViews.builder=render87')
+    .replace('workspaceViews.builder=render87','globalThis.editor=()=>view;globalThis.actions={select91,results87,availableCourses99,opportunities87,html87,selectStrategy93,undoPreview93,editDraft91,edited91,routes91,guidance89,pathAction89,trackList89,careers89,generate87,store87,add87,remove87};workspaceViews.builder=render87')
   }
   runInNewContext(js,ctx,{filename:src})
   if(src.endsWith('home.js'))break
@@ -38,7 +40,7 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
  const state=run('state')
  state.profile.conditions={shift:'주간',CTE0001:'B0 이상'}
  const snapshot=JSON.stringify(state)
- run("careerFeed69={ranked17:()=>[],outsideRows17:()=>[]}")
+ run("campusStore.data.externalFeed={rows:[]}")
  const picker=run("page='builder'; workspaceViews.builder()")
  assert.match(picker,/기존 로드맵 수정/)
  assert.match(picker,/새 로드맵 만들기/)
@@ -166,6 +168,7 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
  assert.ok(first)
  actions.add87(v,first)
  assert.equal(v.rows.length,1)
+ assert.ok(!v.pool.some(x=>x.code===first.code))
  assert.ok(v.engine.reason(run('catalog')[first.code],first.term,v.rows,v.s))
  const manual=v.engine.planOf(v.rows,v.s)
  assert.ok(validState({...state,plans:[...state.plans,manual],active:manual.id}))
@@ -430,6 +433,29 @@ for(let i of [1,2]){
  assert.ok(!offered(1,true).has('V022008')&&offered(3,true).has('V022008'))
  assert.equal(calendarProbe.calendar(3).catalogYear,2026)
  assert.equal(calendarProbe.calendar(3).year,2027)
+ const firstTerm=actions.availableCourses99(calendarProbe)
+ assert.ok(firstTerm.some(x=>x.code==='V022003'))
+ assert.ok(firstTerm.every(x=>x.level<=3&&x.assignments.every(a=>!a.level||a.level<=3)))
+ assert.ok(!offered(1).has('V022008')&&offered(3).has('V022008'))
+ const filtered={...calendarProbe,term:1,pool:firstTerm,query:'',category:'',offset:0}
+ actions.results87(filtered)
+ assert.ok(filtered.list.length&&filtered.list.every(x=>x.track||['교필','선필교'].includes(x.category)))
+ for(const group of ['교필','선필교','일교','일선','웹공학','빅데이터']){
+  filtered.category=group
+  actions.results87(filtered)
+  assert.ok(filtered.list.length&&filtered.list.every(x=>(x.track||x.category)===group),group)
+ }
+ const repeat=firstTerm.find(x=>x.code==='V022003')
+ const booked={...calendarProbe,term:3,rows:[repeat],category:'all',query:repeat.code,pool:null}
+ actions.results87(booked)
+ assert.equal(booked.list.length,0)
+ booked.rows=[];booked.pool=null
+ actions.results87(booked)
+ assert.equal(booked.list[0].code,repeat.code)
+ const winter={...calendarProbe,term:2.5,rows:[]}
+ winter.rows=actions.availableCourses99(winter).slice(0,2)
+ assert.equal(winter.rows.length,2)
+ assert.equal(actions.availableCourses99(winter).length,0)
  const fresh=run(`state.history=[];state.profile.current=state.profile.studyTerm=1;state.profile.tracksPending=true;
    state.profile.track1=state.profile.track2='';trackRules['']={credits:null,required:[]};
    plan().entries=[];plan().tracks=['',''];state.timelineBase=state.profile.entry=2026;campusStore.rules(2026);state.profile.admissionUnit='IT공과대학';
@@ -457,6 +483,23 @@ for(let i of [1,2]){
  assert.ok(picks.length>0)
  assert.ok(picks.some(x=>x.track==='전자'))
  assert.ok(picks.some(x=>x.track==='시각디자인'))
+ // Drive the built home feed so a skills-only contest can reach the second slot.
+ ctx.announcements=['반도체 공정 교육','반도체 공모전','인터랙션 공모전'].map((name,i)=>({
+  name,id:'HS'+(900+i),end:'2099-01-01',type:'공모전',org:'기관',
+  url:'https://career.hansung.ac.kr/ko/recruitment/activity/contest/view/'+(900+i)
+ }))
+ run('campusStore.data.externalFeed={rows:announcements}')
+ const external={...d,mode:'ai',rows:picks,kind:'outside',pool:null}
+ const suggested=actions.opportunities87(external)
+ assert.match(suggested,/1트랙 반도체 엔지니어/)
+ assert.match(suggested,/2트랙 UX 디자이너/)
+ assert.match(suggested,/인터랙션 공모전/)
+ assert.equal(external.suggestions.filter(x=>x.kind==='outside').length,2)
+ assert.equal(picks.some(x=>x.kind==='outside'),false)
+ const live=actions.results87(external)
+ assert.match(live,/1트랙 반도체 엔지니어/)
+ assert.match(live,/2트랙 UX 디자이너/)
+ assert.equal(external.list[1].name,'인터랙션 공모전')
  const projected=d.engine.planOf(picks,d.s)
  assert.deepEqual([...projected.tracks],['전자','시각디자인'])
  assert.equal(projected.career68.area2,'design')
@@ -517,6 +560,7 @@ test('계절학기 과목 수와 학점, 중복 인정, 휴학, 선수 과목을
  env.rules.minTotalCredits=10
  const e=builderEngine87(env),settings={name:'학기 설계',goal:'',cap:15,start:2}
  assert.match(e.reason(catalog.B,2,[],settings),/이미/)
+ assert.ok(e.choices(2,[{code:'D',term:4}],settings,false).every(x=>!['A','B','D'].includes(x.code)))
  assert.match(e.reason(catalog.C,2,[],settings),/선수/)
  assert.match(e.reason(catalog.D,3,[],settings),/개설/)
  const rows=[{code:'D',term:2.5},{code:'E',term:2.5}]

@@ -26,22 +26,60 @@ const subjects17=[
  /행정|공공|법학|정책|부동산|주택|도시|환경|복지|봉사/i,
  /글로벌|국제|영어|무역|물류|유통|수출|해외|통상|영업/i
 ]
+// Distinguish a desired role or its skills from a broader field match.
+// Compare each slot independently so one busy field cannot crowd out the other.
+function jobTargets17(p){
+ const c=p.career68
+ if(c?.kind98!=='split'||typeof c.goal2!=='string'||!c.goal2.trim())return []
+ return [[c.area,p.aim||goal32(p)],[c.area2,c.goal2]].map(([area,goal],i)=>{
+  const title=goal.trim()
+  const field=typeof areas68!=='undefined'&&areas68.find(a=>a[0]===area)
+  const role=typeof careerFeed69!=='undefined'?careerFeed69?.rolePattern?.(area,title):null
+  const words=title.toLowerCase().split(/[^가-힣a-z0-9]+/).filter(w=>w.length>1&&
+   !/^(개발자|엔지니어|디자이너|담당자|전문가|기획자|연구원|분석가|관리자|설계|서비스|개발|기획|관리|분석)$/.test(w))
+  const match=text=>words.some(w=>/^[a-z]+$/.test(w)?text.split(/[^a-z]+/i).includes(w):text.includes(w))||role?.test(text.replace(/\s/g,''))
+  return {match,field,label:(i+1)+'트랙 '+title,area:(i+1)+'트랙 '+(field?.[1]||'관심')+' 분야'}
+ })
+}
+function prioritize17(rows){
+ // Prefer a direct hit for each job. Use the field only if that job has no hits.
+ const picks=new Set()
+ for(const i of [0,1]){
+  const best=rows.find(x=>x.affinity[i]>=2)||rows.find(x=>x.affinity[i])
+  if(best)picks.add(best)
+ }
+ for(const x of picks)x.featured=true
+ return [...rows.filter(x=>picks.has(x)),...rows.filter(x=>!picks.has(x))]
+}
 function ranked17(p,records,feed=feed17(),now=Date.now()){
  if(!feed?.rows?.length)return []
+ const targets=jobTargets17(p)
  const goal=goal32(p),job=p.job35||'',done=metrics(p).doneCodes.map(k=>catalog[k]).filter(c=>c?.cr)
  const study=Number(state.profile.studyTerm),recorded=new Set(records.map(x=>key17(x.name)))
+ const seen=new Set(records.map(x=>x.externalId))
  const rows=[]
  for(const x of feed.rows){
-  if(!url17(x)||!(limit17(x)>now)||recorded.has(key17(x.name))||(x.minStudy&&!(study>=x.minStudy)))continue
+  if(!url17(x)||seen.has(x.id)||!(limit17(x)>now)||recorded.has(key17(x.name))||(x.minStudy&&!(study>=x.minStudy)))continue
+  seen.add(x.id)
   const text=[x.name,x.tags].join(' '),topics=subjects17.filter(re=>re.test(text))
   const matches=s=>s&&(topics.some(re=>re.test(s))||s.split(/[^가-힣a-z0-9]+/i).some(w=>w.length>1&&text.toLowerCase().includes(w.toLowerCase())))
   const tracks=p.tracks.filter(matches),related=done.filter(c=>matches(c.name))
+  const background=4*tracks.length+Math.min(3,related.length)
+  if(targets.length){
+   const affinity=targets.map(t=>t.match(x.name.toLowerCase())?3:t.match(text.toLowerCase())?2:t.field?.[2]?.test(text)?1:0)
+   const why=targets.map((t,i)=>affinity[i]>=2?t.label:affinity[i]?t.area:'').filter(Boolean)
+   const score=background+affinity.reduce((sum,a)=>sum+[0,12,28,32][a],0)
+   if(!why.length)why.push(...tracks.map(t=>t+' 트랙'),...related.slice(0,1).map(c=>c.name+' 이수'))
+   rows.push({...x,score,affinity,why:why.slice(0,2).join(' · ')})
+   continue
+  }
   const reasons=[matches(job)&&job+' 직무',matches(goal)&&'진로 목표',...tracks.map(t=>t+' 트랙'),related[0]&&related[0].name+' 이수'].filter(Boolean)
-  const score=(matches(job)?12:0)+(matches(goal)?8:0)+4*tracks.length+Math.min(3,related.length)
+  const score=(matches(job)?12:0)+(matches(goal)?8:0)+background
   rows.push({...x,score,why:reasons.slice(0,2).join(' · ')})
  }
  const related=rows.filter(x=>x.score)
- return (related.length?related:rows).sort((a,b)=>b.score-a.score||limit17(a)-limit17(b))
+ const ranked=(related.length?related:rows).sort((a,b)=>b.score-a.score||limit17(a)-limit17(b))
+ return targets.length?prioritize17(ranked):ranked
 }
 let more17=false,owner17=null,lastCheck17=0,lastDisplay17=''
 function recommendations17(p,records){

@@ -100,11 +100,14 @@ function basis69(c,ai){
 // Short-lived opportunities are never printed, persisted as milestones, or
 // inserted into an AI prompt. Reuse the verified links and deadlines.
 let careerFeed69=null
-function opportunities69(p,c){
- if(!careerFeed69)return ''
- const {feed17,outsideRows17,key17,url17,limit17}=careerFeed69
- const feed=feed17(),test=areas68.find(row=>row[0]===c.key)?.[2]
- if(!feed?.rows?.length||!test)return ''
+function currentOffers69(p,c,feed){
+ const {outsideRows17,key17,url17,limit17,ranked17}=careerFeed69
+ if(p.career68?.kind98==='split'&&p.career68.goal2){
+  const preview={...p,aim:c.goal,career68:{...p.career68,area:c.key}}
+  return ranked17(preview,outsideRows17(p),feed).filter(x=>x.featured)
+ }
+ const test=areas68.find(row=>row[0]===c.key)?.[2]
+ if(!test)return []
  const known=new Set(outsideRows17(p).map(row=>key17(row.name)))
  const now=Date.now(),matches=[]
  for(const x of feed.rows){
@@ -116,11 +119,16 @@ function opportunities69(p,c){
     (c.route==='창업'&&/창업|공모전|해커톤/.test(text)?2:0)+(c.route==='진학·연구'&&/연구|교육|아카데미/.test(text)?2:0)
   matches.push({...x,score})
  }
- const rows=matches.sort((a,b)=>b.score-a.score||limit17(a)-limit17(b)).slice(0,2)
+ return matches.sort((a,b)=>b.score-a.score||limit17(a)-limit17(b)).slice(0,2)
+}
+function opportunities69(p,c){
+ const feed=careerFeed69?.feed17()
+ if(!feed?.rows?.length)return ''
+ const rows=currentOffers69(p,c,feed)
  if(!rows.length)return ''
  const links=rows.map(x=>`<a href="${esc(x.url)}" rel="noopener noreferrer" target="_blank">
  <span>${esc(x.type)} · ${esc(x.org)}</span><strong>${esc(x.name)} ↗</strong>
- <span>${esc(x.end.replace('T',' '))} 마감 · ${esc(x.eligibility)}</span></a>`).join('')
+ ${x.why?'<span>'+esc(x.why)+'</span>':''}<span>${esc(x.end.replace('T',' '))} 마감 · ${esc(x.eligibility)}</span></a>`).join('')
  const asOf=feed.lastSync?new Date(Date.parse(feed.lastSync)+32400000).toISOString().slice(0,10):feed.checked
  return `<section class="now69"><div><h3>지금 해볼 활동</h3>${go('교외활동 보기','outside','sm')}</div>
  <div class="offers69">${links}</div><small>${asOf?esc(asOf)+' 기준 · ':''}${feed.stale?'이전 확인 자료 · ':''}지원 자격과 조기 마감 여부는 원문에서 확인하세요.</small></section>`

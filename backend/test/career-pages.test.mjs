@@ -189,6 +189,26 @@ test('교외 공고는 분야가 일치하고 마감 전인 원문만 보여주�
  assert.doesNotMatch(html,/백엔드 마감|백엔드 제한|금융 강의/)
  assert.doesNotMatch(ctx.exportView(),/백엔드 실습/)
 })
+test('다른 분야 로드맵의 두 번째 희망 직무는 진로 계획 저장 및 교외 공고 미리보기에서 유지된다',()=>{
+ const {ctx,p}=fixture()
+ p.career68={kind98:'split',area:'backend',area2:'design',goal2:'UX 디자이너',route:'work'}
+ ctx.goal32=q=>q.aim
+ ctx.metrics=()=>({earned:60,points:100,doneCodes:[]})
+ const home=files['src/home.js']
+ runInNewContext('(()=>{'+home.slice(home.indexOf('const outsideRows17='),home.indexOf('let more17='))+'})()',ctx)
+ ctx.campusStore.data.externalFeed={rows:['백엔드 실습','백엔드 공모전','UX 공모전'].map((name,i)=>({
+  name,type:'공모전',org:'기관',eligibility:'대학생',end:'2099-01-01',id:'HS'+(700+i),
+  url:'https://career.hansung.ac.kr/ko/recruitment/activity/contest/view/'+(700+i)
+ }))}
+ assert.ok(ctx.saveCareer68(p,{goal:'백엔드 개발자',area:'backend',route:'work'}))
+ const saved=JSON.parse(ctx.saved).plans.find(x=>x.id===p.id)
+ assert.equal(saved.career68.kind98,'split')
+ assert.equal(saved.career68.goal2,'UX 디자이너')
+ assert.equal(saved.career68.area2,'design')
+ assert.match(ctx.goalView(),/1트랙 백엔드 개발자/)
+ assert.match(ctx.goalView(),/2트랙 UX 디자이너/)
+ assert.doesNotMatch(ctx.exportView(),/UX 공모전/)
+})
 test('이력 기반 연차별 과제와 출력에 직무 요건을 연결하고 오래된 공고와 잘못된 링크를 제외한다',()=>{
  const {ctx}=fixture()
  const checked=new Date().toISOString()
