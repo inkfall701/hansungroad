@@ -35,6 +35,16 @@ export function apply12(path,s){
   s=replaceBlock(s,'function historyModal(i){','function eventAction(a,b){',asset('history-picker.js')+'\n')
   s=edit(s,"case 'savehistory':{let code=$('hcode').value,", "case 'savehistory':{if(!$('hcode').value||$('hterm').disabled&&!$('hterm').value)return toast('과목과 학기를 선택하세요.');let code=$('hcode').value,")
   s=edit(s,"['settings','학생 정보 설정'],","")
+  s=edit(s,"['goal','진로 목표 설정']","['goal','나의 진로 계획']")
+  s=edit(s,"['future','졸업 후 계획'],","")
+  s=edit(s,"p=({sim:'simtrack',","p=({future:'goal',sim:'simtrack',")
+  s=replaceBlock(s,'const board=year===0?','`<div class="roadboard">',
+   "const board=year===0?go('졸업 후 5년 계획 보기','goal'):")
+  s=replaceBlock(s,"case 'postsave':","case 'simtype':",'')
+  s=edit(s,"page==='future'&&$('post')?['post:'+plan().id,['post']]:null","null")
+  s=replaceBlock(s,'function portfolio(){','function termPicker(t){','function portfolio(){return exportView()}\n')
+  s=edit(s,'output[e.target.dataset.output]=e.target.checked;render()',
+   "const key=e.target.dataset.output;output[key]=e.target.checked;render();document.querySelector('[data-output=\"'+key+'\"]')?.focus({preventScroll:true})")
   s=edit(s,"<p class=\"empty-sync\">학사 정보가 연결되면 여기에 표시돼요.</p>",
    "<p class=\"empty-sync\">입학 연도와 트랙을 입력하면 로드맵을 시작할 수 있어요.</p>'+go('내 정보 등록','settings','primary')+'")
   s=replaceBlock(s,'function termPicker(t){','const views=',asset('profile.js')+'\n')
@@ -120,6 +130,7 @@ export function apply12(path,s){
   s=s.replaceAll('rows.every(r=>r.actualRatio===100)',"rows.every(r=>r.status==='취득 충족')").replaceAll('rows.every(r=>r.projectedRatio===100)',"rows.every(r=>['취득 충족','계획상 충족'].includes(r.status))")
   return edit(s,'return {rows,basis,gap,retake,m,p};','return adjust12({rows,basis,gap,retake,m,p});').replace('학점·필수과목 중 낮은 값','학점 비율 표시 · 세부 기준은 판정에 별도 반영')
  case 'src/road-ui.js':
+  s=edit(s,'esc(state.profile.goal)','esc(p.aim||state.profile.goal)')
   s=edit(s,"data-action=\"${e.historyOnly?'nav:history':'detail'}\"",
    "data-action=\"${e.historyOnly?(c.cr?'historycourse58':'nav:history'):'detail'}\" data-code=\"${esc(e.code)}\" data-term=\"${e.term}\"")
   s=edit(s,'year,...p.entries.map(e=>yearOf(e.term))','year,...(p.external17||[]).map(e=>yearOf(e.term)),...p.entries.map(e=>yearOf(e.term))')
@@ -148,9 +159,12 @@ export function apply12(path,s){
   return replaceBlock(s,'function progressMark(s){',null,asset('history.js'))
  case 'src/workspace.js':
   s='let records13=false;\n'+s
-  s=replaceBlock(s,'function settingsView(){','function goalView(){',asset('mypage.js')+'\n')
+  s=replaceBlock(s,'function settingsView(){','const workspaceViews=',
+   [asset('mypage.js'),asset('career-pages.js'),asset('career-paths.js')].join('\n')+'\n')
   s=edit(s,'settings:settingsView,goal:goalView','settings:settingsView,profileEdit:settings,goal:goalView')
-  s=edit(s,"if(state.drafts.profile)state.drafts.profile.pgoal=v;","")
+  s=edit(s,'future:futureView,','')
+  s=replaceBlock(s,"case 'goalsave':","case 'recfilter':",'')
+  s=edit(s,"document.addEventListener('input',e=>{if(e.target.id==='goaledit'){state.drafts.goal=e.target.value;persist();}});",'')
   s=s.replaceAll('학생 정보 설정','내 정보 등록').replace("go('내 정보 등록','settings')","go('내 정보','settings')")
   s=edit(s,"getPanel(recoveryPage(),'계획 변경 이력')","versionHistory65(plan())")
   s=replaceBlock(s,'function missingView(){','function simView(){',"function missingView(){return heading('내게 맞는 과목 찾기','')}\n")
@@ -178,6 +192,7 @@ export function apply12(path,s){
   s=edit(s,'href="https://hsportal.hansung.ac.kr/" target="_blank" rel="noopener noreferrer">공식 인정 안내','href="https://hsportal.hansung.ac.kr/ko/certificate/national" target="_blank" rel="noopener noreferrer">공식 인정 안내')
   return s+'\n'+asset('links.js')
  case 'src/decision.js':
+  s=s.replaceAll("'진로 목표 설정','goal'","'나의 진로 계획','goal'")
   s=edit(s,'state.stars32??=[];state.recent32??=[]',asset('recent.js'))
   s=edit(s,'const quick32=ids=>','const quick32=(ids=recent42)=>')
   s=edit(s,'quick32(state.recent32)','quick32()')
@@ -199,8 +214,9 @@ export function apply12(path,s){
   s=edit(s,"k===(page==='all'?'road':page)","k===planMenuParent(page)")
   s=edit(s,"else if(!r.required?.length)note.textContent=","else if(r.track)note.textContent=majorText(r,projected);else if(!r.required?.length)note.textContent=")
   s=edit(s,'트랙은 학점과 필수과목 중 낮은 달성률을 표시해요.','전공학점 달성률과 전필 학점을 표시해요. 별도 심사는 졸업요건에서 확인하세요.')
+  s=s.replaceAll("go('진로 목표 설정','goal'","go('나의 진로 계획','goal'")
   return (s+'\n;'+asset('page.js')+'\n;'+asset('plan-tabs.js')+'\n;'+asset('motion.js')+'\n;'+asset('responsive.js')+'\n;'+weeklyBrowser29()+'\n;'+asset('weekly.js')).replaceAll("go('학생 정보 설정','settings')","go('내 정보 등록','settings')")
- case 'src/home.css':return s+'\n'+asset('style.css')+'\n'+asset('motion.css')+'\n'+asset('weekly.css')+'\n'+asset('road-add.css')+'\n'+asset('responsive.css')+'\n'+asset('mypage.css')
+ case 'src/home.css':return s+'\n'+asset('style.css')+'\n'+asset('motion.css')+'\n'+asset('weekly.css')+'\n'+asset('road-add.css')+'\n'+asset('responsive.css')+'\n'+asset('mypage.css')+'\n'+asset('career-pages.css')
  default:return s
  }
 }
