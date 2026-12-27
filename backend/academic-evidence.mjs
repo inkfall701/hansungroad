@@ -171,7 +171,7 @@ export function enrichItem(item){
  const cross=crossIndex.get(code)
  if(!equivalent&&!sections&&!learned&&!cross)return item
  return {...item,...(cross?{recognitionEvidence:cross}:{}),...(equivalent&&!item.equivalenceGroup?{equivalenceGroup:equivalent}:{}),
-  ...(sections?{sectionUnits:sections.map(s=>[year,s.term,s.units])}:{}),
+  ...(sections?{sectionUnits:sections.map(s=>[year,s.term,s.units,s.mode,s.section])}:{}),
   ...(learned?{objective:learned,preparation:edges.filter(([,b])=>b===code).map(([a])=>a)}:{})}
 }
 export function setGroups(items){

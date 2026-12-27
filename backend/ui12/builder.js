@@ -77,23 +77,26 @@ function engine98(original,tracks){
   if(!terms.has(t))terms.set(t,termCatalog39(t))
   return terms.get(t)
  }
- function offering(c,t,q){
+ function offering(c,t,q,ai=false){
   const cal=calendar(t),r=record12(c.id)
   if(!r||!offered39(c,q,'all',cal))return null
   const {parts}=offering13(r,cal.catalogYear,cal.term)
-  // Check this semester's actual sections before resolving shared courses.
-  // Level zero has no published year. Earlier levels may have returning students.
-  const year=yearOf(studyAt(q,t))
-  const eligible=parts.filter(a=>!a.level||a.level<=year)
-  if(!parts.length&&r.level>year)return null
+  const study=studyAt(q,t),year=yearOf(study)
+  const assess=part=>registration102(c.id,r,cal,study,state.profile,q.tracks,state.history,part)
+  const allowed=rule=>!rule.blocked&&!(ai&&rule.condition)
+  // Resolve permissions per assignment so that shared subjects never inherit
+  // another track's eligible section, including during AI reassignment.
+  const eligible=parts.map(a=>({...a,registration:assess(a)})).filter(a=>allowed(a.registration))
   const {hit,free,majors}=placement93(eligible,q.tracks,year)
+  const registration=(hit||free)?.registration||(!parts.length&&assess(null))
+  if(!registration||!allowed(registration))return null
   if(parts.length&&!hit&&!free)return null
   const track=hit?.track||(!parts.length&&c.tracks.find(t=>q.tracks.includes(t)))||''
   const assignments=majors
-   .map(a=>({track:a.track,category:a.category,level:a.level,...evidence89(r,cal,a.track,latest)}))
+   .map(a=>({track:a.track,category:a.category,level:a.level,registration:a.registration,...evidence89(r,cal,a.track,latest)}))
   const liberal=!track&&(free?.category||c.base)!=='일선'||parts.length>0&&parts.every(a=>a.unit==='L11H'&&a.category==='일선')
   const history=evidence89(r,cal,track,latest)
-  return {...history,track,area:r.area,assignments,liberal,category:(hit||free)?.category||c.byTrack?.[track]||c.base,
+  return {...history,registration,track,area:r.area,assignments,liberal,category:(hit||free)?.category||c.byTrack?.[track]||c.base,
    level:Number((hit||free)?.level??r.level??0),year:cal.catalogYear,confirmed:!availability12(c.id,t)}
  }
  const engine=builderEngine87({
@@ -132,7 +135,8 @@ function placement98(x,tracks,calendar,p){
  const track=part&&majors.includes(part)?part.track:parts.length?'':c.tracks?.find(t=>tracks.includes(t))||''
  const outside=!track&&!free&&c.tracks?.length>0
  const offeringLabel=r&&offered39(c,p,'all',cal)&&!outside?evidence89(r,cal,track,0).offeringLabel:''
- return {track,offeringLabel,level:part?.level??r?.level,category:outside?'타 전공 · 전공 인정 제외':part?.category||c.byTrack?.[track]||c.base}
+ const registration=r&&part?registration102(x.code,r,cal,studyAt(p,x.term),state.profile,tracks,state.history,part):null
+ return {track,registration,offeringLabel,level:part?.level??r?.level,category:outside?'타 전공 · 전공 인정 제외':part?.category||c.byTrack?.[track]||c.base}
 }
 function rebase98(v,tracks){
  const {engine,calendar}=engine98(v.p,tracks)
@@ -189,11 +193,11 @@ function selectStrategy93(v,value){
  v.strategy=value
  paint87(v)
 }
-function careerSummary101(s){
+function careerSummary101(s,tracks){
  if(s.kind98!=='split')return '<strong>'+esc(s.goal||'희망 직무 미입력')+'</strong>'
  return [0,1].map(i=>{
   const {area,goal}=direction98(s,i)
-  return `<div class="career-row101"><span>${i+1}트랙</span><div><span>${esc(title89(area)||'관심 분야 미선택')}</span><strong>${esc(goal||'희망 직무 미입력')}</strong></div></div>`
+  return `<div class="career-row101"><span>${i+1}트랙</span><div><b class="track102">${esc(tracks[i]||'트랙 미선택')}</b><span>${esc(title89(area)||'관심 분야 미선택')}</span><strong>${esc(goal||'희망 직무 미입력')}</strong></div></div>`
  }).join('')
 }
 function controls(v){
@@ -210,8 +214,8 @@ function controls(v){
   <label for="name87">로드맵 이름</label>
   <input id="name87" maxlength="48" value="${esc(s.name)}" placeholder="로드맵 이름">
   <div class="focus89"><div class="line89"><b>${s.kind98==='split'?'트랙별 희망 직무':esc(title89(s.area)||'관심 분야 미선택')}</b><button type="button" data-make="changePath">${missing?'진로 설정':options98().dept?'진로 변경':'진로·트랙 변경'}</button></div>
-   ${careerSummary101(s)}
-   <small>과목·졸업 기준 · ${esc(basis98(engine.blank.tracks))}</small></div>
+   ${careerSummary101(s,engine.blank.tracks)}
+   <small>${s.kind98==='split'?'선택한 두 트랙을 기준으로 과목과 졸업요건을 계산해요.':'과목·졸업 기준 · '+esc(basis98(engine.blank.tracks))}</small></div>
   ${v.preview?`<div class="preview93"><b>${v.preview.strategy==='rebuild'?'전체 다시 짜기':'부족한 부분만 채우기'} 미리보기</b>
    <button type="button" data-make="undoPreview">추천 전으로 되돌리기</button></div>`:''}
   ${ai&&missing?`<small role="status">${esc(missing)} 기존 일정은 유지돼요.</small>
@@ -253,7 +257,7 @@ function results87(v){
  v.list=matches.slice(v.offset,v.offset+size)
  if(!matches.length)return `<div class="empty87">${course?emptyCourses100(v):key?'일치하는 결과가 없어요. 검색어를 바꿔 보세요.':v.kind==='program'?'선택한 학기에 모집 중인 비교과 활동이 없어요.':'현재 담을 수 있는 교외활동 공고가 없어요.'}</div>`
  return v.list.map((x,i)=>{
-  const info=course?[x.code,x.track,x.category,x.cr+'학점',levelText93(x.level,yearOf(studyAt(v.engine.blank,v.term)),x.code,v.term),x.offeringLabel,v.mode==='ai'&&x.why!==x.track&&x.why!==x.category?x.why:'']:[x.category,x.why]
+  const info=course?[x.code,x.track,x.category,x.cr+'학점',levelText93(x.level,yearOf(studyAt(v.engine.blank,v.term)),x.code,v.term,x.registration),x.offeringLabel,v.mode==='ai'&&x.why!==x.track&&x.why!==x.category?x.why:'']:[x.category,x.why]
   const title=x.kind==='outside'?`<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.name)} ↗</a>`:title93(x,'courseResult',i)
   return `<div class="result87"><div><strong>${title}</strong><small>${esc(info.filter(Boolean).join(' · '))}</small></div>
    <button type="button" data-make="add" data-value="${i}" aria-label="${esc(x.name)} 담기">＋ 담기</button></div>`
@@ -272,6 +276,7 @@ function opportunities87(v){
 function board87(v){
  const {engine,rows,term}=v
  const past=new Map(),slots=[]
+ let recordCount=0
  for(const t of ALL_TERMS){
   const g=studyAt(engine.blank,t),y=yearOf(g),editable=engine.available.includes(t)
   const hs=state.history.filter(h=>h.term===t&&catalog[h.code]&&['done','doing'].includes(h.status))
@@ -280,8 +285,15 @@ function board87(v){
   const load=engine.load(t,rows)
   if(hs.length){
    if(!past.has(y))past.set(y,[])
-   const title=hs.some(h=>h.status==='doing')?'수강 중':'이수 완료'
-   past.get(y).push(`<div><strong>${short87(t)} · ${title}</strong><div>${hs.map(h=>catalog[h.code].cr?title93({kind:'course',name:catalog[h.code].name},'courseHistory',state.history.indexOf(h)):esc(catalog[h.code].name)).join(' · ')}</div></div>`)
+   recordCount+=hs.length
+   const credits=hs.reduce((sum,h)=>sum+(catalog[h.code].cr||0),0)
+   const cards=hs.map(h=>{
+    const c=catalog[h.code],track=h.assignedTrack
+    const info=[h.status==='doing'?'수강 중':'이수 완료',track,h.category||c.byTrack?.[track]||c.base,c.cr?c.cr+'학점':''].filter(Boolean)
+    const name=c.cr?title93({kind:'course',name:c.name},'courseHistory',state.history.indexOf(h)):esc(c.name)
+    return `<div class="tile87"><div><strong>${name}</strong><small>${esc(info.join(' · '))}</small></div></div>`
+   }).join('')
+   past.get(y).push(`<section class="slot87"><div class="term87"><span>${esc(termName(g))}</span><b>${credits}학점</b></div><small>${esc(calendarLabel(t))}</small>${cards}</section>`)
   }
   if(!editable||t!==term&&!added.length&&(t%1||y>4))continue
   const heading=`<span>${esc(termName(g))}</span><b>${load.credits}학점</b>`
@@ -289,7 +301,7 @@ function board87(v){
   const prior=hs.length?`<small>이수·수강 중 ${hs.length}건 포함</small>`:''
   const pending=added.some(x=>x.cr&&!x.confirmed)
   const items=added.map(r=>{
-   const info=r.cr?[r.track,r.category,r.cr+'학점',levelText93(r.level,y,r.code,r.term),r.offeringLabel].filter(Boolean):[label87(r.kind)]
+   const info=r.cr?[r.track,r.category,r.cr+'학점',levelText93(r.level,y,r.code,r.term,r.registration),r.offeringLabel].filter(Boolean):[label87(r.kind)]
    const why=r.auto&&r.why!==r.category?'<small>'+esc(r.why)+'</small>':''
    return `<div class="tile87 ${r.auto?'auto87':''}">
     <div><strong>${title93(r,'courseRow',rows.indexOf(r))}</strong><small>${r.auto?'AI 추천':'직접'} · ${esc(info.join(' · '))}</small>${why}</div>
@@ -300,8 +312,8 @@ function board87(v){
    <button class="emptyterm87" type="button" data-make="term" data-value="${t}">＋ ${items?'더 담기':'여기 담기'}</button></section>`)
  }
  const records=past.size?`<details class="records87" ${v.recordsOpen?'open':''}>
-  <summary>이수·수강 내역 <span>${[...past.keys()].map(y=>y<=4?y+'학년':'추가 학기').join(' · ')}　${engine.blank.entries.length}건</span></summary>
-  <div>${[...past.values()].flat().join('')}</div></details>`:''
+  <summary>이수·수강 내역 <span>${[...past.keys()].map(y=>y<=4?y+'학년':'추가 학기').join(' · ')}　${recordCount}건</span></summary>
+  <div class="years87">${[...past.values()].flat().join('')}</div></details>`:''
  return `<section class="box87 board87"><div class="line87"><h2>학기별 설계 <span>${rows.length}건 추가</span></h2>
  <div class="legend87"><span>이수·수강</span><span>직접</span><span>AI 추천</span></div></div>
  ${records}<div class="years87">${slots.join('')}</div></section>`
@@ -327,9 +339,17 @@ function report89(v){
  if(!d.known)return '<section class="box87 check89"><h2>졸업요건 확인 대기</h2><p>이 입학 연도의 졸업 기준이 미등록이라 학점 충족 여부는 보류했어요.</p></section>'
  const gpa=s.gpa===null?'평점 확인 필요':Number(s.gpa)<r.minGpa?'현재 평점 '+s.gpa+' · '+r.minGpa+' 이상 필요':'현재 평점 '+s.gpa+' / 기준 '+r.minGpa
  const term=s.month?s.month.slice(0,4)+'년 '+Number(s.month.slice(-2))+'월':'졸업 시기 확인 필요'
- const needs=[...d.specific.map(x=>x.name),...d.lines.map(x=>x.name+' '+x.count+x.unit)]
+ const needs=[...d.specific.map(x=>[x.name,'미배치']),...d.lines.map(x=>[x.name,x.count+x.unit+' 부족'])]
+ const pending=v.rows.filter(x=>x.cr&&(x.registration?.blocked||x.registration?.condition))
+ const uncertain=v.rows.filter(x=>x.cr&&!x.confirmed).length
+ const progress=(label,value,min,unit)=>{
+  const left=Math.max(0,min-value),pct=Math.max(0,Math.min(100,Math.round(100*value/min)))
+  return `<div><span>${label}</span><b>${value} <em>/ ${min}${unit}</em></b>
+   ${min?'<div class="meter102" aria-hidden="true"><i style="width:'+pct+'%"></i></div><small>'+(left?left+unit+' 부족':'계획상 충족')+'</small>':''}</div>`
+ }
  const qualify=basisAvailable(v.engine.blank)
  const issues=[]
+ if(pending.length)issues.push('수강 조건을 확인할 과목 '+pending.length+'개 · '+pending.map(x=>x.name).join(', '))
  if(!qualify)issues.push('트랙 선택과 이수 유형 확정 후 전공 요건을 다시 계산하세요.')
  if(s.unknown||s.unassigned||s.checkHistory?.length)issues.push('이수구분이나 트랙 배정이 불확실한 이력이 있어요. 종합정보시스템과 대조하세요.')
  if(state.unverifiedGap?.length||!s.finish)issues.push('이수 학기나 휴학 기록을 확인해야 졸업 시기를 계산할 수 있어요.')
@@ -347,19 +367,22 @@ function report89(v){
  const points=d.points?(periods.size?'남은 '+periods.size+'개 정규학기 구간에 평균 '+Math.ceil(d.points/periods.size)+'P가 필요해요. 학기별 인정 한도와 실제 지급 여부를 확인하세요.':'추가 활동과 인정 시기를 확인하세요.'):'계획에 담은 활동은 참여 후 포인트가 지급돼야 인정돼요.'
  const text=!qualify?'전공 요건 확인 필요':d.open?'교과 요건 보완 필요':'교과 학점·지정 과목 계획 충족'
  return `<section class="box87 check89" aria-label="로드맵 졸업요건 점검">
-  <div class="line87"><h2>계획대로 이수하면</h2><strong>${text}</strong></div>
-  <div class="metrics89"><div>졸업 목표<b>${term}</b></div><div>총학점<b>${s.total} / ${r.minTotalCredits}</b></div>
-   <div>비교과 포인트<b>${s.points} / ${r.minPoints}P</b></div></div>
-  ${needs.length?'<p><b>남은 교과 요건</b> '+esc(needs.join(' · '))+'</p>':''}
-  <p><b>${d.points?'비교과 '+d.points+'P 부족':'비교과 계획 충족'}</b> ${points}</p>
-  ${issues.map(x=>'<small>'+esc(x)+'</small>').join('')}
+  <div class="line87"><h2>계획대로 이수하면</h2><strong class="${!qualify||d.open||pending.length?'warn102':'ok102'}">${!d.open&&qualify&&pending.length?'수강 조건 확인 필요':text}</strong></div>
+  <div class="metrics89">
+   <div><span>졸업 목표</span><b>${term}</b><small>${esc(gpa)}</small></div>
+   ${progress('예상 총학점',s.total,r.minTotalCredits,'학점')}
+   ${progress('비교과 포인트',s.points,r.minPoints,'P')}
+  </div>
+  ${needs.length?'<h3>남은 교과 요건</h3><ul class="needs102">'+needs.map(([label,gap])=>'<li><span>'+esc(label)+'</span><b>'+esc(gap)+'</b></li>').join('')+'</ul>':''}
+  <p class="points102"><b>${d.points?'비교과 '+d.points+'P 부족':'비교과 계획 충족'}</b> ${points}</p>
+  ${issues.length?'<ul class="issues102">'+issues.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':''}
   <details><summary>이수구분별 학점과 트랙별 심사 확인</summary>
    <div class="detail89">${v.engine.blank.tracks.map((name,i)=>name?`<div><strong>${r.program?basis98([esc(name),'']):(i+1)+'트랙 · '+esc(name)}</strong><p>전공 ${s.credit[i]} / ${r.trackMin} · 전필 ${s.req[i]} / ${r.majorRequired} · 전기 ${s.foundation[i]}${s.sharedBasic?' (공통)':' / '+r.majorBasic}</p></div>`:'').join('')}
    <div><strong>교양 ${s.general} / ${r.minGeneralCredits}</strong><p>교필 ${s.basic} / ${r.minBasic}${r.distribution?' · '+(r.core98?'핵심역량':'선필교')+' '+s.distribution+' / '+r.distribution+(r.minAreas?' · '+s.areas.length+' / '+r.minAreas+'개 영역':''):''}</p></div></div>
    <p>${gpa} · 향후 성적은 미반영</p>
    <div class="detail89">${reviews.join('')}</div>
   </details>
-  <small>미확정 과목의 개설·이수와 교내 활동의 포인트 지급을 가정한 결과예요. 실제 졸업은 성적과 학부 심사를 거쳐 결정돼요.</small>
+  <small>계획한 과목 이수와 교내 활동 포인트 지급을 가정한 예상치예요.${uncertain?' 개설 미확정 '+uncertain+'과목 포함.':''}${pending.length?' 수강 조건 확인이 필요한 과목도 포함돼요.':''} 실제 졸업은 성적과 학부 심사를 거쳐 결정돼요.</small>
  </section>`
 }
 function html87(v){
@@ -527,6 +550,10 @@ function add87(v,x){
  if(x.kind==='course'){
   const issue=v.engine.reason(catalog[x.code],v.term,v.rows,v.s)
   if(issue)return toast(issue)
+  const registration=v.engine.registrationFor(catalog[x.code],v.term,x.track)
+  if(registration?.blocked)return toast(registration.reason)
+  x={...x,registration}
+  if(!confirmRegistration102([x]))return
  }else if(!activities(v,x.kind).some(r=>r.term===x.term&&(r.code||r.id)===(x.code||x.id)))return toast('공고 기간과 참여 조건을 다시 확인해 주세요.')
  v.rows.push({...x,id:x.id||uid()})
  if(v.query===x.name)v.query=''

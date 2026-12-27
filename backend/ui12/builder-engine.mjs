@@ -68,8 +68,8 @@ export function builderEngine87(env){
    const key=identity(c.id)
    if(skip.has(key)||seen.has(c.id))continue
    seen.add(c.id)
-   const info=offering(c,t,blank)
-   if(!info)continue
+   const info=offering(c,t,blank,ai)
+   if(!info||ai&&info.registration?.condition)continue
    const {category,track,year,confirmed,level}=info
    const i=track?tracks.indexOf(track):-1
    const target=env.rules
@@ -124,7 +124,7 @@ export function builderEngine87(env){
     const alternate=bySlot(tracks.indexOf(a.track))
     return {...a,careerScore:score-careerStart-best.points+alternate.points,careerWhy:alternate.reasons.slice(0,2).join(' · ')}
    }):info.assignments
-   list.push({offeringLabel:info.offeringLabel,recency:info.recency||0,area:info.area,liberal:info.liberal??!track,assignments,
+   list.push({registration:info.registration,offeringLabel:info.offeringLabel,recency:info.recency||0,area:info.area,liberal:info.liberal??!track,assignments,
     careerScore:score-careerStart,careerWhy,kind:'course',code:c.id,name:c.name,term:t,track,category,year,level,confirmed,cr:c.cr,
     score:score+(info.recency||0),why:why.slice(0,2).join(' · ')||track||category})
   }
@@ -140,6 +140,12 @@ export function builderEngine87(env){
  async function recommend(rows,settings,onTerm){
   return planDegree89({rows,settings,terms:windowTerms(settings),engine:api,env,onTerm})
  }
- const api={available,start,blank,planOf,load,reason,choices,recommend,inspect,windowTerms}
+ function registrationFor(c,t,track){
+  const info=offering(c,t,blank)
+  if(!info)return {blocked:true,reason:'현재 학기·학년의 수강 조건이 맞지 않아요.'}
+  if(!track||track===info.track)return info.registration
+  return info.assignments?.find(a=>a.track===track)?.registration||{blocked:true,reason:'이 트랙으로 신청 가능한 분반이 없어요.'}
+ }
+ const api={available,start,blank,planOf,load,reason,choices,recommend,inspect,windowTerms,registrationFor}
  return api
 }
