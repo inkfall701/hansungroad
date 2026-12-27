@@ -48,7 +48,7 @@ export function builderEngine87(env){
   const counts={교필:base.basic,선필교:base.dist}
   // Reservations steer variety without making unconfirmed credits official.
   for(const x of rows){
-   const i=tracks.indexOf(x.track)
+   const i=x.track?tracks.indexOf(x.track):-1
    if(i>=0){
     prior[i].total+=x.cr
     if(x.category==='전필')prior[i].required+=x.cr
