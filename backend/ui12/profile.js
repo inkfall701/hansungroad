@@ -16,6 +16,7 @@ function profileDraft66(d){
  return next
 }
 function settings(){
+ if(state.profile.tracksPending)return settingsView()
  const s=state.profile,first=!state.setupDone,tracks=profileTracks66()
  const options=(pairs,current)=>pairs.map(([v,label])=>'<option value="'+esc(String(v))+'"'+(v===current?' selected':'')+'>'+esc(label)+'</option>').join('')
  const track=(n,value)=>`<div class="field"><label for="ptrack${n}">제${n}트랙</label><select id="ptrack${n}" required>
@@ -37,6 +38,7 @@ function settings(){
  <button type="submit" class="btn primary">${first?'등록하기':'변경사항 저장'}</button></div></form>`
 }
 function saveProfile66(){
+ if(state.profile.tracksPending)return toast('아직 트랙 신청 전이에요.')
  const field=id=>$(id).value.trim()
  const first=!state.setupDone,name=field('pname'),entry=Number(field('pentry'))
  const t1=field('ptrack1'),t2=field('ptrack2')

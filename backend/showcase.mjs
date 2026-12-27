@@ -65,9 +65,31 @@ export function showcase(index,items,programIds){
  if(!validState(body))throw Error('Invalid virtual student');
  return body;
 }
+// This is an independent empty space, never a copy of a showcase profile.
+export async function provisionFreshman(db,encoded){
+ if(!encoded)return;
+ const match=/^(26\d{5}):([0-9a-f]{32}:[0-9a-f]{128})$/.exec(encoded);
+ if(!match)throw Error('Check freshman input');
+ const [,id,passwordHash]=match;
+ const body={profile:{name:'가상학생 D',admissionUnit:'IT공과대학',tracksPending:true,entry:2026,current:1,studyTerm:1,track1:'',track2:'',goal:''},
+  timelineBase:2026,setupDone:true,isSample:false,history:[],
+  plans:[{id:'main',name:'나의 첫 로드맵',tracks:['',''],entries:[],leave:[],post:'',public:false,versions:[],appliedEvents:[]}],
+  active:'main',representative:'main',event:null,eventLog:[],portfolio:{role:'',url:'',note:''},imports:[],drafts:{}};
+ if(!validState(body))throw Error('Invalid freshman space');
+ await db.$transaction(async tx=>{
+  await tx.$executeRaw`CREATE TABLE IF NOT EXISTS "VirtualClassImport" (batch text PRIMARY KEY,created timestamptz DEFAULT now())`;
+  const added=await tx.$executeRaw`INSERT INTO "VirtualClassImport" (batch) VALUES ('2026-FRESHMAN-HEXA') ON CONFLICT DO NOTHING`;
+  if(!added)return;
+  const user=await tx.user.create({data:{email:emailFor(id),passwordHash},select:{id:true}});
+  const count=await tx.$executeRaw`INSERT INTO "DemoSpace" (owner,manager,body) VALUES (${user.id}::uuid,false,${JSON.stringify(body)}::jsonb)`;
+  if(count!==1)throw Error('Could not create freshman space');
+ });
+}
+
 // A single atomic batch, activated only by an operator-supplied Render variable.
 // Rebuilding cannot overwrite changed histories, reset passwords or re-create removed students.
 export async function provisionShowcase(db,items){
+ await provisionFreshman(db,process.env.HSU_FRESHMAN_2026);
  const raw=process.env.HSU_DEMO_STUDENTS_2026;
  if(!raw)return;
  const rows=raw.trim().split(',').map(line=>line.split(':'));
@@ -132,6 +154,17 @@ function winterState(body,index,byCode){
  profile.current=profile.studyTerm=winter;
  if(!validState(next))throw Error('Invalid winter showcase');
  return next;
+}
+
+// The public walkthrough always starts from synthetic course fixtures.
+// Never use a persisted account, account ID or password for this view.
+export function trialStudent(items){
+ const body=showcase(0,items,new Set([...examples[0].completed,examples[0].winter]));
+ const catalog=new Map(items.map(c=>[c.code,c]));
+ const available=row=>catalog.has(row.code);
+ body.history=body.history.filter(available);
+ body.plans[0].entries=body.plans[0].entries.filter(available);
+ return winterState(body,0,catalog);
 }
 
 // One transaction for the original virtual class only. Never recreate accounts,

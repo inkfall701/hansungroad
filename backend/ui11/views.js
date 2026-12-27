@@ -66,7 +66,7 @@ function values(model){
  if(!model)return labels.map(()=>({}))
  const {m,rows,basis,detail12:d}=model,r=rules12()
  const get=id=>rows.find(x=>x.id===id)||{}
- const group=(key,target,types)=>({earned:d.now[key],expected:d.after[key],target:basis?target:null,
+ const group=(key,target,types)=>({earned:d.now[key],expected:d.after[key],target:basis||state.profile.tracksPending&&key!=='free'?target:null,
   unknown:model.gap||model.retake||hasUnknownResults(m,c=>!c||types.includes(c.base))})
  const targets=[get('track1').target??r.trackMin,get('track2').target??r.trackMin]
  const auto=[r.minTotalCredits,r.minGeneralCredits,...targets].every(x=>Number.isFinite(x)&&x>0)?
