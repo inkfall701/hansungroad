@@ -1,10 +1,19 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {boards,parseBoard,extract,deadline71} from '../career-listings.mjs'
+import {boards,parseBoard,extract,deadline71,classifyTitle} from '../career-listings.mjs'
 import {exams,nextMarket,parseExam,snapshot} from '../career-market.mjs'
 const kr=boards[0],lever=boards.find(s=>s.api==='lever')
 const now=Date.parse('2026-12-27T12:00:00+09:00')
 const day=86400000
+test('기술 분야명보다 실제 직무를 우선한다',()=>{
+ assert.equal(classifyTitle('AI Investment & Strategy Analyst'),'finance')
+ assert.equal(classifyTitle('AI Native Full Stack Engineer'),'full')
+ assert.equal(classifyTitle('AI Business Development'),'global')
+ assert.equal(classifyTitle('Senior Product Manager - TFM & AI Agent'),'product')
+ assert.equal(classifyTitle('전장 설계 엔지니어 - 자율주행특수차량'),'circuit')
+ assert.equal(classifyTitle('기구 설계 엔지니어 - 자율주행특수차량'),'robot')
+ assert.equal(classifyTitle('보안정책 담당자'),'security')
+})
 const gh={id:42,internal_job_id:30,location:{name:'Seoul, South Korea'},title:'[Platform] Backend Engineer',
  content:'&lt;h3&gt;자격 요건&lt;/h3&gt;&lt;li&gt;Java 또는 Python 및 SQL 개발 경험&lt;/li&gt;'+
  '&lt;h3&gt;우대사항&lt;/h3&gt;&lt;p&gt;AWS, SQLD 자격증 우대&lt;/p&gt;<h3>채용 절차</h3>Git Linux',

@@ -2,6 +2,7 @@ function goalView(){
  if(!state.setupDone)return heading('나의 진로 계획','')+go('내 정보 등록','settings','primary')
  const p=plan(),current=careerSettings68(p,true)
  prepareCareer69()
+ refreshMarket71()
  const fields=areas68.slice(0,-1).map(([key,title])=>'<option value="'+key+'"'+(current.area===key?' selected':'')+'>'+title+'</option>').join('')
  const paths=routes68.map(([key,title])=>'<label><input type="radio" name="route68" value="'+key+'"'+(key===current.route?' checked':'')+'><span>'+title+'</span></label>').join('')
  const earlier=String(p.post||'').trim(),draft=String(state.drafts['post:'+p.id]?.post||'').trim()
@@ -57,15 +58,16 @@ function careerPlan68(p,choice){
  const steps=careerSteps68(area,route[0],choice.goal.trim())
  return personalize69(p,{key:area[0],area:area[1],route:route[1],steps,subject,goal:choice.goal.trim()||area[1]})
 }
-function steps68(steps){
+function steps68(steps,career){
+ const advice=career?marketAdvice71(career):{}
  return '<ol class="steps68">'+steps.map(([title,action],i)=>`<li>
- <span class="year68">${i+1}년차</span><div><h3>${esc(title)}</h3><p>${esc(action)}</p></div></li>`).join('')+'</ol>'
+ <span class="year68">${i+1}년차</span><div><h3>${esc(title)}</h3><p>${esc(action)}</p>${advice[i]?'<p class="advice71">'+esc(advice[i])+'</p>':''}</div></li>`).join('')+'</ol>'
 }
 function careerPreview68(p,choice){
  const c=careerPlan68(p,choice),ai=selectedCareer69(p,c,true)
  return boxHead68('road','졸업 후 5년 계획','<span class="pill68">'+source69(c,ai)+'</span>')+
   '<div class="focus68"><div><strong>'+esc(c.goal)+'</strong><span>'+esc([c.area!==c.goal?c.area:'',c.route].filter(Boolean).join(' · '))+'</span></div>'+
-  actions69(p,c,ai)+'</div>'+basis69(c,ai)+steps68(ai?.steps||c.steps)+opportunities69(p,c)
+  actions69(p,c,ai)+'</div>'+basis69(c,ai)+steps68(ai?.steps||c.steps,c)+marketPanel71(c)+opportunities69(p,c)
 }
 function saveCareer68(p,choice){
  if(!state.setupDone||p!==plan()||storageDamage)return false
@@ -135,7 +137,7 @@ function printBody68(p,flags=output){
  const stats=metrics(p)
  const career=careerPlan68(p,careerSettings68(p)),ai=selectedCareer69(p,career,false),parts=[]
  const section=(label,body)=>parts.push('<section><h3>'+label+'</h3>'+body+'</section>')
- if(flags.career!==false)section('졸업 후 5년 계획 · '+esc(career.area)+' / '+esc(career.route),'<p>'+source69(career,ai)+'</p>'+steps68(ai?.steps||career.steps))
+ if(flags.career!==false)section('졸업 후 5년 계획 · '+esc(career.area)+' / '+esc(career.route),'<p>'+source69(career,ai)+(career.market?.stamp?' · 직무 자료 '+day71(career.market.stamp)+' 확인':'')+'</p>'+steps68(ai?.steps||career.steps,career))
  if(flags.legacy!==false&&p.post?.trim())section('이전에 작성한 계획','<p>'+esc(p.post)+'</p>')
  if(flags.plan){
   const group=new Map()
@@ -173,6 +175,7 @@ function printBody68(p,flags=output){
  ${parts.join('')}<small>HSU HEXA · 개인 진로 계획 참고용</small></article>`
 }
 function exportView(){
+ refreshMarket71()
  if(!state.setupDone)return heading('로드맵 출력','')+go('내 정보 등록','settings','primary')
  const primary=representative68(),current=plan(),p=printActive68?current:primary
  const hasProject=['role','note','url'].some(k=>state.portfolio?.[k]?.trim())

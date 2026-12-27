@@ -1,5 +1,5 @@
 import {setTimeout as pause} from 'node:timers/promises'
-import {boards,plainText,parseBoard} from './career-listings.mjs'
+import {boards,plainText,parseBoard,classifyTitle} from './career-listings.mjs'
 
 const hour=3600000,day=24*hour
 export const exams=[
@@ -84,7 +84,7 @@ export function snapshot(cache,failed,now=Date.now()){
   const stale=expired||failed.has(s.id)||now>=nextMarket(data.at)+(s.api?0:6*day)
   status.push({id:s.id,name:s.name,kind:s.api?'board':'exam',checked,stale,count:rows.length,failed:failed.has(s.id)})
   for(const row of rows){
-   if(s.api)jobs.push({...row,company:s.name,source:s.id,checked,stale})
+   if(s.api)jobs.push({...row,area:classifyTitle(row.title),company:s.name,source:s.id,checked,stale})
    else certs.push({...row,checked,stale})
   }
  }
@@ -93,7 +93,7 @@ export function snapshot(cache,failed,now=Date.now()){
 export function mountMarket(api,db){
  const cache=new Map(),failed=new Set()
  let busy=false,storage=false,timer
- const current=()=>({...snapshot(cache,failed),busy})
+ const current=()=>({...snapshot(cache,failed),busy:busy||!cache.size&&!failed.size})
  api.get('/api/v1/public/career-market',(_req,res)=>res.set('Cache-Control','no-store').json(current()))
  async function openCache(){
   await db.$executeRaw`CREATE TABLE IF NOT EXISTS "CareerMarketFeed" (
