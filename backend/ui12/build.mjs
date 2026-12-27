@@ -23,6 +23,12 @@ export function apply12(path,s){
  switch(path){
  case 'src/core.js':
   s=edit(s,'function valid32(x){','function valid32(x){prepareAdmission83(x?.profile);')
+  // An empty track is expected during the first year. Only show the
+  // missing-cohort warning when the actual year's rules are unavailable.
+  s=edit(s,"if(state.setupDone&&!basisAvailable(p)&&!['home'", "if(state.setupDone&&!basisAvailable(p)&&!(state.profile.tracksPending||state.profile.admissionPolicy&&Number(state.profile.entry)===Number(dataset.ruleYear))&&!['home'")
+  s=edit(s,"state.drafts[g[0]]=vals;updateSaveIndicator(persist());","state.drafts[g[0]]=vals;updateSaveIndicator(state.setupDone?persist():undefined);")
+  s=edit(s,"function updateSaveIndicator(ok){const el=$('savestate');if(!el)return;",
+   "function updateSaveIndicator(ok){const el=$('savestate');if(!el)return;if(typeof campusStore!=='undefined'&&campusStore.data.trial){el.textContent='체험 모드 · 저장 안 됨';return}if(!state.setupDone&&!storageDamage){el.textContent='등록 전';return}")
   // Existing records keep the semester in which they were added. Only additions
   // use today's placement rule, including ongoing cross-semester programs.
   s=edit(s,'x.term!==programTerm(PROGRAM_BY_ID[x.code])','!programRecordTerm61(PROGRAM_BY_ID[x.code],x.term)')
