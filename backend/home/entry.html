@@ -1,0 +1,20 @@
+<section class="entry">
+ <div>
+  <h1>로그인</h1>
+  <p>HSU HEXA에서 발급한 가상 계정으로 시작하세요.</p>
+  <form id="signin" method="post" action="/session/login">
+   <label for="student">학번</label><input id="student" name="id" autocomplete="username" placeholder="학번을 입력하세요" maxlength="23" required>
+   <label for="pass">비밀번호</label><input id="pass" name="password" type="password" autocomplete="current-password" placeholder="비밀번호를 입력하세요" maxlength="128" required>
+   <button class="primary" type="submit">로그인</button>
+  </form>
+  <aside role="status">실제 학번이나 학교 비밀번호는 입력하지 마세요.</aside>
+ </div>
+ <div class="trial">
+  <h2>계정 없이 체험하기</h2>
+  <p>재학생은 가상 학생 A의 초기 예시로, 신입생은 수강 이력이 없는 상태로 시작해요.</p>
+  <a class="secondary" href="/demo">재학생 체험 <span aria-hidden="true">→</span></a>
+  <a class="secondary" href="/demo?view=freshman">신입생 체험 <span aria-hidden="true">→</span></a>
+  <small>체험한 내용은 계정에 저장되지 않아요.</small>
+ </div>
+</section>
+<script src="/campus-login.js" defer></script>
