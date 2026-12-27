@@ -5,6 +5,7 @@ import {sources,tracks,years,describe,categories,makeRules,material} from './sch
 import {mountEvidence,evidenceBrowser} from './academic-evidence.mjs';
 import {mountAcademic} from './academics.mjs';
 import {mountExternal} from './external-activities.mjs';
+import {mountMarket} from './career-market.mjs';
 import {mountPrograms,asActivity} from './programs.mjs';
 import {progress,recommend} from './guide.mjs';
 import {selectAdvice13} from './ui12/eligibility.mjs';
@@ -107,6 +108,7 @@ export function mountCampus(app,ui,index,assets){
  mountAcademic(api,db);
  mountEvidence(api,db,material());
  const external=mountExternal(api,db);
+ mountMarket(api,db);
  const notices=mountPrograms(api,db,assets,()=>{cache=null;});
  async function common(){
   if(cache&&cache.until>Date.now())return cache;
