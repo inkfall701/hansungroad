@@ -23,10 +23,18 @@ export const tracks = [...new Set(courses.flatMap(c=>Object.keys(c.t)))].sort((a
 export const categories = ['전기','전필','전선','교필','선필교','일교','일선',...specialLabels,...legacyLabels,'비교과'];
 export const years = Array.from({length:10},(_,i)=>2017+i);
 export function makeRules(entryYear) {
-  return { ...cohort(entryYear),sharedFoundation,
-    regularLimit:18, seasonalLimit:6, minGpa:2, trackMin:39, majorRequired:15, majorBasic:3,
+  const c=cohort(entryYear)
+  return { ...c,sharedFoundation:c.majorSplit?sharedFoundation:[],
+    regularLimit:18, seasonalLimit:6, minGpa:2, trackMin:39, majorRequired:c.majorSplit?15:0, majorBasic:c.majorSplit?3:0,
     tracks:Object.fromEntries(tracks.map(name=>[name,{minCredits:39,required:[]}])) };
 }
+// These handbook rows are read-only and apply only to confirmed conversions.
+// The earliest row covers 2005 and earlier. Keep the student's actual entry year.
+export const convertedRules110=Object.fromEntries(Array.from({length:17},(_,i)=>{
+  const entry=2000+i
+  const {tracks:unused,...r}=makeRules(Math.max(2005,entry))
+  return [entry,{...r,entry,convertedOnly:true}]
+}))
 export function material() {
   const items = courses.map(c=>({
     code:c.c, name:c.n, credits:c.cr, points:0, kind:'COURSE', baseCategory:c.b,

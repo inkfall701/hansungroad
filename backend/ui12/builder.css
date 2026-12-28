@@ -11,7 +11,7 @@
 .maker87 small{display:block;font-size:12.5px;line-height:1.6;color:var(--grey87);font-weight:450}
 .maker87 input,.maker87 select{height:39px;min-width:0;max-width:100%;width:100%;border:1px solid #ccd9e9;border-radius:8px;background-color:#fff;padding:0 10px;color:#223e5c}
 .maker87 .box87{background:white;min-width:0;border:1px solid var(--line87);box-shadow:0 2px 6px #193c6605;border-radius:14px;padding:20px}
-.top87{display:grid;grid-template-columns:minmax(314px, .86fr) minmax(0,1.85fr);gap:16px;align-items:stretch}
+.top87{display:grid;grid-template-columns:minmax(314px, .86fr) minmax(0,1.85fr);gap:16px;align-items:start}
 .switch87{display:grid;grid-template-columns:0.85fr 1.25fr;gap:3px;background:#edf2f9;border-radius:10px;padding:4px}
 .switch87 button,.types87 button{border-radius:7px;padding:8px 4px;white-space:nowrap}
 .maker87 .switch87 [aria-pressed=true]{background:#fff;color:var(--blue87);box-shadow:0 1px 5px #153b691c}
@@ -333,3 +333,56 @@
  .saved-impact104 .expand104{order:0}
  .saved-impact104 .deltas104{gap:4px 10px;font-size:12px}
 }
+
+/* Estimated credits stay compact next to each plan's cumulative total. */
+.estimates110{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 16px;font-size:13px;line-height:1.65;color:#415975;font-variant-numeric:tabular-nums}
+.estimates110>span{white-space:nowrap}
+.estimates110>span:first-child{font-weight:650}
+.estimates110 [data-estimate110] b{color:#1558ad;font-size:14px;margin-left:2px}
+.hub-credit .estimates110 span{font-size:13px;color:#dfedff}
+.hub-credit .estimates110 b{color:white}
+.check89 .estimates110{margin:-4px 0 16px}
+.road-totals .estimates110{flex-basis:100%}
+[data-estimate110]:not(button){cursor:help}
+.estimates110 [data-estimate110] b,.amount53[data-estimate110] b,.focus20 [data-estimate110],.detail89 [data-estimate110],td[data-estimate110]{
+ text-decoration:underline dotted;text-decoration-color:currentColor;text-underline-offset:4px;text-decoration-thickness:1px
+}
+[data-estimate110]:focus-visible{outline:2px solid #498ceb;outline-offset:3px;border-radius:3px}
+.credit-tip110{position:fixed;z-index:10000;pointer-events:none;max-width:calc(100vw - 16px);box-sizing:border-box;
+ padding:8px 12px;border-radius:8px;background:#172e4b;color:white;font-size:13px;font-weight:550;line-height:1.5;
+ box-shadow:0 5px 16px #112a4929;word-break:keep-all;font-variant-numeric:tabular-nums}
+
+.maker87 .terms110{display:grid;grid-template-columns:repeat(var(--columns110),minmax(0,1fr));gap:12px;align-items:start}
+.maker87 .terms110>.slot87{min-width:0;margin:0}
+.maker87 .modes110{margin-left:auto}
+.maker87 :is(.modes110,.tools110) button{font-size:13px;padding:6px 10px}
+.tools110{margin-bottom:10px}
+.maker87 .origin110{color:#536e87;font-size:11.5px}
+.maker87 .terms110 .term87{font-weight:700;gap:4px;flex-wrap:wrap;color:var(--nav87)}
+.maker87 .terms110 .term87 b{color:var(--blue87);font-size:12px;white-space:nowrap}
+.picks110{max-height:252px;overflow-y:auto;scrollbar-width:thin;border-top:1px solid #dce7f2;background:white;border-radius:0 0 7px 7px}
+.picks110:focus-visible{outline:2px solid #8bb5ef}
+.picks110>small{padding:14px 8px}
+.pick110{display:grid;grid-template-columns:minmax(0,1fr) 32px;align-items:center;gap:5px;padding:9px 6px}
+.pick110+.pick110{border-top:1px solid #e7edf4}
+.pick110:focus-within,.pick110:hover{background:#f3f8ff}
+.maker87 .pick110 .course93{font-size:13px;text-align:left;padding:0;overflow-wrap:anywhere;white-space:normal;color:#163a60}
+.maker87 .pick110 .course93:hover{text-decoration:underline}
+.maker87 .pick110 small,.pick110 em{font-size:11.5px;font-style:normal;overflow-wrap:anywhere}
+.pick110 em{color:#90450d}
+.maker87 .pick110 .plus110{width:32px;height:32px;border:1px solid #c5d9f2;border-radius:8px;font-size:17px;line-height:1;color:var(--blue87);background:#f4f8ff}
+.maker87 .pick110 .plus110:hover{background:#1458ae;color:white}
+.gap110{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 14px;color:#244d78;background:#f3f7fc;border-radius:9px;padding:10px 12px}
+.gap110 span{font-size:13px}
+.gap110 small{flex-basis:100%}
+.maker87 .hint110{margin:7px 0 9px}
+.groups104{grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:9px}
+.groups104 .subtotal110{font-weight:700}
+.groups104 .part110{padding-left:9px}
+.groups104 .part110 b{color:#33546f}
+.groups104 .over110{color:#90450d}
+@media(max-width:620px){.maker87 .modes110{flex-basis:100%}.tools110 .types87{flex-basis:100%}.picks110{max-height:224px}.maker87 .pick110 .plus110{width:36px;height:36px}.pick110{grid-template-columns:minmax(0,1fr) 36px}}
+.maker87 .other110 button{display:block;width:100%;text-align:left;padding:8px 10px;white-space:normal;font-weight:450;overflow-wrap:anywhere}
+.other110 button b{margin-right:8px;color:#1458ae}
+.maker87 .cohort110{margin-top:6px;font-weight:550}
+.gap110+.groups104{margin-top:9px}

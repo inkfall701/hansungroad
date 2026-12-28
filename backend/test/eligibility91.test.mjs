@@ -93,3 +93,28 @@ test('자기설계 이수, 별도 선발, 전과 승인, 학생정보와 시뮬�
  const form=ctx.admissionFields83({pentry:2026,pcurrent:5,pcalyear:2028,pcalsem:1,pcollege:'IT공과대학',punit:'IT공과대학',pc91shift:'주간'})
  assert.match(form,/value="빅데이터" disabled[^>]*B0/)
 })
+
+test('모집 중지 신규 로드맵과 자리 교환을 제한하고 동일 배정, 야간, 이수 이력을 구분한다',()=>{
+ const s=student(2022,'IT공과대학','웹공학','모바일소프트웨어')
+ const tracks=['문학문화콘텐츠','빅데이터']
+ const q={id:'new',tracks,roadmap98:true,career68:{exploreTracks:tracks}}
+ const withPlan={...s,plans:[...s.plans,q]}
+ assert.match(gates(s).projectionError(tracks),/2022학년도부터 모집 중지/)
+ assert.match(checkAdmission83(s.profile,withPlan,s.plans),/모집 중지/)
+ assert.equal(checkAdmission83(s.profile,withPlan,withPlan.plans),'')
+ assert.equal(gates(s).projectionError(tracks,tracks),'')
+ const current=student(2022,'IT공과대학','사이버보안','모바일소프트웨어')
+ assert.ok(gates(current).intake110('사이버보안',1).retained)
+ assert.match(gates(current).projectionError(['웹공학','사이버보안']),/모집 중지/)
+ const night=student(2024,'크리에이티브인문학부','','',{shift:'야간'})
+ assert.equal(gates(night).intake110('한국어교육',2),null)
+ assert.ok(gates(night).intake110('한국어교육',1).blocked)
+ night.history=[{assignedTrack:'한국어교육',status:'done',term:1,grade:'F'}]
+ assert.ok(gates(night).intake110('한국어교육',1).blocked)
+ night.history[0].grade='B0'
+ assert.ok(gates(night).intake110('한국어교육',1).exception)
+ night.profile.current=9
+ assert.ok(gates(night).intake110('한국어교육',1).blocked)
+ night.profile.conditions.shift='주간'
+ assert.equal(gates(night).intake110('한국어교육',1),null)
+})

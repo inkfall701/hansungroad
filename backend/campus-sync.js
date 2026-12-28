@@ -54,13 +54,14 @@ const campusStore=(()=>{
   })().finally(()=>{running=null});
   return running;
  }
- function rules(year){
-   const r=data.rules[year];if(!r)return;
+ function rules(year,conditions){
+   const r=data.rules[year]??(conditions?.converted==='트랙제 전환 완료'?data.convertedRules110?.[year]:null)
+   if(!r){dataset.ruleYear=null;return}
    dataset.ruleYear=Number(year);
    Object.assign(dataset.demoRules,{total:r.minTotalCredits,points:r.minPoints,general:r.minGeneralCredits,major:r.trackMin*2});
    for(const t of data.tracks)dataset.trackRules[t].credits=r.trackMin;
  }
- if(data.body?.profile)rules(data.body.profile.entry);
+ if(data.body?.profile)rules(data.body.profile.entry,data.body.profile.conditions);
  else if(!data.body&&data.rules?.[2026])rules(2026);
  if(data.trial===true){
   // Leave the signed-in tab's cookie, saves and logout handler untouched.

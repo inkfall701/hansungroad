@@ -142,6 +142,8 @@ export function apply12(path,s){
   return [browserProgress(),enrollmentKey13,visibleTerm13].join('\n')+'\n'+s+'\n'+asset('rules.js')+'\n'+asset('sync.js')+'\n'+asset('simulation.js')
  case 'src/analytics.js':
   s=edit(s,'검증 후 예상학점','계획 포함 예상 학점')
+  // Both the overview table and the detailed track table share this cell.
+  s=s.replaceAll('<td class="num">${fmtNum(r.expected)}','<td class="num"${Number.isFinite(r.expected)?creditHint110(model,r.id,true):\'\'}>${fmtNum(r.expected)}')
   s=edit(s,'p.tracks.every(t=>trackRules[t]&&Number.isFinite(trackRules[t].credits))',
    "!!p.tracks[0]&&p.tracks.filter(Boolean).every(t=>trackRules[t]&&Number.isFinite(trackRules[t].credits))&&(!!p.tracks[1]||!!rules12(p).program)")
   s=edit(s,'function basisNotice(model){','function basisNotice(model){if(state.profile.tracksPending&&!model.p.tracks.some(Boolean))return "";if(state.profile.admissionPolicy&&!model.basis)return "<p>해당 학번 또는 이수 유형의 졸업 심사 기준이 확인되기 전에는 판정을 보류해요.</p>";')
@@ -252,7 +254,7 @@ export function apply12(path,s){
   s=edit(s,"const missing32=r=>","const missing32=r=>r.subMissing||")
   return edit(s,"${B(fav?'★ 현재 메뉴 해제':'☆ 현재 메뉴 저장','star')}",'')
  case 'src/home.js':
-  s=edit(s,"학점 제외</span>':''}</div></section>","학점 제외</span>':''}</div>${projectionNote109(m)}</section>")
+  s=edit(s,"학점 제외</span>':''}</div></section>","학점 제외</span>':''}</div>${projectionNote109(m)}${estimateLine110(model)}</section>")
   s=edit(s,"if(page==='home'&&state.setupDone)render()","")
   s=edit(s,";if(!state.setupDone)render()",";")
   s=edit(s,"go('계획 선택','saved','sm')","planChoice100()")

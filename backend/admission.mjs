@@ -202,18 +202,44 @@ export function admissions83(year){
   // writes to either of the registered slots on the student profile.
   const planningMode=p.tracksPending?'initial':'change'
   const department=r?.type==='department'?r.unit:''
+  // Notice 223374 §5. A past intake alone is not an approved exception.
+  // Only the evening Korean Education intake closed. The day track remains
+  // an option for a cross-shift second major.
+  function intake110(name,slot){
+   const night=name==='한국어교육'&&slot===1&&shift==='야간'
+   const stop=night?2025:Object.hasOwn(retired,name)?retired[name]:0
+   if(!stop)return null
+   const label=String(year).slice(-2)+'학번 · '+stop+'학년도부터 '+(night?'야간 ':'')+'모집 중지'
+   if(own[slot-1]===name)return {retained:true,note:label+' · 내 정보에 등록된 기존 배정을 유지할 수 있어요.'}
+   const prior=year<stop&&history.some(h=>h.assignedTrack===name&&h.status==='done'&&h.grade!=='F'&&
+    h.term>=1&&h.term<=p.current&&year+Math.floor((h.term-1)/2)<stop)
+   if(prior&&currentYear<stop+3)return {exception:true,note:label+' · 중지 전 이수 기록이 있어요. 중지 후 3년 이내 전공 이수 가능 여부를 학사운영팀과 상담하고 방문 신청하세요.'}
+   return {blocked:true,note:label+' · '+(year>=stop?'입학 당시 신규 모집이 중단된 트랙이에요.':
+    currentYear>=stop+3?'예외 변경을 위한 전공 이수 기간이 지났어요.':'중지 전 이수 기록이 확인되지 않아 신규 선택할 수 없어요.')}
+  }
   function planSlot(name,slot,partner=''){
+   const intake=intake110(name,slot)
+   if(intake?.retained)return ''
+   if(intake)return intake.note
    if(department)return slot===1&&name===department?'':'소속 학과의 단일전공으로만 설계할 수 있어요.'
    return reason(name,slot,planningMode,partner)
   }
   // A hypothetical roadmap still needs a real, non-duplicated set of majors.
   // Registration and simulation continue to use reason() and pair().
-  function projectionError(ts){
+  function projectionError(ts,savedTracks){
    if(!Array.isArray(ts)||ts.length!==2||ts.some(t=>typeof t!=='string'||t&&!list.includes(t)))
     return '목록에 있는 전공·트랙을 선택하세요.'
    const [a,b]=ts
    if(!a)return '1트랙을 선택하세요.'
    if(a===b)return '같은 트랙을 중복으로 선택할 수 없어요.'
+   // Existing drafts can still be opened without making a discontinued
+   // track available to a different plan or slot.
+   if(!savedTracks||!ts.every((t,i)=>t===savedTracks[i])){
+    for(const [i,t] of ts.entries()){
+     const intake=intake110(t,i+1)
+     if(intake?.blocked)return t+' · '+intake.note
+    }
+   }
    const single=department===a||(get(approved)||r)?.optional||['학사편입','외국인 유학생'].includes(c.student)
    return !b&&!single?'2트랙을 선택하세요.':''
   }
@@ -230,7 +256,7 @@ export function admissions83(year){
    if(!a||!b)return ''
    return a===b||t===self||r?.type==='plus'?a:'1트랙 · '+a+' 2트랙 · '+b
   }
-  return {r,list,transferUnits,historic,reason,pair,planSlot,planPair,projectionError,department,interest,registration}
+  return {r,list,transferUnits,historic,reason,pair,intake110,planSlot,planPair,projectionError,department,interest,registration}
  }
  return {rows,get,stage,eligibility,shifts,shiftFor,basis,separate,activeNames,retired}
 }

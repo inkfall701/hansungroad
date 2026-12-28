@@ -242,22 +242,71 @@ function controls(v){
   <label class="summer89"><input type="checkbox" id="seasons89" ${s.seasons?'checked':''}>부족하면 계절학기 활용</label>
   <button type="button" class="btn primary generate87" data-make="generate" ${!s.start||v.editing&&!v.strategy?'disabled':''}>${v.editing&&!v.strategy?'추천 방식을 선택하세요':v.strategy==='rebuild'?'전체 다시 짜기 미리보기':v.strategy==='fill'?'부족한 부분 채우기 미리보기':v.rows.some(x=>x.auto)?'다시 추천받기':'추천안 만들기'}</button>
   <small>졸업요건을 먼저 채우고, 직전 학기 개설 이력과 진로 적합도를 반영해요. 자동 조정은 15학점을 기본으로, 졸업에 필요하면 내 수강 한도까지 늘려요.${v.editing?' 교외활동은 직접 선택해 담아 주세요.':' 직접 담은 항목은 유지돼요.'}</small>`:
-  '<small>배치 학기를 고른 뒤 ‘＋ 담기’를 눌러 보세요. 학기별 설계에서 담은 항목을 확인할 수 있어요.</small>'}
+  '<small>과목 목록에서 ＋를 누르면 바로 아래 학기별 설계에 담겨요.</small>'}
   ${trial?'<small class="trial87">체험 모드 · 새로고침하면 초기화돼요.</small>':''}
  </section>`
 }
+const gridMode110=v=>v.kind==='course'&&!v.listMode110&&!!v.term
+const gridSize110=()=>window.innerWidth<=620?1:window.innerWidth<=1050?2:4
+function termPage110(v){
+ const size=gridSize110(),seasonCount=v.rows.filter(x=>x.term%1).length
+ const seasons=!!(v.term%1)||(v.showSeasons110??seasonCount>0)
+ const end=Math.max(v.term,...v.rows.map(x=>x.term))
+ const slots=v.engine.available.filter(t=>(Number.isInteger(t)||seasons)&&(t<=end||yearOf(studyAt(v.engine.blank,t))<=4))
+ const start=Math.floor(Math.max(0,slots.indexOf(v.term))/size)*size
+ return {size,terms:slots.slice(start,start+size),prev:slots[start-size],next:slots[start+size],seasons,seasonCount}
+}
+function gridControls110(v){
+ const {prev,next,seasons,seasonCount}=v.page110
+ const jump=(t,name)=>'<button type="button" data-make="jump110" '+(t?'data-value="'+t+'"':'disabled')+'>'+name+'</button>'
+ return `<div class="line87 tools110"><small>과목명은 상세 보기 · ＋는 해당 학기에 담기</small>
+  <div class="types87">${choose87('seasons110','계절학기'+(seasonCount?' '+seasonCount+'건':'')+(seasons?' 접기':' 펼치기'),seasons,'')}
+  ${jump(prev,'‹ 이전')}${jump(next,'다음 ›')}</div></div>`
+}
+function gridCourses110(v){
+ const {terms}=v.page110
+ v.gridItems110=[]
+ const columns=terms.map(term=>{
+  const slot={...v,term}
+  if(!v.pools110.has(term))v.pools110.set(term,availableCourses99(slot))
+  slot.pool=v.pools110.get(term)
+  const matches=courseResults100(slot)
+  if(term===v.term){v.pool=slot.pool;v.list=matches.slice(0,4)}
+  const heading=termName(studyAt(v.engine.blank,term)),calendar=calendarLabel(term)
+  const source=courseSource100(slot).slice(heading.length+3)
+  const items=matches.map(x=>{
+   const index=v.gridItems110.push(x)-1
+   const info=[x.track,x.category,x.cr+'학점'].filter(Boolean).join(' · ')
+   const condition=x.registration?.condition?'<em>'+esc(x.registration.label||'수강 조건 확인')+'</em>':''
+   return `<div class="pick110"><div>${title93(x,'gridDetail110',index)}<small>${esc(info)}</small>${condition}</div>
+    <button type="button" class="plus110" data-make="gridAdd110" data-value="${index}" aria-label="${esc(x.name+' · '+calendar+'에 담기')}">＋</button></div>`
+  }).join('')
+  return `<section class="slot87 ${term===v.term?'active87':''}" data-options110="${term}" aria-label="${esc(calendar)} 과목">
+   <div class="term87"><span>${esc(heading)}</span><b>${matches.length}과목</b></div>
+   <small>${esc(calendar)}</small><small class="origin110">${esc(source)}</small>
+   <div class="picks110" tabindex="0" role="group" aria-label="${esc(heading)} 과목 목록">${items||'<small>'+esc(emptyCourses100(slot))+'</small>'}</div></section>`
+ }).join('')
+ return `<div class="terms110" style="--columns110:${terms.length}">${columns}</div>`
+}
+window.addEventListener('resize',()=>{
+ if(page==='builder'&&view?.page110&&!view.busy&&view.page110.size!==gridSize110())paint87(view)
+})
 function find87(v){
- const courses=v.kind==='course'
- const cal=v.term&&courses?courseSource100(v):''
+ const courses=v.kind==='course',grid=gridMode110(v)
+ v.page110=grid?termPage110(v):null
+ v.pools110=new Map()
+ v.gridItems110=[]
+ const cal=v.term&&courses&&!grid?courseSource100(v):''
  return `<section class="box87 find87" aria-label="과목과 활동 찾기">
   <div class="line87"><div class="types87">${kinds.map(([k,title])=>choose87('type',title,k===v.kind,k)).join('')}</div>
+   ${courses?'<div class="types87 modes110">'+choose87('layout110','학기별 보기',grid,'grid')+choose87('layout110','한 학기 보기',!grid,'list')+'</div>':''}
    <select id="term87" aria-label="배치 학기">${options87(selected87(v),v.term)}</select></div>
   <div class="search87">
    <input id="find87" type="search" placeholder="${courses?'과목명 또는 학수번호 검색':'활동명 또는 기관 검색'}" aria-label="${label87(v.kind)} 검색" value="${esc(v.query)}">
    ${courses?`<select id="group87" aria-label="과목 구분">${options87(courseGroups99(v),v.category)}</select>`:''}
   </div>
-  <div class="source87">${courses?esc(cal||'개설 자료 없음'):v.kind==='program'?'이 학기에 참여할 수 있는 교내 모집 공고':'모집 중인 교외활동 · 참여 학기는 직접 선택하세요.'}</div>
-  <div id="results87">${results87(v)}</div>
+  ${grid?gridControls110(v):'<div class="source87">'+(courses?esc(cal||'개설 자료 없음'):v.kind==='program'?'이 학기에 참여할 수 있는 교내 모집 공고':'모집 중인 교외활동 · 참여 학기는 직접 선택하세요.')+'</div>'}
+  <div id="results87">${grid?gridCourses110(v):results87(v)}</div>
  </section>`
 }
 function title93(x,source,index){
@@ -372,7 +421,7 @@ function savedImpact104(p){
 function draftPreview105(v,model=requirementModel(v.engine.planOf(v.rows,v.s))){
  const stats=forecast89(model.p,v.rows,v.impact,model.m)
  const {engine,rows,s,impact,changesOpen,reviewOpen}=v
- return report89({p:engine.blank,rows,impact,available:engine.available,start:s.start,changesOpen,reviewOpen,m:model.m},
+ return report89({p:engine.blank,rows,impact,available:engine.available,start:s.start,changesOpen,reviewOpen,m:model.m,model},
   degreeGaps89(stats,rules12(model.p),model.p.tracks),v)
 }
 function impactCourse103(v,index){
@@ -410,7 +459,7 @@ function board87(v,m){
    }).join('')
    past.get(y).push(`<section class="slot87"><div class="term87"><span>${esc(termName(g))}</span><b>${credits}학점</b></div><small>${esc(calendarLabel(t))}</small>${cards}</section>`)
   }
-  if(!editable||t!==term&&!added.length&&(t%1||y>4))continue
+  if(!editable||(v.page110?!v.page110.terms.includes(t):t!==term&&!added.length&&(t%1||y>4)))continue
   const heading=`<span>${esc(termName(g))}</span><b>${load.credits}학점</b>`
   const title=`<button type="button" class="term87" data-make="term" data-value="${t}" aria-pressed="${t===term}" aria-label="${esc(calendarLabel(t))}에 담기">${heading}</button>`
   const prior=hs.length?`<small>이수·수강 중 ${hs.length}건 포함</small>`:''
@@ -423,15 +472,18 @@ function board87(v,m){
     <button type="button" data-make="remove" data-value="${rows.indexOf(r)}" aria-label="${esc(r.name)} 빼기">×</button>
    </div>`
   }).join('')
-  slots.push(`<section class="slot87 ${t===term?'active87':''}">${title}<small>${calendarLabel(t)}${pending?' · 개설 미확정':''}</small>${prior}${items}
+  slots.push(`<section data-design110="${t}" class="slot87 ${t===term?'active87':''}">${title}<small>${calendarLabel(t)}${pending?' · 개설 미확정':''}</small>${prior}${items}
    <button class="emptyterm87" type="button" data-make="term" data-value="${t}">＋ ${items?'더 담기':'여기 담기'}</button></section>`)
  }
+ const offscreen=v.page110?rows.filter(x=>!v.page110.terms.includes(x.term)):[]
+ const others=offscreen.length?`<details class="records87 other110"><summary>다른 학기에 담은 과목·활동 <span>${offscreen.length}건</span></summary>
+  ${[...new Set(offscreen.map(x=>x.term))].sort((a,b)=>a-b).map(t=>`<button type="button" data-make="jump110" data-value="${t}"><b>${esc(calendarLabel(t))}</b> ${esc(offscreen.filter(x=>x.term===t).map(x=>x.name).join(', '))} ›</button>`).join('')}</details>`:''
  const records=past.size?`<details class="records87" ${v.recordsOpen?'open':''}>
   <summary>이수·수강 내역 <span>${[...past.keys()].map(y=>y<=4?y+'학년':'추가 학기').join(' · ')}　${recordCount}건</span></summary>
   <div class="years87">${[...past.values()].flat().join('')}</div></details>`:''
  return `<section class="box87 board87"><div class="line87"><h2>학기별 설계 <span>${rows.length}건 추가</span></h2>
  <div class="legend87"><span>이수·수강</span><span>직접</span><span>AI 추천</span></div></div>
- ${records}<div class="years87">${slots.join('')}</div></section>`
+  <div class="years87${v.page110?' terms110':''}"${v.page110?' style="--columns110:'+v.page110.terms.length+'"':''}>${slots.join('')}</div>${records}${others}</section>`
 }
 function summary87(v,{m,rows}){
  const total=rows.find(x=>x.id==='total')
@@ -448,18 +500,57 @@ function summary87(v,{m,rows}){
  <small>${pending?'보류된 '+pending+'학점은 예상 학점에서 제외했어요. ':''}세부 졸업심사는 졸업요건 종합분석에서 확인하세요.</small>
  </section>`
 }
+// A credit counts once toward the overall floor and may also satisfy a
+// subminimum within its own track. Named courses and area counts are checks.
+function needBreakdown110(d,tracks,r){
+ const shared=d.lines.find(x=>x.group==='shared'&&x.unit==='학점')?.count||0
+ const parts=d.majors.map((m,i)=>({
+  key:'track'+(i+1),total:m.total,minimum:m.required+(d.stats.sharedBasic?0:m.foundation),title:shared?'전선·공통 전기':r.majorRequired||r.majorBasic?'전선':'전공'
+ }))
+ const space=Math.max(0,...parts.map(x=>x.total-x.minimum))
+ // The shared foundation can be credited to either major, never both.
+ const uncovered=Math.max(0,shared-space)
+ parts.push({key:'general',total:d.general,minimum:d.basic+d.dist,title:'그 외 교양'})
+ const subtotal=parts.reduce((n,x)=>n+Math.max(x.total,x.minimum),uncovered)
+ const goal=tracks.reduce((n,t)=>n+(t?(r.tracks?.[t]?.minCredits||r.trackMin):0),r.minGeneralCredits)
+ const outside=d.stats.total-d.stats.general-tracks.reduce((n,t,i)=>n+(t?d.stats.credit[i]:0),0)
+ const room=r.minTotalCredits-goal
+ const delta=subtotal-d.total
+ const math=parts.filter((x,i)=>x.key==='general'||tracks[i]).map(x=>Math.max(x.total,x.minimum))
+ if(uncovered)math.push(uncovered)
+ const sum=math.join(' + ')+' = '+subtotal+'학점'
+ const reason=delta>0&&room>=0&&outside-room===delta?
+  '전공·교양 외 '+outside+'학점이 총학점에 포함돼요. 자유선택 '+room+'학점을 초과한 '+delta+'학점은 전공·교양 요건을 대신할 수 없어요.':
+  delta>0?'총학점 기준을 채워도 전공·교양 요건에 '+delta+'학점이 더 필요해요.':
+  delta<0?'전공·교양 요건 외에 총학점을 채울 '+(-delta)+'학점이 더 필요해요.':'같은 학점이 총학점에도 포함돼요.'
+ return {parts,summary:!d.total&&!subtotal?'':'<div class="gap110"><strong>학점 기준 최소 '+Math.max(subtotal,d.total)+'학점 더 필요</strong>'+
+  '<span>전공·교양 '+sum+'</span><small>'+reason+' 지정 과목과 영역에 따라 더 필요할 수 있어요.</small></div>'}
+}
 function remainingNeeds104(d,tracks,r){
  if(!d.lines.length&&!d.specific.length)return ''
  const groups={track1:[],track2:[],general:[],shared:[]}
- const line=(title,gap)=>`<li><span>${esc(title)}</span><b>${esc(gap)}</b></li>`
- for(const x of d.lines){
-  if(x.group==='total')continue
+ const line=(title,gap,style='')=>`<li class="${style}"><span>${esc(title)}</span><b>${esc(gap)}</b></li>`
+ const {parts,summary}=needBreakdown110(d,tracks,r)
+ const hint=d.stats.sharedBasic&&d.lines.some(x=>x.short==='공통 전기')?
+  '공통 전기는 한 트랙에서 한 번만 채워요. 이수한 트랙의 전선·공통 전기 잔여 학점에서 차감돼요.':
+  parts.slice(0,2).some(x=>x.total>x.minimum)&&r.majorRequired?'전선은 전공 전체 부족분에서 남은 전필·전기를 뺀 학점이에요.':''
+ for(const {key,total,minimum,title} of parts){
+  if(!total&&!minimum)continue
+  const all=key==='general'?'교양 전체':'전공 전체'
+  groups[key].push(line(all,total?total+'학점 부족':'학점 충족','subtotal110'))
+  for(const x of d.lines.filter(x=>x.group===key&&x.unit==='학점'&&x.short!==all)){
+   groups[key].push(line(x.short||x.name,x.count+'학점 부족','part110'))
+  }
+  if(total>minimum&&title!=='전공')groups[key].push(line(title,(total-minimum)+'학점 부족','part110'))
+  if(minimum>total)groups[key].push('<li class="over110">총량을 채워도 필수 요건이 남아요.</li>')
+ }
+ for(const x of d.lines)if(x.group==='shared'||x.unit!=='학점'){
   groups[x.group].push(line(x.short||x.name,x.count+x.unit+' 부족'))
  }
  for(const x of d.specific){
   const slot=x.track?tracks.indexOf(x.track):-1
   const group=slot>=0?'track'+(slot+1):x.sharedCapstone?'shared':'general'
-  groups[group].push(line(slot>=0?x.short||x.name:x.name,'미배치'))
+  groups[group].push(line(slot>=0?x.short||x.name:x.name,x.codes?.includes('legacy')?'이수 확인':'미배치'))
  }
  const card=(key,title,subtitle='')=>groups[key].length?
   `<section class="need104" data-group104="${key}"><h4>${esc(title)}${subtitle?'<span>'+esc(subtitle)+'</span>':''}</h4>
@@ -467,6 +558,7 @@ function remainingNeeds104(d,tracks,r){
  const first=r.program==='학과제'?'소속 학과':r.program?'단일전공':'1트랙'
  return `<div class="remaining104"><div class="line87"><h3>남은 교과 요건</h3>
   ${d.total?'<b>총학점 '+d.total+'학점 부족</b>':''}</div>
+  ${summary}${hint?'<small class="hint110">'+hint+'</small>':''}
   <div class="groups104">${card('track1',first,tracks[0])}${card('track2','2트랙',tracks[1])}${card('general','교양')}</div>
   ${card('shared','공통 전공 요건','두 트랙에서 한 번만 충족')}</div>`
 }
@@ -474,7 +566,8 @@ function report89(v,d,draft){
  const {p,rows,available,start}=v,s=d.stats,r=rules12(p)
  const impact=impactPanel103(v,v.impact,true)
  const heading='<h2>졸업요건 미리보기</h2>',warning=trackWarning108(p.tracks)
- if(!d.known)return '<section class="box87 check89" aria-label="졸업요건 미리보기">'+heading+warning+'<p>이 입학 연도의 졸업 기준이 미등록이라 학점 충족 여부는 보류했어요.</p>'+impact+'</section>'
+ const cohortName=String(state.profile.entry).slice(-2)+'학번'
+ if(!d.known)return '<section class="box87 check89" aria-label="졸업요건 미리보기">'+heading+warning+'<p>'+esc(cohortName)+' 졸업 기준이 확인되기 전까지 학점 충족 여부는 판정하지 않아요.</p>'+impact+'</section>'
  const gpa=s.gpa===null?'평점 확인 필요':Number(s.gpa)<r.minGpa?'현재 평점 '+s.gpa+' · '+r.minGpa+' 이상 필요':'현재 평점 '+s.gpa+' / 기준 '+r.minGpa
  const term=s.month?s.month.slice(0,4)+'년 '+Number(s.month.slice(-2))+'월':'졸업 시기 확인 필요'
  const pending=rows.filter(x=>x.cr&&x.registration?.condition&&v.m.audit.accepted.get(x.code)?.id===x.id)
@@ -496,7 +589,8 @@ function report89(v,d,draft){
   const extra=terms.reduce((n,t)=>n+Math.max(0,termLimitHEXA(t)-Math.max(draft.s.cap,draft.engine.load(t,rows).credits)),0)
   issues.push(extra?'학기당 목표를 조정하면 정규학기에 최대 '+extra+'학점을 더 배치할 여지가 있어요.':!draft.s.seasons?'계절학기 활용을 선택해 다시 추천받거나 추가 학기를 검토하세요.':'개설 학기와 수강 한도를 확인하고 추가 학기를 검토하세요.')
  }
- if(d.specific.length)issues.push('미배치 지정 과목은 개설 학기와 대상 학년, 대체 인정 여부를 확인하세요.')
+ if(d.specific.some(x=>x.codes?.includes('legacy')))issues.push('구교육과정 교필은 종정시에서 대체 이수 여부를 확인하세요.')
+ if(d.specific.some(x=>!x.codes?.includes('legacy')))issues.push('미배치 지정 과목은 개설 학기와 대상 학년, 대체 인정 여부를 확인하세요.')
  const reviews=s.graduation.filter(g=>g.track).map(g=>{
   const details=g.checks.filter(c=>!['이수 확인','교과 이수 확인','각 15학점'].includes(c.status))
   return '<div><strong>'+esc(g.track)+'</strong><ul>'+details.map(c=>'<li>'+esc(c.label+' · '+c.status)+(c.detail?'<small>'+esc(c.detail)+'</small>':'')+'</li>').join('')+'</ul></div>'
@@ -508,18 +602,20 @@ function report89(v,d,draft){
  return `<section class="box87 check89" aria-label="졸업요건 미리보기">
   <div class="line87">${heading}<strong class="${!qualify||d.open||needsCheck?'warn102':'ok102'}">${!d.open&&qualify&&needsCheck?(pending.length?'수강 조건 확인 필요':'인정 기준 확인 필요'):text}</strong></div>
   ${warning}
+  <small class="cohort110">${esc(cohortName)} · ${esc(r.program||(r.convertedOnly?'트랙제 전환 · 전공 총량 기준':'융합전공 Ⅰ'))} · 교양 ${r.minGeneralCredits}학점 이상</small>
   <div class="metrics89">
    <div><span>예상 졸업 시기</span><b>${term}</b><small>${esc(gpa)}</small></div>
    ${progress('예상 총학점',s.total,r.minTotalCredits,'학점',projectionNote109(v.m))}
-   ${progress('비교과 포인트',s.points,r.minPoints,'P')}
+   ${r.minPoints?progress('비교과 포인트',s.points,r.minPoints,'P'):'<div><span>비교과 포인트</span><b>해당 없음</b></div>'}
   </div>
+  ${estimateLine110(v.model)}
   ${impact}
   ${remainingNeeds104(d,p.tracks,r)}
-  <p class="points102"><b>${d.points?'비교과 '+d.points+'P 부족':'비교과 계획 충족'}</b> ${points}</p>
+  <p class="points102"><b>${!r.minPoints?'비교과 졸업 기준 미적용':d.points?'비교과 '+d.points+'P 부족':'비교과 계획 충족'}</b> ${r.minPoints?points:''}</p>
   ${issues.length?'<ul class="issues102">'+issues.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':''}
   <details class="review105" ${v.reviewOpen?'open':''}><summary>세부 졸업심사 확인</summary>
-   <div class="detail89">${p.tracks.map((name,i)=>name?`<div><strong>${r.program?basis98([esc(name),'']):(i+1)+'트랙 · '+esc(name)}</strong><p>전공 ${s.credit[i]} / ${r.trackMin} · 전필 ${s.req[i]} / ${r.majorRequired} · 전기 ${s.foundation[i]}${s.sharedBasic?' (공통)':' / '+r.majorBasic}</p></div>`:'').join('')}
-   <div><strong>교양 ${s.general} / ${r.minGeneralCredits}</strong><p>교필 ${s.basic} / ${r.minBasic}${r.distribution?' · '+(r.core98?'핵심역량':'선필교')+' '+s.distribution+' / '+r.distribution+(r.minAreas?' · '+s.areas.length+' / '+r.minAreas+'개 영역':''):''}</p></div></div>
+   <div class="detail89">${p.tracks.map((name,i)=>name?`<div><strong>${r.program?basis98([esc(name),'']):(i+1)+'트랙 · '+esc(name)}</strong><p><span${creditHint110(v.model,'track'+(i+1),true)}>전공 ${s.credit[i]} / ${r.tracks?.[name]?.minCredits||r.trackMin}</span>${r.majorRequired?' · 전필 '+s.req[i]+' / '+r.majorRequired:''}${r.majorBasic?' · 전기 '+s.foundation[i]+(s.sharedBasic?' (공통)':' / '+r.majorBasic):''}</p></div>`:'').join('')}
+   <div><strong${creditHint110(v.model,'general',true)}>교양 ${s.general} / ${r.minGeneralCredits}</strong><p>교필 ${s.basic} / ${r.minBasic}${r.distribution?' · '+(r.core98?'핵심역량':'선필교')+' '+s.distribution+' / '+r.distribution+(r.minAreas?' · '+s.areas.length+' / '+r.minAreas+'개 영역':''):''}</p></div></div>
    <p>${gpa} · 향후 성적은 미반영</p>
    <div class="detail89">${reviews.join('')}</div>
   </details>
@@ -532,16 +628,16 @@ function html87(v){
  const model=requirementModel(v.engine.planOf(v.rows,v.s))
  return `<div class="maker87" id="maker87">
   ${bar}
-  <div class="top87">${controls(v)}${find87(v)}</div>
+  <div class="top87">${controls(v)}${draftPreview105(v,model)}</div>
   <div id="note87" role="status">${esc(v.notice)}</div>
-  ${draftPreview105(v,model)}${opportunities87(v)}${board87(v,model.m)}${summary87(v,model)}
+  ${opportunities87(v)}${find87(v)}${board87(v,model.m)}${summary87(v,model)}
  </div>`
 }
-function planError91(p){
+function planError91(p,saved=p){
  const g=gates91()
  if(!g)return '입학 연도와 소속을 확인하세요.'
  if(state.profile.tracksPending&&!p.tracks.some(Boolean))return ''
- return g.projectionError(p.tracks)
+ return g.projectionError(p.tracks,state.plans.includes(saved)?saved.tracks:null)
 }
 // The empty starter is a storage container, not a saved design.
 function existing91(){
@@ -674,10 +770,17 @@ document.addEventListener('click',e=>{
 function paint87(v,reset=true){
  if(view!==v||page!=='builder'||!$('maker87'))return
  if(reset){v.pool=null;v.offset=0}
- v.recordsOpen=$('maker87').querySelector('.records87')?.open
+ v.recordsOpen=$('maker87').querySelector('.records87:not(.other110)')?.open
  v.changesOpen=$('maker87').querySelector('.saved-impact104, .impact103 details')?.open
  v.reviewOpen=$('maker87').querySelector('.review105')?.open
+ const positions=new Map()
+ for(const col of document.querySelectorAll('#maker87 [data-options110]')){
+  positions.set(col.dataset.options110,col.querySelector('.picks110').scrollTop)
+ }
  $('maker87').outerHTML=html87(v)
+ for(const col of document.querySelectorAll('#maker87 [data-options110]')){
+  col.querySelector('.picks110').scrollTop=positions.get(col.dataset.options110)||0
+ }
 }
 function notice87(v,msg){
  v.notice=msg
@@ -685,7 +788,7 @@ function notice87(v,msg){
 }
 function resultOnly87(v){
  v.offset=0
- $('results87').innerHTML=results87(v)
+ $('results87').innerHTML=gridMode110(v)?gridCourses110(v):results87(v)
 }
 function select87(v,t){
  v.term=t;v.kind='course';v.query='';v.category=''
@@ -697,13 +800,14 @@ function select87(v,t){
 function add87(v,x){
  if(!x)return
  if(x.kind==='course'){
-  const issue=v.engine.reason(catalog[x.code],v.term,v.rows,v.s)
+  const issue=v.engine.reason(catalog[x.code],x.term,v.rows,v.s)
   if(issue)return toast(issue)
-  const registration=v.engine.registrationFor(catalog[x.code],v.term,x.track)
+  const registration=v.engine.registrationFor(catalog[x.code],x.term,x.track)
   if(registration?.blocked)return toast(registration.reason)
   x={...x,registration}
   if(!confirmRegistration102([x]))return
  }else if(!activities(v,x.kind).some(r=>r.term===x.term&&(r.code||r.id)===(x.code||x.id)))return toast('공고 기간과 참여 조건을 다시 확인해 주세요.')
+ v.term=x.term
  v.rows.push({...x,id:x.id||uid()})
  if(v.query===x.name)v.query=''
  notice87(v,calendarLabel(x.term)+'에 ‘'+x.name+'’ 항목을 담았어요.')
@@ -723,7 +827,7 @@ function remove87(v,index){
 
 async function generate87(v){
  if(!v.ready||v.step!==3||!v.s.start||v.busy)return
- const reason=planError91(v.engine.blank)||careerIssue92(v.s)
+ const reason=planError91(v.engine.blank,v.editing?v.p:null)||careerIssue92(v.s)
  if(reason)return toast(reason)
  if(v.editing&&!['fill','rebuild'].includes(v.strategy))return notice87(v,'추천 방식을 선택하세요.')
  const root=$('maker87'),btn=root.querySelector('[data-make="generate"]'),label=btn.textContent
@@ -778,7 +882,7 @@ async function generate87(v){
 async function store87(v){
  if(!v.ready||v.step!==3)return
  if(v.busy||!v.rows.length&&!v.editing)return
- const reason=planError91(v.engine.blank)||((!v.editing||v.careerChanged||v.rows.some(r=>r.auto))&&careerIssue92(v.s))
+ const reason=planError91(v.engine.blank,v.editing?v.p:null)||((!v.editing||v.careerChanged||v.rows.some(r=>r.auto))&&careerIssue92(v.s))
  if(reason)return toast(reason)
  if(!v.s.name.trim()){toast('로드맵 이름을 입력하세요.');$('name87').focus();return}
  if(state.plans.some(p=>(!v.editing||p!==v.p)&&p.name===v.s.name.trim()))return toast('같은 이름의 계획이 있어요. 다른 이름을 입력하세요.')
@@ -836,10 +940,10 @@ for(const id of ['road','all']){
   const d=part(html)
   if(id==='road')d.querySelector('.heading .row')?.insertAdjacentHTML('afterbegin',go('로드맵 만들기·수정','builder','sm'))
   const context=d.querySelector('.road-context, .context-strip')||d.querySelector('.tabs11')
-  const p=plan(),m=metrics(p)
+  const p=plan(),model=requirementModel(p),m=model.m
   const totals=d.querySelector('.road-totals')
-  if(totals)totals.insertAdjacentHTML('beforeend',projectionNote109(m))
-  const extra=totals?'':'<div class="projection109">예상 누적 <b>'+m.expected+'학점</b> '+projectionNote109(m)+'</div>'
+  if(totals)totals.insertAdjacentHTML('beforeend',projectionNote109(m)+estimateLine110(model))
+  const extra=totals?'':'<div class="projection109">예상 누적 <b>'+m.expected+'학점</b> '+projectionNote109(m)+estimateLine110(model)+'</div>'
   context?.insertAdjacentHTML('afterend',extra+(p.roadmap98?trackWarning108(p.tracks):'')+savedImpact104(p))
   return d.innerHTML
  }
@@ -867,7 +971,7 @@ document.addEventListener('change',e=>{
  if(page!=='builder'||!v||v.busy)return
  const val=e.target.value
  switch(e.target.id){
-  case 'term87':v.term=Number(val);v.notice='';break
+  case 'term87':v.term=Number(val);if(v.term%1)v.showSeasons110=true;v.notice='';break
   case 'seasons89':v.s.seasons=e.target.checked;break
   case 'start87':v.s.start=Number(val);break
   case 'cap87':v.s.autoCap=val==='auto';v.s.cap=v.s.autoCap?21:Number(val);break
@@ -885,6 +989,17 @@ document.addEventListener('click',e=>{
  switch(make){
   case 'mode':v.mode=value;v.notice='';paint87(v);break
   case 'type':v.kind=value;v.query='';v.category='';v.notice='';paint87(v);break
+  case 'layout110':v.listMode110=value==='list';paint87(v);break
+  case 'jump110':v.term=Number(value);if(v.term%1)v.showSeasons110=true;v.notice='';paint87(v);$('results87')?.scrollIntoView({block:'nearest'});break
+  case 'seasons110':{
+   v.showSeasons110=!v.page110.seasons
+   if(!v.showSeasons110&&v.term%1){
+    const regular=v.engine.available.filter(Number.isInteger)
+    v.term=regular.find(t=>t>v.term)??regular.at(-1)??v.term
+   }
+   paint87(v);break
+  }
+  case 'gridAdd110':add87(v,v.gridItems110[Number(value)]);break
   case 'prev':case 'next':v.offset+=make==='prev'?-4:4;$('results87').innerHTML=results87(v);break
   case 'add':add87(v,v.list[Number(value)]);break
   case 'remove':remove87(v,Number(value));break
@@ -897,9 +1012,9 @@ document.addEventListener('click',e=>{
    break
   }
   case 'term':select87(v,Number(value));break
-  case 'courseRow':case 'courseResult':{
-   const x=(make==='courseRow'?v.rows:v.list)[Number(value)]
-   if(x?.kind==='course')openCourse58(x,{track:x.track,actions:'',draft:v.engine.planOf(v.rows,v.s),candidate:make==='courseResult'})
+  case 'gridDetail110':case 'courseRow':case 'courseResult':{
+   const x=(make==='courseRow'?v.rows:make==='gridDetail110'?v.gridItems110:v.list)[Number(value)]
+   if(x?.kind==='course')openCourse58(x,{track:x.track,actions:'',draft:v.engine.planOf(v.rows,v.s),candidate:make!=='courseRow'})
    break
   }
   case 'strategy':selectStrategy93(v,value);break

@@ -1,7 +1,7 @@
 import {readFileSync} from 'node:fs';
 import {DbService} from './dist/db.service.js';
 import {current,issue,signIn,readSpace,writeSpace} from './spaces.mjs';
-import {sources,tracks,years,describe,categories,makeRules,material} from './school.mjs';
+import {sources,tracks,years,describe,categories,makeRules,material,convertedRules110} from './school.mjs';
 import {mountEvidence,evidenceBrowser} from './academic-evidence.mjs';
 import {mountAcademic} from './academics.mjs';
 import {mountExternal} from './external-activities.mjs';
@@ -76,7 +76,7 @@ export function mountCampus(app,ui,index,assets){
   .replaceAll('브라우저 저장됨','가상 계정').replaceAll('이 브라우저에 저장한','이 가상 계정에 저장한')
   .replaceAll('브라우저 저장에 실패했습니다','계정 저장에 실패했습니다')
   .replace('function classify(c,p){','function classify(c,p){if(c.byTrack){const list=p.tracks.map(t=>c.byTrack[t]).filter(Boolean);if(list.length)return [...new Set(list)].join("/");}')
-  .replace('function render(){','function render(){campusStore.rules(state.profile.entry);')
+  .replace('function render(){','function render(){campusStore.rules(state.profile.entry,state.profile.conditions);')
   .replace('>demoRules.limit).map(([t])=>t)', '>termLimitHEXA(t)).map(([t])=>t)')
   .replace("': 시연 수강 한도 '+demoRules.limit","': 수강 한도 '+termLimitHEXA(t)")
   .replaceAll('가상 학사 규칙','학사 기준 참고용');
@@ -113,7 +113,7 @@ export function mountCampus(app,ui,index,assets){
   const retired=new Set((await db.$queryRaw`SELECT code FROM "RetiredListing"`).map(v=>v.code));
   const official=notices().map(asActivity),ids=new Set(official.map(x=>x.code));
   const saved=rows.filter(c=>!ids.has(c.code)).map(c=>({...describe(c),retired:c.kind==='PROGRAM'||retired.has(c.code)}));
-  cache={until:Date.now()+30000,items:[...saved,...official],rules,tracks,sources,categories};
+  cache={until:Date.now()+30000,items:[...saved,...official],rules,convertedRules110,tracks,sources,categories};
   return cache;
  }
  const landing=mountHome(api,{html,careerModel,notices:()=>notices().map(asActivity),external,safe,version:ui.version});
@@ -170,7 +170,8 @@ export function mountCampus(app,ui,index,assets){
    const p=s.plans.find(p=>p.id===s.active);
    const goal=typeof b?.goal==='string'?b.goal.slice(0,140):s.profile.goal;
    const skip=new Set([...s.history.filter(h=>['done','doing'].includes(h.status)),...p.entries.filter(e=>!s.history.some(h=>h.code===e.code&&h.term===e.term&&['cancelled','failed'].includes(h.status)))].map(e=>e.code));
-   const stats=progress(s,ref.items,ref.rules[s.profile.entry])
+   const target=ref.rules[s.profile.entry]??(s.profile.conditions?.converted==='트랙제 전환 완료'?ref.convertedRules110[s.profile.entry]:undefined)
+   const stats=progress(s,ref.items,target)
    const passed=new Set(stats.recognized.map(([code])=>code))
    const eligible=ref.items.filter(c=>!c.prerequisites?.some(code=>!passed.has(code)))
    return {stats,advice:recommend(String(goal||''),p.tracks,skip,selectAdvice13(eligible,s.profile,s.timelineBase,p.tracks,skip),s.profile.studyTerm)};

@@ -1,4 +1,49 @@
 (()=>{
+
+// A single viewport-level tooltip also works inside clipped charts and tables.
+let anchor110,tip110
+function closeTip110(){
+ tip110?.remove()
+ tip110=anchor110=null
+}
+function showTip110(target){
+ const el=target.closest?.('[data-estimate110]')
+ if(el===anchor110&&tip110)return
+ closeTip110()
+ if(!el||!el.isConnected)return
+ const box=el.getBoundingClientRect()
+ const tip=document.createElement('div')
+ tip.className='credit-tip110'
+ tip.setAttribute('role','tooltip')
+ tip.textContent=el.dataset.estimate110
+ document.body.append(tip)
+ const {width,height}=tip.getBoundingClientRect()
+ const x=Math.min(box.left+(box.width-width)/2,document.documentElement.clientWidth-width-8)
+ tip.style.left=Math.max(8,x)+'px'
+ tip.style.top=(box.top>=height+10?box.top-height-8:box.bottom+8)+'px'
+ anchor110=el
+ tip110=tip
+}
+document.addEventListener('pointerover',event=>{
+ if(event.pointerType!=='touch')showTip110(event.target)
+})
+document.addEventListener('pointerout',event=>{
+ if(event.pointerType!=='touch'&&anchor110?.contains(event.target)&&!anchor110.contains(event.relatedTarget))closeTip110()
+})
+document.addEventListener('pointerdown',event=>{
+ if(event.pointerType==='touch')showTip110(event.target)
+ else if(!anchor110?.contains(event.target))closeTip110()
+})
+document.addEventListener('focusin',event=>{
+ if(event.target.matches?.(':focus-visible'))showTip110(event.target)
+})
+document.addEventListener('focusout',event=>{
+ if(anchor110===event.target)closeTip110()
+})
+document.addEventListener('keydown',event=>{if(event.key==='Escape')closeTip110()})
+document.addEventListener('scroll',closeTip110,true)
+window.addEventListener('resize',closeTip110)
+
 let selected=null,category='전체',limit=8,lastPlan
 const groups=['전체','전공필수','전공기초','제1트랙','제2트랙','교양필수','선필교','일반선택·교양','진로','비교과']
 const sem=t=>calendarLabel(t).split('년 ')[1]
@@ -170,11 +215,11 @@ document.addEventListener('change',e=>{
  save();render();$('graduationMonth')?.focus({preventScroll:true})
 })
 // Render one summary per requirement using the same totals and thresholds as adjust12.
-function electiveNote53(free){
+function electiveNote53(free,model){
  const goal=free.personal?'개인 목표':free.target?'참고 목표':'목표 미설정'
  const amount=free.unknown?'이력 확인 필요':fmtNum(free.earned)+' → '+fmtNum(free.expected)+(free.target?' / '+fmtNum(free.target):'')+'학점'
  const rule=free.personal?'직접 설정한 목표예요.':free.formula?'졸업 총학점에서 교양과 두 트랙의 최소학점을 뺀 값이에요. ('+esc(free.formula)+')':'개인 목표를 설정할 수 있어요.'
- return '<details class="elective53" id="requirement-elective" name="graduation-requirements"><summary><b>일선·일교</b><span>'+goal+'</span><strong>'+amount+'</strong></summary>'+
+ return '<details class="elective53" id="requirement-elective" name="graduation-requirements"><summary><b>일선·일교</b><span>'+goal+'</span><strong'+(free.unknown?'':creditHint110(model,'free',true))+'>'+amount+'</strong></summary>'+
   '<p>취득 → 계획 포함'+(free.target?' / 목표':'')+' 순서예요. '+rule+' 일교와 교양교육과정에 편성된 일선은 교양학점에도 반영해요. 타 트랙 일선의 교양 인정 여부는 별도로 확인해요. 이 목표는 졸업 판정에 사용하지 않아요.</p></details>'
 }
 // A shared foundation can fill only one track's total. If it is still
@@ -264,7 +309,7 @@ function summary18(model,free){
   const meter=known?`<span class="dual-progress" role="img" aria-label="취득 ${percentText(r.actualRatio)}, 계획 포함 ${percentText(r.projectedRatio)}"><i class="projection" style="width:${r.projectedRatio}%"></i><i class="confirmed" style="width:${r.actualRatio}%"></i></span><b aria-hidden="true">${percentText(r.projectedRatio)}</b>`:'—'
   const summary=reasons.length?'<small class="gaps62">'+reasons.map(x=>'<span>'+esc(x)+'</span>').join(' ')+'</small>':''
   const jump=index>=0&&model.graduation[index]?'<button type="button" class="review-jump51" data-grad-review aria-controls="review-track'+(index+1)+'">제'+(index+1)+'트랙 졸업심사 보기 ↓</button>':''
-  const amount=(label,value)=>`<span class="amount53"><small>${label}</small><span>${value==null?'—':'<b>'+fmtNum(value)+'</b>'+r.unit}</span></span>`
+  const amount=(label,value)=>`<span class="amount53"${label==='계획 포함'&&Number.isFinite(value)?creditHint110(model,r.id,true):''}><small>${label}</small><span>${value==null?'—':'<b>'+fmtNum(value)+'</b>'+r.unit}</span></span>`
   const row=`<span class="label53"><b>${esc(r.label)}</b>${summary}</span>
    ${amount('취득',r.earned)}${amount('계획 포함',r.expected)}${amount('졸업 기준',r.target)}
    <span class="progress53">${meter}</span><span class="tag ${tone}">${esc(tag)}</span>`
@@ -275,7 +320,7 @@ function summary18(model,free){
  }).join('')
  return `<div class="grad18"><div class="line18 head53" aria-hidden="true">
   <span>이수 구분 · 부족 내역</span><span>취득</span><span>계획 포함</span><span>졸업 기준</span><span>예상 달성률</span><span>계획 후 상태</span>
-  </div>${groups}</div>${electiveNote53(free)}`
+  </div>${groups}</div>${electiveNote53(free,model)}`
 }
 function warnings18(issues){
  const action=q=>q.type==='past'?go('결과 입력','confirm','sm'):q.id?btn('상세','detail','sm','data-id="'+esc(String(q.id))+'"'):go('경로 재설계','recover','sm')
@@ -358,12 +403,12 @@ function editor20(m){
   if(i===3&&m.p.tracks[0]&&!m.p.tracks[1])return '<button type="button" disabled>제2트랙<b>'+(gates91()?.department?'학과제':'단일전공')+'</b></button>'
   const pct=i===4&&!x.unknown&&!x.target&&Number.isFinite(x.expected)?x.expected+'학점':ratio20(x,'expected')
   const label=['교양필수','선필교','제1트랙','제2트랙','일선·일교','비교과'][i]
-  return `<button type="button" data-axis20="${i}" aria-pressed="${i===axis20}" aria-label="${label} 계획 포함 ${pct} 추천 보기">${label}<b>${pct}</b></button>`
+  return `<button type="button" data-axis20="${i}" aria-pressed="${i===axis20}" aria-label="${label} 계획 포함 ${pct} 추천 보기"${pct==='—'?'':hexHint110(m,i)}>${label}<b>${pct}</b></button>`
  }).join('')
  const title=axis20===2||axis20===3?axes20[axis20]+' · '+(m.p.tracks[axis20-2]||'미선택'):axes20[axis20]
  const freeWithoutGoal=axis20===4&&!r.unknown&&!r.target&&Number.isFinite(r.expected)
  const status=freeWithoutGoal?'개인 목표 미설정':left===null?'기준 확인 필요':left?axis20===4?'목표까지 '+left+unit:left+unit+' 부족':'목표량 도달'
- const summary=r.unknown||!Number.isFinite(r.earned)||!Number.isFinite(r.expected)?'이수 기록을 먼저 확인해 주세요.':'취득 '+r.earned+unit+' → 계획 포함 '+r.expected+unit+(r.target?' / '+r.target+unit:'')
+ const summary=r.unknown||!Number.isFinite(r.earned)||!Number.isFinite(r.expected)?'이수 기록을 먼저 확인해 주세요.':'취득 '+r.earned+unit+' → <span'+hexHint110(m,axis20,true)+'>계획 포함 '+r.expected+unit+'</span>'+(r.target?' / '+r.target+unit:'')
  const chart=`<div class="panel-head"><h2>HSU HEXA</h2><span class="key11">━ 취득　┄ 계획 포함</span></div>
  <div class="radar11 map20">${plot20(el)}${controls}</div><p class="caption20">계획 포함 기준이에요. ${rows[4].target&&!rows[4].personal?'일선·일교는 참고 목표 기준이에요. ':''}영역을 눌러 추천을 확인하세요.</p>
  <div class="focus20"><b>${esc(title)}</b><strong>${status}</strong><small>${summary}${axis20===4&&r.target?(r.personal?' · 개인 목표':' · 참고 목표'):''}</small></div>
