@@ -20,7 +20,7 @@ const ids=new Set('XP14067 XP14130 XP14097 XP14100 XP14239 XP14073 XP14215 XP142
 const catalog=Object.fromEntries([...items.map(x=>[x.code,{name:x.name,cr:x.credits}]),...[...ids].map(id=>[id,{name:id,cr:0}])])
 function fixture(n=0){
  const listeners={},fields={},state=showcase(n,items,ids)
- const ctx={state,page:'goal',catalog,plan:()=>state.plans.find(p=>p.id===state.active),storageDamage:false,
+ const ctx={state,currentLine:()=>'<div>계획 선택</div>',page:'goal',catalog,plan:()=>state.plans.find(p=>p.id===state.active),storageDamage:false,
   AbortController,setTimeout,clearTimeout,campusStore:{data:{careerIndex:model.index(state.history,items)}},
   btn:t=>t,go:t=>t,heading:(title,sub,nav)=>title+sub+nav,icon:()=>'',esc:t=>String(t??'').replaceAll('<','&lt;'),
   calendarLabel:t=>'학기 '+t,dualTerm:(_,t)=>String(t),status:()=> 'planned',statusLabel:x=>x,
@@ -63,6 +63,21 @@ test('분야와 진로 방향을 바꾸면 미리보기만 변경되고 저장 �
  assert.match(report,/&lt;이전 계획>/)
  assert.doesNotMatch(report,/이전 초안|<이전 계획>/)
  assert.doesNotMatch(ctx.printBody68(p,{legacy:false,career:false}),/연구 주제 좁히기|직접 쓴/)
+})
+test('계획별 희망 직무와 작성 중인 초안은 전환 후에도 다른 계획에 섞이지 않는다',()=>{
+ const {ctx,state,p}=fixture()
+ const alt={...structuredClone(p),id:'alt',name:'두 번째',aim:'',job35:''}
+ state.plans.push(alt)
+ const profileGoal=state.profile.goal
+ state.drafts['career68:alt']={goal:'UX 디자이너',area:'design',route:'work'}
+ assert.equal(ctx.careerSettings68(alt).goal,'')
+ assert.equal(ctx.careerSettings68(alt,true).goal,'UX 디자이너')
+ assert.notEqual(ctx.careerSettings68(p,true).goal,'UX 디자이너')
+ state.active='alt'
+ assert.equal(ctx.saveCareer68(alt,ctx.careerSettings68(alt,true)),true)
+ assert.equal(alt.aim,'UX 디자이너')
+ assert.equal(state.profile.goal,profileGoal)
+ assert.equal(state.representative,p.id)
 })
 test('비교안 저장은 대표 계획의 목표와 출력을 바꾸지 않는다',()=>{
  const {ctx,state,p,listeners}=fixture()

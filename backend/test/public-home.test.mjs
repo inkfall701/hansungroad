@@ -110,6 +110,32 @@ async function checkFirstRender(html,url){
  assert.match(filter('제1트랙'),/로드맵에서 트랙을 선택/);
  assert.doesNotMatch(filter('제2트랙'),/data-add12=/);
  assert.doesNotMatch(filter('비교과'),/추천을 보류|트랙을 선택/);
+ // Run the delivered views with a second plan, including the empty and planned activity tabs.
+ const views=()=>first(`['missing','activity','outside','goal'].map(id=>{
+    page=id;return workspaceViews[id]()
+  })`);
+ const checkPlan=name=>{
+  for(const html of views()){
+   assert.equal((html.match(/id="planselect"/g)||[]).length,1);
+   assert.ok(html.includes('aria-label="계획 선택" title="'+name+'"'));
+  }
+ };
+ first("refreshMarket71=()=>{}"); // No external market requests in this UI test.
+ first("state.profile.goal='대표 희망직무';plan().name='대표 로드맵'");
+ checkPlan('대표 로드맵');
+ first("page='missing'");filter('교양필수');
+ first(`state.plans.push({...structuredClone(plan()),id:'alternate',name:'설계안',aim:'',job35:'',tracks:['웹공학','기업경영']});
+  state.active='alternate'; programTab='planned';`);
+ assert.equal(first('careerSettings68(plan()).goal'),'');
+ assert.doesNotMatch(first('currentLine()'),/대표 희망직무/);
+ first(`plan().aim='백엔드 개발자';plan().career68={kind98:'split',area:'software',area2:'design',goal2:'UX 디자이너'}`);
+ checkPlan('설계안');
+ assert.match(first("workspaceViews.missing()"),/data-filter12="교양필수" aria-pressed="true"/);
+ assert.match(first('currentLine()'),/1트랙 웹공학 · 백엔드 개발자 \/ 2트랙 기업경영 · UX 디자이너/);
+ assert.match(first("planFit120(plan()).roles('UX 공모전').join()"),/2트랙 UX 디자이너/);
+ assert.equal(first("state.profile.track1+state.profile.track2"),'');
+ first('state.active=state.representative;programTab="completed"');
+ checkPlan('대표 로드맵');
  first('state.profile.entry=2027');
  assert.match(first('workspaceViews.missing()'),/추천을 보류/);
 

@@ -32,7 +32,7 @@ export function apply12(path,s){
  switch(path){
  case 'src/core.js':
   s=edit(s,"else if(id==='planselect'){state.active=e.target.value;save();render()}",
-   "else if(id==='planselect'){const selected=e.target.value;if(!selected){e.target.value=state.active;navigate('saved');return}if(state.plans.some(a=>a.id===selected)&&state.active!==selected){state.active=selected;save();render()}}")
+   "else if(id==='planselect'){const selected=e.target.value;if(!selected){e.target.value=state.active;navigate('saved');return}if(state.plans.some(a=>a.id===selected)&&state.active!==selected){if(typeof cancelCareer69==='function')cancelCareer69();state.active=selected;save();render();if(typeof $==='function')$('planselect')?.focus({preventScroll:true})}}")
   s=edit(s,'function valid32(x){','function valid32(x){prepareAdmission83(x?.profile);')
   // An empty track is expected during the first year. Only show the
   // missing-cohort warning when the actual year's rules are unavailable.
@@ -43,6 +43,7 @@ export function apply12(path,s){
   // Existing records keep the semester in which they were added. Only additions
   // use today's placement rule, including ongoing cross-semester programs.
   s=edit(s,'x.term!==programTerm(PROGRAM_BY_ID[x.code])','!programRecordTerm61(PROGRAM_BY_ID[x.code],x.term)')
+  s=edit(s,'programEligible(PROGRAM_BY_ID[x.code])','programEligible(PROGRAM_BY_ID[x.code],{track1:p.tracks[0],track2:p.tracks[1]})')
   s=edit(s,'term!==programTerm(PROGRAM_BY_ID[code])','!programRecordTerm61(PROGRAM_BY_ID[code],term)')
   s=edit(s,'function trackAllocation(p,m){','function trackAllocation(p,m){if(m.confirmed121)return recordedAllocation12(p,m);')
   // Keep every activity visible in the semester groups, including the fallback view.
@@ -163,8 +164,7 @@ export function apply12(path,s){
  case 'src/road-ui.js':
   s=replaceBlock(s,'<select id="planselect" aria-label="로드맵 선택">','${p.id===state.representative?', '${planChoice100()}')
   s=edit(s,'${roadUnit(c)}</span>${cardRequired(c,p)}','${roadUnit(c)}</span>${cardRequired(c,p)}${unconfirmedEntry109(m,e)?\'<small class="future109">개설 미확정</small>\':\'\'}')
-  s=edit(s,'esc(state.profile.goal)','esc(p.aim||state.profile.goal)')
-  s=edit(s,"esc(p.tracks.join(' · '))} / ${esc(p.aim||state.profile.goal)","esc([p.tracks.filter(Boolean).join(' · ')||pendingLabel83(),p.aim||state.profile.goal].filter(Boolean).join(' / '))")
+  s=edit(s,"esc(p.tracks.join(' · '))} / ${esc(state.profile.goal)","esc(planSubtitle120(p))")
   s=edit(s,"data-action=\"${e.historyOnly?'nav:history':'detail'}\"",
    "data-action=\"${e.historyOnly?(c.cr?'historycourse58':'nav:history'):'detail'}\" data-code=\"${esc(e.code)}\" data-term=\"${e.term}\"")
   s=edit(s,'year,...p.entries.map(e=>yearOf(e.term))','year,...(p.external17||[]).map(e=>yearOf(e.term)),...p.entries.map(e=>yearOf(e.term))')
@@ -199,7 +199,7 @@ export function apply12(path,s){
   s=edit(s,"p.leaveScenario?'휴학 비교':'일반 계획'","p.leaveScenario?'휴학 비교':p.origin87==='ai'?'AI 추천':p.origin87==='manual'?'직접 설계':'일반 계획'")
   s=edit(s,"go('계획 선택','saved','sm')","planChoice100()")
   s=edit(s,"const currentLine=()=>",planChoice100.toString()+'\n'+"const currentLine=()=>")
-  s=edit(s,"${esc(plan().tracks.join(' · '))} · ${esc(plan().aim||state.profile.goal)}","${esc([tracksLabel119(plan().tracks),plan().aim||state.profile.goal].filter(Boolean).join(' · '))}")
+  s=edit(s,"${esc(plan().tracks.join(' · '))} · ${esc(plan().aim||state.profile.goal)}","${esc(planSubtitle120(plan()))}")
   s=edit(s,'${esc(state.profile.track1)} · ${esc(state.profile.track2)}','${esc(tracksLabel119([state.profile.track1,state.profile.track2]))}')
   s=s.replaceAll("esc(p.tracks.join(' · '))","esc(tracksLabel119(p.tracks))")
   s=s.replace('입학 연도와 두 트랙을 설정하면','입학 연도와 소속을 등록하면')
@@ -228,12 +228,14 @@ export function apply12(path,s){
   s=edit(s,"basis?demoRules.points:'—'","pointRow?.target??'—'")
   s=edit(s,'progress(m.points,demoRules.points)','progress(m.points,pointRow.target)')
   s=edit(s,'Math.max(0,demoRules.points-m.expectedPoints)','Math.max(0,pointRow.target-m.expectedPoints)')
-  s=edit(s,'내 소속 ${esc(state.profile.track1)} · ${esc(state.profile.track2)}','내 소속 ${esc(tracksLabel119([state.profile.track1,state.profile.track2]))}')
+  s=edit(s,')+`<section class="card program-summary">',')+currentLine()+`<section class="card program-summary">')
+  s=edit(s,'<b>내 소속 ${esc(state.profile.track1)} · ${esc(state.profile.track2)}</b>','')
   s=edit(s,"btn('기존 활동 직접 추가','add','sm',`data-term=\"\${state.profile.current}\"`)","existingActivityButton39()")
   s=edit(s,"programTab=d.value;render()","if(status11==='closed')status11='any';programTab=d.value;render()")
   s=edit(s,'const programTerm=x=>calendarSlot(x.year,x.semester,x.season);','')
   s=replaceBlock(s,'const programStatus=', 'function programRank(', 'const programStatus='+statusOf.toString()+';\n'+asset('program-plan.js')+'\n')
   s=replaceBlock(s,'function statusProgramLabel(', 'const programOptions=', '')
+  s=replaceBlock(s,'function programReason(x){','const programOptions=', '')
   s=replaceBlock(s,'function programThumb(', 'function programActivitiesRows(', '')
   s=replaceBlock(s,"if(a==='programdetail'&&x)","if(a==='programcancel')",
    "if(a==='programdetail'&&x){programDetail61(x);return true}if(a==='programadd'&&x){programAdd61(x);return true}")
@@ -244,6 +246,7 @@ export function apply12(path,s){
   s=edit(s,'href="https://hsportal.hansung.ac.kr/" target="_blank" rel="noopener noreferrer">공식 인정 안내','href="https://hsportal.hansung.ac.kr/ko/certificate/national" target="_blank" rel="noopener noreferrer">공식 인정 안내')
   return s+'\n'+asset('links.js')
  case 'src/decision.js':
+  s=edit(s,'const goal32=p=>p.aim||state.profile.goal||""','const goal32=p=>planGoal120(p)')
   s=edit(s,'<div>비교안 편집 · \'+esc(plan().name)',"<div>'+(plan().scenarioKind||plan().leaveScenario?'비교안 편집':'로드맵 편집')+' · '+esc(plan().name)")
   // Keep stable option indexes for leave, career and credit scenarios.
   s=edit(s,"$('kind32').onchange=()=>{","if(state.profile.tracksPending)for(const i of [4,5]){const o=$('kind32').options[i];o.disabled=o.hidden=true} $('kind32').onchange=()=>{")
@@ -273,7 +276,7 @@ export function apply12(path,s){
   // The activity helpers live in the home view closure. Pass those exact
   // validators to the planner rather than duplicating source and expiry rules.
   s=edit(s,'function ranked17(p,records,feed=feed17(),now=Date.now()){',
-   'careerFeed69={feed17,outsideRows17,key17,url17,limit17,ranked17:(...args)=>ranked17(...args)}\nfunction ranked17(p,records,feed=feed17(),now=Date.now()){')
+   'careerFeed69={feed17,outsideRows17,key17,url17,limit17,jobTargets17,ranked17:(...args)=>ranked17(...args)}\nfunction ranked17(p,records,feed=feed17(),now=Date.now()){')
   s=edit(s,"let preview=false,section='now'",`let preview=false,section='chart'
 tabViews42.home={
  read:()=>({section,preview}),

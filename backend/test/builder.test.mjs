@@ -989,7 +989,7 @@ for(let i of [1,2]){
  assert.equal(common.rows.find(r=>r.id==='track2').status,'선택 전')
  assert.match(run('currentLine()'),/IT공과대학 · 트랙 미선택[^]*계획 선택/)
  assert.doesNotMatch(run('currentLine()'),/ · <\/small>/)
- assert.match(run('programActivityView()'),/0 <em>\/ 800 pt[^]*내 소속 IT공과대학 · 트랙 미선택/)
+ assert.match(run('programActivityView()'),/IT공과대학 · 트랙 미선택[^]*계획 선택[^]*0 <em>\/ 800 pt/)
  assert.equal(run("requirementModel({...plan(),tracks:['웹공학','기업경영']}).commonOnly"),false)
  assert.equal(run("tracksLabel119(['웹공학',''])"),'웹공학')
  const d=actions.select91('new')

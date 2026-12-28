@@ -91,6 +91,9 @@ test('서로 다른 희망 직무에 맞는 공고를 하나씩 우선 노출하
   {...rows[4],url:'https://example.com/'}],[{name:'옛 제목',externalId:rows[2].id}]).map(x=>x.id),[rows[0].id])
  p.career68.kind98='same'
  assert.ok(ranked(rows).every(x=>!x.why.includes('2트랙')))
+ const q={...p,aim:'UX 디자이너',career68:{kind98:'same',area:'design'},tracks:['시각디자인','']}
+ assert.equal(ctx.ranked17(q,[],{rows})[0].why,'UX 디자이너')
+ assert.equal(ctx.ranked17(p,[],{rows})[0].why,'반도체 엔지니어')
 })
 test('교외활동을 선택한 계획과 학기에만 저장하고 이수내역, 포인트 및 교과목은 변경하지 않는다',()=>{
  const {p,state,ctx,click,submit,modal,writes}=view(),ref='BDAI2027'

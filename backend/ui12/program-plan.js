@@ -33,7 +33,7 @@ function programPlan61(x,p=plan()){
  if(s==='closed')return blocked('모집 종료','신청 또는 운영 기간이 끝났어요.')
  if(s==='upcoming')return blocked('모집 전',x.start.slice(5,10).replace('-','.')+' '+x.start.slice(11,16)+'부터 신청할 수 있어요.')
  if(s!=='snapshot-open')return blocked('확인 필요','학교 공고에서 접수 상태를 확인해 주세요.')
- if(!programEligible(x))return blocked('대상 아님','신청 대상 트랙이 달라요.')
+ if(!programEligible(x,{track1:p.tracks[0],track2:p.tracks[1]}))return blocked('대상 아님','신청 대상 트랙이 달라요.')
  if(!ALL_TERMS.includes(term)||term<state.profile.current)return blocked('학기 확인','운영 기간이 계획 가능한 학기와 겹치지 않아요.')
  if(planBlocked(p,term))return blocked('휴학 학기','계획할 학기가 휴학 기간이에요.')
  if(state.history.some(h=>h.code===x.id&&h.term===term)||p.entries.some(e=>e.code===x.id&&e.term===term))
@@ -69,6 +69,28 @@ function programClock61(x){
  const end=Date.parse(x.end)<=Date.parse(x.last)?x.end:x.last
  return end.slice(5,10).replace('-','.')+' '+end.slice(11,16)+' 마감'
 }
+// Use the same selected plan for track eligibility, scoring and the reason on a card.
+function planFit120(p){
+ const targets=typeof careerFeed69!=='undefined'&&careerFeed69?.jobTargets17?.(p,true)||[]
+ const fallback=targets.length?null:job35(p)
+ const roles=name=>{
+  if(fallback?.job[2].test(name))return [fallback.job[0]]
+  const text=name.toLowerCase()
+  return targets.map(t=>t.match(text)?t.label:t.field?.[2]?.test(name)?t.area:'').filter(Boolean)
+ }
+ const goal=typeof goal32==='function'?goal32(p):p.aim||''
+ const second=p.career68?.kind98==='split'?p.career68.goal2:''
+ return {roles,profile:{track1:p.tracks[0],track2:p.tracks[1],goal:[goal,second].filter(Boolean).join(' ')}}
+}
+function programFit120(x,fit,missing){
+ const rank=programRank(x,fit.profile,missing)
+ const roles=fit.roles([x.name,...x.tags].join(' ')),hit=roles.length>0
+ const reason120=!programEligible(x,fit.profile)?'참여 대상 트랙이 다릅니다.':
+  hit?roles.join(' · ')+' 관련 활동이에요.':
+  rank.matches.length?rank.matches.join('·')+' 트랙 역량과 연계'+(rank.hits.length?' · 진로 목표 키워드 일치':''):
+  rank.hits.length?'희망 진로('+rank.hits.join('·')+')와 연계':'공통 역량 및 비교과 포인트 보완'
+ return {...rank,hit,reason120,score:rank.score+roles.length*80}
+}
 function programCard(x){
  const fav=favorites().includes(x.id),d=programPlan61(x)
  const pt=x.points==null?'포인트 미정':'+'+x.points+'pt'
@@ -78,7 +100,7 @@ function programCard(x){
    <button class="fav-btn" data-action="programfav" data-id="${x.id}" aria-label="${esc(x.name)} 관심 ${fav?'해제':'등록'}" aria-pressed="${fav}">${fav?'★':'☆'}</button></div>
   <h3>${esc(x.name)}</h3>
   <div class="program-meta61"><span>${esc(x.category)}</span><b>${pt}</b></div>
-  <p class="program-reason">${esc(programReason(x))}</p>
+  <p class="program-reason">${esc(x.reason120??programFit120(x,planFit120(plan()),0).reason120)}</p>
   <div id="program-note-${x.id}" class="program-note61${d.can?'':' blocked'}">${esc(note)}</div>
   <div class="program-buttons">${btn('상세 보기','programdetail','sm','data-id="'+x.id+'"')}${programButton61(x,d)}</div>
  </div></article>`
