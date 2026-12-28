@@ -76,7 +76,7 @@ test('선택 트랙 외 전공은 일선으로 집계하고 배정 전 공통 �
 test('일선·일교는 학번별 참고 목표를 쓰고 개인 목표가 우선하며 판정 자료는 바꾸지 않는다',()=>{
  const home=readFileSync(new URL('../ui11/views.js',import.meta.url),'utf8')
  const source=home.slice(home.indexOf('const labels='),home.indexOf("document.addEventListener('submit',e=>{",home.indexOf('function radar(')))
- const profile={},env={state:{profile},rules12:()=>rules,hasUnknownResults:()=>false}
+ const profile={},env={state:{profile},rules12:()=>rules,hasUnknownResults:()=>false,hexHint110:ctx.hexHint110}
  const chart=runInNewContext('let roadmapChart20,creditRows20;'+source+'\nroadmapChart20',env)
  const empty={basic:0,dist:0,areas:new Set(),free:0}
  const model={m:{},basis:true,rows:[],detail12:{now:empty,after:{...empty,free:6}}}
@@ -109,6 +109,7 @@ function gradParts51(){
  const ctx={state,fmtNum:String,esc:s=>String(s).replaceAll('<','&lt;'),percentText:v=>v+'%',
   panel:runInNewContext(files['src/workspace.js'].split('\n').find(l=>l.startsWith('const panel='))+'\npanel')}
  const slice=(from,to)=>home.slice(home.indexOf(from),home.indexOf(to,home.indexOf(from)))
+ runInNewContext(readFileSync(new URL('../ui12/rules.js',import.meta.url),'utf8'),ctx)
  runInNewContext(slice('function graduationPanel(', "document.addEventListener('change'")+
   slice('function electiveNote53(', 'function warnings18('),ctx)
  return ctx

@@ -5,7 +5,8 @@ function record12(code){return typeof campusStore==='undefined'?null:campusStore
 function rules12(p){
  const y=state.profile.entry
  if(typeof campusStore!=='undefined'){
-  const r=campusStore.data.rules[y]||{}
+  const {rules,convertedRules110}=campusStore.data
+  const r=rules[y]||(state.profile.conditions?.converted==='트랙제 전환 완료'&&convertedRules110?.[y])||{}
   return p?.tracks[0]&&!p.tracks[1]?planRules98(r,p.tracks):r
  }
  const c=dataset.cohortTargets[y]
@@ -61,26 +62,40 @@ function recordedAllocation12(p,m){
 }
 function details12(p,m){
  const r=rules12(p), tracks=p.tracks
- function calculate(keys){
+ // Use the same deduplicated credit placements as each displayed requirement.
+ // General education and the free-choice goal can both recognize an elective.
+ const empty=()=>({count:0,credits:0})
+ const unconfirmed={track1:empty(),track2:empty(),general:m.unconfirmedGeneral||empty(),
+  basic:empty(),dist:empty(),free:empty(),total:m.unconfirmed||empty()}
+ function calculate(keys,projected=false){
   const areas=new Set(),seen=new Set(),a={basic:0,dist:0,free:0,areas,tracks:tracks.map(()=>({total:0,foundation:0,required:0}))}
   for(const k of keys){
    const c=catalog[k],real=record12(k),id=real?.equivalenceGroup||k
    if(!c?.cr||seen.has(id))continue
    seen.add(id)
    const {owner,kind,credits,outside,base}=creditPlacement12(p,m,k)
+   let group
    if(owner){
-    const bucket=a.tracks[tracks.indexOf(owner)]
+    const index=tracks.indexOf(owner),bucket=a.tracks[index]
+    group='track'+(index+1)
     bucket.total+=credits
     if(kind==='전기')bucket.foundation+=credits
     if(kind==='전필')bucket.required+=credits
-   }else if(r.core98?.includes(k))a.dist+=credits
-   else if(outside||['일선','일교','일반선택','일반교양','교양'].includes(base))a.free+=credits
-   else if(base==='교필'&&!(state.profile.entry<2024&&k==='GEN0924'))a.basic+=credits
-   else if(base==='선필교'&&!r.core98){a.dist+=credits;if(real?.area)areas.add(real.area)}
+   }else if(r.core98?.includes(k))group='dist'
+   else if(outside||['일선','일교','일반선택','일반교양','교양'].includes(base))group='free'
+   else if(base==='교필'&&!(state.profile.entry<2024&&k==='GEN0924'))group='basic'
+   else if(base==='선필교'&&!r.core98){group='dist';if(real?.area)areas.add(real.area)}
+   if(!group)continue
+   if(!owner)a[group]+=credits
+   const entry=projected&&m.audit.accepted.get(k)
+   if(entry&&m.unconfirmed?.count&&unconfirmedEntry109(m,{code:k,id:entry.id})){
+    unconfirmed[group].count++
+    unconfirmed[group].credits+=credits
+   }
   }
   return a
  }
- const now=calculate(m.doneCodes),after=calculate(m.codes)
+ const now=calculate(m.doneCodes),after=calculate(m.codes,true)
  if(m.confirmed121){
   const s=m.confirmed121
   for(const key of ['basic','dist']){
@@ -104,7 +119,7 @@ function details12(p,m){
   if(!shared)checks.push([prefix+'전공기초',x.foundation,y.foundation,r.majorBasic])
   checks.push([prefix+'전공필수',x.required,y.required,r.majorRequired])
  })
- return {now,after,checks:checks.filter(x=>x[3]>0)}
+ return {now,after,unconfirmed,checks:checks.filter(x=>x[3]>0)}
 }
 function adjust12(model){
  const d=details12(model.p,model.m)
@@ -131,6 +146,7 @@ function adjust12(model){
   const checks=d.checks.filter(x=>i<0?!/^(제|공통)/.test(x):x[0].startsWith('제'+(i+1))||x[0]==='공통 전공기초')
   if(i>=0&&typeof campusStore!=='undefined'){
    const target=rules12(model.p).majorRequired
+   if(!target&&rules12(model.p).convertedOnly)r.totalOnly110=true
    r.major=target>0?{actual:d.now.tracks[i].required,expected:d.after.tracks[i].required,target}:null
    r.review=model.graduation[i]
    r.earned=d.now.tracks[i].total;r.expected=d.after.tracks[i].total
@@ -160,10 +176,32 @@ function adjust12(model){
  return model
 }
 function majorText(r,projected=false){
+ if(!r.major&&r.totalOnly110)return '전공 총량 기준'
  if(!r.major)return r.required?.length?'필수 '+(projected?r.expectedRequired:r.doneRequired)+'/'+r.required.length+'개':'전필 기준 확인'
  const {actual,expected,target}=r.major
  return '전필 '+(projected?expected:actual)+'/'+target+'학점'
 }
 function remainingMajor(rows){
  return rows.filter(r=>r.track).map(r=>r.track+' '+(r.major?Math.max(0,r.major.target-r.major.expected)+'학점':'기준 확인')).join(' · ')
+}
+function creditHint110(model,key,focusable=false){
+ const data=model?.detail12?.unconfirmed?.[key]
+ if(!data)return ''
+ const text='개설 미확정 '+data.count+'과목 · '+data.credits+'학점 포함'
+ return ' data-estimate110="'+text+'" aria-description="'+text+'"'+(focusable?' tabindex="0"':'')
+}
+function hexHint110(model,index,focusable=false){
+ const key=['basic','dist','track1','track2','free'][index]
+ return key?creditHint110(model,key,focusable):''
+}
+function estimateLine110(model){
+ const {p,rows}=model
+ const single=p.tracks[0]&&!p.tracks[1]
+ const first=single?(rules12(p).program==='학과제'?'소속 학과':'단일전공'):'1트랙'
+ const items=[['track1',first],['track2','2트랙'],['general','교양']].map(([key,label],i)=>{
+  const row=rows.find(r=>r.id===key)
+  if(!row||row.unknown||!Number.isFinite(row.expected)||i<2&&!p.tracks[i])return ''
+  return '<span'+creditHint110(model,key,true)+'>'+label+' <b>'+row.expected+'학점</b></span>'
+ }).join('')
+ return items?'<div class="estimates110"><span>예상 학점</span>'+items+'</div>':''
 }

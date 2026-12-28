@@ -60,6 +60,7 @@ function metrics(p){
  const m=originalMetrics121(p),s=confirmed121(p)
  // Count after prerequisites, load, leave, and equivalent attempts are resolved.
  m.unconfirmed={count:0,credits:0}
+ m.unconfirmedGeneral={count:0,credits:0}
  for(const [k,x] of m.audit.accepted){
   if(unconfirmedEntry109(m,{code:k,id:x.id})){
    m.unconfirmed.count++
@@ -80,9 +81,17 @@ function metrics(p){
   const c=catalog[k]
   if(!c.cr){m.expectedPoints+=c.pt||0;continue}
   const source=electiveSource63(record12(k),entry.term,state,p.tracks,c.cr,!entry.ongoing)
-  if(source==='liberal'){m.general+=c.cr;m.liberalElectives+=c.cr}
-  else if(source==='outside')m.outsideElectives.push({code:k,name:c.name,credits:c.cr})
-  else if(['교필','교양','선필교','일교'].includes(c.base))m.general+=c.cr
+  if(source==='outside'){
+   m.outsideElectives.push({code:k,name:c.name,credits:c.cr})
+   continue
+  }
+  if(source==='liberal')m.liberalElectives+=c.cr
+  else if(!['교필','교양','선필교','일교'].includes(c.base))continue
+  m.general+=c.cr
+  if(unconfirmedEntry109(m,{code:k,id:entry.id})){
+   m.unconfirmedGeneral.count++
+   m.unconfirmedGeneral.credits+=c.cr
+  }
  }
  return m
 }

@@ -1,7 +1,7 @@
 import {readFileSync} from 'node:fs';
 import {gzip} from 'node:zlib';
 import {promisify} from 'node:util';
-import {material,describe,makeRules,sources,tracks,years,categories} from '../school.mjs';
+import {material,describe,makeRules,sources,tracks,years,categories,convertedRules110} from '../school.mjs';
 import {trialStudent} from '../showcase.mjs';
 
 const read=file=>readFileSync(new URL(file,import.meta.url));
@@ -35,7 +35,7 @@ export function mountHome(api,{html,careerModel,notices,external,safe,version=''
    const items=catalog.concat(notices());
    const body=trialStudent(items);
    const data={trial:true,account:'체험용 가상 학생',manager:false,items,body,tracks,
-    sources,categories,rules:policy,externalFeed:external(),careerIndex:careerModel.index(body.history,items)};
+    sources,categories,rules:policy,convertedRules110,externalFeed:external(),careerIndex:careerModel.index(body.history,items)};
    const text=shell.replace('<body>',()=>'<body><script type="application/json" id="campusData">'+safe(data)+'</script>');
    return zip?compress(text,{level:4}):text;
  }
