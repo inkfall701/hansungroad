@@ -120,6 +120,14 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
  assert.match(fields.maker87.outerHTML,/빅데이터/)
  const tracksMarkup=fields.maker87.outerHTML
  assert.doesNotMatch(tracksMarkup,/트랙 검토/)
+ assert.equal((tracksMarkup.match(/class="lookup111"/g)||[]).length,2)
+ assert.match(tracksMarkup,/aria-label="1트랙 전공·트랙 검색"/)
+ assert.match(tracksMarkup,/aria-label="2트랙 전공·트랙 검색"/)
+ for(const section of tracksMarkup.split('<details class="more91"').slice(1)){
+  const expanded=section.split('</details>')[0]
+  assert.equal((expanded.match(/<div data-track111="[^"]+">/g)||[]).length,4)
+  assert.match(expanded,/class="tracks89"[^]*class="choice89"[^]*class="words89"[^]*관련 과목 · [^]*class="arrow89"/)
+ }
  assert.match(tracksMarkup,/aria-label="사이버보안 선택 제한"[^]*?disabled[^]*?모집 중지/)
  go('pick1','사이버보안')
  assert.equal(v.path.tracks[0],'웹공학')

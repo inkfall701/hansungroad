@@ -310,6 +310,60 @@ function trackWarning108(tracks){
  if(!items)return ''
  return '<aside class="warning108" aria-label="트랙 신청 주의"><strong>가상 진로 계획</strong> 실제 신청 전에는 아래 조건을 확인하세요.<ul>'+items+'</ul></aside>'
 }
+// The expanded list uses the same cards as the recommendations. Only the
+// visible slice changes, so searching does not reset either selection.
+function trackExamples111(){
+ const byName=new Map()
+ for(const c of C){
+  if(!c.cr||!c.tracks.length)continue
+  const r=record12(c.id)
+  if(!r?.catalogYear||!r.offeredTerms?.length||r.demo||r.retired||r.inactive||r.titleMissing||/IPP|현장실습|캡스톤|인턴십|세미나/i.test(c.name))continue
+  for(const t of c.tracks){
+   if(!byName.has(t))byName.set(t,[])
+   const group=byName.get(t)
+   if(group.length<2&&!group.includes(c.name))group.push(c.name)
+  }
+ }
+ return byName
+}
+const pageSize111=4
+function filterTracks111(box,offset=0){
+ const key=box.querySelector('input').value.toLowerCase().replace(/\s/g,'')
+ const rows=[...box.querySelectorAll('[data-track111]')]
+ const matching=rows.filter(row=>row.dataset.track111.toLowerCase().replace(/\s/g,'').includes(key))
+ const start=Math.min(Math.max(0,offset),Math.max(0,Math.ceil(matching.length/pageSize111)-1)*pageSize111)
+ const visible=new Set(matching.slice(start,start+pageSize111))
+ for(const row of rows)row.hidden=!visible.has(row)
+ box.dataset.offset=String(start)
+ box.querySelector('[data-range111]').textContent=matching.length?(start+1)+'–'+(start+visible.size)+' / '+matching.length:'0개'
+ box.querySelector('[data-turn111="-1"]').disabled=start===0
+ box.querySelector('[data-turn111="1"]').disabled=start+pageSize111>=matching.length
+ box.querySelector('[data-empty111]').hidden=matching.length>0
+}
+document.addEventListener('input',e=>{
+ if(e.target.matches?.('.more91 input[type="search"]'))filterTracks111(e.target.closest('.more91'))
+})
+document.addEventListener('click',e=>{
+ const b=e.target.closest('.more91 [data-turn111]')
+ if(!b||b.disabled)return
+ const box=b.closest('.more91')
+ filterTracks111(box,Number(box.dataset.offset||0)+Number(b.dataset.turn111)*pageSize111)
+})
+function trackBrowser111(more,tile,title,i){
+ const cards=more.map((name,j)=>`<div data-track111="${esc(name)}"${j>=pageSize111?' hidden':''}>${tile({name})}</div>`).join('')
+ return `<details class="more91" data-slot111="${i}"><summary>다른 전공·트랙 보기<span>${more.length}개</span></summary>
+  <div class="lookup111">
+   <input type="search" aria-label="${title} 전공·트랙 검색" placeholder="전공·트랙 검색">
+   <div class="pager111">
+    <button type="button" data-turn111="-1" aria-label="${title} 이전 목록" disabled>‹</button>
+    <span data-range111 aria-live="polite">${more.length?'1–'+Math.min(pageSize111,more.length)+' / '+more.length:'0개'}</span>
+    <button type="button" data-turn111="1" aria-label="${title} 다음 목록" ${more.length<=pageSize111?'disabled':''}>›</button>
+   </div>
+  </div>
+  <div class="tracks89">${cards}</div>
+  <small data-empty111 ${more.length?'hidden':''}>일치하는 트랙이 없어요. 검색어를 바꿔 보세요.</small>
+ </details>`
+}
 function pathScreen89(v){
  const {step,path:s}=v,{g,dept:department,optional}=options98()
  const dept=s.kind98==='department'&&department
@@ -358,6 +412,7 @@ function pathScreen89(v){
   content=`<div class="jobs89">${jobs.map(job=>card('role',job[0],job[0],job[1],target.area,target.goal===job[0],'',advice108(route.role(target.area,job),true))).join('')}</div>
    <div class="other89"><label for="custom89">다른 희망 직무</label><input id="custom89" maxlength="60" value="${esc(other)}" placeholder="목록에 없는 직무를 입력하세요"><button class="btn" type="button" data-make="custom">${next}</button></div>`
  }else{
+  const examples=v.examples111??=trackExamples111()
   const column=i=>{
    const selected=s.tracks[i],partner=s.tracks[1-i],title=single?'단일전공':(i+1)+'트랙'
    const direction=direction98(s,i),action='pick'+(i+1)
@@ -369,13 +424,15 @@ function pathScreen89(v){
     const intake=g.intake110(name,i+1)
     const guide=intake?.blocked?{closed:true}:intake?.retained?{label:'기존 배정 유지',note:intake.note}:
      intake?.exception?{label:'예외 확인',level:'condition',note:intake.note}:reason?advice108(reason):route.guide(name)
-    return card(action,name,name+(mine?' · 내 트랙':''),x.examples?.length?'관련 과목 · '+x.examples.join(', '):x.skills||'', '',selected===name,intake?.blocked?intake.note:duplicate,guide)
+    const courses=x.examples?.length?x.examples:examples.get(name)
+    const caption=intake?.blocked?intake.note.split(' · ')[1]:courses?.length?'관련 과목 · '+courses.join(', '):x.skills||''
+    return card(action,name,name+(mine?' · 내 트랙':''),caption,'',selected===name,intake?.blocked?intake.note:duplicate,guide)
    }
    return `<section class="slot98" aria-label="${title} 선택">
     <div class="head98"><span>${title}</span><strong>${esc(selected||'선택해 주세요')}</strong></div>
     <p>${esc(title89(direction.area)+' · '+direction.goal)}</p>
     <div class="tracks89">${top.map(tile).join('')}</div>
-    <details class="more91"><summary>다른 전공·트랙 보기</summary><div class="tracks89">${more.map(name=>tile({name})).join('')}</div></details>
+    ${trackBrowser111(more,tile,title,i)}
    </section>`
   }
   const swap=!single&&s.tracks.every(Boolean)&&!g.projectionError([...s.tracks].reverse())
@@ -476,12 +533,21 @@ function pathAction89(v,action,value=''){
    apply();break
   default:return
  }
+ const openLists=action.startsWith('pick')||action==='swap98'?
+  [...document.querySelectorAll('#maker87 .more91[open]')].map(box=>[box.dataset.slot111,box.querySelector('input').value,Number(box.dataset.offset||0)]):[]
  paint87(v)
+ for(const [slot,key,start] of openLists){
+  const box=document.querySelector('#maker87 .more91[data-slot111="'+slot+'"]')
+  if(!box)continue
+  box.open=true
+  box.querySelector('input').value=key
+  filterTracks111(box,start)
+ }
  if(action.startsWith('pick')||action==='swap98'){
   const choice=[...($('maker87').querySelectorAll?.('[data-make="'+action+'"]')||[])].find(x=>x.dataset.value===value)
-  const el=choice&&!choice.closest('details')?choice:$('maker87').querySelector('.result98')
+  const el=choice||$('maker87').querySelector('.result98')
   el?.focus?.({preventScroll:true})
-  if(choice?.closest('details'))el?.scrollIntoView?.({block:'nearest'})
+  if(choice?.closest('.more91'))choice.scrollIntoView({block:'nearest'})
  }else{
   const el=$(v.step===3?'name87':'prompt89')
   el?.focus({preventScroll:true})
