@@ -139,6 +139,25 @@ export function plannedOffering109(course,year,term){
  if(!offer||course.sectionUnits&&!course.sectionUnits.some(([y,t])=>y===course.catalogYear&&t===term))return null
  return {...offer,unconfirmed:course.catalogYear<year}
 }
+// The degree ledger and the course picker must agree on substitutes and level variants.
+function basicGroup118(c,entry){
+ if(entry<2024&&c.code==='GEN0924')return ''
+ if(entry>=2019&&entry<=2023){
+  const name=c.name.replaceAll(' ','')
+  if(/^사고와표현/.test(name))return 'GEN0925'
+  if(/코딩첫걸음/.test(name))return 'GEN0926'
+ }
+ const key=c.equivalenceGroup||c.code
+ return key.startsWith('HSU-EQ-')?c.code:key
+}
+function basicTargets118(entry,rules){
+ if(entry<2019)return (rules?.required||[]).map(label=>['legacy',label])
+ const old=entry<2024
+ return [['GEN0925',old?'사고와 표현(구과목 포함)':'사고와 표현'],
+  ['REQ031','영어 독해·작문'],['REQ042','영어 청취·회화'],
+  ['GEN0926',old?'코딩 첫걸음 또는 AI와 SW 기초':'AI와 SW 기초'],
+  ...(!old?[['GEN0924','한성 이마기난스']]:[])]
+}
 export function progress(state,items,rules,options={}){
  const plan=state.plans.find(x=>x.id===state.active), selected=plan.tracks;
  const impact=options.impact!==undefined?options.impact:
@@ -216,13 +235,16 @@ export function progress(state,items,rules,options={}){
   }
   if(['선필교','일교','교필','교양','소양','핵심','기초','자율'].includes(c.baseCategory)){
     general+=c.credits;
-    if(rules?.core98?rules.core98.includes(c.code):c.area){if(c.area)areas.add(c.area);distribution+=c.credits;}
-    if(c.baseCategory==='교필'&&!(state.profile.entry<2024&&c.code==='GEN0924')){
-      const old=state.profile.entry>=2019&&state.profile.entry<=2023;
-      const name=c.name.replaceAll(' ','');
-      const group=old&&/^사고와표현/.test(name)?'GEN0925':old&&/코딩첫걸음/.test(name)?'GEN0926':k.startsWith('HSU-EQ-')?c.code:k;
-      if(!required.has(group))basic+=c.credits;
-      required.add(group);
+    const core=rules?.core98?.includes(c.code)
+    const area=rules?.core98?'':c.area
+    if(core||area){if(c.area)areas.add(c.area);distribution+=c.credits}
+    const group=c.baseCategory==='교필'?basicGroup118(c,state.profile.entry):''
+    const counted=group&&!required.has(group)
+    if(counted){basic+=c.credits;required.add(group)}
+    // Only emit details for rows that survived grade, equivalence and transfer checks.
+    if(options.liberalRows&&(counted||core||area||c.baseCategory==='선필교')){
+     options.liberalRows.push({code:c.code,term:row.term,name:c.name,credits:c.credits,
+      basic:counted?group:'',area:area||'',core:!!core,unmapped:!rules?.core98&&!area&&c.baseCategory==='선필교'})
     }
     continue;
   }
@@ -241,11 +263,8 @@ export function progress(state,items,rules,options={}){
    const value=r.n+(last===slot-1?carry:0);
    points+=Math.min(value,max);carry=Math.min(200,Math.max(0,r.n-Math.max(0,max-(last===slot-1?carry:0))));last=slot;
  }
- const old=state.profile.entry<2024;
- const missing=[['GEN0925',old?'사고와 표현(구과목 포함)':'사고와 표현'],['REQ031','영어 독해·작문'],['REQ042','영어 청취·회화'],['GEN0926',old?'코딩 첫걸음 또는 AI와 SW 기초':'AI와 SW 기초']];
- if(state.profile.entry<2019)missing.splice(0,missing.length,...(rules?.required||[]).map(label=>['legacy',label]));
+ const missing=basicTargets118(state.profile.entry,rules)
  const sharedBasic=rules?.sharedFoundation?.some(pair=>pair.every(t=>selected.includes(t)))||false;
- if(state.profile.entry>=2024)missing.push(['GEN0924','한성 이마기난스']);
  let projected=total;const past=new Set(groups.keys());
  const offered=new Set(),unconfirmed={count:0,credits:0};
  for(const row of [...state.history.filter(r=>r.status==='doing'),...plan.entries].sort((a,b)=>a.term-b.term)){
@@ -271,6 +290,8 @@ export function progress(state,items,rules,options={}){
 // Serialize only pure calculation functions. Never include account data in a static asset.
 export function browserProgress(){
  return `${offering13.toString()}\n${plannedOffering109.toString()}\n${planRules98.toString()}\n${transferDirectory.toString()}
+ ${basicGroup118.toString()}
+ ${basicTargets118.toString()}
  const transferHEXA=(()=>{const termOf=${termOf.toString()},terms=${JSON.stringify(terms)};
  return ${transferCredits.toString()}})();
  const {academic121,electiveSource63}=(()=>{

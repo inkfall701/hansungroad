@@ -33,7 +33,7 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
    const start=js.indexOf(';(()=>{\nconst family69=')
    assert.ok(start>0)
    js=js.slice(start,js.indexOf('// Weekly schedule stays',start))
-    .replace('workspaceViews.builder=render87','globalThis.editor=()=>view;globalThis.actions={showPreview116,board87,select87,activateTerm113,filterTracks111,shortChange105,draftPreview105,savedImpact104,remainingNeeds104,select91,results87,availableCourses99,opportunities87,html87,selectStrategy93,undoPreview93,editDraft91,edited91,routes91,guidance89,pathAction89,trackList89,careers89,generate87,store87,add87,remove87};workspaceViews.builder=render87')
+    .replace('workspaceViews.builder=render87','globalThis.editor=()=>view;globalThis.actions={filterLiberal118,liberalDetail118,showPreview116,board87,select87,activateTerm113,filterTracks111,shortChange105,draftPreview105,savedImpact104,remainingNeeds104,select91,results87,availableCourses99,opportunities87,html87,selectStrategy93,undoPreview93,editDraft91,edited91,routes91,guidance89,pathAction89,trackList89,careers89,generate87,store87,add87,remove87};workspaceViews.builder=render87')
   }
   runInNewContext(js,ctx,{filename:src})
   if(src.endsWith('home.js'))break
@@ -51,11 +51,14 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
  const legacyMarkup=ctx.actions.html87(target)
  assert.equal(target.step,3)
  assert.match(legacyMarkup,/학기별 설계/)
- const careerCard=(markup,labels,roles=1)=>{
+ const careerCard=(markup,labels,roles=labels.length)=>{
   const block=markup.match(/<div class="focus89 [^]*?(?=<\/section>)/)?.[0]
   assert.ok(block)
   assert.match(block,/<b>나의 진로 설정<\/b>\s*<button [^>]*data-make="changePath">수정<\/button>/)
   assert.doesNotMatch(block,/트랙별 희망 직무|과목·졸업 기준/)
+  assert.equal(block.match(/class="career-row101"/g).length,labels.length)
+  assert.equal(block.match(/class="career-row101"><h3>[^]*?<\/h3><dl class="role104">/g).length,labels.length)
+  assert.doesNotMatch(block,/tracks117/)
   assert.equal(block.match(/<dt>관심 분야<\/dt>/g)?.length,roles)
   assert.equal(block.match(/<dt>희망 직무<\/dt>/g)?.length,roles)
   assert.deepEqual([...block.matchAll(/<span>([^<]+)<\/span><b class="track102">([^<]+)<\/b>/g)].map(m=>m.slice(1)),labels)
@@ -251,7 +254,9 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
  assert.match(fields.maker87.outerHTML,/AI 추천으로 만들기/)
  assert.deepEqual([...v.engine.blank.tracks],['빅데이터','기업경영'])
  const sameCard=careerCard(fields.maker87.outerHTML,[['1트랙','빅데이터'],['2트랙','기업경영']])
- assert.match(sameCard,/데이터 분석가[^]*tracks117/)
+ assert.equal(sameCard.match(/<dd>데이터 분석가<\/dd>/g).length,2)
+ const sameEdit=actions.editDraft91(v.engine.planOf([],v.s))
+ assert.equal(careerCard(actions.html87(sameEdit),[['1트랙','빅데이터'],['2트랙','기업경영']]).match(/<dd>데이터 분석가<\/dd>/g).length,2)
  assert.doesNotMatch(fields.maker87.outerHTML,/관심 전공·트랙/)
  const allChoices=v.engine.available.flatMap(t=>v.engine.choices(t,[],v.s,false))
  assert.ok(allChoices.some(x=>x.track==='빅데이터'))
@@ -449,6 +454,19 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
   assert.equal(gaps.general,Math.max(0,general-28))
   assert.doesNotMatch(markup,/교양 전체/)
   const emptyGeneral=degreeGaps89({...sample,graduation:[],missingCourses:[],basic:0,distribution:0,areas:[],general:0},r,pair)
+  const panel=actions.liberalDetail118(emptyGeneral,r)
+  assert.match(panel,/교필 이수 현황/)
+  if(entry>=2019){
+   assert.ok(panel.includes('0 / '+r.minAreas+'개 영역 · 0 / '+r.distribution+'학점'))
+   assert.ok(panel.includes('남은 5개 영역 중 '+r.minAreas+'개 영역'))
+   assert.equal(panel.includes('data-value="GEN0924"'),entry>=2024)
+   assert.ok(panel.includes('data-value="REQ031"'))
+   assert.ok(panel.includes('data-value="REQ042"'))
+  }else{
+   assert.match(panel,/영역 수 기준 없음/)
+   assert.doesNotMatch(panel,/남은 5개 영역|data-value="GEN0924"/)
+   if(r.required.length)assert.match(panel,/대체 이수 확인/)
+  }
   const missingGeneral=actions.remainingNeeds104(emptyGeneral,pair,r).split('data-group104="general">')[1].split('</section>')[0]
   assert.ok(missingGeneral.includes('교필</span><b>'+r.minBasic+'학점 부족'))
   if(r.distribution)assert.ok(missingGeneral.includes('선필교</span><b>'+r.distribution+'학점 부족'))
@@ -824,6 +842,7 @@ for(let i of [1,2]){
  const mixedPreview=actions.draftPreview105(actions.editDraft91(mixed))
  assert.equal(previewTotal105(mixedPreview),checkMixed.expected)
  assert.match(mixedPreview,/교양 <b>3학점<\/b>/)
+ assert.match(mixedPreview,/선필교 영역별 현황|핵심역량 이수 현황/)
  assert.match(mixedPreview,/개설 미확정 1과목 · 3학점 포함/)
  const bucket110=run('requirementModel')(mixed).detail12.unconfirmed
  assert.equal(bucket110.track1.count+bucket110.track2.count,0)
@@ -836,7 +855,73 @@ for(let i of [1,2]){
  assert.ok(!offered(1).has('V022008')&&offered(3).has('V022008'))
  const filtered={...calendarProbe,term:1,pool:firstTerm,query:'',category:'',offset:0}
  actions.results87(filtered)
- assert.ok(filtered.list.length&&filtered.list.every(x=>x.track||['교필','선필교'].includes(x.category)))
+ const groups118=run('courseGroups99')(calendarProbe)
+ assert.equal(groups118[0].join(''),'전체')
+ assert.equal(groups118.filter(([key])=>key===''||key==='all').length,1)
+ assert.equal(groups118.some(([,name])=>name.includes('전공·교필')),false)
+ const list118=run('courseResults100')
+ assert.deepEqual(Array.from(list118(filtered),x=>x.code),Array.from(firstTerm,x=>x.code))
+ assert.ok(list118(filtered).some(x=>x.category==='일교'))
+ assert.ok(list118(filtered).some(x=>x.category==='일선'))
+ const liberalPreview=actions.draftPreview105(calendarProbe)
+ assert.match(liberalPreview,/<details class="liberal118" open><summary><strong>교필 이수 현황/)
+ assert.match(liberalPreview,/<details class="liberal118" open><summary><strong>선필교 영역별 현황/)
+ assert.match(liberalPreview,/data-type118="교필" data-value="REQ031"/)
+ const areaNames=new Set(firstTerm.filter(x=>x.category==='선필교'&&x.area).map(x=>x.area))
+ assert.ok(areaNames.size>=3)
+ for(const area of areaNames){
+  assert.ok(liberalPreview.includes('data-type118="선필교" data-value="'+area+'"'))
+  actions.filterLiberal118(filtered,'선필교',area,area)
+  filtered.pool=firstTerm
+  const results=list118(filtered)
+  assert.ok(results.length>0&&results.every(x=>x.area===area&&x.category==='선필교'))
+ }
+ actions.filterLiberal118(filtered,'교필','GEN0926','AI와 SW 기초')
+ filtered.pool=firstTerm
+ assert.deepEqual(Array.from(list118(filtered),x=>x.code),['GEN0926'])
+ actions.filterLiberal118(filtered,'교필','REQ031','영어 독해·작문')
+ filtered.pool=['REQ0311','REQ0312','REQ0313','REQ0421','GEN0926'].map(code=>({code,category:'교필',name:code}))
+ assert.deepEqual(Array.from(list118(filtered),x=>x.code),['REQ0311','REQ0312','REQ0313'])
+ actions.filterLiberal118(filtered,'','','')
+ filtered.pool=firstTerm
+ assert.equal(list118(filtered).length,firstTerm.length)
+ const validArea=firstTerm.find(x=>x.category==='선필교'&&x.area&&!x.registration?.condition)
+ assert.ok(validArea)
+ const termPlan={...calendarProbe.p,entries:[{code:validArea.code,id:'area118',term:1},{code:'GEN0926',id:'basic118',term:1}]}
+ const termView=actions.editDraft91(termPlan)
+ const after118=actions.draftPreview105(termView)
+ assert.ok(after118.includes('<span>'+validArea.area+'</span><b class="planned">이수 예정'))
+ assert.ok(after118.includes(validArea.name+' · '+validArea.cr+'학점'))
+ assert.doesNotMatch(after118,/data-value="GEN0926"/)
+ assert.ok(!actions.availableCourses99(termView).some(x=>x.code===validArea.code))
+ termView.rows=[]
+ assert.match(actions.draftPreview105(termView),/data-value="GEN0926"/)
+ assert.equal(termPlan.entries.length,2)
+ const oldCourse=run('basicGroup118')
+ assert.equal(oldCourse({code:'REQ0018',name:'문제해결을 위한 코딩 첫 걸음'},2022),'GEN0926')
+ assert.equal(oldCourse({code:'REQ0023',name:'사고와 표현(발표와 토론)'},2020),'GEN0925')
+ assert.equal(oldCourse({code:'GEN0924',name:'한성 이마기난스'},2023),'')
+ assert.equal(oldCourse({code:'GEN0924',name:'한성 이마기난스'},2024),'GEN0924')
+ const oldHistory118=state.history
+ const rows118=[
+  {code:'completed',term:1,name:'완료 과목',credits:3,area:'인문학'},
+  {code:'ongoing',term:2,name:'수강 과목',credits:3,area:'사회과학'},
+  {code:'planned',term:3,name:'설계 과목',credits:3,area:'인문학'},
+  {code:'unknown',term:3,name:'분류 없는 과목',credits:2,unmapped:true}
+ ]
+ state.history=[{code:'completed',term:1,status:'done',grade:'A0'},{code:'ongoing',term:2,status:'doing'}]
+ const panelStats={...sample,areas:['인문학','사회과학'],liberalRows:rows118,distribution:9}
+ const panel118=actions.liberalDetail118(degreeGaps89(panelStats,groupedRules,pair),groupedRules)
+ assert.match(panel118,/이수 완료 1개 영역 · 수강과 계획 포함 2개 영역/)
+ assert.match(panel118,/이수 완료 1과목 · 이수 예정 1과목/)
+ assert.match(panel118,/수강 중/)
+ assert.match(panel118,/영역 미확인/)
+ assert.doesNotMatch(panel118,/data-value="인문학"|data-value="사회과학"/)
+ assert.match(panel118,/남은 3개 영역 중 2개 영역/)
+ state.history=oldHistory118
+ const resolved={...panelStats,areas:['인문학','과학기술','사회과학','융합'],distribution:15,missingCourses:[]}
+ const met118=actions.liberalDetail118(degreeGaps89(resolved,groupedRules,pair),groupedRules)
+ assert.doesNotMatch(met118,/class="liberal118" open/)
  for(const group of ['교필','선필교','일교','일선','웹공학','빅데이터']){
   filtered.category=group
   actions.results87(filtered)
@@ -983,6 +1068,12 @@ for(let i of [1,2]){
   assert.deepEqual([...w.engine.blank.tracks],[unit,''])
   const labels=[[fixed?'단일전공':'소속 학과',unit]]
   careerCard(actions.html87(w),labels)
+  const preview=actions.draftPreview105(w)
+  if(fixed)assert.match(preview,/선필교 영역별 현황/)
+  else{
+   assert.match(preview,/핵심역량 이수 현황[^]*data-type118="core" data-value="GEN0868"/)
+   assert.doesNotMatch(preview,/선필교 영역별 현황/)
+  }
   careerCard(actions.html87(actions.editDraft91(w.engine.planOf([],w.s))),labels)
   assert.ok(run('basisAvailable')(w.engine.blank))
   const stats=w.engine.inspect([],w.s)
