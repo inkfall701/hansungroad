@@ -131,7 +131,10 @@ function adjust12(model){
   const major=model.rows.find(row=>row.id==='track1')
   if(major)major.label=(gates91()?.department?'소속 학과':'단일전공')+' · '+names[0]
  }
- if(state.profile.tracksPending&&!names.some(Boolean)){
+ const pending=state.profile.tracksPending&&!names.some(Boolean)
+ // The cohort can establish common requirements without certifying a major.
+ model.commonOnly=!!pending&&model.rows.some(r=>r.id==='total'&&r.target>0)
+ if(pending){
   model.graduation=[]
   const exempt=state.profile.admissionCollege==='미래플러스대학'&&state.profile.entry===2026
   for(const r of model.rows)if(r.id==='track1'||r.id==='track2'){
@@ -139,10 +142,10 @@ function adjust12(model){
    r.label='제'+r.id.slice(-1)+'트랙 · '+(exempt?'해당 없음':'미선택')
   }
  }
- if(!model.basis)return model
+ if(!model.basis&&!model.commonOnly)return model
  for(const r of model.rows){
   const i=['track1','track2'].indexOf(r.id)
-  if(i<0&&r.id!=='general')continue
+  if(i<0?r.id!=='general':model.commonOnly)continue
   const checks=d.checks.filter(x=>i<0?!/^(제|공통)/.test(x):x[0].startsWith('제'+(i+1))||x[0]==='공통 전공기초')
   if(i>=0&&typeof campusStore!=='undefined'){
    const target=rules12(model.p).majorRequired

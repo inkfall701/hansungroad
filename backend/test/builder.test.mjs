@@ -564,7 +564,7 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
   state.history=state.history.filter(h=>h.term!==2.5||h.code===activityCode)
   assert.match(historyView(),/겨울 계절학기 <span>비교과 1건<\/span>/)
   state.history=[]
-  assert.doesNotMatch(historyView(),/이수·수강 내역/)
+  assert.match(historyView(),/이수·수강 내역 <span>0건<\/span>[^]*아직 등록한 이수·수강 내역이 없어요/)
  }finally{state.history=originalHistory}
  assert.ok(auto.every(x=>!x.registration?.condition&&!x.registration?.blocked))
  assert.ok(result.points>0)
@@ -982,6 +982,16 @@ for(let i of [1,2]){
    plan().entries=[];plan().tracks=['',''];state.timelineBase=state.profile.entry=2026;campusStore.rules(2026);state.profile.admissionUnit='IT공과대학';
    page='builder';workspaceViews.builder()`)
  assert.match(fresh,/새 로드맵 만들기/)
+ const common=run('requirementModel()')
+ assert.equal(common.basis,false)
+ assert.equal(common.commonOnly,true)
+ assert.deepEqual(Array.from(common.rows,r=>r.target),[130,null,null,31,800])
+ assert.equal(common.rows.find(r=>r.id==='track2').status,'선택 전')
+ assert.match(run('currentLine()'),/IT공과대학 · 트랙 미선택[^]*계획 선택/)
+ assert.doesNotMatch(run('currentLine()'),/ · <\/small>/)
+ assert.match(run('programActivityView()'),/0 <em>\/ 800 pt[^]*내 소속 IT공과대학 · 트랙 미선택/)
+ assert.equal(run("requirementModel({...plan(),tracks:['웹공학','기업경영']}).commonOnly"),false)
+ assert.equal(run("tracksLabel119(['웹공학',''])"),'웹공학')
  const d=actions.select91('new')
  const choose=(k,value)=>actions.pathAction89(d,k,value)
  choose('pathMode','split')

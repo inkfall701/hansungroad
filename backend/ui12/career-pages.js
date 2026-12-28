@@ -13,7 +13,7 @@ function goalView(){
  <form class="box68" id="career68" data-plan="${esc(p.id)}">
   ${boxHead68('route','추천 조건')}
   <div class="body68">
-   <div class="context68"><strong>${esc(p.name)}</strong><span>${esc(p.tracks.join(' · '))}</span></div>
+   <div class="context68"><strong>${esc(p.name)}</strong><span>${esc(tracksLabel119(p.tracks))}</span></div>
    <label for="goaledit">희망 직무 <small>선택</small></label>
    <input id="goaledit" type="text" maxlength="120" value="${esc(current.goal)}" placeholder="예) 백엔드 개발자">
    <label for="area68">관심 분야</label>
@@ -150,7 +150,8 @@ function portfolioView(){
  </div>`
 }
 
-let printActive68=false
+// Printing is a local preview and never switches the working or representative plan.
+let printId68=null
 function summaryRows68(rows){
  return '<ul class="summary68">'+rows.map(([name,value])=>'<li><span>'+esc(name)+'</span><b>'+esc(value)+'</b></li>').join('')+'</ul>'
 }
@@ -191,7 +192,7 @@ function printBody68(p,flags=output){
  }
  return `<article class="paper68">
  <div class="sheet68"><span>HSU HEXA</span><strong>${esc(state.profile.name)}</strong></div>
- <h2>${esc(p.name)}</h2><p>${esc(p.tracks.join(' · '))}</p>
+ <h2>${esc(p.name)}</h2><p>${esc(tracksLabel119(p.tracks))}</p>
  <dl><div><dt>진로 목표</dt><dd>${esc(career.goal)}</dd></div>
  <div><dt>취득 학점</dt><dd>${stats.earned}학점</dd></div><div><dt>비교과</dt><dd>${stats.points}pt</dd></div></dl>
  ${parts.join('')}<small>HSU HEXA · 개인 진로 계획 참고용</small></article>`
@@ -199,16 +200,15 @@ function printBody68(p,flags=output){
 function exportView(){
  refreshMarket71()
  if(!state.setupDone)return heading('로드맵 출력','')+go('내 정보 등록','settings','primary')
- const primary=representative68(),current=plan(),p=printActive68?current:primary
+ const primary=representative68(),current=plan(),p=state.plans.find(row=>row.id===printId68)||primary
  const hasProject=['role','note','url'].some(k=>state.portfolio?.[k]?.trim())
  const choices=[['career','졸업 후 5년 계획'],['plan','학기별 로드맵'],['history','완료 이력']]
  if(hasProject)choices.push(['project','프로젝트 기록'])
  if(p.post?.trim())choices.push(['legacy','이전에 작성한 계획'])
  const check=choices.map(([k,title])=>`<label><input type="checkbox" data-output="${k}" ${output[k]!==false?'checked':''}>${title}</label>`).join('')
- const picker=primary!==current?`<label for="choose68">출력할 로드맵</label><select id="choose68">
- <option value="primary" ${p===primary?'selected':''}>대표 · ${esc(primary.name)}</option>
- <option value="active" ${p===current?'selected':''}>현재 · ${esc(current.name)}</option></select>`:
- '<div class="context68"><span>대표 로드맵</span><strong>'+esc(p.name)+'</strong></div>'
+ const picker=`<label for="choose68">출력할 로드맵</label><select id="choose68">${state.plans.map(row=>
+  `<option value="${esc(row.id)}"${row===p?' selected':''}>${esc(row.name)}${row===primary?' · 대표':row===current?' · 현재':''}</option>`
+ ).join('')}</select>`
  const draft=hasDraft68(p)||draftCareer69.has(p)||state.drafts.portfolio
  return pageHead68('로드맵 출력','포함할 항목을 선택하고 PDF로 저장하거나 인쇄하세요.')+`
  <div class="desk68 export68">
@@ -222,7 +222,8 @@ function exportView(){
 }
 document.addEventListener('change',e=>{
  if(e.target.id==='choose68'){
-  printActive68=e.target.value==='active'
+  if(!state.plans.some(row=>row.id===e.target.value))return
+  printId68=e.target.value
   render()
   $('choose68')?.focus({preventScroll:true})
  }

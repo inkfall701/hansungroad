@@ -49,13 +49,13 @@ test('신입생 계정은 첫 학기의 비어 있는 공간을 한 번만 생�
   const other=structuredClone(body);change(other);
   assert.equal((await write(other)).status,400);
  }
- const ctx={state:body,plan:()=>body.plans[0],page:'simtrack',esc:String,icon:()=>'',go:()=>'',calendarLabel:String,termName:String,heading:String,panel:(a,b)=>a+b};
+ const ctx={state:body,plan:()=>body.plans[0],page:'simtrack',currentLine:()=>'<select>계획 선택</select>',esc:String,icon:()=>'',go:()=>'',calendarLabel:String,termName:String,heading:String,panel:(a,b)=>a+b};
  Object.assign(ctx,{admissions83,year12:()=>2026});
  for(const f of ['profile','admission-form','mypage','simulation-view'])runInNewContext(readFileSync(new URL('../ui12/'+f+'.js',import.meta.url),'utf8'),ctx);
  const view=ctx.settings();
  assert.ok(view.includes('가상학생 D')&&view.includes('IT공과대학')&&view.includes('미선택'));
  assert.doesNotMatch(view,/ptrack|profileEdit|누락 정보/);
- assert.match(ctx.simView(),/아직 트랙을 선택하기 전/);
+ assert.match(ctx.simView(),/계획 선택[^]*sim-layout[^]*아직 트랙을 선택하기 전[^]*변경 전후 비교/);
 });
 
 async function checkFirstRender(html,url){
@@ -76,7 +76,7 @@ async function checkFirstRender(html,url){
   data.trial=view!=='account';
   if(!data.trial)data.account=username;
   const fields={main:element(),menubtn:element(),sidebar:element(),modalroot:element(),campusData:{textContent:JSON.stringify(data),remove:quiet}};
-  const ctx={document:{addEventListener:quiet,createElement:element,getElementById:id=>fields[id]||null,
+  const ctx={document:{addEventListener(type,fn){if(type==='click'&&String(fn).includes('[data-filter12]'))this.filterClick=fn},createElement:element,getElementById:id=>fields[id]||null,
    querySelector:q=>q==='.topbar'?element():null,querySelectorAll:()=>[],documentElement:element(),body:element()},
    window:{performance:{getEntriesByType:()=>[{type}]},matchMedia:()=>({}),addEventListener:quiet,scrollTo:quiet},matchMedia:()=>({matches:true}),
    location:{protocol:'file:',search:'?view='+view},localStorage:{getItem:()=>null},sessionStorage:{
@@ -97,6 +97,21 @@ async function checkFirstRender(html,url){
 
  for(const [view,destination] of [['road','road'],['builder','builder'],['freshman','settings'],['','home'],['account','home']])
   boot(view,destination);
+ const first=boot('freshman','settings');
+ const finder=first(`state.setupDone=true; state.history=[]; state.timelineBase=2026;
+  Object.assign(state.profile,{current:1,studyTerm:1,entry:2026,tracksPending:true,track1:'',track2:'',admissionUnit:'IT공과대학'});
+  prepareAdmission83(state.profile);campusStore.rules(2026);
+  plan().entries=[];plan().tracks=['',''];page='missing';workspaceViews.missing()`);
+ assert.match(finder,/(?:선필교|교필) · \d학점[^]*data-add12=/);
+ assert.doesNotMatch(finder,/추천을 보류|제[12]트랙 전[필선기]/);
+ const filter=label=>first(`document.filterClick({target:{closest:()=>({dataset:{filter12:${JSON.stringify(label)}}})}});workspaceViews.missing()`);
+ assert.match(filter('교양필수'),/교필 · \d학점[^]*data-add12=/);
+ assert.match(filter('선필교'),/선필교 · \d학점[^]*data-add12=/);
+ assert.match(filter('제1트랙'),/로드맵에서 트랙을 선택/);
+ assert.doesNotMatch(filter('제2트랙'),/data-add12=/);
+ assert.doesNotMatch(filter('비교과'),/추천을 보류|트랙을 선택/);
+ first('state.profile.entry=2027');
+ assert.match(first('workspaceViews.missing()'),/추천을 보류/);
 
  // Use a clean JS context on each reload. Only the tab's session storage survives.
  const storage=new Map();

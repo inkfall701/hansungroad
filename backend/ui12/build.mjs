@@ -21,7 +21,7 @@ function replaceBlock(s,start,end,replacement){
  if(a<0||b<=a)throw Error('Review v1.3 adapter: '+start)
  return s.slice(0,a)+replacement+s.slice(b)
 }
-// Only replace existing plan links. The road editor retains its own selector.
+// A single selector drives the current plan in the header and semester editor.
 function planChoice100(){
  const current=plan().id
  const choices=state.plans.map(p=>
@@ -148,6 +148,7 @@ export function apply12(path,s){
    "!!p.tracks[0]&&p.tracks.filter(Boolean).every(t=>trackRules[t]&&Number.isFinite(trackRules[t].credits))&&(!!p.tracks[1]||!!rules12(p).program)")
   s=edit(s,'function basisNotice(model){','function basisNotice(model){if(state.profile.tracksPending&&!model.p.tracks.some(Boolean))return "";if(state.profile.admissionPolicy&&!model.basis)return "<p>해당 학번 또는 이수 유형의 졸업 심사 기준이 확인되기 전에는 판정을 보류해요.</p>";')
   s=edit(s,'const knownTarget=basis&&','const knownTarget=(basis||(state.profile.tracksPending&&Number(state.profile.entry)===Number(dataset.ruleYear)&&!id.startsWith("track")))&&')
+  s=edit(s,"model.basis?demoRules.total:'—'","rows.find(r=>r.id==='total')?.target??'—'")
   s=edit(s,'const desc=r.required?`필수 ${r.doneRequired}/${r.required.length}개`:', 'const desc=r.track?majorText(r):')
   s=edit(s,'r.required?`<small>필수 ${r.doneRequired}/${r.required.length}개 완료 · 예상 ${r.expectedRequired}개</small>`','r.track?`<small>${majorText(r)}${r.major?" · 계획 포함 "+r.major.expected+"학점":""}</small>`')
   s=edit(s,'트랙 달성률은 인정학점·필수과목 완료율 중 낮은 값','트랙 달성률은 전공학점 기준 · 별도 심사는 졸업요건에서 확인')
@@ -160,6 +161,7 @@ export function apply12(path,s){
   s=s.replaceAll('rows.every(r=>r.actualRatio===100)',"rows.every(r=>r.status==='취득 충족')").replaceAll('rows.every(r=>r.projectedRatio===100)',"rows.every(r=>['취득 충족','계획상 충족'].includes(r.status))")
   return edit(s,'return {rows,basis,gap,retake,m,p};','return adjust12({rows,basis,gap,retake,m,p});').replace('학점·필수과목 중 낮은 값','학점 비율 표시 · 세부 기준은 판정에 별도 반영')
  case 'src/road-ui.js':
+  s=replaceBlock(s,'<select id="planselect" aria-label="로드맵 선택">','${p.id===state.representative?', '${planChoice100()}')
   s=edit(s,'${roadUnit(c)}</span>${cardRequired(c,p)}','${roadUnit(c)}</span>${cardRequired(c,p)}${unconfirmedEntry109(m,e)?\'<small class="future109">개설 미확정</small>\':\'\'}')
   s=edit(s,'esc(state.profile.goal)','esc(p.aim||state.profile.goal)')
   s=edit(s,"esc(p.tracks.join(' · '))} / ${esc(p.aim||state.profile.goal)","esc([p.tracks.filter(Boolean).join(' · ')||pendingLabel83(),p.aim||state.profile.goal].filter(Boolean).join(' / '))")
@@ -196,7 +198,10 @@ export function apply12(path,s){
   s=edit(s,'대표 계획과 복사본을 선택하고 관리합니다.','저장한 로드맵을 열거나 대표 계획을 선택하세요.')
   s=edit(s,"p.leaveScenario?'휴학 비교':'일반 계획'","p.leaveScenario?'휴학 비교':p.origin87==='ai'?'AI 추천':p.origin87==='manual'?'직접 설계':'일반 계획'")
   s=edit(s,"go('계획 선택','saved','sm')","planChoice100()")
-  s=edit(s,"const currentLine=()=>",planChoice100.toString()+'\n'+"const currentLine=()=>state.profile.tracksPending&&!plan().tracks.some(Boolean)?admissionLine83():")
+  s=edit(s,"const currentLine=()=>",planChoice100.toString()+'\n'+"const currentLine=()=>")
+  s=edit(s,"${esc(plan().tracks.join(' · '))} · ${esc(plan().aim||state.profile.goal)}","${esc([tracksLabel119(plan().tracks),plan().aim||state.profile.goal].filter(Boolean).join(' · '))}")
+  s=edit(s,'${esc(state.profile.track1)} · ${esc(state.profile.track2)}','${esc(tracksLabel119([state.profile.track1,state.profile.track2]))}')
+  s=s.replaceAll("esc(p.tracks.join(' · '))","esc(tracksLabel119(p.tracks))")
   s=s.replace('입학 연도와 두 트랙을 설정하면','입학 연도와 소속을 등록하면')
   s='let records13=false;\n'+s
   s=replaceBlock(s,'function settingsView(){','const workspaceViews=',
@@ -219,6 +224,11 @@ export function apply12(path,s){
   return replaceBlock(s," for(const id of ['track','history','confirm'])"," for(const id of ['recommend','activity']",asset('tabs.js'))
  case 'src/program-ui.css':return s+'\n'+asset('program-plan.css')
  case 'src/program-ui.js':
+  s=edit(s,"basis=basisAvailable(p),pointRow=requirementModel(p,m).rows.find(r=>r.id==='points')","pointRow=requirementModel(p,m).rows.find(r=>r.id==='points'),basis=pointRow?.target>0")
+  s=edit(s,"basis?demoRules.points:'—'","pointRow?.target??'—'")
+  s=edit(s,'progress(m.points,demoRules.points)','progress(m.points,pointRow.target)')
+  s=edit(s,'Math.max(0,demoRules.points-m.expectedPoints)','Math.max(0,pointRow.target-m.expectedPoints)')
+  s=edit(s,'내 소속 ${esc(state.profile.track1)} · ${esc(state.profile.track2)}','내 소속 ${esc(tracksLabel119([state.profile.track1,state.profile.track2]))}')
   s=edit(s,"btn('기존 활동 직접 추가','add','sm',`data-term=\"\${state.profile.current}\"`)","existingActivityButton39()")
   s=edit(s,"programTab=d.value;render()","if(status11==='closed')status11='any';programTab=d.value;render()")
   s=edit(s,'const programTerm=x=>calendarSlot(x.year,x.semester,x.season);','')

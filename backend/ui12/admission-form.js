@@ -18,9 +18,8 @@ function stage83(p=state.profile){
 function pendingLabel83(){
  return stage83()?.exempt?'학과제':'트랙 미선택'
 }
-function admissionLine83(){
- const s=state.profile,r=stage83()
- return `<div class="context-strip"><div><b>${esc(s.name)} · ${esc(s.admissionUnit)}</b><small>${esc(r?.when||'트랙 적용 전')}</small></div>${go('내 정보','settings','sm')}</div>`
+function tracksLabel119(names){
+ return names.filter(Boolean).join(' · ')||[state.profile.admissionUnit,pendingLabel83()].filter(Boolean).join(' · ')
 }
 function admissionNote83(r){
  if(!r)return ''

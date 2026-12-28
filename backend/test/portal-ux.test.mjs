@@ -23,6 +23,8 @@ test('여러 번 펼쳐도 닫기를 누르면 처음 세 과목이 남는다',(
  const ctx={page:'road',pickLimit27:3,pickStep27:3,render:()=>{},m:{basis:true},title:'제1트랙',axis20:2,term20:4,
   chart:'',esc:String,calendarLabel:()=>'',slots13:()=>[4],picks20:(_,t,n)=>items.slice(0,n),
   document:{querySelector:()=>({focus:()=>{}})}}
+ ctx.pendingTrack=false
+ runInNewContext(section(home,'const canRecommend119=', 'function trackPrompt119('),ctx)
  const view=section(home,"const heading='<strong>'+esc(title)","// Preserve explicit semester links")
  const draw=runInNewContext('()=>{'+view,ctx)
  const click=runInNewContext('e=>{'+handler+'}',ctx)

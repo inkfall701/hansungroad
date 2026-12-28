@@ -13,7 +13,8 @@ import trained from '../ui12/career-trained.json' with {type:'json'}
 const model=careerMatcher69(pathInput69,trained.weights,courseMatcher69(trained.examples))
 const {files}=JSON.parse(readFileSync(new URL('../dist/portal-web.json',import.meta.url)))
 const work=files['src/workspace.js']
-const source=work.slice(work.indexOf('function goalView()'),work.indexOf('const workspaceViews='))
+const shared=files['src/core.js']
+const source=shared.slice(shared.indexOf('function tracksLabel119('),shared.indexOf('function admissionNote83('))+work.slice(work.indexOf('function goalView()'),work.indexOf('const workspaceViews='))
 const items=material().map(describe)
 const ids=new Set('XP14067 XP14130 XP14097 XP14100 XP14239 XP14073 XP14215 XP14238 XP14289'.split(' '))
 const catalog=Object.fromEntries([...items.map(x=>[x.code,{name:x.name,cr:x.credits}]),...[...ids].map(id=>[id,{name:id,cr:0}])])
@@ -65,6 +66,7 @@ test('분야와 진로 방향을 바꾸면 미리보기만 변경되고 저장 �
 })
 test('비교안 저장은 대표 계획의 목표와 출력을 바꾸지 않는다',()=>{
  const {ctx,state,p,listeners}=fixture()
+ assert.match(ctx.exportView(),/출력할 로드맵<\/label><select id="choose68">/)
  const other={...structuredClone(p),name:'두 번째 계획',id:'second'}
  state.plans.push(other)
  state.active=other.id
@@ -72,7 +74,13 @@ test('비교안 저장은 대표 계획의 목표와 출력을 바꾸지 않는�
  assert.ok(ctx.saveCareer68(other,{goal:'공공 서비스',area:'public',route:'startup'}))
  assert.equal(state.profile.goal,p.aim)
  assert.match(ctx.exportView(),/첫 API 배포/)
- listeners.change({target:{id:'choose68',value:'active'}})
+ const third={...structuredClone(p),id:'third',name:'세 번째 계획'}
+ state.plans.push(third)
+ listeners.change({target:{id:'choose68',value:third.id}})
+ assert.match(ctx.exportView(),/<h2>세 번째 계획<\/h2>/)
+ assert.equal(state.active,other.id)
+ assert.equal(state.representative,p.id)
+ listeners.change({target:{id:'choose68',value:other.id}})
  assert.match(ctx.exportView(),/고객 문제 발견/)
  assert.doesNotMatch(ctx.exportView(),/첫 API 배포/)
 })

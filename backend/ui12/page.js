@@ -50,6 +50,11 @@ const sem=t=>calendarLabel(t).split('년 ')[1]
 function slots13(p){
  return ALL_TERMS.filter(t=>visibleTerm13(t,state.profile.current,planBlocked(p,t),state.unverifiedGap))
 }
+const canRecommend119=m=>m.basis||m.commonOnly
+function trackPrompt119(){
+ return pendingLabel83()==='학과제'?'학과제는 일반 트랙 추천 대상이 아니에요.':
+  '로드맵에서 트랙을 선택하면 전공 과목과 졸업요건을 확인할 수 있어요. '+go('진로로드맵 만들기','builder','sm')
+}
 function list12(p,model,t,group=category){
  const d=model.detail12.after,rule=rules12(p),job=job35(p),used=new Set()
  const key=k=>enrollmentKey13(record12(k)||{code:k})
@@ -61,7 +66,7 @@ function list12(p,model,t,group=category){
   const offering=offering13(data,year12(t),term12(t))
   if(!offering||availability12(c.id,t))continue
   const {parts}=offering
-  const tracks=p.tracks.filter(n=>parts.length?parts.some(a=>a.track===n&&['전선','전필','전기'].includes(a.category)):c.tracks.includes(n))
+  const tracks=p.tracks.filter(Boolean).filter(n=>parts.length?parts.some(a=>a.track===n&&['전선','전필','전기'].includes(a.category)):c.tracks.includes(n))
   const base=parts.find(a=>['교필','선필교','일교','일선','교양','일반교양','일반선택'].includes(a.category))?.category??(!parts.length?c.base:null)
   const general={'교필':'교양필수','선필교':'선필교','일교':'일반선택·교양','일선':'일반선택·교양','교양':'일반선택·교양','일반교양':'일반선택·교양','일반선택':'일반선택·교양'}[base]
   if(!tracks.length&&!general)continue
@@ -123,7 +128,7 @@ function page12(){
  const note=published?'선택 학기에 개설이 확인된 과목만 보여드려요. 수강 전 분반과 시간표를 확인하세요.':'아직 선택한 학기의 교육과정이 공개되지 않았어요. 개설 과목이 확인되면 추천받을 수 있어요.'
  const filter=groups.map(k=>'<button class="btn sm" data-filter12="'+k+'" aria-pressed="'+(category===k)+'">'+k+'</button>').join('')
  const cards=[]
- if(model.basis)for(const r of list12(p,model,t)){
+ if(canRecommend119(model))for(const r of list12(p,model,t)){
   if(cards.length>limit)break
   const {c,kinds,activity}=r
   if(!activity&&batchReason(c,p,t))continue
@@ -132,7 +137,9 @@ function page12(){
   ${activity?'<small>신청 기간 중 · '+esc(activity.applyEnd)+' 마감</small>':(typeof campusStore==='undefined'?'':'<button type="button" class="btn sm" data-hxcourse="'+esc(c.id)+'" data-hxsemester="'+term12(t)+'">분반·학습 정보</button>')}</div>
   <button class="btn sm" data-add12="${esc(c.id)}" data-at12="${t}">${label}</button></article>`)
  }
- const empty=!published&&model.basis&&category!=='비교과'?'':model.basis?'이 조건에서 추가할 수 있는 과목이나 활동이 없어요. 학기나 분류를 바꿔 보세요.':'입학 연도와 트랙에 맞는 기준이 없어 추천을 보류했어요.'
+ const majorOnly=['전공필수','전공기초','제1트랙','제2트랙'].includes(category)
+ const empty=!canRecommend119(model)?'입학 연도와 트랙에 맞는 기준이 없어 추천을 보류했어요.':
+  model.commonOnly&&majorOnly?trackPrompt119():!published&&category!=='비교과'?'':'이 조건에서 추가할 수 있는 과목이나 활동이 없어요. 학기나 분류를 바꿔 보세요.'
  const body=`<div class="find12">${choose}<p role="status">${category==='비교과'?'해당 학기에 운영되고 현재 신청할 수 있는 활동만 표시해요.':note}</p><div class="tags12">${filter}</div>
  <details><summary>어떻게 추천하나요?</summary>이미 들었거나 계획한 과목을 제외하고, 미충족 전공기초·전공지정, 교양필수와 남은 영역, 진로 연관성을 우선해요. 선수과목과 학기 한도를 확인하며, 비교과는 해당 학기에 등록된 공고만 보여줘요.</details>
  ${cards.slice(0,limit).join('')||(empty?'<p>'+empty+'</p>':'')}${cards.length>limit?'<button class="btn" id="more12">더 보기</button>':''}</div>`
@@ -156,7 +163,7 @@ document.addEventListener('click',e=>{
   const p=plan()
   if(t!==selected||!slots13(p).includes(t)||!catalog[code])return
   const m=requirementModel()
-  if(!m.basis||(!PROGRAM_BY_ID[code]&&batchReason(catalog[code],p,t))||!list12(p,m,t).some(r=>r.c.id===code)){
+  if(!canRecommend119(m)||(!PROGRAM_BY_ID[code]&&batchReason(catalog[code],p,t))||!list12(p,m,t).some(r=>r.c.id===code)){
    render();return toast('개설 정보나 신청 조건이 바뀌었어요. 목록을 다시 확인하세요.')
   }
   addCode(code,t)
@@ -183,6 +190,7 @@ document.addEventListener('click',event=>{
  openCourse58({code:trigger.dataset.course55},{track:trigger.dataset.track55})
 })
 function graduationPanel(model){
+ if(model.commonOnly)return panel('트랙별 졸업심사','<div class="grad-review"><p>'+trackPrompt119()+'</p></div>')
  if(!model.graduation.length)return ''
  const first=Math.max(new Date().getFullYear(),Number(state.profile.entry)),last=first+10
  const months=[]
@@ -349,7 +357,7 @@ workspaceViews.grad=()=>{
  const d=part(originalGrad18()),m=requirementModel(),review=graduationPanel(m)
  d.querySelector('.credit-summary')?.insertAdjacentHTML('afterend',projectionNote109(m.m))
  const wrap=d.querySelector('.requirements-table')
- if(!wrap||!m.basis){
+ if(!wrap||(!m.basis&&!m.commonOnly)){
   d.querySelector('.heading')?.insertAdjacentHTML('afterend',review)
   return d.innerHTML
  }
@@ -384,7 +392,7 @@ tabViews42.road={
 const pickStep27=3
 let pickLimit27=pickStep27,pickContext27=''
 function picks20(m,t,limit=pickLimit27){
- if(!m.basis||!slots13(m.p).includes(t))return []
+ if(!canRecommend119(m)||!slots13(m.p).includes(t))return []
  const out=[]
  for(const x of list12(m.p,m,t,axes20[axis20])){
   if(x.activity||!batchReason(x.c,m.p,t))out.push(x)
@@ -401,14 +409,15 @@ function editor20(m){
  const el=part(markup)
  const controls=rows.map((x,i)=>{
   if(i===3&&m.p.tracks[0]&&!m.p.tracks[1])return '<button type="button" disabled>제2트랙<b>'+(gates91()?.department?'학과제':'단일전공')+'</b></button>'
-  const pct=i===4&&!x.unknown&&!x.target&&Number.isFinite(x.expected)?x.expected+'학점':ratio20(x,'expected')
+  const pct=m.commonOnly&&(i===2||i===3)?pendingLabel83()==='학과제'?'학과제':'미선택':i===4&&!x.unknown&&!x.target&&Number.isFinite(x.expected)?x.expected+'학점':ratio20(x,'expected')
   const label=['교양필수','선필교','제1트랙','제2트랙','일선·일교','비교과'][i]
   return `<button type="button" data-axis20="${i}" aria-pressed="${i===axis20}" aria-label="${label} 계획 포함 ${pct} 추천 보기"${pct==='—'?'':hexHint110(m,i)}>${label}<b>${pct}</b></button>`
  }).join('')
  const title=axis20===2||axis20===3?axes20[axis20]+' · '+(m.p.tracks[axis20-2]||'미선택'):axes20[axis20]
  const freeWithoutGoal=axis20===4&&!r.unknown&&!r.target&&Number.isFinite(r.expected)
- const status=freeWithoutGoal?'개인 목표 미설정':left===null?'기준 확인 필요':left?axis20===4?'목표까지 '+left+unit:left+unit+' 부족':'목표량 도달'
- const summary=r.unknown||!Number.isFinite(r.earned)||!Number.isFinite(r.expected)?'이수 기록을 먼저 확인해 주세요.':'취득 '+r.earned+unit+' → <span'+hexHint110(m,axis20,true)+'>계획 포함 '+r.expected+unit+'</span>'+(r.target?' / '+r.target+unit:'')
+ const pendingTrack=m.commonOnly&&(axis20===2||axis20===3)
+ const status=pendingTrack?pendingLabel83():freeWithoutGoal?'개인 목표 미설정':left===null?'기준 확인 필요':left?axis20===4?'목표까지 '+left+unit:left+unit+' 부족':'목표량 도달'
+ const summary=pendingTrack?'교양과 비교과 추천은 지금도 확인할 수 있어요.':r.unknown||!Number.isFinite(r.earned)||!Number.isFinite(r.expected)?'이수 기록을 먼저 확인해 주세요.':'취득 '+r.earned+unit+' → <span'+hexHint110(m,axis20,true)+'>계획 포함 '+r.expected+unit+'</span>'+(r.target?' / '+r.target+unit:'')
  const chart=`<div class="panel-head"><h2>HSU HEXA</h2><span class="key11">━ 취득　┄ 계획 포함</span></div>
  <div class="radar11 map20">${plot20(el)}${controls}</div><p class="caption20">계획 포함 기준이에요. ${rows[4].target&&!rows[4].personal?'일선·일교는 참고 목표 기준이에요. ':''}영역을 눌러 추천을 확인하세요.</p>
  <div class="focus20"><b>${esc(title)}</b><strong>${status}</strong><small>${summary}${axis20===4&&r.target?(r.personal?' · 개인 목표':' · 참고 목표'):''}</small></div>
@@ -420,7 +429,8 @@ function editor20(m){
  const options=candidates.slice(0,pickLimit27),hasMore=candidates.length>pickLimit27
  const expanded=options.length>pickStep27
  let empty='조건에 맞는 추가 과목이 없어요. 다른 영역을 선택해 보세요.'
- if(!m.basis)empty=m.p.tracks?.every(t=>!t)?pendingLabel83()==='학과제'?'학과제는 일반 트랙 추천 대상이 아니에요.':'트랙 확정 후 추천 과목을 확인할 수 있어요.':'입학 연도와 트랙 기준을 확인해 주세요.'
+ if(!canRecommend119(m))empty='입학 연도와 트랙 기준을 확인해 주세요.'
+ else if(pendingTrack)empty=trackPrompt119()
  else if(!slots13(m.p).includes(term20))empty='현재 계획을 추가할 수 없는 학기예요.'
  else if(axis20===5)empty='이 학기에 신청할 수 있는 비교과 활동이 없어요.'
  else if(!options.length&&!C.some(c=>offering13(record12(c.id),year12(term20),term12(term20))))empty='이 학기의 개설 정보가 아직 없어요. 이전 과목은 추천에서 제외했어요.'
