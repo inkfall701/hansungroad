@@ -478,6 +478,12 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
   assert.match(groups[2],/겨울 계절학기[^]*data-make="courseHistory"/)
   assert.equal((history.match(/data-make="courseHistory"/g)||[]).length,6)
   assert.match(historyView({openSeasons114:new Set(['2.5'])}),/data-season114="2\.5" open>/)
+  const activityCode=run('Object.keys(catalog).find(key=>!catalog[key].cr)')
+  assert.ok(activityCode)
+  state.history.push({code:activityCode,term:2.5,status:'done'})
+  assert.match(historyView(),/겨울 계절학기 <span>2과목 · 6학점 · 비교과 1건<\/span>/)
+  state.history=state.history.filter(h=>h.term!==2.5||h.code===activityCode)
+  assert.match(historyView(),/겨울 계절학기 <span>비교과 1건<\/span>/)
   state.history=[]
   assert.doesNotMatch(historyView(),/이수·수강 내역/)
  }finally{state.history=originalHistory}
