@@ -335,6 +335,17 @@ workspaceViews.grad=()=>{
 // Keep selection out of the saved plan and the independent course finder.
 const axes20=['교양필수','선필교','제1트랙','제2트랙','일반선택·교양','비교과']
 let axis20=null,term20=null,owner20=null,both20=false
+tabViews42.road={
+ read:()=>({year,term:term20,compare:both20}),
+ restore:s=>{
+  if(!Number.isInteger(s.year)||s.year<1||s.year>CALENDAR_MAX/2)return
+  year=s.year
+  owner20=plan()
+  // The board below checks the saved term against the current plan's available tabs.
+  term20=Number.isFinite(s.term)&&yearOf(s.term)===year?s.term:null
+  both20=s.compare===true
+ }
+}
 const pickStep27=3
 let pickLimit27=pickStep27,pickContext27=''
 function picks20(m,t,limit=pickLimit27){

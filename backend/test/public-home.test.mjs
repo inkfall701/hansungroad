@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {runInNewContext} from 'node:vm';
+import {runInNewContext,Script} from 'node:vm';
 import {createPortal} from '../portal.mjs';
 import {validState,writeSpace} from '../spaces.mjs';
 import {mountHome} from '../home/site.mjs';
@@ -63,32 +63,77 @@ async function checkFirstRender(html,url){
   [src,await (await fetch(new URL(src,url))).text()]));
  const [demo,entry]=scripts.pop();
  assert.equal(demo,'/home/demo.js');
+ const compiled=scripts.map(([src,js])=>[src,new Script(js,{filename:src})]);
  const account=readFileSync(new URL('../campus-ui.js',import.meta.url),'utf8');
  const raw=html.match(/id="campusData">([^<]+)<\/script>/)[1];
  const quiet=()=>{};
- for(const [view,destination] of [['road','road'],['builder','builder'],['freshman','settings'],['','home'],['account','home']]){
+ function boot(view,destination,{type='navigate',account:username='test',storage=new Map()}={}){
   const events=[];
   const element=()=>({querySelector:()=>null,addEventListener:quiet,append:quiet,setAttribute:quiet,replaceChildren:quiet,
    classList:{toggle:quiet,remove:quiet,add:quiet},after(){events.push('toolbar')}});
   const data=JSON.parse(raw);
   data.freshmanTrial=view==='freshman';
   data.trial=view!=='account';
+  if(!data.trial)data.account=username;
   const fields={main:element(),menubtn:element(),sidebar:element(),modalroot:element(),campusData:{textContent:JSON.stringify(data),remove:quiet}};
   const ctx={document:{addEventListener:quiet,createElement:element,getElementById:id=>fields[id]||null,
    querySelector:q=>q==='.topbar'?element():null,querySelectorAll:()=>[],documentElement:element(),body:element()},
-   window:{matchMedia:()=>({}),addEventListener:quiet,scrollTo:quiet},matchMedia:()=>({matches:true}),
-   location:{protocol:'file:',search:'?view='+view},localStorage:{getItem:()=>null},sessionStorage:{getItem:()=>null},
+   window:{performance:{getEntriesByType:()=>[{type}]},matchMedia:()=>({}),addEventListener:quiet,scrollTo:quiet},matchMedia:()=>({matches:true}),
+   location:{protocol:'file:',search:'?view='+view},localStorage:{getItem:()=>null},sessionStorage:{
+    getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)
+   },
    Element:class{},MutationObserver:class{observe(){}},URLSearchParams,Intl,structuredClone,console,AbortController,
    setInterval:quiet,setTimeout:quiet,clearTimeout:quiet,requestAnimationFrame:quiet,events};
   // Fail if any view tries to render while the remaining scripts are loading.
-  for(const [src,js] of scripts){
-   runInNewContext(js,ctx,{filename:src});
+  for(const [src,script] of compiled){
+   script.runInNewContext(ctx);
    if(src.endsWith('core.js'))runInNewContext('render=()=>{throw Error("premature render: "+page)}',ctx);
   }
   runInNewContext('render=()=>events.push(page)',ctx);
   runInNewContext(view==='account'?account:entry,ctx);
-  assert.deepEqual(events,['toolbar',destination],view);
+  assert.deepEqual(events,['toolbar',destination],view+' '+type);
+  return js=>runInNewContext(js,ctx);
  }
+
+ for(const [view,destination] of [['road','road'],['builder','builder'],['freshman','settings'],['','home'],['account','home']])
+  boot(view,destination);
+
+ // Use a clean JS context on each reload. Only the tab's session storage survives.
+ const storage=new Map();
+ const reload={type:'reload',storage};
+ let run=boot('account','home',{storage});
+ run("navigate('all')");
+ assert.deepEqual(JSON.parse(storage.get('hsu:view:account:test')), {page:'all'});
+ run=boot('account','all',reload);
+ run("navigate('simleave')");
+ run=boot('account','simleave',reload);
+ assert.equal(run('simType'),'leave');
+ run("programTab='planned';navigate('activity')");
+ run=boot('account','activity',reload);
+ assert.equal(run('programTab'),'planned');
+ run("records13=true;navigate('history')");
+ run=boot('account','history',reload);
+ assert.equal(run('records13'),true);
+ run("navigate('road');tabViews42.road.restore({year:3,term:6,compare:true});render()");
+ run=boot('account','road',reload);
+ assert.deepEqual(JSON.parse(run('JSON.stringify(tabViews42.road.read())')),{year:3,term:6,compare:true});
+ run("navigate('home');tabViews42.home.restore({section:'now',preview:true});rememberView42()");
+ run=boot('account','home',reload);
+ assert.deepEqual(JSON.parse(run('JSON.stringify(tabViews42.home.read())')),{section:'now',preview:true});
+ run("navigate('grad')");
+ boot('account','home',{...reload,account:'other'});
+ boot('account','home',{type:'reload'});
+ boot('account','home',{storage});
+ // A refresh on an existing demo URL follows the last tab. A new visit keeps the link.
+ run=boot('builder','builder',{storage});
+ run("navigate('all')");
+ run=boot('builder','all',reload);
+ run("clearView42()");
+ boot('builder','builder',reload);
+ storage.set('hsu:view:demo','{"page":"unknown"}');
+ boot('road','road',reload);
+ storage.set('hsu:view:demo','{');
+ boot('road','road',reload);
 }
 
 test('공개 홈페이지와 로그인, 가상 학생 체험은 서로 분리된다',async t=>{
@@ -139,10 +184,10 @@ test('공개 홈페이지와 로그인, 가상 학생 체험은 서로 분리된
  assert.equal(data.body.plans[0].tracks.length,2);
  assert.ok(!Object.hasOwn(data,'rev'));
  assert.ok(!raw.includes('passwordHash'));
- await t.test('초기 화면은 계정 도구를 설치한 뒤 목적지만 한 번 그린다',()=>checkFirstRender(html,url));
  const normal=await get('/demo',{ 'accept-encoding':'identity' });
  assert.equal(normal.headers.get('content-encoding'),null);
  assert.equal((await normal.text()).length,html.length);
+ await t.test('새 방문은 시작 화면을, 새로고침은 같은 탭과 계정에서 보던 메뉴를 한 번만 그린다',()=>checkFirstRender(html,url));
 });
 test('로그인 사용자의 소개 화면은 기존 종합현황으로 안내한다',()=>{
  const page=mountHome({get(){}},{html:''});
