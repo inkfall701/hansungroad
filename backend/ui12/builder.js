@@ -461,8 +461,10 @@ function board87(v,m){
    const key=Math.floor(t)
    if(t%1&&past.has(key)){
     const open=v.openSeasons114?.has(String(t))?' open':''
+    const count=hs.filter(h=>catalog[h.code].cr>0).length
+    const label=[count&&count+'과목',credits&&credits+'학점',hs.length>count&&'비교과 '+(hs.length-count)+'건'].filter(Boolean).join(' · ')
     past.set(key,past.get(key)+`<details class="season114" data-season114="${t}"${open}>
-     <summary>${esc(calendarLabel(t))} <span>${hs.length}과목 · ${credits}학점</span></summary>${cards}</details>`)
+     <summary>${esc(calendarLabel(t))} <span>${label}</span></summary>${cards}</details>`)
    }else{
     past.set(key,`<div class="term87"><span>${esc(termName(g))}</span><b>${credits}학점</b></div><small>${esc(calendarLabel(t))}</small>${cards}`)
    }
