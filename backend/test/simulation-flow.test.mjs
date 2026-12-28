@@ -211,9 +211,11 @@ test('secondary screens remain reachable outside the two simulation menu entries
 test('closed calls are opt-in for catalog, excluded from recommendations, retained for favorites',()=>{
  const day=n=>new Date(Date.now()+86400000*n).toISOString()
  const ctx={programTab:'catalog',programStatus:statusOf,programCanPlan:()=>true,programRank:()=>({score:0,hits:[],matches:[]}),
-  job35:()=>null,plan:()=>({}),metrics:()=>({points:0}),demoRules:{points:800},state:{profile:{}},favorites:()=>['1'],
+  programEligible:()=>true,job35:()=>null,plan:()=>({tracks:[]}),metrics:()=>({points:0}),demoRules:{points:800},state:{profile:{}},favorites:()=>['1'],
   document:{addEventListener(){}},programCategory:'all',programPoints:'all',programSearch:'',programSort:'rank',
   PROGRAMS:[0,1,2,3].map(i=>({id:String(i),tags:[],tracks:[],start:day(i===2?1:-2),end:day(i===1?-1:3),first:day(-1),last:day(5),status:i===3?'CLOSED':'OPEN'}))}
+ const ui=files['src/program-ui.js']
+ runInNewContext(ui.slice(ui.indexOf('function planFit120('),ui.indexOf('function programCard(')),ctx)
  runInNewContext(readFileSync(new URL('../ui11/activity.js',import.meta.url),'utf8')+'\nthis.list=(s)=>{status11=s;return programList().map(x=>x.id).join()} ',ctx)
  assert.equal(ctx.list('any'),'0,2')
  assert.equal(ctx.list('closed'),'1,3')

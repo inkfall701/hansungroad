@@ -7,13 +7,12 @@ function goalView(){
  const paths=routes68.map(([key,title])=>'<label><input type="radio" name="route68" value="'+key+'"'+(key===current.route?' checked':'')+'><span>'+title+'</span></label>').join('')
  const earlier=String(p.post||'').trim(),draft=String(state.drafts['post:'+p.id]?.post||'').trim()
  const old=(label,body)=>body?'<details class="prior68"><summary>'+label+'</summary><p>'+esc(body)+'</p></details>':''
- return pageHead68('나의 진로 계획','희망 직무와 관심 분야에 맞춰 졸업 후 5년을 추천해요.')+`
+ return pageHead68('나의 진로 계획','희망 직무와 관심 분야에 맞춰 졸업 후 5년을 추천해요.')+currentLine()+`
  <div class="desk68 career68">
  <div class="left68">
  <form class="box68" id="career68" data-plan="${esc(p.id)}">
   ${boxHead68('route','추천 조건')}
   <div class="body68">
-   <div class="context68"><strong>${esc(p.name)}</strong><span>${esc(tracksLabel119(p.tracks))}</span></div>
    <label for="goaledit">희망 직무 <small>선택</small></label>
    <input id="goaledit" type="text" maxlength="120" value="${esc(current.goal)}" placeholder="예) 백엔드 개발자">
    <label for="area68">관심 분야</label>
@@ -47,7 +46,7 @@ function careerSettings68(p,preview=false){
  const legacy=preview&&p===representative68()?state.drafts.goal:null
  const saved=p.career68||{}
  const route=d?.route??saved.route
- return {goal:String(d?.goal??legacy??(p.aim||state.profile.goal||p.job35||'')),area:d?.area??saved.area??'',
+ return {goal:String(d?.goal??legacy??planGoal120(p)),area:d?.area??saved.area??'',
   route:routes68.some(x=>x[0]===route)?route:'work'}
 }
 function careerPlan68(p,choice){

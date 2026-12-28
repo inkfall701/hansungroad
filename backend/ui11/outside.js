@@ -28,17 +28,21 @@ const subjects17=[
 ]
 // Distinguish a desired role or its skills from a broader field match.
 // Compare each slot independently so one busy field cannot crowd out the other.
-function jobTargets17(p){
- const c=p.career68
- if(c?.kind98!=='split'||typeof c.goal2!=='string'||!c.goal2.trim())return []
- return [[c.area,p.aim||goal32(p)],[c.area2,c.goal2]].map(([area,goal],i)=>{
+function jobTargets17(p,includeSingle=false){
+ const c=p.career68||{},split=c.kind98==='split'&&typeof c.goal2==='string'&&c.goal2.trim()
+ if(!split&&!includeSingle&&!c.area)return []
+ const goal=p.aim||goal32(p),slots=[[c.area,goal]]
+ if(split)slots.push([c.area2,c.goal2])
+ else if(!goal&&!c.area)return []
+ return slots.map(([area,goal],i)=>{
   const title=goal.trim()
   const field=typeof areas68!=='undefined'&&areas68.find(a=>a[0]===area)
   const role=typeof careerFeed69!=='undefined'?careerFeed69?.rolePattern?.(area,title):null
   const words=title.toLowerCase().split(/[^가-힣a-z0-9]+/).filter(w=>w.length>1&&
    !/^(개발자|엔지니어|디자이너|담당자|전문가|기획자|연구원|분석가|관리자|설계|서비스|개발|기획|관리|분석)$/.test(w))
   const match=text=>words.some(w=>/^[a-z]+$/.test(w)?text.split(/[^a-z]+/i).includes(w):text.includes(w))||role?.test(text.replace(/\s/g,''))
-  return {match,field,label:(i+1)+'트랙 '+title,area:(i+1)+'트랙 '+(field?.[1]||'관심')+' 분야'}
+  const prefix=split?(i+1)+'트랙 ':''
+  return {match,field,label:prefix+title,area:prefix+(field?.[1]||'관심')+' 분야'}
  })
 }
 function prioritize17(rows){
@@ -79,7 +83,7 @@ function ranked17(p,records,feed=feed17(),now=Date.now()){
  }
  const related=rows.filter(x=>x.score)
  const ranked=(related.length?related:rows).sort((a,b)=>b.score-a.score||limit17(a)-limit17(b))
- return targets.length?prioritize17(ranked):ranked
+ return targets.length===2?prioritize17(ranked):ranked
 }
 let more17=false,owner17=null,lastCheck17=0,lastDisplay17=''
 function recommendations17(p,records){

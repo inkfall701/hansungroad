@@ -21,6 +21,16 @@ function pendingLabel83(){
 function tracksLabel119(names){
  return names.filter(Boolean).join(' · ')||[state.profile.admissionUnit,pendingLabel83()].filter(Boolean).join(' · ')
 }
+// Only the representative plan inherits an older account-wide goal.
+function planGoal120(p){
+ return p.aim||(p.id===state.representative?state.profile.goal:'')||p.job35||''
+}
+function planSubtitle120(p){
+ const primary=planGoal120(p),c=p.career68
+ if(c?.kind98==='split'&&c.goal2&&p.tracks[1])return p.tracks.map((track,i)=>
+  [(i+1)+'트랙 '+track,i?c.goal2:primary].filter(Boolean).join(' · ')).join(' / ')
+ return [tracksLabel119(p.tracks),primary].filter(Boolean).join(' · ')
+}
 function admissionNote83(r){
  if(!r)return ''
  return `<div class="admission83-note"><strong>${esc(r.phase)}</strong><p>${esc(r.info)}</p>

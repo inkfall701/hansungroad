@@ -25,20 +25,18 @@ function deadline11(x){
  return d===0?'오늘 마감':'D-'+d
 }
 function programList(){
- const job=job35(plan()),missing=Math.max(0,demoRules.points-metrics(plan()).points)
+ const p=plan(),fit=planFit120(p),missing=Math.max(0,demoRules.points-metrics(p).points)
  return PROGRAMS.filter(x=>{
   const s=programStatus(x),open=s==='snapshot-open'
   if(programTab==='catalog'&&status11!=='closed'&&s==='closed')return false
-  if(programTab==='recommend'&&(!open||!programCanPlan(x)))return false
+  if(programTab==='recommend'&&(!open||!programCanPlan(x,p)))return false
   if(programTab==='favorite'&&!favorites().includes(x.id))return false
   if(status11==='open'&&!open||status11==='soon'&&!(open&&Math.min(Date.parse(x.end),Date.parse(x.last))-Date.now()<=604800000)||
     status11==='running'&&!(Date.parse(x.first)<=Date.now()&&Date.now()<=Date.parse(x.last))||status11==='closed'&&s!=='closed')return false
   return (programCategory==='all'||x.category===programCategory)&&(programPoints==='all'||x.points>=Number(programPoints))&&
     [x.name,x.department,x.category,...x.tags].join(' ').toLowerCase().includes(programSearch.toLowerCase())
  }).map(x=>{
-  const rank=programRank(x,state.profile,missing)
-  const hit=job?.job[2].test([x.name,...x.tags].join(' '))
-  return {...x,...rank,hit,score:rank.score+(hit?80:0)}
+  return {...x,...programFit120(x,fit,missing)}
  }).filter(x=>programTab!=='recommend'||x.hit||x.matches.length||x.hits.length||!x.tracks.length)
  .sort((a,b)=>(programSort==='deadline'?String(a.end).localeCompare(String(b.end)):programSort==='points'?b.points-a.points:programSort==='latest'?String(b.start).localeCompare(String(a.start)):0)||b.score-a.score||a.id.localeCompare(b.id))
 }

@@ -31,6 +31,24 @@ function fixture(rows){
   card:x=>current.programCard(x),modal:()=>modal,message:()=>message,saves:()=>saves,
   expire:x=>runInNewContext('Date.now=()=>'+(Date.parse(x.end)+1),current)}
 }
+test('선택한 로드맵의 트랙과 희망 직무를 기준으로 참여 조건, 정렬과 계획을 분리한다',()=>{
+ const x={...notice(),tracks:['웹공학'],eligibleTracks:['웹공학'],tags:['백엔드']}
+ const m=fixture([x]),other={...m.p,entries:[],tracks:['기업경영',''],aim:'회계'}
+ m.state.profile.track1='기업경영'
+ m.state.profile.goal='회계'
+ m.p.aim='백엔드 개발자'
+ assert.equal(m.current.programCanPlan(x,other),false)
+ assert.equal(m.current.programCanPlan(x,m.p),true)
+ assert.equal(m.current.programList()[0].hits[0],'백엔드')
+ m.act(x)
+ assert.equal(m.p.entries.length,1)
+ m.current.plan=()=>other
+ assert.equal(m.current.programList()[0].matches.length,0)
+ assert.equal(m.current.programList()[0].hits.length,0)
+ assert.match(m.card(x),/대상 아님/)
+ assert.equal(other.entries.length,0)
+ assert.equal(m.state.profile.goal,'회계')
+})
 test('마감 임박 공고는 신청과 운영이 유효할 때만 추천하고 종료 시 차단한다',()=>{
  const x=notice()
  assert.equal(statusOf(x,now),'snapshot-open')

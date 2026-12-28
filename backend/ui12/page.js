@@ -56,7 +56,7 @@ function trackPrompt119(){
   '로드맵에서 트랙을 선택하면 전공 과목과 졸업요건을 확인할 수 있어요. '+go('진로로드맵 만들기','builder','sm')
 }
 function list12(p,model,t,group=category){
- const d=model.detail12.after,rule=rules12(p),job=job35(p),used=new Set()
+ const d=model.detail12.after,rule=rules12(p),fit=planFit120(p),used=new Set()
  const key=k=>enrollmentKey13(record12(k)||{code:k})
  for(const k of [...model.m.codes,...model.m.audit.current.keys(),...model.m.audit.held.keys(),...p.entries.map(x=>x.code),...model.m.audit.pending.map(x=>x.code)])used.add(key(k))
  const result=[]
@@ -98,14 +98,16 @@ function list12(p,model,t,group=category){
   }
   if(tracks.length>1)reasons.push('한 트랙에만 인정')
   if(model.rows.some(r=>r.id==='total'&&r.short))reasons.push('졸업학점 보완')
-  if(job?.job[2].test(c.name)){tags.add('진로');score+=30;reasons.push(job.job[0]+' 관련')}
+  const roles=fit.roles(c.name)
+  if(roles.length){tags.add('진로');score+=30;reasons.push(roles.join(' · ')+' 관련')}
   if(group!=='전체'&&!tags.has(group))continue
   if(c.pre.length){score+=15;reasons.push('선수과목 연계')}
   result.push({c,score,reasons,tags,kinds})
  }
  if(group==='비교과'||group==='전체')for(const x of PROGRAMS){
   if(!catalog[x.id]||used.has(key(x.id))||programTerm(x)!==t||!programCanPlan(x,p))continue
-  result.push({c:catalog[x.id],activity:x,score:programRank(x,state.profile,Math.max(0,demoRules.points-model.m.points)).score,reasons:[programReason(x)],tags:['비교과'],kinds:['비교과']})
+  const rank=programFit120(x,fit,Math.max(0,demoRules.points-model.m.points))
+  result.push({c:catalog[x.id],activity:x,score:rank.score,reasons:[rank.reason120],tags:['비교과'],kinds:['비교과']})
  }
  const unique=new Set()
  return result.sort((a,b)=>b.score-a.score||a.c.name.localeCompare(b.c.name,'ko')).filter(({c})=>{
@@ -114,9 +116,9 @@ function list12(p,model,t,group=category){
  })
 }
 function page12(){
- const p=plan(),title=heading('내게 맞는 과목 찾기','원하는 학기를 선택하면 남은 졸업요건과 진로에 맞춰 추천해요.',go('로드맵 편집','road'))
+ const p=plan(),title=heading('내게 맞는 과목 찾기','원하는 학기를 선택하면 남은 졸업요건과 진로에 맞춰 추천해요.',go('로드맵 편집','road'))+(state.setupDone?currentLine():'')
  if(!state.setupDone)return title+go('학생 정보 설정','settings')
- if(lastPlan!==p){lastPlan=p;selected=null;category='전체';limit=8}
+ if(lastPlan!==p){lastPlan=p;limit=8}
  const ts=slots13(p)
  if(!ts.length)return title+panel('학기 선택','계획할 수 있는 학기가 없어요. 복학 일정과 이전 기록을 확인해 주세요.')
  if(!ts.includes(selected))selected=ts[0]
