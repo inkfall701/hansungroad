@@ -17,7 +17,7 @@
     const profile=id==='settings'||id==='leave'
     const tools=profile?tab('settings','내 정보')+tab('leave','휴학·복학 기록'):
      tab('road','학기별 보기')+tab('all','전체 보기')+roadmapTools()
-    heading.insertAdjacentHTML('afterend','<div class="tabs11">'+tools+'</div>')
+    heading.insertAdjacentHTML('afterend','<div class="tabs11">'+tools+'</div>'+(profile?'':currentLine()))
     if(id==='versions'){
      heading.querySelector('h1').textContent='계획 복원'
      heading.querySelector('[data-action="nav:road"]')?.remove()

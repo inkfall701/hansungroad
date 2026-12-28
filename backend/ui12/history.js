@@ -201,7 +201,8 @@ function compactTrackRows(items,p,m,track){
  })
 }
 function trackSection23(p,m,k,track,pool,model,expanded){
- const r=model.rows.find(v=>v.track===track)
+ const r=model.rows.find(v=>v.id===k)
+ const pending=!track&&state.profile.tracksPending
  const items=pool.filter(c=>c.tracks.includes(track))
  const req=r?.required||[],remaining=items.filter(c=>c.progress.key==='new'&&req.includes(c.id))
  const kinds=['전필','전선','전기']
@@ -220,14 +221,14 @@ function trackSection23(p,m,k,track,pool,model,expanded){
    <summary class="track-type-title">${courseTypes[key][1]} (${key}) <span>${rows.length}과목</span></summary>
    ${table(['교과목','학점','학기','이수 상태'],compactTrackRows(rows,p,m,track),'해당 과목 없음')}</details>`
  }).join('')
- const meter=r?.actualRatio==null?'확인 필요':percentText(r.actualRatio)+' / '+percentText(r.projectedRatio)
+ const meter=pending?pendingLabel83():r?.actualRatio==null?'확인 필요':percentText(r.actualRatio)+' / '+percentText(r.projectedRatio)
  return `<section class="card track-course-section track23-panel" data-course-group="${k}" id="requirement-${k}" tabindex="-1">
   <div class="track23-heading"><span class="track-number ${k}">${k==='track1'?'트랙 1':'트랙 2'}</span><h2>${esc(trackNames[track]||track)}</h2></div>
   <div class="track23-stats"><div><small>취득 확정</small><strong>${r?.earned??'—'}<em>학점</em></strong></div><div><small>계획 포함</small><strong>${r?.expected??'—'}<em>학점</em></strong></div><div><small>목표</small><strong>${r?.target??'—'}<em>학점</em></strong></div></div>
   <div class="track23-meter"><span>전공학점 충족률</span><b>${meter}</b>${r?.actualRatio==null?'':`<div class="dual-progress"><i class="projection" style="width:${r.projectedRatio}%"></i><i class="confirmed" style="width:${r.actualRatio}%"></i></div>`}</div>
   ${r?.major?`<p class="note12">${majorText(r)} · 계획 포함 ${r.major.expected}학점 ${go('졸업요건 확인','grad','sm')}</p>`:''}
   ${expanded&&remaining.length?`<details class="track23-required"><summary>미수강 필수과목</summary>${remaining.map(c=>courseButton55(c,track)).join(' · ')}</details>`:''}
-  ${groups||'<p class="history-empty54">'+(expanded?'표시할 과목이 없어요.':'수강 이력이나 계획이 없어요.')+'</p>'}</section>`
+  ${groups||'<p class="history-empty54">'+(pending?(pendingLabel83()==='학과제'?'학과제는 일반 트랙을 선택하지 않아요.':'트랙을 선택하면 전공 이수 내역을 확인할 수 있어요. '+go('진로로드맵 만들기','builder','sm')):expanded?'표시할 과목이 없어요.':'수강 이력이나 계획이 없어요.')+'</p>'}</section>`
 }
 function generalHistory23(p,m,scope,items){
  const groups=[['교필','교양필수'],['선필교','선택필수교양'],['일교','일반교양'],['일선','일반선택']]

@@ -505,9 +505,10 @@ function board87(v,m){
  const offscreen=v.page110?rows.filter(x=>!v.page110.terms.includes(x.term)):[]
  const others=offscreen.length?`<details class="records87 other110"><summary>다른 학기에 담은 과목·활동 <span>${offscreen.length}건</span></summary>
   ${[...new Set(offscreen.map(x=>x.term))].sort((a,b)=>a-b).map(t=>`<button type="button" data-make="jump110" data-value="${t}"><b>${esc(calendarLabel(t))}</b> ${esc(offscreen.filter(x=>x.term===t).map(x=>x.name).join(', '))} ›</button>`).join('')}</details>`:''
- const records=past.size?`<details class="records87" ${v.recordsOpen?'open':''}>
-  <summary>이수·수강 내역 <span>${[...years].join(' · ')}　${recordCount}건</span></summary>
-  <div class="years87">${[...past.values()].map(content=>'<section class="slot87">'+content+'</section>').join('')}</div></details>`:''
+ const records=`<details class="records87" ${v.recordsOpen?'open':''}>
+  <summary>이수·수강 내역 <span>${years.size?[...years].join(' · ')+'　':''}${recordCount}건</span></summary>
+  ${past.size?'<div class="years87">'+[...past.values()].map(content=>'<section class="slot87">'+content+'</section>').join('')+'</div>':
+   '<p>아직 등록한 이수·수강 내역이 없어요. 과목을 등록하면 학기별로 여기에 표시돼요.</p>'}</details>`
  return `<section class="box87 board87"><div class="line87"><h2>학기별 설계 <span>${rows.length}건 추가</span></h2>
  <div class="legend87"><span>이수·수강</span><span>직접</span><span>AI 추천</span></div></div>
   ${records}
