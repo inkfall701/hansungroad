@@ -13,11 +13,10 @@
 @media(hover:none){
  .maker87 .conditional97 .choice89[aria-pressed=true]+[role=tooltip]{position:static;transform:none;visibility:visible;opacity:1;width:100%;max-width:100%;margin-top:4px}
 }
-.maker87 .wizard89,.maker87 .fields89,.maker87 .jobs89,.maker87 .tracks89,.more91{overflow:visible}
-.more91,.checks91{grid-column:1/-1;border:1px solid #d7e1ec;background:#fff;border-radius:12px;padding:14px 16px;margin:12px 0;min-width:0}
-.more91 summary,.checks91 summary{font-size:14px;font-weight:650;cursor:pointer;color:#334f74}
-.more91 .tracks89,.checks91 .my66-grid{margin-top:15px}
-.more91 .tracks89 .choice89{padding:13px;min-height:0}
+.maker87 .wizard89,.maker87 .fields89,.maker87 .jobs89,.maker87 .tracks89{overflow:visible}
+.checks91{grid-column:1/-1;border:1px solid #d7e1ec;background:#fff;border-radius:12px;padding:14px 16px;margin:12px 0;min-width:0}
+.checks91 summary{font-size:14px;font-weight:650;cursor:pointer;color:#334f74}
+.checks91 .my66-grid{margin-top:15px}
 #profileform .field,#profileform select,.sim-layout select{min-width:0;max-width:100%;text-overflow:ellipsis}
 #profileform option:disabled,.sim-layout option:disabled{background:#f2f4f7;color:#717d8c}
 @media(hover:none),(max-width:620px){
