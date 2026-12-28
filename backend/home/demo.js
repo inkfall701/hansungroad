@@ -15,15 +15,13 @@
   button.addEventListener('click',()=>{
    if(path==='exit')location.replace('/home');
    else if(path==='switch')location.replace(fresh?'/demo':'/demo?view=freshman');
-   else if(path==='reset')location.reload();
+   else if(path==='reset'){clearView42();location.reload();}
    else navigate(path);
   });
   bar.append(button);
  }
  document.querySelector('.topbar').after(bar);
  const pageName=new URLSearchParams(location.search).get('view');
- // Choose the demo destination before the first paint, including on reload.
- if(fresh)navigate('settings');
- else if(['builder','road','grad','timetable','activity','simtrack','goal'].includes(pageName))navigate(pageName);
- else render();
+ const linked=['builder','road','grad','timetable','activity','simtrack','goal'].includes(pageName);
+ startCampusView(fresh?'settings':linked?pageName:'home');
 })();

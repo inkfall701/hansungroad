@@ -218,7 +218,7 @@
  }
  const logout=button('로그아웃',async()=>{
    try{await store.flush()}catch{if(!confirm('저장하지 못한 내용이 있어요. 로그아웃할까요?'))return}
-   await store.request('logout');document.body.replaceChildren();location.replace('/');
+   await store.request('logout');clearView42();document.body.replaceChildren();location.replace('/');
  });
  const retry=button('저장 확인',async()=>{await store.flush();store.label('저장됨')});retry.replaceChildren(record);
  const identity=el('b',account)
@@ -230,6 +230,6 @@
  if(manager)quick.append(button('관리',()=>list(true)));
  const observer=new MutationObserver(()=>{const setup=document.getElementById('setupform');if(setup&&!setup.contains(quick))setup.prepend(quick)});
  observer.observe(document.getElementById('modalroot'),{childList:true,subtree:true});
- render();
+ startCampusView();
  document.getElementById('setupform')?.prepend(quick);
 })();

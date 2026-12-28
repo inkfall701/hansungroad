@@ -259,7 +259,17 @@ export function apply12(path,s){
   // validators to the planner rather than duplicating source and expiry rules.
   s=edit(s,'function ranked17(p,records,feed=feed17(),now=Date.now()){',
    'careerFeed69={feed17,outsideRows17,key17,url17,limit17,ranked17:(...args)=>ranked17(...args)}\nfunction ranked17(p,records,feed=feed17(),now=Date.now()){')
-  s=edit(s,"let preview=false,section='now'","let preview=false,section='chart'")
+  s=edit(s,"let preview=false,section='now'",`let preview=false,section='chart'
+tabViews42.home={
+ read:()=>({section,preview}),
+ restore:s=>{
+  if(['chart','now','grad'].includes(s.section))section=s.section
+  preview=s.preview===true
+ }
+}`)
+  // The overview updates its own tabs without a full render.
+  s=edit(s,"document.getElementById('hub-detail').innerHTML=lower(requirementModel())}",
+   "document.getElementById('hub-detail').innerHTML=lower(requirementModel())}\n rememberView42()")
   s=edit(s,"[['now','이번 학기'],['chart','학기별 학점']","[['chart','학기별 학점'],['now','이번 학기']")
   s=edit(s,"ex.actualRatio+'%'", "Number(ex.actualRatio.toFixed(1))+'%'")
   s=edit(s,"k===(page==='all'?'road':page)","k===planMenuParent(page)")
