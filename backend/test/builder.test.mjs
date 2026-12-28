@@ -32,7 +32,7 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
    const start=js.indexOf(';(()=>{\nconst family69=')
    assert.ok(start>0)
    js=js.slice(start,js.indexOf('// Weekly schedule stays',start))
-    .replace('workspaceViews.builder=render87','globalThis.editor=()=>view;globalThis.actions={select91,results87,availableCourses99,opportunities87,html87,selectStrategy93,undoPreview93,editDraft91,edited91,routes91,guidance89,pathAction89,trackList89,careers89,generate87,store87,add87,remove87};workspaceViews.builder=render87')
+    .replace('workspaceViews.builder=render87','globalThis.editor=()=>view;globalThis.actions={savedImpact104,remainingNeeds104,select91,results87,availableCourses99,opportunities87,html87,selectStrategy93,undoPreview93,editDraft91,edited91,routes91,guidance89,pathAction89,trackList89,careers89,generate87,store87,add87,remove87};workspaceViews.builder=render87')
   }
   runInNewContext(js,ctx,{filename:src})
   if(src.endsWith('home.js'))break
@@ -142,6 +142,27 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
  assert.match(fields.maker87.outerHTML,/일반선택 전환/)
  const compared=actions.editDraft91({...state.plans[0],tracks:['빅데이터','기업경영'],roadmap98:true})
  assert.deepEqual([...compared.impact.before],[...v.impact.before])
+ // The saved view must use the selected plan even if a different builder draft exists.
+ const normal={...state.plans[0],tracks:['웹공학','기업경영']}
+ const design={...normal,id:'design',tracks:['웹공학','UX/UI디자인'],roadmap98:true}
+ const legacyPlan={...normal,id:'legacyPlan',tracks:['빅데이터','기업경영'],roadmap98:undefined}
+ assert.equal(actions.savedImpact104(normal),'')
+ const savedPanel=actions.savedImpact104(design)
+ assert.match(savedPanel,/인정 변경 7과목/)
+ assert.match(savedPanel,/2트랙 <b class="drop103">-21학점/)
+ assert.match(savedPanel,/일반선택 <b class="gain103">\+21학점/)
+ assert.match(savedPanel,/과목별 변경 내역 7개/)
+ assert.match(savedPanel,/data-make="impactCourse"/)
+ assert.doesNotMatch(savedPanel,/<details[^>]* open/)
+ ctx.document.querySelector=selector=>selector==='.saved-impact104'?{open:true,dataset:{plan104:'design'}}:null
+ assert.match(actions.savedImpact104(design),/<details[^>]* open/)
+ const oldPlan=actions.savedImpact104(legacyPlan)
+ assert.doesNotMatch(oldPlan,/<details[^>]* open|UX\/UI디자인/)
+ assert.match(oldPlan,/빅데이터/)
+ assert.match(oldPlan,/CTE0002/)
+ assert.equal(actions.savedImpact104(normal),'')
+ ctx.document.querySelector=()=>null
+ assert.equal(legacyPlan.roadmap98,undefined)
  const model=run('requirementModel')(v.engine.blank).m
  const historical=run('transcriptCourse13')(run('catalog').CTE0002,model)
  const detail=run('courseDetails55')({...historical,progress:{key:'done',term:1}},v.engine.blank,model,'웹공학')
@@ -209,6 +230,29 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
  const auto=v.rows.filter(x=>x.auto)
  const result=v.engine.inspect(v.rows,v.s)
  assert.equal(result.open,false,JSON.stringify(result.lines))
+ assert.equal(actions.remainingNeeds104(result,v.engine.blank.tracks,{}),'')
+ const groupedRules={minTotalCredits:130,trackMin:39,minGeneralCredits:31,minBasic:13,majorBasic:3,majorRequired:15,distribution:15,minAreas:4}
+ const pair=['빅데이터','웹공학']
+ const pendingGaps={total:70,credit:[11,24],req:[6,12],foundation:[0,0],sharedBasic:true,
+  general:20,basic:9,distribution:10,areas:['a','b'],missingCourses:[{code:'REQ031',label:'영어 독해·작문'}],
+  graduation:['V022','V024'].map(unit=>({unit,capstoneCode:unit+'008',courseOptions:[{codes:[unit+'008']},{label:unit+' 전공과목',codes:[unit+'002']}]}))}
+ const needs=actions.remainingNeeds104(degreeGaps89(pendingGaps,groupedRules,pair),pair,groupedRules)
+ const groups=[...needs.matchAll(/data-group104="([^"]+)">([^]*?)<\/section>/g)]
+ assert.deepEqual(groups.map(m=>m[1]),['track1','track2','general','shared'])
+ assert.match(needs,/총학점 60학점 부족/)
+ assert.match(groups[0][2],/1트랙[^]*빅데이터[^]*28학점 부족[^]*전필[^]*9학점 부족[^]*V022 전공과목/)
+ assert.match(groups[1][2],/2트랙[^]*웹공학[^]*15학점 부족[^]*전필[^]*3학점 부족[^]*V024 전공과목/)
+ assert.match(groups[2][2],/교양 전체[^]*교필[^]*선필교[^]*2개 부족[^]*영어 독해·작문/)
+ assert.match(groups[3][2],/공통 전기[^]*컴퓨터공학부 캡스톤 1과목/)
+ assert.equal(needs.match(/캡스톤/g).length,1)
+ for(const program of ['심화전공','학과제']){
+  const rules={...groupedRules,program},single=['빅데이터','']
+  const gaps=degreeGaps89({...pendingGaps,sharedBasic:false},rules,single)
+  const output=actions.remainingNeeds104(gaps,single,rules)
+  assert.match(output,program==='심화전공'?/단일전공/:/소속 학과/)
+  assert.doesNotMatch(output,/2트랙|공통 전공 요건/)
+  assert.match(output,/전기[^]*3학점 부족/)
+ }
  assert.equal(result.stats.total,130)
  assert.ok(result.stats.credit.every(n=>n>=39))
  assert.ok(result.stats.req.every(n=>n>=15))
@@ -537,7 +581,8 @@ for(let i of [1,2]){
  assert.equal(d.step,3)
  assert.equal(d.s.goal2,'UX 디자이너')
  const checkPair=html=>{
-  const roles=[...html.matchAll(/<div class="career-row101"><span>([^<]+)<\/span><div><b class="track102">([^<]+)<\/b><span>([^<]+)<\/span><strong>([^<]+)<\/strong>/g)]
+  const roles=[...html.matchAll(/<div class="career-row101"><h3><span>([^<]+)<\/span><b class="track102">([^<]+)<\/b><\/h3><dl class="role104">\s*<div><dt>관심 분야<\/dt><dd>([^<]+)<\/dd><\/div>\s*<div><dt>희망 직무<\/dt><dd>([^<]+)<\/dd>/g)]
+  assert.ok(html.indexOf('class="focus89 split104"')<html.indexOf('class="top87"'))
   assert.deepEqual(roles.map(m=>m.slice(1)),[
    ['1트랙','전자','전자·반도체','반도체 엔지니어'],['2트랙','시각디자인','디자인·UX','UX 디자이너']
   ])
@@ -645,7 +690,7 @@ test('교과 학점과 별개로 필수과목과 영역, 두 전공의 공통 �
  assert.equal(result.open,true)
  assert.equal(result.specific[0].codes[0],'REQ031')
  assert.equal(result.points,580)
- assert.deepEqual(result.lines,[{name:'선필교 영역',count:1,unit:'개'}])
+ assert.deepEqual(result.lines,[{name:'선필교 영역',count:1,unit:'개',group:'general',short:'선필교 영역'}])
 })
 test('한 자리에는 높은 직무점수보다 졸업 필수 과목을 먼저 배치한다',async()=>{
  const catalog={A:{id:'A',name:'추천 수업',cr:3},B:{id:'B',name:'지정 수업',cr:3}}
