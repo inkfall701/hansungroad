@@ -286,7 +286,13 @@
 }
 .saved-wrap104{margin:12px 0;container-type:inline-size}
 .check89{container-type:inline-size}
-.check89 .estimate105{color:#8b470f;font-size:12px}
+.estimate109,.check89 .estimate109,.audit87 .estimate109,.road-totals .estimate109,.hub-credit .estimate109{
+ display:inline-block;max-width:100%;width:fit-content;justify-self:start;padding:4px 9px;border-radius:7px;
+ background:#fff3d6;color:#824509;font-size:12px;font-weight:650;line-height:1.55;word-break:keep-all
+}
+.metrics89 .estimate109,.audit87 .estimate109{margin-top:7px}
+.projection109{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:14px}
+.road-course-meta .future109{color:#824509;font-size:11px;font-weight:600}
 .maker87 .was103{white-space:normal;display:inline-block;font-weight:650}
 .check89 .saved-impact104{margin:0 0 16px;background:#f9fbfe}
 .check89 .saved-impact104[open]{background:white}

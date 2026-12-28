@@ -49,6 +49,7 @@ export function recommend(goal,selected,skip,items,study=1) {
 }
 
 import {resolveCourse,termOf,majorLabels,terms,year as courseYear} from './curriculum.mjs';
+import {offering13} from './ui12/eligibility.mjs';
 import {resolveHistory,coverage} from './academic-history.mjs';
 import {transferCredits,transferDirectory} from './transfer.mjs';
 import {trackGraduation,directory,browserGraduation} from './track-graduation.mjs';
@@ -59,11 +60,13 @@ const grades={'A+':4.5,A0:4,'B+':3.5,B0:3,'C+':2.5,C0:2,'D+':1.5,D0:1,F:0};
 // placement or internship. Never infer liberal arts credit from the label alone.
 // https://www.hansung.ac.kr/hansung/6219/subview.do
 // https://www.hansung.ac.kr/bbs/hansung/2127/63618/download.do#page=20
-export function electiveSource63(item,slot,state,selected,credits){
+export function electiveSource63(item,slot,state,selected,credits,planned=false){
  if(!item||item.kind!=='COURSE'||item.demo||!(credits>0)||!(state.profile.entry>=2019)||
     !Number.isInteger(state.timelineBase)||!Number.isFinite(slot))return ''
  const year=state.timelineBase+Math.floor((slot-1)/2)
- const rows=(item.catalogYear===year?item.assignments:item.past?.filter(a=>a.year===year))
+ // Historical grades keep their own year. Only a planned elective may use an earlier schedule.
+ const rows=(planned&&year>item.catalogYear?plannedOffering109(item,year,termOf(slot))?.parts:
+  item.catalogYear===year?item.assignments:item.past?.filter(a=>a.year===year))
   ?.filter(a=>a.active&&a.term===termOf(slot))
  if(!rows?.length||rows.some(a=>a.credits!==credits))return ''
  if(rows.every(a=>a.unit==='L11H'&&a.category==='일선'))return 'liberal'
@@ -128,6 +131,14 @@ function roadmapChange103(state,items,rules,selected){
  return {prior,selected:[...selected],rows,earned:stats.total,before:stats.credit,
   after:selected.map((_,i)=>report.after[i]?.earned||0),electives,pending,unknown:stats.unknown}
 }
+// Reuse a published offering only for the same semester in a later year.
+// The estimated credits do not imply that registration is open.
+export function plannedOffering109(course,year,term){
+ if(!course||course.catalogYear>year)return null
+ const offer=offering13(course,course.catalogYear,term)
+ if(!offer||course.sectionUnits&&!course.sectionUnits.some(([y,t])=>y===course.catalogYear&&t===term))return null
+ return {...offer,unconfirmed:course.catalogYear<year}
+}
 export function progress(state,items,rules,options={}){
  const plan=state.plans.find(x=>x.id===state.active), selected=plan.tracks;
  const impact=options.impact!==undefined?options.impact:
@@ -184,7 +195,7 @@ export function progress(state,items,rules,options={}){
   total+=c.credits;
   if(earned||c.historicalYear||c.unitReview)historicalCourses[c.code]={name:c.name,cr:c.credits,base:c.baseCategory,
     byTrack:c.perTrack,tracks:c.tracks,year:c.historicalYear};
-  const source=electiveSource63(item,row.term,state,selected,c.credits)
+  const source=electiveSource63(item,row.term,state,selected,c.credits,row.term>options.forecastAfter)
   if(options.ledger){
    const eligible=selected.filter(t=>t&&c.tracks.includes(t))
    const owner=eligible.length===1?eligible[0]:eligible.find(t=>t===row.assignedTrack)
@@ -236,25 +247,30 @@ export function progress(state,items,rules,options={}){
  const sharedBasic=rules?.sharedFoundation?.some(pair=>pair.every(t=>selected.includes(t)))||false;
  if(state.profile.entry>=2024)missing.push(['GEN0924','한성 이마기난스']);
  let projected=total;const past=new Set(groups.keys());
- const offered=new Set();
+ const offered=new Set(),unconfirmed={count:0,credits:0};
  for(const row of [...state.history.filter(r=>r.status==='doing'),...plan.entries].sort((a,b)=>a.term-b.term)){
   const c=resolveCourse(catalog.get(row.code),row.term,selected,row.assignedTrack);if(!c||!c.credits||c.demo||row.term<state.profile.current||plan.leave.includes(row.term))continue;
-  if(state.history.some(h=>h.code===row.code&&h.term===row.term&&['failed','cancelled'].includes(h.status)))continue;
+  if(state.history.some(h=>h.code===row.code&&h.term===row.term&&(['failed','cancelled'].includes(h.status)||h.grade==='F')))continue;
   const g=c.equivalenceGroup||row.code;if(past.has(g))continue;
-  if((Number.isFinite(state.timelineBase)&&row.status!=='doing'&&c.catalogYear!==state.timelineBase+Math.floor((row.term-1)/2))||c.inactive||c.legacy||(c.offeredTerms.length&&!c.offeredTerms.includes(termOf(row.term)))){offered.add(c.code);continue;}
+  const slot=termOf(row.term)
+  if(Number.isInteger(state.timelineBase)&&row.status!=='doing'){
+   const offer=plannedOffering109(c,state.timelineBase+Math.floor((row.term-1)/2),slot)
+   if(!offer){offered.add(c.code);continue}
+   if(offer.unconfirmed){unconfirmed.count++;unconfirmed.credits+=c.credits}
+  }else if(c.inactive||c.legacy||(c.offeredTerms.length&&!c.offeredTerms.includes(slot))){offered.add(c.code);continue;}
   projected+=c.credits;past.add(g);
  }
  const graduation=trackGraduation(selected,state.profile.entry,plan.graduationMonth,completed,directory,departmentSource)
  if(checkHistory.length&&graduation.length)graduation[0].summary+=' 구분 변경·명칭 중복·과목표 미확보 항목은 종정시 이수구분과 대조하세요. '+[...new Set(checkHistory)].join(', ')
  return {...(impact?{roadmapChange:impact}:{}),recognized,total,projected,general,liberalElectives,outsideElectives,areas:[...areas],distribution,basic,points,unassigned,credit,req,foundation,sharedBasic,checkHistory,historicalCourses,graduation,
-  gpa:gradeCr?(gradeSum/gradeCr).toFixed(2):null,unknown:unknown.size,checkOffering:offered.size,
+  gpa:gradeCr?(gradeSum/gradeCr).toFixed(2):null,unknown:unknown.size,checkOffering:offered.size,unconfirmed,
   missing:missing.filter(([k])=>!required.has(k)).map(x=>x[1]),
   missingCourses:missing.filter(([k])=>!required.has(k)).map(([code,label])=>({code,label})),targets:rules||null};
 }
 
 // Serialize only pure calculation functions. Never include account data in a static asset.
 export function browserProgress(){
- return `${planRules98.toString()}\n${transferDirectory.toString()}
+ return `${offering13.toString()}\n${plannedOffering109.toString()}\n${planRules98.toString()}\n${transferDirectory.toString()}
  const transferHEXA=(()=>{const termOf=${termOf.toString()},terms=${JSON.stringify(terms)};
  return ${transferCredits.toString()}})();
  const {academic121,electiveSource63}=(()=>{

@@ -35,7 +35,24 @@ test('future year never inherits previous autumn confirmation',()=>{
  assert.equal(ctx.availability12(id,4),'')
  assert.equal(ctx.availability12(id,6),'개설 미확정')
  const input=structuredClone(state);input.plans[0].entries=[{code:id,term:6}]
- assert.equal(progress(input,[real.get(id)],rules).projected,0)
+ const result=progress(input,[real.get(id)],rules)
+ assert.equal(result.projected,3)
+ assert.equal(result.total,0)
+ assert.deepEqual(result.unconfirmed,{count:1,credits:3})
+ const calc=runInNewContext(browserProgress()+'\nacademic121')
+ assert.equal(calc(input,[real.get(id)],rules).projected,result.projected)
+ for(const term of [5,5.5,6.5]){
+  input.plans[0].entries[0].term=term
+  assert.equal(progress(input,[real.get(id)],rules).projected,0)
+ }
+ input.plans[0].entries[0].term=6
+ for(const attempt of [{status:'failed'},{status:'done',grade:'F'},{status:'cancelled'}]){
+  const history=[{code:id,term:6,...attempt}]
+  assert.equal(progress({...input,history},[real.get(id)],rules).projected,0)
+ }
+ for(const flag of ['legacy','inactive','retired','titleMissing','demo']){
+  assert.equal(progress(input,[{...real.get(id),[flag]:true}],rules).projected,0)
+ }
 })
 test('선택 트랙 외 전공은 일선으로 집계하고 배정 전 공통 과목은 중복 산입하지 않는다',()=>{
  const a=course('전필',3,['창업']),b=course('전선',3,['공공행정'])

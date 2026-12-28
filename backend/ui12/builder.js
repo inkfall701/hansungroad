@@ -18,14 +18,17 @@ function skill(name,key){
 }
 // Run the same cohort calculator on a temporary copy only. No student record,
 // grade, application or verified award is written by this projection.
-function forecast89(q,rows,impact){
+function forecast89(q,rows,impact,m){
+ // The preview follows the saved-plan audit. The AI evaluates its prefiltered
+ // candidates without repeating a full audit on every trial.
+ if(m)rows=rows.filter(x=>!x.code||m.audit.accepted.get(x.code)?.id===x.id)
  const finish=ALL_TERMS.find(t=>t>=Math.floor(state.profile.current)&&Number.isInteger(t)&&
   !planBlocked(q,t)&&!state.unverifiedGap?.includes(t)&&studyAt(q,t)>=8)
  const last=Math.max(state.profile.current,...rows.map(r=>r.term),finish||0)
  const month=year12(last)+(Math.floor(last)%2?0:1)+'-'+(Math.floor(last)%2?'08':'02')
  const nominal={...q,entries:[],graduationMonth:finish?month:undefined}
  const history=state.history.filter(h=>h.term<=state.profile.current).map(h=>
-  h.status==='doing'&&h.term===state.profile.current?{...h,status:'done',grade:null}:h)
+  h.status==='doing'&&h.term===state.profile.current&&(!m||m.audit.accepted.get(h.code)?.ongoing)?{...h,status:'done',grade:null}:h)
  const records=new Map(history.map(h=>[h.code,record12(h.code)]).filter(([,r])=>r))
  for(const x of rows){
   if(!x.code)continue
@@ -38,12 +41,12 @@ function forecast89(q,rows,impact){
  }
  const copy={profile:{...state.profile,current:last},timelineBase:state.timelineBase,history,plans:[nominal],active:q.id}
  // Forecast rows are temporarily marked done. Only carry over the real earned ledger.
- const stats=academic121(copy,[...records.values()],rules12(),{impact})
- return {...stats,finish,month:finish?month:null}
+ const stats=academic121(copy,[...records.values()],rules12(),{impact,forecastAfter:state.profile.current})
+ return {...stats,total:m?.expected??stats.total,finish,month:finish?month:null}
 }
 function validate89(q){
  const ids=new Set(q.entries.filter(e=>status(e)==='planned').map(e=>e.id))
- return !audit(q).issues.some(i=>ids.has(i.id)&&i.type!=='unverified12')
+ return !audit(q).issues.some(i=>ids.has(i.id))
 }
 function planPoints89(v,next){
  if(!rules12().minPoints)return
@@ -366,10 +369,11 @@ function savedImpact104(p){
  const changesOpen=last?.dataset.plan104===p.id&&last.querySelector('.saved-impact104')?.open
  return `<div class="maker87 saved-wrap104" data-plan104="${esc(p.id)}">${impactPanel103({changesOpen},impact,true)}</div>`
 }
-function draftPreview105(v){
+function draftPreview105(v,model=requirementModel(v.engine.planOf(v.rows,v.s))){
+ const stats=forecast89(model.p,v.rows,v.impact,model.m)
  const {engine,rows,s,impact,changesOpen,reviewOpen}=v
- return report89({p:engine.blank,rows,impact,available:engine.available,start:s.start,changesOpen,reviewOpen},
-  engine.inspect(rows,s),v)
+ return report89({p:engine.blank,rows,impact,available:engine.available,start:s.start,changesOpen,reviewOpen,m:model.m},
+  degreeGaps89(stats,rules12(model.p),model.p.tracks),v)
 }
 function impactCourse103(v,index){
  const h=state.history[index]
@@ -377,7 +381,7 @@ function impactCourse103(v,index){
  const draft=v.step===2?{...v.engine.blank,tracks:[...v.path.tracks],roadmap98:true}:v.engine.planOf(v.rows,v.s)
  openCourse58(h,{track:h.assignedTrack,actions:'',draft})
 }
-function board87(v){
+function board87(v,m){
  const {engine,rows,term}=v
  const past=new Map(),slots=[]
  let recordCount=0
@@ -410,7 +414,7 @@ function board87(v){
   const heading=`<span>${esc(termName(g))}</span><b>${load.credits}학점</b>`
   const title=`<button type="button" class="term87" data-make="term" data-value="${t}" aria-pressed="${t===term}" aria-label="${esc(calendarLabel(t))}에 담기">${heading}</button>`
   const prior=hs.length?`<small>이수·수강 중 ${hs.length}건 포함</small>`:''
-  const pending=added.some(x=>x.cr&&!x.confirmed)
+  const pending=added.some(x=>unconfirmedEntry109(m,x))
   const items=added.map(r=>{
    const info=r.cr?[r.track,r.category,r.cr+'학점',levelText93(r.level,y,r.code,r.term,r.registration),r.offeringLabel].filter(Boolean):[label87(r.kind)]
    const why=r.auto&&r.why!==r.category?'<small>'+esc(r.why)+'</small>':''
@@ -429,19 +433,19 @@ function board87(v){
  <div class="legend87"><span>이수·수강</span><span>직접</span><span>AI 추천</span></div></div>
  ${records}<div class="years87">${slots.join('')}</div></section>`
 }
-function summary87(v){
- const q=v.engine.planOf(v.rows,v.s),{m,rows}=requirementModel(q)
+function summary87(v,{m,rows}){
  const total=rows.find(x=>x.id==='total')
- const pending=v.rows.filter(x=>x.cr&&m.audit.held.has(x.code)).reduce((sum,x)=>sum+x.cr,0)
+ const pending=m.held
  const planned=v.rows.reduce((sum,x)=>sum+x.cr,0)
  return `<section class="box87 audit87">
  <div class="line87"><div class="numbers87">
   <div>취득 <b>${m.earned}학점</b></div><div>새로 담은 학점 <b>${planned}학점</b></div>
-  <div>수강·확정 계획 포함 <b>${m.expected}${total?.target?' / '+total.target:''}학점</b></div>
+  <div>예상 누적 <b>${m.expected}${total?.target?' / '+total.target:''}학점</b></div>
  </div>
  <button type="button" class="btn primary" data-make="save" ${!v.editing&&!v.rows.length?'disabled':''}>${v.editing?'수정사항 저장':'새 로드맵 저장'}</button></div>
- <div class="review87">${v.reviewed?'<strong>개설 미확정 과목 제외</strong>':''}${rows.filter(x=>['track1','track2','general','total'].includes(x.id)).map(r=>`<span>${esc(r.label.split(' · ')[0])} <b>${esc(r.unknown?'확인 필요':r.short>0?r.short+'학점 부족':r.status)}</b></span>`).join('')}</div>
- <small>${pending?'개설 미확정 등 보류 '+pending+'학점은 위 확정 계획에서 제외했어요. ':''}세부 졸업심사는 졸업요건 종합분석에서 확인하세요.</small>
+ ${projectionNote109(m)}
+ <div class="review87">${rows.filter(x=>['track1','track2','general','total'].includes(x.id)).map(r=>`<span>${esc(r.label.split(' · ')[0])} <b>${esc(r.unknown?'확인 필요':r.short>0?r.short+'학점 부족':r.status)}</b></span>`).join('')}</div>
+ <small>${pending?'보류된 '+pending+'학점은 예상 학점에서 제외했어요. ':''}세부 졸업심사는 졸업요건 종합분석에서 확인하세요.</small>
  </section>`
 }
 function remainingNeeds104(d,tracks,r){
@@ -473,15 +477,15 @@ function report89(v,d,draft){
  if(!d.known)return '<section class="box87 check89" aria-label="졸업요건 미리보기">'+heading+warning+'<p>이 입학 연도의 졸업 기준이 미등록이라 학점 충족 여부는 보류했어요.</p>'+impact+'</section>'
  const gpa=s.gpa===null?'평점 확인 필요':Number(s.gpa)<r.minGpa?'현재 평점 '+s.gpa+' · '+r.minGpa+' 이상 필요':'현재 평점 '+s.gpa+' / 기준 '+r.minGpa
  const term=s.month?s.month.slice(0,4)+'년 '+Number(s.month.slice(-2))+'월':'졸업 시기 확인 필요'
- const pending=rows.filter(x=>x.cr&&(x.registration?.blocked||x.registration?.condition))
- const uncertain=rows.filter(x=>x.cr&&!x.confirmed).length
+ const pending=rows.filter(x=>x.cr&&x.registration?.condition&&v.m.audit.accepted.get(x.code)?.id===x.id)
  const progress=(label,value,min,unit,hint='')=>{
   const left=Math.max(0,min-value),pct=Math.max(0,Math.min(100,Math.round(100*value/min)))
   return `<div><span>${label}</span><b>${value} <em>/ ${min}${unit}</em></b>
-   ${min?'<div class="meter102" aria-hidden="true"><i style="width:'+pct+'%"></i></div><small>'+(left?left+unit+' 부족':'계획상 충족')+'</small>':''}${hint?'<small class="estimate105">'+esc(hint)+'</small>':''}</div>`
+   ${min?'<div class="meter102" aria-hidden="true"><i style="width:'+pct+'%"></i></div><small>'+(left?left+unit+' 부족':'계획상 충족')+'</small>':''}${hint}</div>`
  }
  const qualify=basisAvailable(p)
  const issues=[]
+ for(const issue of v.m.audit.issues)if(issue.id&&v.m.audit.held.has(issue.code))issues.push(issue.text)
  if(pending.length)issues.push('수강 조건을 확인할 과목 '+pending.length+'개 · '+pending.map(x=>x.name).join(', '))
  if(v.impact?.pending)issues.push('인정 확인이 필요한 '+v.impact.pending+'학점은 전공 요건에서 제외했어요.')
  if(!qualify)issues.push('트랙 선택과 이수 유형 확정 후 전공 요건을 다시 계산하세요.')
@@ -506,7 +510,7 @@ function report89(v,d,draft){
   ${warning}
   <div class="metrics89">
    <div><span>예상 졸업 시기</span><b>${term}</b><small>${esc(gpa)}</small></div>
-   ${progress('예상 총학점',s.total,r.minTotalCredits,'학점',uncertain?'개설 미확정 '+uncertain+'과목 포함':'')}
+   ${progress('예상 총학점',s.total,r.minTotalCredits,'학점',projectionNote109(v.m))}
    ${progress('비교과 포인트',s.points,r.minPoints,'P')}
   </div>
   ${impact}
@@ -525,11 +529,12 @@ function report89(v,d,draft){
 function html87(v){
  const bar=existing91().length?'<div class="bar91"><b>'+esc(v.editing?'수정 중 · '+v.p.name:'새 로드맵')+'</b><button type="button" class="btn sm" data-start91="back">다시 선택</button></div>':''
  if(v.step<3||!v.ready)return pathScreen89(v).replace('id="maker87">','id="maker87">'+bar)
+ const model=requirementModel(v.engine.planOf(v.rows,v.s))
  return `<div class="maker87" id="maker87">
   ${bar}
   <div class="top87">${controls(v)}${find87(v)}</div>
   <div id="note87" role="status">${esc(v.notice)}</div>
-  ${draftPreview105(v)}${opportunities87(v)}${board87(v)}${summary87(v)}
+  ${draftPreview105(v,model)}${opportunities87(v)}${board87(v,model.m)}${summary87(v,model)}
  </div>`
 }
 function planError91(p){
@@ -789,7 +794,7 @@ async function store87(v){
   delete q.career68.exploreTracks
  }
  if(q.entries.length>550||q.external17.length>100)return toast('저장할 수 있는 항목 수를 초과했어요.')
- const problem=audit(q).issues.find(x=>x.type!=='unverified12'&&v.rows.some(r=>!r.original&&r.id===x.id))
+ const problem=audit(q).issues.find(x=>v.rows.some(r=>!r.original&&r.id===x.id))
  if(problem)return toast(problem.text)
  for(const r of v.rows){
   if(r.original)continue
@@ -831,8 +836,11 @@ for(const id of ['road','all']){
   const d=part(html)
   if(id==='road')d.querySelector('.heading .row')?.insertAdjacentHTML('afterbegin',go('로드맵 만들기·수정','builder','sm'))
   const context=d.querySelector('.road-context, .context-strip')||d.querySelector('.tabs11')
-  const p=plan()
-  context?.insertAdjacentHTML('afterend',(p.roadmap98?trackWarning108(p.tracks):'')+savedImpact104(p))
+  const p=plan(),m=metrics(p)
+  const totals=d.querySelector('.road-totals')
+  if(totals)totals.insertAdjacentHTML('beforeend',projectionNote109(m))
+  const extra=totals?'':'<div class="projection109">예상 누적 <b>'+m.expected+'학점</b> '+projectionNote109(m)+'</div>'
+  context?.insertAdjacentHTML('afterend',extra+(p.roadmap98?trackWarning108(p.tracks):'')+savedImpact104(p))
   return d.innerHTML
  }
 }
