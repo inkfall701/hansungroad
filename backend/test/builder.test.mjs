@@ -33,7 +33,7 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
    const start=js.indexOf(';(()=>{\nconst family69=')
    assert.ok(start>0)
    js=js.slice(start,js.indexOf('// Weekly schedule stays',start))
-    .replace('workspaceViews.builder=render87','globalThis.editor=()=>view;globalThis.actions={select87,activateTerm113,filterTracks111,shortChange105,draftPreview105,savedImpact104,remainingNeeds104,select91,results87,availableCourses99,opportunities87,html87,selectStrategy93,undoPreview93,editDraft91,edited91,routes91,guidance89,pathAction89,trackList89,careers89,generate87,store87,add87,remove87};workspaceViews.builder=render87')
+    .replace('workspaceViews.builder=render87','globalThis.editor=()=>view;globalThis.actions={board87,select87,activateTerm113,filterTracks111,shortChange105,draftPreview105,savedImpact104,remainingNeeds104,select91,results87,availableCourses99,opportunities87,html87,selectStrategy93,undoPreview93,editDraft91,edited91,routes91,guidance89,pathAction89,trackList89,careers89,generate87,store87,add87,remove87};workspaceViews.builder=render87')
   }
   runInNewContext(js,ctx,{filename:src})
   if(src.endsWith('home.js'))break
@@ -455,9 +455,32 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
  verifyPreview(fields.maker87.outerHTML,false)
  assert.match(fields.maker87.outerHTML,/비교과 포인트/)
  assert.equal((fields.maker87.outerHTML.match(/class="meter102"/g)||[]).length,2)
- const records=fields.maker87.outerHTML.match(/<details class="records87"[\s\S]*?<\/details>/)?.[0]
+ const board=fields.maker87.outerHTML.split('<section class="box87 board87">')[1]
+ const headerEnd=board.indexOf('</div></div>')+'</div></div>'.length
+ assert.match(board.slice(0,headerEnd),/^<div class="line87"><h2>학기별 설계/)
+ assert.match(board.slice(headerEnd).trimStart().slice(0,90),/^<details class="records87"\s*>\s*<summary>이수·수강 내역/)
+ assert.ok(board.indexOf('이수·수강 내역')<board.indexOf('data-design110='))
+ const records=board.slice(headerEnd,board.indexOf('<section data-design110='))
  assert.match(records,/class="years87".*class="slot87".*class="tile87".*data-make="courseHistory"/s)
  assert.doesNotMatch(records,/data-make="remove"|data-make="term"/)
+ // Calendar seasons belong to their adjacent semester, not to a new grid column.
+ const originalHistory=state.history
+ try{
+  const examples=originalHistory.filter(h=>run('catalog')[h.code]?.cr===3).slice(0,6)
+  assert.equal(examples.length,6)
+  state.history=[1,1.5,2,2.5,2.5,4.5].map((term,i)=>({...examples[i],term,status:i===4?'doing':'done'}))
+  const historyView=(extra={})=>actions.board87({...v,rows:[],impact:null,recordsOpen:true,...extra},{}).split('<section data-design110=')[0]
+  const history=historyView()
+  const groups=[...history.matchAll(/<section class="slot87">([\s\S]*?)<\/section>/g)].map(m=>m[1])
+  assert.equal(groups.length,3)
+  assert.match(groups[0],/1학기[^]*data-season114="1\.5">\s*<summary>\d+년 여름 계절학기 <span>1과목 · 3학점/)
+  assert.match(groups[1],/2학기[^]*data-season114="2\.5">\s*<summary>\d+년 겨울 계절학기 <span>2과목 · 6학점[^]*수강 중/)
+  assert.match(groups[2],/겨울 계절학기[^]*data-make="courseHistory"/)
+  assert.equal((history.match(/data-make="courseHistory"/g)||[]).length,6)
+  assert.match(historyView({openSeasons114:new Set(['2.5'])}),/data-season114="2\.5" open>/)
+  state.history=[]
+  assert.doesNotMatch(historyView(),/이수·수강 내역/)
+ }finally{state.history=originalHistory}
  assert.ok(auto.every(x=>!x.registration?.condition&&!x.registration?.blocked))
  assert.ok(result.points>0)
  assert.equal(run('requirementModel().m.earned'),67)

@@ -432,7 +432,7 @@ function impactCourse103(v,index){
 }
 function board87(v,m){
  const {engine,rows,term}=v
- const past=new Map(),slots=[]
+ const past=new Map(),years=new Set(),slots=[]
  let recordCount=0
  for(const t of ALL_TERMS){
   const g=studyAt(engine.blank,t),y=yearOf(g),editable=engine.available.includes(t)
@@ -441,7 +441,7 @@ function board87(v,m){
   if(!editable&&!hs.length)continue
   const load=engine.load(t,rows)
   if(hs.length){
-   if(!past.has(y))past.set(y,[])
+   years.add(y<=4?y+'학년':'추가 학기')
    recordCount+=hs.length
    const earned=h=>{
     const d=v.impact?.rows?.[h.code]
@@ -457,7 +457,15 @@ function board87(v,m){
     const label=change?'<span class="was103">'+esc(change)+'</span>':''
     return `<div class="tile87"><div><strong>${name}</strong><small>${esc(info.join(' · '))}${label?' · '+label:''}</small></div></div>`
    }).join('')
-   past.get(y).push(`<section class="slot87"><div class="term87"><span>${esc(termName(g))}</span><b>${credits}학점</b></div><small>${esc(calendarLabel(t))}</small>${cards}</section>`)
+   // Pair by calendar slot, even if the student's study term differs after leave.
+   const key=Math.floor(t)
+   if(t%1&&past.has(key)){
+    const open=v.openSeasons114?.has(String(t))?' open':''
+    past.set(key,past.get(key)+`<details class="season114" data-season114="${t}"${open}>
+     <summary>${esc(calendarLabel(t))} <span>${hs.length}과목 · ${credits}학점</span></summary>${cards}</details>`)
+   }else{
+    past.set(key,`<div class="term87"><span>${esc(termName(g))}</span><b>${credits}학점</b></div><small>${esc(calendarLabel(t))}</small>${cards}`)
+   }
   }
   if(!editable||(v.page110?!v.page110.terms.includes(t):t!==term&&!added.length&&(t%1||y>4)))continue
   const heading=`<span>${esc(termName(g))}</span><b>${load.credits}학점</b>`
@@ -479,11 +487,12 @@ function board87(v,m){
  const others=offscreen.length?`<details class="records87 other110"><summary>다른 학기에 담은 과목·활동 <span>${offscreen.length}건</span></summary>
   ${[...new Set(offscreen.map(x=>x.term))].sort((a,b)=>a-b).map(t=>`<button type="button" data-make="jump110" data-value="${t}"><b>${esc(calendarLabel(t))}</b> ${esc(offscreen.filter(x=>x.term===t).map(x=>x.name).join(', '))} ›</button>`).join('')}</details>`:''
  const records=past.size?`<details class="records87" ${v.recordsOpen?'open':''}>
-  <summary>이수·수강 내역 <span>${[...past.keys()].map(y=>y<=4?y+'학년':'추가 학기').join(' · ')}　${recordCount}건</span></summary>
-  <div class="years87">${[...past.values()].flat().join('')}</div></details>`:''
+  <summary>이수·수강 내역 <span>${[...years].join(' · ')}　${recordCount}건</span></summary>
+  <div class="years87">${[...past.values()].map(content=>'<section class="slot87">'+content+'</section>').join('')}</div></details>`:''
  return `<section class="box87 board87"><div class="line87"><h2>학기별 설계 <span>${rows.length}건 추가</span></h2>
  <div class="legend87"><span>이수·수강</span><span>직접</span><span>AI 추천</span></div></div>
-  <div class="years87${v.page110?' terms110':''}"${v.page110?' style="--columns110:'+v.page110.terms.length+'"':''}>${slots.join('')}</div>${records}${others}</section>`
+  ${records}
+  <div class="years87${v.page110?' terms110':''}"${v.page110?' style="--columns110:'+v.page110.terms.length+'"':''}>${slots.join('')}</div>${others}</section>`
 }
 function summary87(v,{m,rows}){
  const total=rows.find(x=>x.id==='total')
@@ -789,6 +798,7 @@ function paint87(v,reset=true){
  if(view!==v||page!=='builder'||!$('maker87'))return
  if(reset){v.pool=null;v.offset=0}
  v.recordsOpen=$('maker87').querySelector('.records87:not(.other110)')?.open
+ v.openSeasons114=new Set(Array.from(document.querySelectorAll('#maker87 [data-season114][open]'),el=>el.dataset.season114))
  v.changesOpen=$('maker87').querySelector('.saved-impact104, .impact103 details')?.open
  v.reviewOpen=$('maker87').querySelector('.review105')?.open
  v.needsOpen=$('maker87').querySelector('.needs113')?.open
