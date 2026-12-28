@@ -204,20 +204,23 @@ function selectStrategy93(v,value){
  v.strategy=value
  paint87(v)
 }
-function careerFocus104(s,tracks,missing){
- const split=s.kind98==='split'
- const detail=(area,goal)=>`<dl class="role104">
-  <div><dt>관심 분야</dt><dd>${esc(title89(area)||'관심 분야 미선택')}</dd></div>
-  <div><dt>희망 직무</dt><dd>${esc(goal||'희망 직무 미입력')}</dd></div></dl>`
- const rows=split?tracks.map((name,i)=>{
-  const {area,goal}=direction98(s,i)
-  return `<div class="career-row101"><h3><span>${i+1}트랙</span><b class="track102">${esc(name||'트랙 미선택')}</b></h3>${detail(area,goal)}</div>`
- }).join(''):detail(s.area,s.goal)
+function careerFocus104(s,tracks){
+ const single=s.kind98==='single'||s.kind98==='department'||(tracks[0]&&!tracks[1])
+ const split=!single&&s.kind98==='split'
+ const detail=({area,goal})=>`<dl class="role104">
+  <div><dt>관심 분야</dt><dd>${esc(title89(area)||'미선택')}</dd></div>
+  <div><dt>희망 직무</dt><dd>${esc(goal||'미입력')}</dd></div></dl>`
+ const track=i=>{
+  const label=single?(s.kind98==='department'?'소속 학과':'단일전공'):(i+1)+'트랙'
+  return `<h3><span>${label}</span><b class="track102">${esc(tracks[i]||'미선택')}</b></h3>`
+ }
+ const card=content=>`<div class="career-row101">${content}</div>`
+ const rows=split?[0,1].map(i=>card(track(i)+detail(direction98(s,i)))).join(''):
+  single?card(track(0)+detail(s)):card(detail(s)+`<div class="tracks117">${track(0)}${track(1)}</div>`)
  return `<div class="focus89 ${split?'split104':'single104'}">
-  <div class="line89"><b>${split?'트랙별 희망 직무':'나의 진로 설정'}</b>
-   <button type="button" data-make="changePath">${missing?'진로 설정':options98().dept?'진로 변경':'진로·트랙 변경'}</button></div>
+  <div class="line89"><b>나의 진로 설정</b>
+   <button type="button" data-make="changePath">수정</button></div>
   <div class="directions104">${rows}</div>
-  <small>${split?'선택한 두 트랙을 기준으로 과목과 졸업요건을 계산해요.':'과목·졸업 기준 · '+esc(basis98(tracks))}</small>
  </div>`
 }
 function controls(v){
@@ -233,7 +236,7 @@ function controls(v){
   ${strategy93(v)}
   <label for="name87">로드맵 이름</label>
   <input id="name87" maxlength="48" value="${esc(s.name)}" placeholder="로드맵 이름">
-  ${careerFocus104(s,engine.blank.tracks,missing)}
+  ${careerFocus104(s,engine.blank.tracks)}
   ${v.preview?`<div class="preview93"><b>${v.preview.strategy==='rebuild'?'전체 다시 짜기':'부족한 부분만 채우기'} 미리보기</b>
    <button type="button" data-make="undoPreview">추천 전으로 되돌리기</button></div>`:''}
   ${ai&&missing?`<small role="status">${esc(missing)} 기존 일정은 유지돼요.</small>
@@ -535,7 +538,7 @@ function needBreakdown110(d,tracks,r){
  const space=Math.max(0,...parts.map(x=>x.total-x.minimum))
  // The shared foundation can be credited to either major, never both.
  const uncovered=Math.max(0,shared-space)
- parts.push({key:'general',total:d.general,minimum:d.basic+d.dist,title:'그 외 교양'})
+ parts.push({key:'general',total:d.general,minimum:d.basic+d.dist,title:r.entry<=2016?'선필교·일교':'교양 자율선택'})
  const subtotal=parts.reduce((n,x)=>n+Math.max(x.total,x.minimum),uncovered)
  const goal=tracks.reduce((n,t)=>n+(t?(r.tracks?.[t]?.minCredits||r.trackMin):0),r.minGeneralCredits)
  const outside=d.stats.total-d.stats.general-tracks.reduce((n,t,i)=>n+(t?d.stats.credit[i]:0),0)
@@ -561,12 +564,18 @@ function remainingNeeds104(d,tracks,r,breakdown){
   parts.slice(0,2).some(x=>x.total>x.minimum)&&r.majorRequired?'전선은 전공 전체 부족분에서 남은 전필·전기를 뺀 학점이에요.':''
  for(const {key,total,minimum,title} of parts){
   if(!total&&!minimum)continue
-  const all=key==='general'?'교양 전체':'전공 전체'
+  if(key==='general'){
+   if(d.basic)groups.general.push(line('교필',d.basic+'학점 부족'))
+   if(d.dist)groups.general.push(line(r.core98?'핵심역량':'선필교',d.dist+'학점 부족'))
+   if(total>minimum)groups.general.push(line(title,(total-minimum)+'학점 부족'))
+   continue
+  }
+  const all='전공 전체'
   groups[key].push(line(all,total?total+'학점 부족':'학점 충족','subtotal110'))
   for(const x of d.lines.filter(x=>x.group===key&&x.unit==='학점'&&x.short!==all)){
    groups[key].push(line(x.short||x.name,x.count+'학점 부족','part110'))
   }
-  if(total>minimum&&title!=='전공'&&(key!=='general'||minimum>0))groups[key].push(line(title,(total-minimum)+'학점 부족','part110'))
+  if(total>minimum&&title!=='전공')groups[key].push(line(title,(total-minimum)+'학점 부족','part110'))
   if(minimum>total)groups[key].push('<li class="over110">총량을 채워도 필수 요건이 남아요.</li>')
  }
  for(const x of d.lines)if(x.group==='shared'||x.unit!=='학점'){
@@ -796,6 +805,9 @@ function editDraft91(p){
  // Older plans can lack career metadata. Do not substitute another plan's goal.
  const linked=p.career68||{}
  v.editing=true
+ // A saved seasonal plan stays in the totals without expanding the semester grid.
+ v.showSeasons110=false
+ if(v.term%1)v.term=v.engine.available.find(Number.isInteger)??v.term
  v.ready=true
  v.step=3
  v.path=path98(p.tracks,{...linked,goal:String(p.aim||p.job35||'')})
