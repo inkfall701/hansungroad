@@ -363,9 +363,13 @@ function shortChange105(d){
  if(d.start!==d.end&&d.start>=0&&d.end>=0)return (d.start+1)+'트랙 → '+(d.end+1)+'트랙'
  return d.from+' → '+d.to
 }
-function impactPanel103(v,impact,inline=false){
+function impactPanel103(v,impact,mode='picker'){
+ const preview=mode==='preview'
  if(!impact)return ''
- if(impact.unavailable)return '<p class="impact-note103">이 조합의 이수 당시 편성표를 확인할 수 없어 학점 비교를 보류했어요.</p>'
+ if(impact.unavailable){
+  const body='<p class="impact-note103">이 조합의 이수 당시 편성표를 확인할 수 없어 학점 비교를 보류했어요.</p>'
+  return preview?{badge:'<b>자료 확인 필요</b>',body}:body
+ }
  const {prior,selected,earned,before,after,electives,pending,unknown}=impact
  const list=Object.values(impact.rows).filter(d=>d.changed||d.review)
  const reviews=list.filter(d=>d.review).length,changes=list.length-reviews
@@ -378,15 +382,25 @@ function impactPanel103(v,impact,inline=false){
  const courses=list.map(d=>{
   const h=state.history.find(x=>x.code===d.code&&x.term===d.term&&x.status==='done'&&x.grade!=='F')
   const button=h&&catalog[d.code]?.cr?title93({kind:'course',name:d.name},'impactCourse',state.history.indexOf(h)):esc(d.name)
+  if(preview)return `<li><div class="change116">${button}<span>${d.credits}학점</span></div>
+   <details><summary>${esc(shortChange105(d))}</summary>
+    <small>${esc(d.code)} · ${esc(calendarLabel(d.term))}<br>${esc(impactLabel103(d,true))} → ${esc(impactLabel103(d))}<br>${esc(d.reason)}</small></details></li>`
   return `<li><div>${button}<small>${esc(d.code)} · ${esc(calendarLabel(d.term))} · ${d.credits}학점</small></div>
    <div><span>${esc(impactLabel103(d,true))}</span> → <b>${esc(impactLabel103(d))}</b><small>${esc(d.reason)}</small></div>
    <span class="flag103 ${d.review||d.after==='일선'||d.before==='전필'&&d.after!=='전필'?'warn103':''}">${changeType103(d)}</span></li>`
  }).join('')
  const table=`<table><thead><tr><th scope="col">구분</th><th scope="col">내 정보</th><th scope="col">이 로드맵</th><th scope="col">증감</th></tr></thead>
    <tbody>${prior.map((name,i)=>name||selected[i]?row((i+1)+'트랙',before[i]||0,after[i]||0,name||'미선택',selected[i]||'미선택'):'').join('')}
-    ${row('일반선택',electives[0],electives[1])}${row('총 취득',earned,earned)}</tbody></table>`
+    ${row('일반선택',electives[0],electives[1])}${preview?'':row('총 취득',earned,earned)}</tbody></table>`
  const note=`<small>${pending?'확인 필요 '+pending+'학점은 총 취득학점에만 포함했어요. ':''}${unknown?'자료 미확인 '+unknown+'건은 집계에서 제외했어요. ':''}수강 당시 편성 기준의 예상 결과예요. 내 정보와 실제 이수 기록은 그대로 유지돼요.</small>`
- if(inline){
+ if(preview)return {
+  badge:'<b>'+esc(badge||'인정 변경 없음')+'</b>',
+  body:`<div class="impact103 impact116">${table}
+   <p>총 취득학점은 <b>${earned}학점</b>으로 유지돼요.</p>
+   ${courses?'<h4>과목별 변경 내역</h4><small>과목명으로 상세 정보를, 화살표가 있는 항목으로 변경 사유를 확인하세요.</small><ul>'+courses+'</ul>':''}
+   ${note}</div>`
+ }
+ if(mode==='saved'){
   const delta=(title,a,b)=>{
    const n=b-a
    return `<span>${title} <b class="${n>0?'gain103':n<0?'drop103':''}">${n>0?'+':''}${n}학점</b></span>`
@@ -416,12 +430,12 @@ function savedImpact104(p){
  if(!impact)return ''
  const last=document.querySelector('.saved-wrap104')
  const changesOpen=last?.dataset.plan104===p.id&&last.querySelector('.saved-impact104')?.open
- return `<div class="maker87 saved-wrap104" data-plan104="${esc(p.id)}">${impactPanel103({changesOpen},impact,true)}</div>`
+ return `<div class="maker87 saved-wrap104" data-plan104="${esc(p.id)}">${impactPanel103({changesOpen},impact,'saved')}</div>`
 }
 function draftPreview105(v,model=requirementModel(v.engine.planOf(v.rows,v.s))){
  const stats=forecast89(model.p,v.rows,v.impact,model.m)
- const {engine,rows,s,impact,changesOpen,reviewOpen}=v
- return report89({p:engine.blank,rows,impact,available:engine.available,start:s.start,changesOpen,reviewOpen,m:model.m,model},
+ const {engine,rows,s,impact}=v
+ return report89({p:engine.blank,rows,impact,available:engine.available,start:s.start,m:model.m,model},
   degreeGaps89(stats,rules12(model.p),model.p.tracks),v)
 }
 function impactCourse103(v,index){
@@ -534,8 +548,8 @@ function needBreakdown110(d,tracks,r){
   '전공·교양 외 '+outside+'학점이 총학점에 포함돼요. 자유선택 '+room+'학점을 초과한 '+delta+'학점은 전공·교양 요건을 대신할 수 없어요.':
   delta>0?'총학점 기준을 채워도 전공·교양 요건에 '+delta+'학점이 더 필요해요.':
   delta<0?'전공·교양 요건 외에 총학점을 채울 '+(-delta)+'학점이 더 필요해요.':'같은 학점이 총학점에도 포함돼요.'
- return {parts,minimum:Math.max(subtotal,d.total),summary:!d.total&&!subtotal?'':'<div class="gap110"><strong>학점 기준 최소 '+Math.max(subtotal,d.total)+'학점 더 필요</strong>'+
-  '<span>전공·교양 '+sum+'</span><small>'+reason+' 지정 과목과 영역에 따라 더 필요할 수 있어요.</small></div>'}
+ return {parts,minimum:Math.max(subtotal,d.total),summary:!d.total&&!subtotal?'':'<div class="gap110">'+(delta>0&&d.total?'<span>총학점 '+d.total+'학점 부족</span>':'')+'<strong>학점 기준 최소 '+Math.max(subtotal,d.total)+'학점 더 필요</strong>'+
+  (delta?'<span>전공·교양 '+sum+'</span>':'')+'<small>'+(delta?reason+' ':'')+'지정 과목과 영역에 따라 더 필요할 수 있어요.</small></div>'}
 }
 function remainingNeeds104(d,tracks,r,breakdown){
  if(!d.lines.length&&!d.specific.length)return ''
@@ -552,7 +566,7 @@ function remainingNeeds104(d,tracks,r,breakdown){
   for(const x of d.lines.filter(x=>x.group===key&&x.unit==='학점'&&x.short!==all)){
    groups[key].push(line(x.short||x.name,x.count+'학점 부족','part110'))
   }
-  if(total>minimum&&title!=='전공')groups[key].push(line(title,(total-minimum)+'학점 부족','part110'))
+  if(total>minimum&&title!=='전공'&&(key!=='general'||minimum>0))groups[key].push(line(title,(total-minimum)+'학점 부족','part110'))
   if(minimum>total)groups[key].push('<li class="over110">총량을 채워도 필수 요건이 남아요.</li>')
  }
  for(const x of d.lines)if(x.group==='shared'||x.unit!=='학점'){
@@ -567,18 +581,89 @@ function remainingNeeds104(d,tracks,r,breakdown){
   `<section class="need104" data-group104="${key}"><h4>${esc(title)}${subtitle?'<span>'+esc(subtitle)+'</span>':''}</h4>
    <ul class="needs102">${groups[key].join('')}</ul></section>`:''
  const first=r.program==='학과제'?'소속 학과':r.program?'단일전공':'1트랙'
- return `<div class="remaining104"><div class="line87"><h3>남은 교과 요건</h3>
-  ${d.total?'<b>총학점 '+d.total+'학점 부족</b>':''}</div>
-  ${summary}${hint?'<small class="hint110">'+hint+'</small>':''}
+ return `<div class="remaining104">
+  ${summary}${hint?'<details class="help116"><summary>학점 계산 기준</summary><small>'+hint+'</small></details>':''}
   <div class="groups104">${card('track1',first,tracks[0])}${card('track2','2트랙',tracks[1])}${card('general','교양')}</div>
   ${card('shared','공통 전공 요건','두 트랙에서 한 번만 충족')}</div>`
 }
+// Keep the summary and its detail views in the same projection. Switching
+// sections only changes visibility and never rebuilds the course grid.
+function previewSections116(sections){
+ const items=sections.filter(Boolean)
+ if(!items.length)return ''
+ const rows=items.map(({key,label,badge})=>
+  `<button type="button" class="preview-row116" data-panel116="${key}" aria-haspopup="dialog" aria-controls="auditDrawer116">
+   <span>${label}</span>${badge||''}</button>`).join('')
+ const nav=items.map(({key,tab})=>`<button type="button" data-switch116="${key}" aria-pressed="false" aria-controls="audit116-${key}">${tab}</button>`).join('')
+ const bodies=items.map(({key,label,body})=>
+  `<section id="audit116-${key}" data-body116="${key}" hidden aria-label="${label}">${body}</section>`).join('')
+ return `<div class="preview-links116">${rows}</div>
+  <dialog class="drawer116" id="auditDrawer116" aria-labelledby="drawerTitle116">
+   <div class="drawer-head116"><div><small>졸업요건 상세</small><h3 id="drawerTitle116"></h3></div>
+    <button type="button" class="close116" aria-label="졸업요건 상세 닫기" autofocus>×</button></div>
+   ${items.length>1?'<div class="switch116" role="group" aria-label="상세 항목 선택">'+nav+'</div>':''}
+   <div class="drawer-scroll116" tabindex="0">${bodies}</div>
+  </dialog>`
+}
+function showPreview116(dialog,key){
+ const panels=Array.from(dialog.querySelectorAll('[data-body116]'))
+ const active=panels.find(el=>el.dataset.body116===key)
+ if(!active)return
+ for(const panel of panels)panel.hidden=panel!==active
+ for(const button of dialog.querySelectorAll('[data-switch116]')){
+  button.setAttribute('aria-pressed',String(button.dataset.switch116===key))
+ }
+ dialog.dataset.active=key
+ dialog.querySelector('h3').textContent=active.getAttribute('aria-label')
+ if(!dialog.open)dialog.showModal()
+ dialog.querySelector('.drawer-scroll116').scrollTop=0
+}
+document.addEventListener('click',e=>{
+ const dialog=$('auditDrawer116')
+ if(!dialog||page!=='builder')return
+ const button=e.target.closest('[data-panel116],[data-switch116],.close116')
+ if(e.target===dialog){
+  const rect=dialog.getBoundingClientRect()
+  if(e.clientX<rect.left||e.clientX>=rect.right||e.clientY<rect.top||e.clientY>=rect.bottom)dialog.close()
+ }else if(button&&button.closest('.check89')===dialog.closest('.check89')){
+  if(button.classList.contains('close116'))dialog.close()
+  else showPreview116(dialog,button.dataset.panel116||button.dataset.switch116)
+ }
+})
+// The existing course modal lives outside the native dialog. Restore the same
+// row after the course view closes, unless navigation replaced this draft.
+function previewCourse116(v,button){
+ const dialog=button.closest('.drawer116')
+ if(!dialog)return impactCourse103(v,Number(button.dataset.value))
+ const scroll=dialog.querySelector('.drawer-scroll116'),top=scroll.scrollTop
+ dialog.close()
+ impactCourse103(v,Number(button.dataset.value))
+ const root=$('modalroot')
+ const restore=()=>{
+  if(!dialog.isConnected||page!=='builder'||view!==v)return
+  dialog.showModal()
+  scroll.scrollTop=top
+  button.focus({preventScroll:true})
+ }
+ if(!root?.firstElementChild)return restore()
+ root.querySelector('.close')?.focus({preventScroll:true})
+ const watch=new MutationObserver(()=>{
+  if(root.firstElementChild)return
+  watch.disconnect()
+  restore()
+ })
+ watch.observe(root,{childList:true})
+}
 function report89(v,d,draft){
  const {p,rows,available,start}=v,s=d.stats,r=rules12(p)
- const impact=impactPanel103(v,v.impact,true)
  const heading='<h2>졸업요건 미리보기</h2>',warning=trackWarning108(p.tracks)
  const cohortName=String(state.profile.entry).slice(-2)+'학번'
- if(!d.known)return '<section class="box87 check89" aria-label="졸업요건 미리보기">'+heading+warning+'<p>'+esc(cohortName)+' 졸업 기준이 확인되기 전까지 학점 충족 여부는 판정하지 않아요.</p>'+impact+'</section>'
+ const impact=impactPanel103(v,v.impact,'preview')
+ const sections=[
+  warning&&{key:'notice',label:'트랙 신청 조건 확인',tab:'신청 조건',body:warning},
+  impact&&{key:'impact',label:'트랙 변경에 따른 학점 인정 변화',tab:'학점 변화',...impact}
+ ]
+ if(!d.known)return '<section class="box87 check89" aria-label="졸업요건 미리보기">'+heading+'<p>'+esc(cohortName)+' 졸업 기준이 확인되기 전까지 학점 충족 여부는 판정하지 않아요.</p>'+previewSections116(sections)+'</section>'
  const gpa=s.gpa===null?'평점 확인 필요':Number(s.gpa)<r.minGpa?'현재 평점 '+s.gpa+' · '+r.minGpa+' 이상 필요':'현재 평점 '+s.gpa+' / 기준 '+r.minGpa
  const term=s.month?s.month.slice(0,4)+'년 '+Number(s.month.slice(-2))+'월':'졸업 시기 확인 필요'
  const pending=rows.filter(x=>x.cr&&x.registration?.condition&&v.m.audit.accepted.get(x.code)?.id===x.id)
@@ -604,8 +689,8 @@ function report89(v,d,draft){
  if(d.specific.some(x=>!x.codes?.includes('legacy')))issues.push('미배치 지정 과목은 개설 학기와 대상 학년, 대체 인정 여부를 확인하세요.')
  const reviews=s.graduation.filter(g=>g.track).map(g=>{
   const details=g.checks.filter(c=>!['이수 확인','교과 이수 확인','각 15학점'].includes(c.status))
-  return '<div><strong>'+esc(g.track)+'</strong><ul>'+details.map(c=>'<li>'+esc(c.label+' · '+c.status)+(c.detail?'<small>'+esc(c.detail)+'</small>':'')+'</li>').join('')+'</ul></div>'
- })
+  return !details.length?'':'<div><strong>'+esc(g.track)+'</strong><ul>'+details.map(c=>'<li>'+esc(c.label+' · '+c.status)+(c.detail?'<small>'+esc(c.detail)+'</small>':'')+'</li>').join('')+'</ul></div>'
+ }).filter(Boolean)
  const periods=new Set(available.filter(t=>t>=start&&studyAt(p,t)<9).map(Math.floor))
  const points=d.points?(periods.size?'남은 '+periods.size+'개 정규학기 구간에 평균 '+Math.ceil(d.points/periods.size)+'P가 필요해요. 학기별 인정 한도와 실제 지급 여부를 확인하세요.':'추가 활동과 인정 시기를 확인하세요.'):'계획에 담은 활동은 참여 후 포인트가 지급돼야 인정돼요.'
  const needsCheck=pending.length||v.impact?.pending||v.impact?.unavailable||s.unknown||s.unassigned
@@ -622,33 +707,36 @@ function report89(v,d,draft){
   return `<div><span${creditHint110(v.model,key,true)}>${title} <b>${expected}학점</b></span>
    <small class="${short?'missing113':''}">기준 ${target} · ${short?short+'학점 부족':'학점 충족'}</small></div>`
  }).join('')
+ const courseDetails=p.tracks.map((name,i)=>{
+  if(!name)return ''
+  const sub=[r.majorRequired?'전필 '+s.req[i]+' / '+r.majorRequired:'',r.majorBasic?'전기 '+s.foundation[i]+(s.sharedBasic?' (공통)':' / '+r.majorBasic):''].filter(Boolean)
+  return sub.length?'<li><strong>'+esc(name)+'</strong> '+sub.join(' · ')+'</li>':''
+ }).join('')
+ const liberal=[r.minBasic?'교필 '+s.basic+' / '+r.minBasic:'',r.distribution?(r.core98?'핵심역량':'선필교')+' '+s.distribution+' / '+r.distribution:'',r.minAreas?s.areas.length+' / '+r.minAreas+'개 영역':''].filter(Boolean)
+ const counts=courseDetails+(liberal.length?'<li><strong>교양</strong> '+liberal.join(' · ')+'</li>':'')
+ if(remaining||counts)sections.push({
+  key:'needs',label:remaining?'남은 교과 요건':'교과 이수 현황',tab:'교과 요건',
+  badge:breakdown.minimum>d.total?'<b>최소 '+breakdown.minimum+'학점 더 필요</b>':remaining&&!breakdown.minimum?'<b>지정 과목·영역 확인</b>':'',
+  body:remaining+(counts?'<details class="counts116"'+(remaining?'':' open')+'><summary>세부 이수 현황</summary><ul>'+counts+'</ul></details>':'')
+ })
+ sections.push({key:'review',label:'세부 졸업심사 확인',tab:'졸업심사',badge:projectionNote109(v.m),
+  body:`${reviews.length?'<div class="detail89">'+reviews.join('')+'</div>':'<p>현재 자료에서 별도로 확인할 트랙 심사 항목이 없어요.</p>'}
+   ${issues.length?'<h4>확인할 사항</h4><ul class="issues102">'+[...new Set(issues)].map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':''}
+   ${r.minPoints?'<p class="points102"><b>비교과 계획</b> '+points+'</p>':''}
+   <small>향후 성적은 반영하지 않았어요. 실제 졸업은 성적과 학부 심사에 따라 결정돼요.</small>`
+ })
  return `<section class="box87 check89" aria-label="졸업요건 미리보기">
   <div class="line87 head113">${heading}
    <small>${esc(cohortName)} · ${esc(r.program||(r.convertedOnly?'트랙제 전환':'융합전공 Ⅰ'))}</small>
    <strong class="${!qualify||d.open||needsCheck?'warn102':'ok102'}">${!d.open&&qualify&&needsCheck?(pending.length?'수강 조건 확인 필요':'인정 기준 확인 필요'):text}</strong>
   </div>
-  ${warning?'<details class="notice113" '+(draft?.warningOpen?'open':'')+'><summary>트랙 신청 조건 확인</summary>'+warning+'</details>':''}
   <div class="metrics89">
    <div><span>예상 졸업 시기</span><b>${term}</b><small>${esc(gpa)}</small></div>
    ${progress('예상 총학점',s.total,r.minTotalCredits,'학점')}
    ${r.minPoints?progress('비교과 포인트',s.points,r.minPoints,'P'):'<div><span>비교과 포인트</span><b>해당 없음</b></div>'}
   </div>
   <div class="totals113" aria-label="영역별 예상 학점">${estimates}</div>
-  ${impact}
-  ${remaining?`<details class="needs113" ${draft?.needsOpen?'open':''}>
-   <summary>남은 교과 요건<b>${breakdown.minimum?'최소 '+breakdown.minimum+'학점 더 필요':'지정 과목·영역 확인'}</b></summary>
-   ${remaining}
-  </details>`:''}
-  <details class="review105" ${v.reviewOpen?'open':''}><summary>세부 졸업심사 확인${projectionNote109(v.m)}</summary>
-   <small class="cohort110">${esc(cohortName)} · ${esc(r.program||(r.convertedOnly?'트랙제 전환 · 전공 총량 기준':'융합전공 Ⅰ'))} · 교양 ${r.minGeneralCredits}학점 이상</small>
-  <p class="points102"><b>${!r.minPoints?'비교과 졸업 기준 미적용':d.points?'비교과 '+d.points+'P 부족':'비교과 계획 충족'}</b> ${r.minPoints?points:''}</p>
-  ${issues.length?'<ul class="issues102">'+issues.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':''}
-   <div class="detail89">${p.tracks.map((name,i)=>name?`<div><strong>${r.program?basis98([esc(name),'']):(i+1)+'트랙 · '+esc(name)}</strong><p><span${creditHint110(v.model,'track'+(i+1),true)}>전공 ${s.credit[i]} / ${r.tracks?.[name]?.minCredits||r.trackMin}</span>${r.majorRequired?' · 전필 '+s.req[i]+' / '+r.majorRequired:''}${r.majorBasic?' · 전기 '+s.foundation[i]+(s.sharedBasic?' (공통)':' / '+r.majorBasic):''}</p></div>`:'').join('')}
-   <div><strong${creditHint110(v.model,'general',true)}>교양 ${s.general} / ${r.minGeneralCredits}</strong><p>교필 ${s.basic} / ${r.minBasic}${r.distribution?' · '+(r.core98?'핵심역량':'선필교')+' '+s.distribution+' / '+r.distribution+(r.minAreas?' · '+s.areas.length+' / '+r.minAreas+'개 영역':''):''}</p></div></div>
-   <p>${gpa} · 향후 성적은 미반영</p>
-   <div class="detail89">${reviews.join('')}</div>
-  <small>계획대로 이수하고 교내 활동 포인트를 모두 받았을 때의 예상치예요.${pending.length?' 수강 조건 확인이 필요한 과목도 포함돼요.':''} 실제 졸업은 성적과 학부 심사를 거쳐 결정돼요.</small>
-  </details>
+  ${previewSections116(sections)}
  </section>`
 }
 function html87(v){
@@ -801,15 +889,15 @@ function paint87(v,reset=true){
  if(reset){v.pool=null;v.offset=0}
  v.recordsOpen=$('maker87').querySelector('.records87:not(.other110)')?.open
  v.openSeasons114=new Set(Array.from(document.querySelectorAll('#maker87 [data-season114][open]'),el=>el.dataset.season114))
- v.changesOpen=$('maker87').querySelector('.saved-impact104, .impact103 details')?.open
- v.reviewOpen=$('maker87').querySelector('.review105')?.open
- v.needsOpen=$('maker87').querySelector('.needs113')?.open
- v.warningOpen=$('maker87').querySelector('.notice113')?.open
+ v.changesOpen=$('maker87').querySelector('.impact103 details')?.open
+ const previousDrawer=$('auditDrawer116')
+ const selectedPanel=previousDrawer?.open?previousDrawer.dataset.active:null
  const positions=new Map()
  for(const col of document.querySelectorAll('#maker87 [data-options110]')){
   positions.set(col.dataset.options110,col.querySelector('.picks110').scrollTop)
  }
  $('maker87').outerHTML=html87(v)
+ if(selectedPanel&&$('auditDrawer116'))showPreview116($('auditDrawer116'),selectedPanel)
  for(const col of document.querySelectorAll('#maker87 [data-options110]')){
   col.querySelector('.picks110').scrollTop=positions.get(col.dataset.options110)||0
  }
@@ -1047,7 +1135,7 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('#maker87 [data-make]'),v=view
  if(!b||!v||page!=='builder'||v.busy||b.disabled)return
  const {make,value}=b.dataset
- if(make==='impactCourse'||make==='courseHistory')return impactCourse103(v,Number(value))
+ if(make==='impactCourse'||make==='courseHistory')return previewCourse116(v,b)
  if(v.step<3||make==='changePath')return pathAction89(v,make,value)
  switch(make){
   case 'mode':v.mode=value;v.notice='';paint87(v);break
