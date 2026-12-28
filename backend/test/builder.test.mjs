@@ -51,7 +51,17 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
  const legacyMarkup=ctx.actions.html87(target)
  assert.equal(target.step,3)
  assert.match(legacyMarkup,/학기별 설계/)
- assert.doesNotMatch(legacyMarkup,/career-row101/)
+ const careerCard=(markup,labels,roles=1)=>{
+  const block=markup.match(/<div class="focus89 [^]*?(?=<\/section>)/)?.[0]
+  assert.ok(block)
+  assert.match(block,/<b>나의 진로 설정<\/b>\s*<button [^>]*data-make="changePath">수정<\/button>/)
+  assert.doesNotMatch(block,/트랙별 희망 직무|과목·졸업 기준/)
+  assert.equal(block.match(/<dt>관심 분야<\/dt>/g)?.length,roles)
+  assert.equal(block.match(/<dt>희망 직무<\/dt>/g)?.length,roles)
+  assert.deepEqual([...block.matchAll(/<span>([^<]+)<\/span><b class="track102">([^<]+)<\/b>/g)].map(m=>m.slice(1)),labels)
+  return block
+ }
+ careerCard(legacyMarkup,Array.from(target.s.tracks,(name,i)=>[(i+1)+'트랙',name]))
  assert.match(legacyMarkup,/수정사항 저장/)
  assert.doesNotMatch(legacyMarkup,/어떤 분야에 관심이 있나요/)
  assert.ok(legacyMarkup.includes(state.plans[0].name))
@@ -240,7 +250,8 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
  assert.match(fields.maker87.outerHTML,/직접 만들기/)
  assert.match(fields.maker87.outerHTML,/AI 추천으로 만들기/)
  assert.deepEqual([...v.engine.blank.tracks],['빅데이터','기업경영'])
- assert.match(fields.maker87.outerHTML,/1트랙 빅데이터 · 2트랙 기업경영/)
+ const sameCard=careerCard(fields.maker87.outerHTML,[['1트랙','빅데이터'],['2트랙','기업경영']])
+ assert.match(sameCard,/데이터 분석가[^]*tracks117/)
  assert.doesNotMatch(fields.maker87.outerHTML,/관심 전공·트랙/)
  const allChoices=v.engine.available.flatMap(t=>v.engine.choices(t,[],v.s,false))
  assert.ok(allChoices.some(x=>x.track==='빅데이터'))
@@ -280,6 +291,22 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
  const columns=termKeys110(grid110,'options')
  assert.deepEqual(columns,termKeys110(grid110,'design'))
  assert.ok(columns.length>1&&columns.length<=4&&columns.every(Number.isInteger))
+ // Saved summer/winter entries must survive a collapsed first visit and manual expansion.
+ const seasonalTerm=v.engine.available.find(t=>t%1)
+ assert.ok(seasonalTerm)
+ const seasonalPlan={...state.plans[0],external17:[{id:'summer117',name:'계절학기 활동',term:seasonalTerm}]}
+ const editingSeason=actions.editDraft91(seasonalPlan)
+ const seasonalRows=JSON.stringify(editingSeason.rows)
+ const closed=actions.html87(editingSeason)
+ assert.match(closed,/계절학기 \d+건 펼치기/)
+ assert.ok(termKeys110(closed,'options').every(Number.isInteger))
+ assert.deepEqual(termKeys110(closed,'design'),termKeys110(closed,'options'))
+ assert.match(closed,/다른 학기에 담은 과목·활동[^]*계절학기 활동/)
+ editingSeason.showSeasons110=true
+ const expandedSeason=actions.html87(editingSeason)
+ assert.ok(termKeys110(expandedSeason,'design').some(t=>t%1))
+ assert.match(expandedSeason,/계절학기 \d+건 접기/)
+ assert.equal(JSON.stringify(editingSeason.rows),seasonalRows)
  const other=v.gridItems110.find(x=>x.term!==v.term&&!x.registration?.condition&&!v.engine.reason(run('catalog')[x.code],x.term,v.rows,v.s))
  assert.ok(other)
  const startColumn=v.term
@@ -392,7 +419,8 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
  assert.equal((needs.match(/60학점/g)||[]).length,1)
  assert.match(groups[0][2],/1트랙[^]*빅데이터[^]*28학점 부족[^]*전필[^]*9학점 부족[^]*V022 전공과목/)
  assert.match(groups[1][2],/2트랙[^]*웹공학[^]*15학점 부족[^]*전필[^]*3학점 부족[^]*V024 전공과목/)
- assert.match(groups[2][2],/교양 전체[^]*교필[^]*선필교[^]*2개 부족[^]*영어 독해·작문/)
+ assert.doesNotMatch(groups[2][2],/교양 전체/)
+ assert.match(groups[2][2],/교필[^]*4학점 부족[^]*선필교[^]*5학점 부족[^]*교양 자율선택[^]*2학점 부족[^]*선필교 영역[^]*2개 부족[^]*영어 독해·작문/)
  assert.match(groups[3][2],/공통 전기[^]*컴퓨터공학부 캡스톤 1과목/)
  assert.equal(needs.match(/캡스톤/g).length,1)
  assert.match(needs,/최소 60학점/)
@@ -419,6 +447,13 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
   const gaps=degreeGaps89({...sample,graduation:[],missingCourses:[]},r,pair)
   const markup=actions.remainingNeeds104(gaps,pair,r)
   assert.equal(gaps.general,Math.max(0,general-28))
+  assert.doesNotMatch(markup,/교양 전체/)
+  const emptyGeneral=degreeGaps89({...sample,graduation:[],missingCourses:[],basic:0,distribution:0,areas:[],general:0},r,pair)
+  const missingGeneral=actions.remainingNeeds104(emptyGeneral,pair,r).split('data-group104="general">')[1].split('</section>')[0]
+  assert.ok(missingGeneral.includes('교필</span><b>'+r.minBasic+'학점 부족'))
+  if(r.distribution)assert.ok(missingGeneral.includes('선필교</span><b>'+r.distribution+'학점 부족'))
+  if(r.minAreas)assert.ok(missingGeneral.includes('선필교 영역</span><b>'+r.minAreas+'개 부족'))
+  assert.equal([...missingGeneral.matchAll(/(\d+)학점 부족/g)].reduce((n,m)=>n+Number(m[1]),0),general)
   if(entry<2017){
    assert.doesNotMatch(markup,/전선|전기|전필/)
    assert.equal(byYear({tracks:[pair[0],'']}).majorRequired,0)
@@ -427,9 +462,9 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
   }else{
    assert.match(markup,/전선<[^]*?21학점 부족[^]*?전선<[^]*?6학점 부족/)
    assert.match(markup,entry>=2019&&entry<=2023?/최소 63학점/:/최소 66학점/,String(entry))
-   if(entry<=2018)assert.match(markup,/교양 전체[^]*학점 충족[^]*교필[^]*3학점 부족/)
-   if(entry===2022)assert.doesNotMatch(markup,/교양 전체/)
-   if(entry===2025)assert.match(markup,/교양 전체[^]*3학점 부족/)
+   if(entry<=2018)assert.match(markup,/data-group104="general"[^]*교필[^]*3학점 부족/)
+   if(entry===2022)assert.doesNotMatch(markup,/data-group104="general"/)
+   if(entry>=2024)assert.match(markup,/교양 자율선택[^]*3학점 부족/)
    assert.equal(r.minBasic,entry>=2024?13:entry>=2019?8:16)
    assert.equal(r.majorBasic,3)
    assert.equal(r.majorRequired,15)
@@ -449,8 +484,15 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
  assert.match(gap110,/총학점 57학점 부족[^]*최소 66학점[^]*39 \+ 24 \+ 3 = 66학점/)
  assert.match(gap110,/전공·교양 외 30학점[^]*21학점[^]*초과한 9학점/)
  assert.match(gap110,/전선<[^]*?21학점 부족[^]*?전선<[^]*?6학점 부족/)
- assert.match(gap110,/교양 전체[^]*?3학점/)
- assert.doesNotMatch(gap110,/그 외 교양/)
+ assert.match(gap110,/교양 자율선택[^]*?3학점 부족/)
+ assert.doesNotMatch(gap110,/교양 전체|그 외 교양/)
+ const areasOnly=gapView({...sample,general:31,areas:['a','b','c'],missingCourses:[]})
+ assert.match(areasOnly,/선필교 영역[^]*1개 부족/)
+ assert.doesNotMatch(areasOnly,/교양 전체|교양 자율선택/)
+ const coreRules={...groupedRules,core98:['GEN0868'],minAreas:0}
+ const core=actions.remainingNeeds104(degreeGaps89(pendingGaps,coreRules,pair),pair,coreRules)
+ assert.match(core,/핵심역량[^]*5학점 부족/)
+ assert.doesNotMatch(core,/선필교|교양 전체/)
  const full={...sample,total:130,credit:[39,39],req:[15,15],general:31}
  assert.match(gapView(full),/최소 6학점/)
  assert.match(gapView({...full,sharedBasic:true}),/최소 3학점/)
@@ -682,7 +724,7 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
  assert.equal(older.s.goal,'')
  assert.deepEqual([...older.s.tracks],[...legacy.tracks])
  assert.match(actions.html87(older),/기존 교외활동/)
- assert.match(actions.html87(older),/희망 직무 미입력/)
+ assert.match(actions.html87(older),/희망 직무<\/dt><dd>미입력/)
  older.mode='ai'
  assert.match(actions.html87(older),/추천을 위한 진로 설정/)
  assert.match(actions.html87(older),/AI 추천 범위/)
@@ -876,6 +918,7 @@ for(let i of [1,2]){
   const roles=[...html.matchAll(/<div class="career-row101"><h3><span>([^<]+)<\/span><b class="track102">([^<]+)<\/b><\/h3><dl class="role104">\s*<div><dt>관심 분야<\/dt><dd>([^<]+)<\/dd><\/div>\s*<div><dt>희망 직무<\/dt><dd>([^<]+)<\/dd>/g)]
   assert.match(html,/<input id="name87"[^>]*>\s*<div class="focus89 split104">/)
   assert.equal(html.match(/class="focus89 split104"/g).length,1)
+  careerCard(html,[['1트랙','전자'],['2트랙','시각디자인']],2)
   assert.deepEqual(roles.map(m=>m.slice(1)),[
    ['1트랙','전자','전자·반도체','반도체 엔지니어'],['2트랙','시각디자인','디자인·UX','UX 디자이너']
   ])
@@ -938,6 +981,9 @@ for(let i of [1,2]){
   if(fixed)action('begin')
   assert.equal(w.step,3,unit)
   assert.deepEqual([...w.engine.blank.tracks],[unit,''])
+  const labels=[[fixed?'단일전공':'소속 학과',unit]]
+  careerCard(actions.html87(w),labels)
+  careerCard(actions.html87(actions.editDraft91(w.engine.planOf([],w.s))),labels)
   assert.ok(run('basisAvailable')(w.engine.blank))
   const stats=w.engine.inspect([],w.s)
   assert.deepEqual([stats.majors[0].total,stats.majors[0].required,stats.majors[0].foundation],[78,required,basic])
