@@ -27,6 +27,9 @@ function availability12(code,t){
 // assignment. A course eligible for two tracks needs an explicit allocation.
 function creditPlacement12(p,m,k){
  const done=m.audit.done.get(k),slot=(done||m.audit.accepted.get(k))?.term
+ const placement=done&&m.confirmed121?.roadmapChange?.rows?.[k]
+ if(placement&&placement.term===slot)return {owner:placement.to||null,kind:placement.after,
+  credits:placement.credits,outside:placement.after==='일선',base:placement.after}
  const historical=done&&m.confirmed121?.historicalCourses?.[k]
  const c=historical?{...catalog[k],...historical}:catalog[k],real=record12(k)
  const parts=historical?[]:real?.assignments?.filter(x=>x.active&&x.term===term12(slot))||[]

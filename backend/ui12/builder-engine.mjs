@@ -13,7 +13,7 @@ export function builderEngine87(env){
   })
  const protectedKeys=new Set(fixed.map(e=>identity(e.code)))
  const tracks=source.tracks.slice()
- const blank={id:makeId(),tracks,entries:fixed,leave:[...source.leave],post:'',public:false,
+ const blank={id:makeId(),roadmap98:true,tracks,entries:fixed,leave:[...source.leave],post:'',public:false,
   versions:[],appliedEvents:[...(source.appliedEvents||[])]}
  const available=slots(blank).filter(t=>t>=current)
  const terms=available.filter(t=>grade(blank,t)<9)

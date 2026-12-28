@@ -4,8 +4,8 @@ import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 import {material,describe,makeRules,tracks} from '../school.mjs'
 import {policies} from '../academics.mjs'
-import {progress} from '../guide.mjs'
-import {transferCredits} from '../transfer.mjs'
+import {progress,browserProgress} from '../guide.mjs'
+import {transferCredits,transferDirectory as directory} from '../transfer.mjs'
 
 const source=readFileSync(new URL('../ui12/simulation-view.js',import.meta.url),'utf8')
 const code=source.slice(source.indexOf('function trackChangeRows('))
@@ -125,8 +125,6 @@ test('유지한 트랙의 취득 과목은 이수구분별로 표시하고 추�
  assert.match(kept,/전공필수 \(전필\)[\s\S]*?필수 · 2026년 1학기[\s\S]*?전공선택 \(전선\)[\s\S]*?&lt;선택>[\s\S]*?전공기초 \(전기\)/)
  assert.equal(kept.match(/>인정 유지<\/span>/g).length,3)
 })
-const academic=readFileSync(new URL('../academic-ui.js',import.meta.url),'utf8')
-const directory=runInNewContext(academic.slice(academic.indexOf('function transferDirectory('),academic.indexOf('function updateEarnedSummary('))+'\ntransferDirectory')
 test('모든 등록 트랙과 비표준 학과명, 과거 편성, 동명 학부의 편성 코드를 찾는다',()=>{
  for(const year of [2017,2022,2025,2026]){
   const {ids}=directory(policies,year,tracks)
@@ -184,4 +182,50 @@ test('이름만 바뀌거나 양쪽 모두 0학점일 때도 변경 전후와 �
  const initial=render(p,q,null,{},[{credit:[3,0]},{credit:[3,0]}])
  assert.match(initial,/임시 집계/)
  assert.equal(initial.match(/증감<\/small><strong>0<em>학점/g).length,2)
+})
+
+test('로드맵 인정 비교는 원래 트랙과 최종 이수만 사용하고 AI·졸업 계산과 같은 학점을 쓴다',()=>{
+ const items=material().map(describe)
+ const h=(code,term=1)=>({code,term,status:'done',grade:'B0'})
+ const history=[h('CTE0001'),{...h('V021005'),assignedTrack:'모바일소프트웨어'},h('V022005'),h('V020010',2.5),h('GEN0925'),h('CTE0001',3),h('V020001',11),h('V020002'),{...h('V020002',3),status:'failed',grade:'F'},{...h('V020003',9),status:'doing'}]
+ const state={profile:{entry:2022,current:9,track1:'사이버보안',track2:'모바일소프트웨어'},history,timelineBase:2022,active:'p',plans:[{tracks:['사이버보안','빅데이터'],id:'p',entries:[],leave:[],roadmap98:true}]}
+ const courses=items.filter(c=>history.some(h=>h.code===c.code)),rules=makeRules(2022)
+ const snapshot=JSON.stringify(state)
+ const stats=progress(state,courses,rules)
+ const delta=stats.roadmapChange
+ assert.deepEqual(delta.before,[0,9])
+ assert.deepEqual(delta.after,[0,6])
+ assert.deepEqual(stats.credit,delta.after)
+ assert.deepEqual(stats.req,[0,3])
+ assert.deepEqual(delta.electives,[3,3])
+ assert.equal(delta.pending,3)
+ assert.equal(delta.unknown,0)
+ assert.equal(delta.earned,15)
+ assert.equal(stats.total,delta.earned)
+ assert.equal(delta.rows.CTE0001.term,3)
+ assert.equal(delta.rows.CTE0001.from,'모바일소프트웨어')
+ assert.equal(delta.rows.CTE0001.to,'빅데이터')
+ assert.equal(delta.rows.CTE0001.changed,true)
+ assert.equal(delta.rows.V021005.before,'전필')
+ assert.equal(delta.rows.V021005.after,'일선')
+ assert.equal(delta.rows.V022005.before,'일선')
+ assert.equal(delta.rows.V022005.after,'전필')
+ assert.equal(delta.rows.V020010.review,true)
+ assert.deepEqual(Object.keys(delta.rows).sort(),['CTE0001','V020010','V021005','V022005'])
+ const calc=runInNewContext(browserProgress()+'\nacademic121')
+ assert.deepEqual(structuredClone(calc(state,courses,rules)),stats)
+ assert.equal(JSON.stringify(state),snapshot)
+ const plan=state.plans[0]
+ plan.tracks=['빅데이터','']
+ const single=progress(state,courses,rules)
+ assert.equal(single.targets.program,'심화전공')
+ assert.deepEqual(single.credit,[6,0])
+ assert.deepEqual(single.credit,single.roadmapChange.after)
+ plan.tracks=['사이버보안','모바일소프트웨어']
+ assert.equal(progress(state,courses,rules).roadmapChange,undefined)
+ plan.tracks.reverse()
+ const switched=progress(state,courses,rules).roadmapChange.rows.V021005
+ assert.deepEqual([switched.start,switched.end,switched.changed],[1,0,true])
+ state.profile.track1=''
+ assert.equal(progress(state,courses,rules).roadmapChange,undefined)
 })

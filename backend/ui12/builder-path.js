@@ -366,6 +366,7 @@ function pathScreen89(v){
   const swap=!single&&s.tracks.every(Boolean)&&!g.planPair([...s.tracks].reverse())
   content=`<div class="pair98">${column(0)}${single?'':column(1)}</div>
    <div class="result98" tabindex="-1" role="status">${esc(choiceError98(s)||basis98(s.tracks))}${swap?'<button type="button" class="btn sm" data-make="swap98">1·2트랙 맞바꾸기</button>':''}</div>
+   ${previewImpact103(v)}
    <small>입학 연도와 소속, 주야 구분, 선발 조건을 적용해요. <a href="https://www.hansung.ac.kr/bbs/hansung/2127/225681/artclView.do" target="_blank" rel="noopener noreferrer">학교 트랙선택 안내 ↗</a></small>
    ${v.rows.some(r=>r.auto)?'<small>진로를 바꾸면 이전 AI 추천은 지우고 직접 담은 항목은 유지해요.</small>':''}`
  }

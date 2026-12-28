@@ -18,7 +18,7 @@ function skill(name,key){
 }
 // Run the same cohort calculator on a temporary copy only. No student record,
 // grade, application or verified award is written by this projection.
-function forecast89(q,rows){
+function forecast89(q,rows,impact){
  const finish=ALL_TERMS.find(t=>t>=Math.floor(state.profile.current)&&Number.isInteger(t)&&
   !planBlocked(q,t)&&!state.unverifiedGap?.includes(t)&&studyAt(q,t)>=8)
  const last=Math.max(state.profile.current,...rows.map(r=>r.term),finish||0)
@@ -37,7 +37,8 @@ function forecast89(q,rows){
    status:'done',grade:null,recognitionVerified:x.kind==='program'&&row.points>0})
  }
  const copy={profile:{...state.profile,current:last},timelineBase:state.timelineBase,history,plans:[nominal],active:q.id}
- const stats=academic121(copy,[...records.values()],rules12())
+ // Forecast rows are temporarily marked done. Only carry over the real earned ledger.
+ const stats=academic121(copy,[...records.values()],rules12(),{impact})
  return {...stats,finish,month:finish?month:null}
 }
 function validate89(q){
@@ -61,7 +62,8 @@ function planPoints89(v,next){
  }
 }
 function engine98(original,tracks){
- const p={...original,tracks:[...tracks]}
+ const p={...original,tracks:[...tracks],roadmap98:true}
+ const basis=requirementModel(p),impact=basis.m.confirmed121?.roadmapChange||null
  const pools=new Map(),terms=new Map()
  let latest=-Infinity
  for(const c of C){
@@ -102,26 +104,26 @@ function engine98(original,tracks){
  const engine=builderEngine87({
   catalog,history:state.history,source:p,entry:item,makeId:uid,current:state.profile.current,
   slots:q=>ALL_TERMS.filter(t=>visibleTerm13(t,state.profile.current,planBlocked(q,t),state.unverifiedGap)),
-  limit:t=>termLimitHEXA(t),grade:studyAt,check:batchReason,offering,project:forecast89,valid:validate89,
+  limit:t=>termLimitHEXA(t),grade:studyAt,check:batchReason,offering,project:(q,rows)=>forecast89(q,rows,impact),valid:validate89,
   identity:k=>record12(k)?.equivalenceGroup||k,
-  areaScore,skill,base:requirementModel(p).detail12.now,rules:rules12(p),
+  areaScore,skill,base:basis.detail12.now,rules:rules12(p),
   credit:x=>catalog[x.code]?.cr||0,matchGoal:(s,i)=>focus87(direction98(s,i),p.tracks),
   coursePool(t,q){
    if(!pools.has(t))pools.set(t,C.filter(c=>c.cr>0&&(!c.tracks.length||c.tracks.some(k=>q.tracks.includes(k)))&&offered39(c,q,'all',calendar(t))))
    return pools.get(t)
   }
  })
- return {engine,calendar}
+ return {engine,calendar,impact}
 }
 function setup87(p,edit=false){
  const {track1,track2}=state.profile
  const path=path98(edit?p.tracks:[track1||'',track2||''])
  const settings=careerSettings68(p)
- const {engine,calendar}=engine98(p,path.tracks)
+ const {engine,calendar,impact}=engine98(p,path.tracks)
  const first=engine.start
  let n=1
  while(state.plans.some(x=>x.name==='나의 로드맵 '+n))n++
- return {p,engine,calendar,stamp:stamp91(p),step:options98().dept?0:-1,side:0,path,ready:false,rows:[],mode:'manual',kind:'course',term:first,
+ return {p,engine,calendar,impact,stamp:stamp91(p),step:options98().dept?0:-1,side:0,path,ready:false,rows:[],mode:'manual',kind:'course',term:first,
   s:{...settings,tracks:[...path.tracks],kind98:path.kind98,name:'나의 로드맵 '+n,start:first,cap:21,autoCap:true,seasons:false},query:'',category:'',offset:0,notice:'',busy:false}
 }
 // Reclassify planned courses against the new term sections. Preserve student
@@ -139,8 +141,8 @@ function placement98(x,tracks,calendar,p){
  return {track,registration,offeringLabel,level:part?.level??r?.level,category:outside?'타 전공 · 전공 인정 제외':part?.category||c.byTrack?.[track]||c.base}
 }
 function rebase98(v,tracks){
- const {engine,calendar}=engine98(v.p,tracks)
- Object.assign(v,{engine,calendar,category:'',query:'',pool:null,offset:0,list:[],suggestions:[]})
+ const {engine,calendar,impact}=engine98(v.p,tracks)
+ Object.assign(v,{engine,calendar,impact,changesOpen:false,category:'',query:'',pool:null,offset:0,list:[],suggestions:[]})
  for(const x of v.rows)if(x.kind==='course')Object.assign(x,placement98(x,tracks,calendar,engine.blank))
  const n=v.rows.filter(x=>x.category==='타 전공 · 전공 인정 제외').length
  if(n)v.notice='기존 과목 '+n+'개는 새 전공으로 인정되지 않아 따로 표시했어요. 과목과 활동은 그대로 두었어요.'
@@ -273,6 +275,57 @@ function opportunities87(v){
  return '<div class="opportunities87"><strong>함께 보면 좋은 활동</strong>'+v.suggestions.map((x,i)=>
   `<button type="button" data-make="suggestion" data-value="${i}"><span>${label87(x.kind)}</span><span>${esc(x.name)} →${x.matchReason?'<small>'+esc(x.matchReason)+'</small>':''}</span></button>`).join('')+'</div>'
 }
+// Only compare accepted attempts. The editor's fixed entries also contain
+// ongoing courses, so they cannot be used as the source of earned changes.
+function previewImpact103(v){
+ if(choiceError98(v.path))return ''
+ const tracks=v.path.tracks
+ if(tracks[0]===state.profile.track1&&tracks[1]===(state.profile.track2||''))return ''
+ const stats=confirmed121({...v.p,tracks,roadmap98:true})
+ return impactPanel103(v,stats?.roadmapChange)
+}
+function changeType103(d){
+ if(d.review)return '인정 확인 필요'
+ if(d.before==='전필'&&d.after!=='전필')return '전필 인정 해제'
+ if(d.after==='일선')return '일반선택 전환'
+ if(d.before==='일선')return '전공 인정'
+ if(d.after==='전필'&&d.before!=='전필')return '전필 인정'
+ return d.before!==d.after?'이수구분 변경':'인정 트랙 변경'
+}
+function impactPanel103(v,impact){
+ if(!impact)return ''
+ if(impact.unavailable)return '<p class="impact-note103">이 조합의 이수 당시 편성표를 확인할 수 없어 학점 비교를 보류했어요.</p>'
+ const {prior,selected,earned,before,after,electives,pending,unknown}=impact
+ const list=Object.values(impact.rows).filter(d=>d.changed||d.review)
+ const reviews=list.filter(d=>d.review).length,changes=list.length-reviews
+ const badge=[changes?'인정 변경 '+changes+'과목':'',reviews?'확인 필요 '+reviews+'과목':''].filter(Boolean).join(' · ')
+ const row=(label,a,b,h='',k='')=>{
+  const diff=b-a
+  const value=(name,n)=>'<span>'+esc(name)+'</span><b>'+n+'학점</b>'
+  return `<tr><th scope="row">${label}</th><td>${value(h,a)}</td><td>${value(k,b)}</td><td class="${diff>0?'gain103':diff<0?'drop103':''}">${diff>0?'+':''}${diff}학점</td></tr>`
+ }
+ const courses=list.map(d=>{
+  const h=state.history.find(x=>x.code===d.code&&x.term===d.term&&x.status==='done'&&x.grade!=='F')
+  const button=h&&catalog[d.code]?.cr?title93({kind:'course',name:d.name},'impactCourse',state.history.indexOf(h)):esc(d.name)
+  return `<li><div>${button}<small>${esc(d.code)} · ${esc(calendarLabel(d.term))} · ${d.credits}학점</small></div>
+   <div><span>${esc(impactLabel103(d,true))}</span> → <b>${esc(impactLabel103(d))}</b><small>${esc(d.reason)}</small></div>
+   <span class="flag103 ${d.review||d.after==='일선'||d.before==='전필'&&d.after!=='전필'?'warn103':''}">${changeType103(d)}</span></li>`
+ }).join('')
+ return `<section class="impact103" aria-label="이수 과목 학점 인정 변화">
+  <div class="line87"><h2>이수 과목 학점 인정 변화</h2><span role="status">${badge||'인정 변경 없음'}</span></div>
+  <table><thead><tr><th scope="col">구분</th><th scope="col">내 정보</th><th scope="col">이 로드맵</th><th scope="col">증감</th></tr></thead>
+   <tbody>${prior.map((name,i)=>name||selected[i]?row((i+1)+'트랙',before[i]||0,after[i]||0,name||'미선택',selected[i]||'미선택'):'').join('')}
+    ${row('일반선택',electives[0],electives[1])}${row('총 취득',earned,earned)}</tbody></table>
+  ${courses?`<details ${v.changesOpen?'open':''}><summary>과목별 변경 내역 ${list.length}개</summary><ul>${courses}</ul></details>`:''}
+  <small>${pending?'확인 필요 '+pending+'학점은 총 취득학점에만 포함했어요. ':''}${unknown?'자료 미확인 '+unknown+'건은 집계에서 제외했어요. ':''}수강 당시 편성 기준의 예상 결과예요. 내 정보와 실제 이수 기록은 그대로 유지돼요.</small>
+ </section>`
+}
+function impactCourse103(v,index){
+ const h=state.history[index]
+ if(!h||!catalog[h.code]?.cr)return
+ const draft=v.step===2?{...v.engine.blank,tracks:[...v.path.tracks],roadmap98:true}:v.engine.planOf(v.rows,v.s)
+ openCourse58(h,{track:h.assignedTrack,actions:'',draft})
+}
 function board87(v){
  const {engine,rows,term}=v
  const past=new Map(),slots=[]
@@ -286,12 +339,18 @@ function board87(v){
   if(hs.length){
    if(!past.has(y))past.set(y,[])
    recordCount+=hs.length
-   const credits=hs.reduce((sum,h)=>sum+(catalog[h.code].cr||0),0)
+   const earned=h=>{
+    const d=v.impact?.rows?.[h.code]
+    return h.status==='done'&&d?.term===h.term&&h.grade!=='F'?d:null
+   }
+   const credits=hs.reduce((sum,h)=>sum+(earned(h)?.credits??catalog[h.code].cr??0),0)
    const cards=hs.map(h=>{
-    const c=catalog[h.code],track=h.assignedTrack
-    const info=[h.status==='doing'?'수강 중':'이수 완료',track,h.category||c.byTrack?.[track]||c.base,c.cr?c.cr+'학점':''].filter(Boolean)
-    const name=c.cr?title93({kind:'course',name:c.name},'courseHistory',state.history.indexOf(h)):esc(c.name)
-    return `<div class="tile87"><div><strong>${name}</strong><small>${esc(info.join(' · '))}</small></div></div>`
+    const c=catalog[h.code],track=h.assignedTrack,d=earned(h)
+    const info=d?['이수 완료',impactLabel103(d),d.credits+'학점']:
+     [h.status==='doing'?'수강 중':'이수 완료',track,h.category||c.byTrack?.[track]||c.base,c.cr?c.cr+'학점':''].filter(Boolean)
+    const name=c.cr?title93({kind:'course',name:d?.name||c.name},'courseHistory',state.history.indexOf(h)):esc(c.name)
+    const change=d&&(d.changed||d.review)?'<small class="was103">'+changeType103(d)+' · 기존 '+esc(impactLabel103(d,true))+'</small>':''
+    return `<div class="tile87"><div><strong>${name}</strong><small>${esc(info.join(' · '))}</small>${change}</div></div>`
    }).join('')
    past.get(y).push(`<section class="slot87"><div class="term87"><span>${esc(termName(g))}</span><b>${credits}학점</b></div><small>${esc(calendarLabel(t))}</small>${cards}</section>`)
   }
@@ -350,6 +409,7 @@ function report89(v){
  const qualify=basisAvailable(v.engine.blank)
  const issues=[]
  if(pending.length)issues.push('수강 조건을 확인할 과목 '+pending.length+'개 · '+pending.map(x=>x.name).join(', '))
+ if(v.impact?.pending)issues.push('인정 확인이 필요한 '+v.impact.pending+'학점은 전공 요건에서 제외했어요.')
  if(!qualify)issues.push('트랙 선택과 이수 유형 확정 후 전공 요건을 다시 계산하세요.')
  if(s.unknown||s.unassigned||s.checkHistory?.length)issues.push('이수구분이나 트랙 배정이 불확실한 이력이 있어요. 종합정보시스템과 대조하세요.')
  if(state.unverifiedGap?.length||!s.finish)issues.push('이수 학기나 휴학 기록을 확인해야 졸업 시기를 계산할 수 있어요.')
@@ -391,7 +451,7 @@ function html87(v){
  return `<div class="maker87" id="maker87">
   ${bar}<div class="top87">${controls(v)}${find87(v)}</div>
   <div id="note87" role="status">${esc(v.notice)}</div>
-  ${report89(v)}${opportunities87(v)}${board87(v)}${summary87(v)}
+  ${impactPanel103(v,v.impact)}${report89(v)}${opportunities87(v)}${board87(v)}${summary87(v)}
  </div>`
 }
 function planError91(p){
@@ -423,7 +483,7 @@ function chooser91(){
   </section></div>`
 }
 function stamp91(p){
- return JSON.stringify([recoveryStamp(p),p.name,p.aim,p.job35,p.career68,p.external17,state.profile.conditions,state.profile.admissionUnit])
+ return JSON.stringify([recoveryStamp(p),p.name,p.aim,p.job35,p.career68,p.external17,state.profile.track1,state.profile.track2,state.profile.conditions,state.profile.admissionUnit])
 }
 function careerIssue92(s){
  const problem=choiceError98(s)
@@ -528,6 +588,7 @@ function paint87(v,reset=true){
  if(view!==v||page!=='builder'||!$('maker87'))return
  if(reset){v.pool=null;v.offset=0}
  v.recordsOpen=$('maker87').querySelector('.records87')?.open
+ v.changesOpen=$('maker87').querySelector('.impact103 details')?.open
  $('maker87').outerHTML=html87(v)
 }
 function notice87(v,msg){
@@ -706,6 +767,7 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('#maker87 [data-make]'),v=view
  if(!b||!v||page!=='builder'||v.busy||b.disabled)return
  const {make,value}=b.dataset
+ if(make==='impactCourse'||make==='courseHistory')return impactCourse103(v,Number(value))
  if(v.step<3||make==='changePath')return pathAction89(v,make,value)
  switch(make){
   case 'mode':v.mode=value;v.notice='';paint87(v);break
@@ -722,11 +784,6 @@ document.addEventListener('click',e=>{
    break
   }
   case 'term':select87(v,Number(value));break
-  case 'courseHistory':{
-   const h=state.history[Number(value)]
-   if(h&&catalog[h.code]?.cr)openCourse58(h,{track:h.assignedTrack,actions:'',draft:v.engine.planOf(v.rows,v.s)})
-   break
-  }
   case 'courseRow':case 'courseResult':{
    const x=(make==='courseRow'?v.rows:v.list)[Number(value)]
    if(x?.kind==='course')openCourse58(x,{track:x.track,actions:'',draft:v.engine.planOf(v.rows,v.s),candidate:make==='courseResult'})

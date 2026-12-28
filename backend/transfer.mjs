@@ -1,5 +1,33 @@
 import {termOf} from './curriculum.mjs'
 
+// Resolve both previews against the same historical curriculum units.
+export function transferDirectory(data,entry,tracks,idsOnly=false){
+ const {units,terms}=data.coverage
+ const regular=y=>new Set(['SPRING','FALL'].flatMap(t=>terms[y+'-'+t]?.listed||[]))
+ const current=regular(data.courseYear),admitted=regular(entry)
+ const nameOf=id=>units[id].replace(/트랙$/,'')
+ const selected=new Set(tracks)
+ const options=Object.keys(units).filter(id=>idsOnly?selected.has(nameOf(id)):
+  current.has(id)&&/(트랙|학과|전공|학부|학부제|과)$/.test(units[id])||selected.has(nameOf(id))
+ ).sort((a,b)=>units[a].localeCompare(units[b],'ko')||a.localeCompare(b))
+ const candidates=tracks.map(name=>options.filter(id=>nameOf(id)===name))
+ const ids=candidates.map((all,i)=>{
+  if(all.length===1)return all[0]
+  // K170 is the former single-department curriculum, V020 is the faculty
+  // listing for the track system. They must not be pooled.
+  if(tracks[i]==='컴퓨터공학부'&&entry>=2017&&all.includes('V020'))return 'V020'
+  const active=all.filter(id=>current.has(id))
+  const original=active.filter(id=>admitted.has(id))
+  if(original.length===1)return original[0]
+  if(active.length===1)return active[0]
+  // Overlapping directories: offer an explicit choice alongside the estimate.
+  return original[0]||active[0]||''
+ })
+ if(idsOnly)return ids
+ const label=id=>units[id]+' · '+id+(id==='K170'?' (구 학부제)':id==='V020'?' (학부 공통)':'')
+ return {ids,candidates,options:options.map(id=>[id,label(id)])}
+}
+
 // Input is the same de-duplicated, earned-only ledger used for graduation.
 // Keep the what-if allocation local. No writes to plans, courses, or the transcript.
 export function transferCredits({state,items,stats,coverage,rules,targets,program='융합전공 I',choices={}}){
@@ -73,7 +101,7 @@ export function transferCredits({state,items,stats,coverage,rules,targets,progra
      d.reason='변경 전 소속·이수구분 확인';continue
    }
    if(!owner){
-     if(!prior.every(n=>coverage.terms[key]?.loaded.some(id=>units[id]?.replace(/트랙$/,'')===n))){
+     if(!prior.filter(Boolean).every(n=>coverage.terms[key]?.loaded.some(id=>units[id]?.replace(/트랙$/,'')===n))){
        d.reason='변경 전 전공 편성표 미확보';continue
      }
      d.previous='일선'
