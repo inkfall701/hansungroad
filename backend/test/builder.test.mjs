@@ -33,7 +33,7 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
    const start=js.indexOf(';(()=>{\nconst family69=')
    assert.ok(start>0)
    js=js.slice(start,js.indexOf('// Weekly schedule stays',start))
-    .replace('workspaceViews.builder=render87','globalThis.editor=()=>view;globalThis.actions={board87,select87,activateTerm113,filterTracks111,shortChange105,draftPreview105,savedImpact104,remainingNeeds104,select91,results87,availableCourses99,opportunities87,html87,selectStrategy93,undoPreview93,editDraft91,edited91,routes91,guidance89,pathAction89,trackList89,careers89,generate87,store87,add87,remove87};workspaceViews.builder=render87')
+    .replace('workspaceViews.builder=render87','globalThis.editor=()=>view;globalThis.actions={showPreview116,board87,select87,activateTerm113,filterTracks111,shortChange105,draftPreview105,savedImpact104,remainingNeeds104,select91,results87,availableCourses99,opportunities87,html87,selectStrategy93,undoPreview93,editDraft91,edited91,routes91,guidance89,pathAction89,trackList89,careers89,generate87,store87,add87,remove87};workspaceViews.builder=render87')
   }
   runInNewContext(js,ctx,{filename:src})
   if(src.endsWith('home.js'))break
@@ -177,18 +177,36 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
   assert.equal(html.split('<h2>졸업요건 미리보기</h2>').length,2)
   assert.match(html,/예상 졸업 시기[^]*예상 총학점[^]*비교과 포인트[^]*세부 졸업심사 확인/)
   assert.match(html,/class="totals113"[^]*?data-estimate110=/)
-  assert.match(html,/<details class="review105"\s*>[^]*<p class="points102">[^]*실제 졸업/)
-  if(html.includes('class="remaining104"'))assert.match(html,/<details class="needs113"\s*>\s*<summary>남은 교과 요건[^]*class="remaining104"/)
-  if(html.includes('class="warning108"'))assert.match(html,/<details class="notice113"\s*>[^]*트랙 신청 조건 확인/)
+  const [summary,drawer]=html.split('<dialog class="drawer116"')
+  assert.ok(drawer)
+  assert.doesNotMatch(summary,/class="(remaining104|detail89|review105|needs113|notice113)"/)
+  assert.match(summary,/aria-haspopup="dialog" aria-controls="auditDrawer116"/)
+  assert.match(drawer,/data-body116="review" hidden[^]*실제 졸업/)
+  assert.doesNotMatch(drawer,/현재 평점|예상 총학점|비교과 [0-9]+P 부족|class="deltas104"/)
+  if(drawer.includes('class="remaining104"'))assert.match(summary,/data-panel116="needs"[^]*남은 교과 요건/)
+  if(drawer.includes('class="warning108"'))assert.match(summary,/data-panel116="notice"[^]*트랙 신청 조건 확인/)
   assert.equal(html.includes('트랙 변경에 따른 학점 인정 변화'),changed)
   if(changed)assert.match(html,/비교과 포인트[^]*트랙 변경에 따른 학점 인정 변화[^]*남은 교과 요건[^]*세부 졸업심사 확인/)
  }
  verifyPreview(fields.maker87.outerHTML,true)
- const expanded113=actions.draftPreview105({...v,reviewOpen:true,needsOpen:true,changesOpen:true})
- assert.match(expanded113,/<details class="needs113" open>/)
- assert.match(expanded113,/<details class="review105" open>/)
- assert.match(expanded113,/saved-impact104" open>/)
- assert.match(fields.maker87.outerHTML,/일반선택 전환/)
+ const preview116=actions.draftPreview105(v)
+ assert.match(preview116,/data-body116="impact" hidden[^]*data-make="impactCourse"[^]*전기 → 일선/)
+ assert.doesNotMatch(preview116,/일반선택 전환|<details class="impact103|<details class="needs113"/)
+ assert.equal(preview116.match(/현재 평점/g)?.length,1)
+ const panels116=['impact','needs','review'].map(key=>({dataset:{body116:key},getAttribute:()=>key}))
+ const switches116=panels116.map(el=>({dataset:{switch116:el.dataset.body116},setAttribute(k,x){this[k]=x}}))
+ const title116={},scroll116={scrollTop:36}
+ const drawer116={dataset:{},querySelectorAll:s=>s.includes('body116')?panels116:switches116,
+  querySelector:s=>s==='h3'?title116:scroll116,showModal(){assert.ok(!this.open);this.open=true}}
+ for(const key of ['impact','needs','review']){
+  scroll116.scrollTop=91
+  actions.showPreview116(drawer116,key)
+  assert.ok(drawer116.open)
+  assert.deepEqual(panels116.filter(p=>!p.hidden).map(p=>p.dataset.body116),[key])
+  assert.deepEqual(switches116.filter(b=>b['aria-pressed']==='true').map(b=>b.dataset.switch116),[key])
+  assert.equal(title116.textContent,key)
+  assert.equal(scroll116.scrollTop,0)
+ }
  const compared=actions.editDraft91({...state.plans[0],tracks:['빅데이터','기업경영'],roadmap98:true})
  assert.deepEqual([...compared.impact.before],[...v.impact.before])
  // The saved view must use the selected plan even if a different builder draft exists.
@@ -318,8 +336,8 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
  assert.ok(v.engine.reason(run('catalog')[first.code],first.term,v.rows,v.s))
  const manual=v.engine.planOf(v.rows,v.s)
  assert.ok(validState({...state,plans:[...state.plans,manual],active:manual.id}))
- const previewFacts=html=>[html.match(/<div class="metrics89">[^]*?(?=<div class="remaining104")/)?.[0],
-  html.match(/<div class="remaining104">[^]*?(?=<p class="points102">)/)?.[0]].map(s=>s?.trim())
+ const previewFacts=html=>[html.match(/<div class="metrics89">[^]*?(?=<div class="preview-links116")/)?.[0],
+  html.match(/<div class="remaining104">[^]*?(?=<section id="audit116-review")/)?.[0]].map(s=>s?.trim())
  assert.equal(actions.savedImpact104(manual),'')
  const savedManual=actions.draftPreview105(actions.editDraft91(manual))
  verifyPreview(savedManual,false)
@@ -371,7 +389,7 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
  const needs=actions.remainingNeeds104(degreeGaps89(pendingGaps,groupedRules,pair),pair,groupedRules)
  const groups=[...needs.matchAll(/data-group104="([^"]+)">([^]*?)<\/section>/g)]
  assert.deepEqual(groups.map(m=>m[1]),['track1','track2','general','shared'])
- assert.match(needs,/총학점 60학점 부족/)
+ assert.equal((needs.match(/60학점/g)||[]).length,1)
  assert.match(groups[0][2],/1트랙[^]*빅데이터[^]*28학점 부족[^]*전필[^]*9학점 부족[^]*V022 전공과목/)
  assert.match(groups[1][2],/2트랙[^]*웹공학[^]*15학점 부족[^]*전필[^]*3학점 부족[^]*V024 전공과목/)
  assert.match(groups[2][2],/교양 전체[^]*교필[^]*선필교[^]*2개 부족[^]*영어 독해·작문/)
@@ -431,7 +449,8 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
  assert.match(gap110,/총학점 57학점 부족[^]*최소 66학점[^]*39 \+ 24 \+ 3 = 66학점/)
  assert.match(gap110,/전공·교양 외 30학점[^]*21학점[^]*초과한 9학점/)
  assert.match(gap110,/전선<[^]*?21학점 부족[^]*?전선<[^]*?6학점 부족/)
- assert.match(gap110,/그 외 교양[^]*?3학점/)
+ assert.match(gap110,/교양 전체[^]*?3학점/)
+ assert.doesNotMatch(gap110,/그 외 교양/)
  const full={...sample,total:130,credit:[39,39],req:[15,15],general:31}
  assert.match(gapView(full),/최소 6학점/)
  assert.match(gapView({...full,sharedBasic:true}),/최소 3학점/)
@@ -762,7 +781,7 @@ for(let i of [1,2]){
  assert.ok(checkMixed.audit.issues.some(x=>x.id==='wrong-term'&&x.type==='offering'))
  const mixedPreview=actions.draftPreview105(actions.editDraft91(mixed))
  assert.equal(previewTotal105(mixedPreview),checkMixed.expected)
- assert.match(mixedPreview,/교양 3 \/ /)
+ assert.match(mixedPreview,/교양 <b>3학점<\/b>/)
  assert.match(mixedPreview,/개설 미확정 1과목 · 3학점 포함/)
  const bucket110=run('requirementModel')(mixed).detail12.unconfirmed
  assert.equal(bucket110.track1.count+bucket110.track2.count,0)
@@ -962,7 +981,7 @@ for(let i of [1,2]){
  assert.equal(virtual.step,3)
  virtual.mode='ai'
  const ui=actions.html87(virtual)
- assert.match(ui,/졸업요건 미리보기[^]*가상 진로 계획[^]*전과 선발[^]*컴퓨터프로그래밍 B0 이상[^]*예상 총학점/)
+ assert.match(ui,/졸업요건 미리보기[^]*예상 총학점[^]*트랙 신청 조건 확인[^]*가상 진로 계획[^]*전과 선발[^]*컴퓨터프로그래밍 B0 이상/)
  assert.doesNotMatch(ui,/data-make="generate" disabled/)
  await actions.generate87(virtual)
  assert.ok(virtual.rows.some(x=>x.auto&&x.track==='시각디자인'),virtual.notice)
