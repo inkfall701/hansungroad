@@ -63,6 +63,11 @@
 .maker87 .records87 .term87{display:flex;justify-content:space-between}
 .records87 .tile87{color:#2d4e70;background:#eaf0f6}
 .records87 .tile87 .course93{color:inherit}
+.records87 .season114{margin-top:8px;border-top:1px solid var(--line87);padding-top:5px}
+.records87 .season114>summary{padding:6px 4px;border-radius:6px;color:var(--nav87);font-size:12.5px}
+.records87 .season114>summary span{margin-left:4px;font-size:12px;white-space:nowrap;color:var(--blue87)}
+.records87 .season114>summary:hover{background:#eaf0f6}
+.records87 .season114>summary:focus-visible{outline:2px solid var(--blue87)}
 .slot87>small{padding:0 6px 4px}
 .maker87 .slot87 .term87{font-size:14px;padding:6px}
 .maker87 .term87 b{font-size:13px}
