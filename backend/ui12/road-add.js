@@ -67,18 +67,17 @@ function levelText93(level,year,code,t,registration){
 }
 function courseGroups99(v){
  const core=rules12(v.engine.blank).core98
- return [['',core?'전공·교필·핵심역량':'전공·교필·선필교'],
+ return [['','전체'],
   ...v.engine.blank.tracks.filter(Boolean).map(k=>[k,k]),
   ...(core?[['core','핵심역량']]:[]),['교필','교필 · 교양필수'],['선필교','선필교 · 선택필수교양'],
-  ['일교','일교 · 일반교양'],['일선','일선 · 일반선택'],['all','전체 과목']]
+  ['일교','일교 · 일반교양'],['일선','일선 · 일반선택']]
 }
 function inGroup99(r,group,core){
- if(group==='all')return true
- if(r.track)return !group||r.track===group
+ if(!group||group==='all')return true
+ if(r.track)return r.track===group
  const category=({일반교양:'일교',교양:'일교',일반선택:'일선'})[r.category]||r.category
  if(group==='core')return core?.includes(r.code)
- if(group)return category===group
- return category==='교필'||(core?core.includes(r.code):category==='선필교')
+ return category===group
 }
 // Filter once per draft/term, before search and pagination. Recheck on add.
 function availableCourses99(v){
@@ -100,13 +99,23 @@ function courseResults100(v){
  for(const row of v.pool){
   const assignment=track&&row.assignments?.find(a=>a.track===category)
   const r=assignment?{...row,...assignment}:row
-  if(inGroup99(r,category,core)&&[r.name,r.code,r.category].some(a=>a?.toLowerCase().includes(key)))matches.push(r)
+  if(!inGroup99(r,category,core))continue
+  const focus=v.liberalFilter118
+  if(focus){
+   if(category==='선필교'&&focus.key&&r.area!==focus.key)continue
+   if(category==='core'&&r.code!==focus.key)continue
+   if(category==='교필'){
+    const group=basicGroup118(record12(r.code)||r,state.profile.entry)
+    if(!group||focus.key&&group!==focus.key)continue
+   }
+  }
+  if([r.name,r.code,r.category,r.area].some(a=>a?.toLowerCase().includes(key)))matches.push(r)
  }
  return matches
 }
 function emptyCourses100(v){
- if(v.pool.length)return v.query.trim()||v.category?'일치하는 결과가 없어요. 검색어나 필터를 바꿔 보세요.':
-  '전공과 필수 교양 중 담을 수 있는 과목이 없어요. 일교·일선은 과목 구분에서 선택해 주세요.'
+ if(v.liberalFilter118&&!v.query.trim()&&v.pool.length)return '이 학기에 담을 수 있는 해당 과목이 없어요. 다른 학기를 확인하세요.'
+ if(v.pool.length)return '일치하는 결과가 없어요. 검색어나 필터를 바꿔 보세요.'
  const used=v.engine.load(v.term,v.rows)
  return used.credits>=termLimitHEXA(v.term)||v.term%1&&used.count>=2?
   '이 학기의 수강 한도에 도달했어요.':'이 학년과 학기에 더 담을 수 있는 과목이 없어요.'
@@ -203,7 +212,7 @@ addResults=function(){
   const grade=yearOf(studyAt(x.v.engine.blank,t))
   const required=new Set(basisAvailable(x.p)?x.p.tracks.flatMap(k=>trackRules[k]?.required||[]):[])
   x.root.innerHTML=rows.map(r=>{
-   const info=[r.code,r.track,r.category,r.cr+'학점',levelText93(r.level,grade,r.code,t,r.registration),required.has(r.code)?'필수요건':'']
+   const info=[r.code,r.track,r.category,r.area,r.cr+'학점',levelText93(r.level,grade,r.code,t,r.registration),required.has(r.code)?'필수요건':'']
    return `<label class="batch-row"><input type="checkbox" data-batch-code="${esc(r.code)}"><span><b>${esc(r.name)}</b><small>${esc(info.filter(Boolean).join(' · '))}</small></span></label>`
   }).join('')||'<p class="empty">'+(limit?'이 학기의 수강 한도에 도달했어요.':emptyCourses100(x.v))+'</p>'
   x.root.inert=false
