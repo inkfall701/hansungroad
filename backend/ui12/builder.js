@@ -195,12 +195,21 @@ function selectStrategy93(v,value){
  v.strategy=value
  paint87(v)
 }
-function careerSummary101(s,tracks){
- if(s.kind98!=='split')return '<strong>'+esc(s.goal||'희망 직무 미입력')+'</strong>'
- return [0,1].map(i=>{
+function careerFocus104(s,tracks,missing){
+ const split=s.kind98==='split'
+ const detail=(area,goal)=>`<dl class="role104">
+  <div><dt>관심 분야</dt><dd>${esc(title89(area)||'관심 분야 미선택')}</dd></div>
+  <div><dt>희망 직무</dt><dd>${esc(goal||'희망 직무 미입력')}</dd></div></dl>`
+ const rows=split?tracks.map((name,i)=>{
   const {area,goal}=direction98(s,i)
-  return `<div class="career-row101"><span>${i+1}트랙</span><div><b class="track102">${esc(tracks[i]||'트랙 미선택')}</b><span>${esc(title89(area)||'관심 분야 미선택')}</span><strong>${esc(goal||'희망 직무 미입력')}</strong></div></div>`
- }).join('')
+  return `<div class="career-row101"><h3><span>${i+1}트랙</span><b class="track102">${esc(name||'트랙 미선택')}</b></h3>${detail(area,goal)}</div>`
+ }).join(''):detail(s.area,s.goal)
+ return `<div class="focus89 ${split?'split104':'single104'}">
+  <div class="line89"><b>${split?'트랙별 희망 직무':'나의 진로 설정'}</b>
+   <button type="button" data-make="changePath">${missing?'진로 설정':options98().dept?'진로 변경':'진로·트랙 변경'}</button></div>
+  <div class="directions104">${rows}</div>
+  <small>${split?'선택한 두 트랙을 기준으로 과목과 졸업요건을 계산해요.':'과목·졸업 기준 · '+esc(basis98(tracks))}</small>
+ </div>`
 }
 function controls(v){
  const {s,engine,mode}=v
@@ -215,9 +224,7 @@ function controls(v){
   ${strategy93(v)}
   <label for="name87">로드맵 이름</label>
   <input id="name87" maxlength="48" value="${esc(s.name)}" placeholder="로드맵 이름">
-  <div class="focus89"><div class="line89"><b>${s.kind98==='split'?'트랙별 희망 직무':esc(title89(s.area)||'관심 분야 미선택')}</b><button type="button" data-make="changePath">${missing?'진로 설정':options98().dept?'진로 변경':'진로·트랙 변경'}</button></div>
-   ${careerSummary101(s,engine.blank.tracks)}
-   <small>${s.kind98==='split'?'선택한 두 트랙을 기준으로 과목과 졸업요건을 계산해요.':'과목·졸업 기준 · '+esc(basis98(engine.blank.tracks))}</small></div>
+  ${s.kind98==='split'?'':careerFocus104(s,engine.blank.tracks,missing)}
   ${v.preview?`<div class="preview93"><b>${v.preview.strategy==='rebuild'?'전체 다시 짜기':'부족한 부분만 채우기'} 미리보기</b>
    <button type="button" data-make="undoPreview">추천 전으로 되돌리기</button></div>`:''}
   ${ai&&missing?`<small role="status">${esc(missing)} 기존 일정은 유지돼요.</small>
@@ -311,14 +318,40 @@ function impactPanel103(v,impact){
    <div><span>${esc(impactLabel103(d,true))}</span> → <b>${esc(impactLabel103(d))}</b><small>${esc(d.reason)}</small></div>
    <span class="flag103 ${d.review||d.after==='일선'||d.before==='전필'&&d.after!=='전필'?'warn103':''}">${changeType103(d)}</span></li>`
  }).join('')
+ const table=`<table><thead><tr><th scope="col">구분</th><th scope="col">내 정보</th><th scope="col">이 로드맵</th><th scope="col">증감</th></tr></thead>
+   <tbody>${prior.map((name,i)=>name||selected[i]?row((i+1)+'트랙',before[i]||0,after[i]||0,name||'미선택',selected[i]||'미선택'):'').join('')}
+    ${row('일반선택',electives[0],electives[1])}${row('총 취득',earned,earned)}</tbody></table>`
+ const note=`<small>${pending?'확인 필요 '+pending+'학점은 총 취득학점에만 포함했어요. ':''}${unknown?'자료 미확인 '+unknown+'건은 집계에서 제외했어요. ':''}수강 당시 편성 기준의 예상 결과예요. 내 정보와 실제 이수 기록은 그대로 유지돼요.</small>`
+ if(v.savedPlan){
+  const delta=(title,a,b)=>{
+   const n=b-a
+   return `<span>${title} <b class="${n>0?'gain103':n<0?'drop103':''}">${n>0?'+':''}${n}학점</b></span>`
+  }
+  const deltas=prior.map((name,i)=>name||selected[i]?delta((i+1)+'트랙',before[i]||0,after[i]||0):'').join('')
+  return `<div class="maker87 saved-wrap104"><details class="impact103 saved-impact104" data-plan104="${esc(v.savedPlan)}" ${v.changesOpen?'open':''}>
+   <summary><span class="impact-title104">학점 인정 변화</span><span class="flag103" role="status">${badge||'인정 변경 없음'}</span>
+    <span class="deltas104">${deltas}${delta('일반선택',...electives)}${pending?'<span class="pending104">확인 필요 '+pending+'학점</span>':''}${unknown?'<span class="pending104">자료 미확인 '+unknown+'건</span>':''}</span>
+    <span class="expand104">상세 내역</span></summary>
+   ${table}
+   ${courses?'<h3>과목별 변경 내역 '+list.length+'개</h3><ul>'+courses+'</ul>':''}
+   ${note}
+  </details></div>`
+ }
  return `<section class="impact103" aria-label="이수 과목 학점 인정 변화">
   <div class="line87"><h2>이수 과목 학점 인정 변화</h2><span role="status">${badge||'인정 변경 없음'}</span></div>
-  <table><thead><tr><th scope="col">구분</th><th scope="col">내 정보</th><th scope="col">이 로드맵</th><th scope="col">증감</th></tr></thead>
-   <tbody>${prior.map((name,i)=>name||selected[i]?row((i+1)+'트랙',before[i]||0,after[i]||0,name||'미선택',selected[i]||'미선택'):'').join('')}
-    ${row('일반선택',electives[0],electives[1])}${row('총 취득',earned,earned)}</tbody></table>
+  ${table}
   ${courses?`<details ${v.changesOpen?'open':''}><summary>과목별 변경 내역 ${list.length}개</summary><ul>${courses}</ul></details>`:''}
-  <small>${pending?'확인 필요 '+pending+'학점은 총 취득학점에만 포함했어요. ':''}${unknown?'자료 미확인 '+unknown+'건은 집계에서 제외했어요. ':''}수강 당시 편성 기준의 예상 결과예요. 내 정보와 실제 이수 기록은 그대로 유지돼요.</small>
+  ${note}
  </section>`
+}
+// A saved plan can predate roadmap98. Keep the comparison local to this view.
+function savedImpact104(p){
+ const {track1,track2}=state.profile
+ if(!track1||!p.tracks[0]||track1===p.tracks[0]&&(track2||'')===(p.tracks[1]||''))return ''
+ const stats=confirmed121({...p,roadmap98:true})
+ const last=document.querySelector('.saved-impact104')
+ const changesOpen=last?.dataset.plan104===p.id&&last.open
+ return impactPanel103({savedPlan:p.id,changesOpen},stats?.roadmapChange)
 }
 function impactCourse103(v,index){
  const h=state.history[index]
@@ -392,13 +425,34 @@ function summary87(v){
  <small>${pending?'개설 미확정 등 보류 '+pending+'학점은 예상 학점에서 제외했어요. ':''}세부 졸업심사는 졸업요건 종합분석에서 확인하세요.</small>
  </section>`
 }
+function remainingNeeds104(d,tracks,r){
+ if(!d.lines.length&&!d.specific.length)return ''
+ const groups={track1:[],track2:[],general:[],shared:[]}
+ const line=(title,gap)=>`<li><span>${esc(title)}</span><b>${esc(gap)}</b></li>`
+ for(const x of d.lines){
+  if(x.group==='total')continue
+  groups[x.group].push(line(x.short||x.name,x.count+x.unit+' 부족'))
+ }
+ for(const x of d.specific){
+  const slot=x.track?tracks.indexOf(x.track):-1
+  const group=slot>=0?'track'+(slot+1):x.sharedCapstone?'shared':'general'
+  groups[group].push(line(slot>=0?x.short||x.name:x.name,'미배치'))
+ }
+ const card=(key,title,subtitle='')=>groups[key].length?
+  `<section class="need104" data-group104="${key}"><h4>${esc(title)}${subtitle?'<span>'+esc(subtitle)+'</span>':''}</h4>
+   <ul class="needs102">${groups[key].join('')}</ul></section>`:''
+ const first=r.program==='학과제'?'소속 학과':r.program?'단일전공':'1트랙'
+ return `<div class="remaining104"><div class="line87"><h3>남은 교과 요건</h3>
+  ${d.total?'<b>총학점 '+d.total+'학점 부족</b>':''}</div>
+  <div class="groups104">${card('track1',first,tracks[0])}${card('track2','2트랙',tracks[1])}${card('general','교양')}</div>
+  ${card('shared','공통 전공 요건','두 트랙에서 한 번만 충족')}</div>`
+}
 function report89(v){
  if(!v.reviewed&&!v.rows.length)return ''
  const d=v.engine.inspect(v.rows,v.s),s=d.stats,r=rules12(v.engine.blank)
  if(!d.known)return '<section class="box87 check89"><h2>졸업요건 확인 대기</h2><p>이 입학 연도의 졸업 기준이 미등록이라 학점 충족 여부는 보류했어요.</p></section>'
  const gpa=s.gpa===null?'평점 확인 필요':Number(s.gpa)<r.minGpa?'현재 평점 '+s.gpa+' · '+r.minGpa+' 이상 필요':'현재 평점 '+s.gpa+' / 기준 '+r.minGpa
  const term=s.month?s.month.slice(0,4)+'년 '+Number(s.month.slice(-2))+'월':'졸업 시기 확인 필요'
- const needs=[...d.specific.map(x=>[x.name,'미배치']),...d.lines.map(x=>[x.name,x.count+x.unit+' 부족'])]
  const pending=v.rows.filter(x=>x.cr&&(x.registration?.blocked||x.registration?.condition))
  const uncertain=v.rows.filter(x=>x.cr&&!x.confirmed).length
  const progress=(label,value,min,unit)=>{
@@ -433,7 +487,7 @@ function report89(v){
    ${progress('예상 총학점',s.total,r.minTotalCredits,'학점')}
    ${progress('비교과 포인트',s.points,r.minPoints,'P')}
   </div>
-  ${needs.length?'<h3>남은 교과 요건</h3><ul class="needs102">'+needs.map(([label,gap])=>'<li><span>'+esc(label)+'</span><b>'+esc(gap)+'</b></li>').join('')+'</ul>':''}
+  ${remainingNeeds104(d,v.engine.blank.tracks,r)}
   <p class="points102"><b>${d.points?'비교과 '+d.points+'P 부족':'비교과 계획 충족'}</b> ${points}</p>
   ${issues.length?'<ul class="issues102">'+issues.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':''}
   <details><summary>이수구분별 학점과 트랙별 심사 확인</summary>
@@ -449,7 +503,8 @@ function html87(v){
  const bar=existing91().length?'<div class="bar91"><b>'+esc(v.editing?'수정 중 · '+v.p.name:'새 로드맵')+'</b><button type="button" class="btn sm" data-start91="back">다시 선택</button></div>':''
  if(v.step<3||!v.ready)return pathScreen89(v).replace('id="maker87">','id="maker87">'+bar)
  return `<div class="maker87" id="maker87">
-  ${bar}<div class="top87">${controls(v)}${find87(v)}</div>
+  ${bar}${v.s.kind98==='split'?careerFocus104(v.s,v.engine.blank.tracks,careerIssue92(v.s)):''}
+  <div class="top87">${controls(v)}${find87(v)}</div>
   <div id="note87" role="status">${esc(v.notice)}</div>
   ${impactPanel103(v,v.impact)}${report89(v)}${opportunities87(v)}${board87(v)}${summary87(v)}
  </div>`
@@ -733,14 +788,28 @@ document.addEventListener('keydown',e=>{
 })
 workspaceViews.builder=render87
 render87.reset91=()=>{view=null}
-const buildRoad87=workspaceViews.road
-workspaceViews.road=()=>{
- const html=buildRoad87()
- if(!state.setupDone)return html
- const d=part(html)
- d.querySelector('.heading .row')?.insertAdjacentHTML('afterbegin',go('로드맵 만들기·수정','builder','sm'))
- return d.innerHTML
+for(const id of ['road','all']){
+ const build=workspaceViews[id]
+ workspaceViews[id]=()=>{
+  const html=build()
+  if(!state.setupDone)return html
+  const d=part(html)
+  if(id==='road')d.querySelector('.heading .row')?.insertAdjacentHTML('afterbegin',go('로드맵 만들기·수정','builder','sm'))
+  const context=d.querySelector('.road-context, .context-strip')||d.querySelector('.tabs11')
+  context?.insertAdjacentHTML('afterend',savedImpact104(plan()))
+  return d.innerHTML
+ }
 }
+document.addEventListener('click',e=>{
+ if(page!=='road'&&page!=='all')return
+ const b=e.target.closest('.saved-impact104 [data-make="impactCourse"]')
+ if(!b)return
+ const p=plan()
+ if(b.closest('.saved-impact104').dataset.plan104!==p.id)return
+ const h=state.history[Number(b.dataset.value)]
+ if(h?.status==='done'&&h.grade!=='F'&&catalog[h.code]?.cr)
+  openCourse58(h,{track:h.assignedTrack,actions:'',draft:{...p,roadmap98:true}})
+})
 document.addEventListener('input',e=>{
  const v=view
  if(page!=='builder'||!v||v.busy)return

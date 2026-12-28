@@ -25,16 +25,16 @@ export function evidence89(course,calendar,track,latest){
 export function degreeGaps89(stats,rules,tracks){
  const gap=(min,have)=>min>0?Math.max(0,min-(have||0)):0
  const lines=[],specific=[],areas=new Set(stats.areas||[])
- function add(name,count,unit='학점'){
-  if(count>0)lines.push({name,count,unit})
+ function add(name,count,unit='학점',group='general',short=name){
+  if(count>0)lines.push({name,count,unit,group,short})
   return count
  }
- const total=add('총학점',gap(rules.minTotalCredits,stats.total))
- const general=add('교양',gap(rules.minGeneralCredits,stats.general))
+ const total=add('총학점',gap(rules.minTotalCredits,stats.total),'학점','total')
+ const general=add('교양',gap(rules.minGeneralCredits,stats.general),'학점','general','교양 전체')
  const basic=add('교필',gap(rules.minBasic,stats.basic))
  const dist=add(rules.core98?'미래플러스대학 핵심역량':'선필교',gap(rules.distribution,stats.distribution))
  const breadth=add('선필교 영역',gap(rules.minAreas,areas.size),'개')
- const shared=stats.sharedBasic?add('공통 전기',gap(rules.majorBasic,Math.max(...stats.foundation))):0
+ const shared=stats.sharedBasic?add('공통 전기',gap(rules.majorBasic,Math.max(...stats.foundation)),'학점','shared'):0
  for(const {code,label} of stats.missingCourses||[]){
   specific.push({name:label,codes:[code]})
  }
@@ -48,15 +48,16 @@ export function degreeGaps89(stats,rules,tracks){
    if(/^V02[1-4]$/.test(review.unit)&&review.capstoneCode&&opt.codes.includes(review.capstoneCode)){
     const pair=specific.find(x=>x.sharedCapstone)
     if(pair){pair.codes.push(...opt.codes);pair.track=null;pair.name='컴퓨터공학부 캡스톤 1과목';continue}
-    specific.push({name:label+' 캡스톤',codes:[...opt.codes],sharedCapstone:true,track})
-   }else specific.push({name:label+' '+opt.label,codes:opt.codes,track})
+    specific.push({name:label+' 캡스톤',short:'캡스톤',codes:[...opt.codes],sharedCapstone:true,track})
+   }else specific.push({name:label+' '+opt.label,short:opt.label,codes:opt.codes,track})
   }
   for(const code of rules.tracks?.[track]?.required||[]){
-   if(!stats.recognized?.some(x=>x[0]===code)&&!specific.some(x=>x.codes.includes(code)))specific.push({name:label+' '+code,codes:[code],track})
+   if(!stats.recognized?.some(x=>x[0]===code)&&!specific.some(x=>x.codes.includes(code)))specific.push({name:label+' '+code,short:code,codes:[code],track})
   }
-  return {total:add(label,gap(rules.tracks?.[track]?.minCredits||rules.trackMin,stats.credit?.[i])),
-   required:add(label+' 전필',gap(rules.majorRequired,stats.req?.[i])),
-   foundation:stats.sharedBasic?shared:add(label+' 전기',gap(rules.majorBasic,stats.foundation?.[i]))}
+  const major=(short,count)=>add(short==='전공 전체'?label:label+' '+short,count,'학점','track'+(i+1),short)
+  return {total:major('전공 전체',gap(rules.tracks?.[track]?.minCredits||rules.trackMin,stats.credit?.[i])),
+   required:major('전필',gap(rules.majorRequired,stats.req?.[i])),
+   foundation:stats.sharedBasic?shared:major('전기',gap(rules.majorBasic,stats.foundation?.[i]))}
  })
  const points=gap(rules.minPoints,stats.points)
  const core=basic+dist+breadth+shared+majors.reduce((a,x)=>a+x.required+(stats.sharedBasic?0:x.foundation),0)
