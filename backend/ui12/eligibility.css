@@ -36,3 +36,18 @@
 .fork91 .btn{margin-top:auto}
 .bar91{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px;margin-bottom:12px;color:#284563}
 @media(max-width:720px){.fork91{grid-template-columns:1fr}.fork91>div{padding:16px}.fork91 .btn{width:100%}}
+
+/* Eligibility notices stay visually distinct from the blue selection state. */
+.badge108{display:inline-flex;align-items:center;gap:3px;border-radius:6px;padding:3px 8px;font-size:12px;font-weight:650;line-height:1.45;background:#ffeadc;color:#993904}
+.badge108.condition{background:#fff2c1;color:#775100}
+.badge108::before{content:"";width:6px;height:6px;border-radius:50%;background:#e35d19;margin-right:3px}
+.badge108.condition::before{background:#d79b00}
+.words89 .badge108{margin-top:8px}
+.maker87 .dept108{margin:0 0 15px}
+.warning108{margin:12px 0;padding:12px 15px;border:1px solid #f0d7b5;border-radius:11px;background:#fffaf2;color:#714829;font-size:13px;line-height:1.65;word-break:keep-all;overflow-wrap:anywhere}
+.warning108>strong{margin-right:6px;color:#8e430c;font-size:14px}
+.warning108 ul{display:grid;gap:7px;margin:8px 0 0;padding:0;list-style:none}
+.warning108 li{display:flex;align-items:baseline;gap:4px 9px;flex-wrap:wrap}
+.warning108 li b{font-size:13px;color:#60432a}
+.warning108 li>span:last-child{flex:1 1 240px}
+@media(max-width:650px){.warning108 li>span:last-child{flex-basis:100%}.warning108>strong{display:block}}

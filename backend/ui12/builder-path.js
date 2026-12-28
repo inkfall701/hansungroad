@@ -197,20 +197,14 @@ function routes91(slot=0){
   const options=related(area,job)
   if(options.some(t=>!why(t)))return ''
   const first=options.find(t=>denied.has(t)&&!Object.hasOwn(policy.retired,t))||options[0]
-  return first+' 등 관련 전공을 선택할 수 없어요. '+why(first)
+  return first+' 등 연계 트랙은 현재 신청 조건을 충족하지 않아요. '+why(first)
  }
  const area=k=>{
   const jobs=careers89[k]||[]
   if(jobs.some(job=>!role(k,job)))return ''
-  return jobs.length?'신청할 수 있는 연계 트랙이 없어요. '+role(k,jobs[0]):'관심 분야를 다시 선택하세요.'
+  return jobs.length?role(k,jobs[0]):'관심 분야를 다시 선택하세요.'
  }
  return {list,why,area,role,extra,related,guide:name=>guidance89(name,state.profile,policy,gates)}
-}
-function routeError91(s,slot=0){
- const route=routes91(slot),problem=route.area(s.area)
- if(problem)return problem
- const job=careers89[s.area].find(x=>x[0]===s.goal)
- return (job&&route.role(s.area,job))||''
 }
 function trackList89(s,slot=0){
  const [,skills,match,order]=role89(s)
@@ -236,7 +230,7 @@ function trackList89(s,slot=0){
  if(useful.length&&!top.some(t=>!route.why(t.name)))top[2]=useful[0]
  return top
 }
-// Use the same slot checks as interest(). Guidance must not enable a blocked choice.
+// The regular eligibility label still describes actual applications.
 // 2027-1 selection notice, https://www.hansung.ac.kr/bbs/hansung/2127/225681/artclView.do
 function guidance89(name,profile,policy=admissions83(Number(profile.entry)),gates=policy?.eligibility(profile)){
  const unit=policy?.get(profile.conditions?.transfer)||gates?.r
@@ -274,7 +268,7 @@ function basis98(tracks){
 function path98(tracks,settings={}){
  const {dept,fixed,optional}=options98()
  const [a,b]=tracks
- const mode=dept?'department':optional&&a&&!b?'single':settings.kind98==='split'?'split':'same'
+ const mode=dept&&!b?'department':optional&&a&&!b?'single':settings.kind98==='split'?'split':'same'
  return {kind98:mode,tracks:[a||fixed,b||''],area:settings.area||'',goal:settings.goal||'',
   area2:settings.area2||'',goal2:settings.goal2||''}
 }
@@ -287,15 +281,36 @@ function slot98(s,i){
 function choiceError98(s){
  const {g,dept,optional}=options98()
  if(!g)return '입학 연도와 소속을 확인하세요.'
- if(dept&&s.kind98!=='department'||!dept&&s.kind98==='department'||s.kind98==='single'&&!optional)return '소속에 맞는 이수 방식을 선택하세요.'
+ if(s.kind98==='department'&&(!dept||s.tracks[0]!==dept)||s.kind98==='single'&&!optional)return '소속에 맞는 이수 방식을 선택하세요.'
  if(s.kind98==='split'&&s.area===s.area2)return '2트랙은 1트랙과 다른 분야를 선택하세요.'
  if(['same','split'].includes(s.kind98)&&!s.tracks[1])return '2트랙을 선택하세요.'
- if((dept||s.kind98==='single')&&s.tracks[1])return '단일전공은 전공 하나만 선택하세요.'
+ if(['department','single'].includes(s.kind98)&&s.tracks[1])return '단일전공은 전공 하나만 선택하세요.'
  if(!s.tracks[0])return '1트랙을 선택하세요.'
- return g.planPair(s.tracks)
+ return g.projectionError(s.tracks)
+}
+// Academic restrictions explain the difference between a career plan and an application.
+function advice108(note,related=false){
+ if(!note)return {}
+ const condition=/B0|별도 선발|창의융합전공설계/.test(note)
+ return {note,level:condition?'condition':'restricted',
+  label:related?'연계 트랙 주의':condition?'추가 조건 필요':'현재 신청 제한'}
+}
+function trackWarning108(tracks){
+ const gates=gates91()
+ if(!gates)return ''
+ const items=tracks.map((name,i)=>{
+  if(!name)return ''
+  const {note,label,level}=advice108(gates.planSlot(name,i+1))
+  if(!note)return ''
+  const slot=tracks[1]?(i+1)+'트랙':'단일전공'
+  return '<li><b>'+esc(slot+' · '+name)+'</b><span class="badge108 '+level+'">'+label+'</span><span>'+esc(note)+'</span></li>'
+ }).join('')
+ if(!items)return ''
+ return '<aside class="warning108" aria-label="트랙 신청 주의"><strong>가상 진로 계획</strong> 선택한 트랙으로 설계할 수 있어요. 실제 신청 전에는 아래 조건을 확인하세요.<ul>'+items+'</ul></aside>'
 }
 function pathScreen89(v){
- const {step,path:s}=v,{g,dept,optional,fixed}=options98()
+ const {step,path:s}=v,{g,dept:department,optional}=options98()
+ const dept=s.kind98==='department'&&department
  const split=s.kind98==='split',single=s.kind98==='single',second=split&&v.side===1
  const target=direction98(s,v.side),route=routes91(slot98(s,v.side))
  const stage=step===-1?0:step===2?3:step+1
@@ -314,12 +329,12 @@ function pathScreen89(v){
  let serial=0
  const card=(action,key,title,caption,icon,on,why='',guide={})=>{
   const id='why91-'+(++serial)
-  const {label,note}=guide
+  const {label,note,level}=guide
   const detail=note&&!why?' aria-describedby="'+id+'"':''
   const marker=note?'<span class="info97" aria-hidden="true">i</span>':''
   const attr=why?'disabled tabindex="-1"':'data-make="'+action+'" data-value="'+esc(key)+'"'
   const button=`<button type="button" class="choice89" ${attr} aria-pressed="${on}"${detail}>
-   ${icon?'<span class="glyph89">'+icon89(icon)+'</span>':''}<span class="words89"><strong>${esc(title)}</strong><small>${esc(caption)}</small>${why?'<span class="limit91">선택 제한</span>':label?'<span class="guide89">'+esc(label)+marker+'</span>':''}</span>
+   ${icon?'<span class="glyph89">'+icon89(icon)+'</span>':''}<span class="words89"><strong>${esc(title)}</strong><small>${esc(caption)}</small>${why?'<span class="limit91">선택 제한</span>':label?'<span class="'+(level?'badge108 '+level:'guide89')+'">'+esc(label)+marker+'</span>':''}</span>
    <span aria-hidden="true" class="arrow89">${action.startsWith('pick')?(on?'✓':'○'):'›'}</span></button>`
   if(!why&&!note)return button
   const wrapper=why?'class="blocked91" tabindex="0" role="group" aria-disabled="true" aria-label="'+esc(title)+' 선택 제한" aria-describedby="'+id+'"':'class="conditional97"'
@@ -333,48 +348,46 @@ function pathScreen89(v){
   content='<div class="modes98">'+choices.map(([k,title,desc,icon])=>card('pathMode',k,title,desc,icon,s.kind98===k)).join('')+'</div>'
  }else if(step===0){
   content='<div class="fields89">'+areas89.map(([k,title])=>card('field',k,title,careers89[k].slice(0,2).map(x=>x[0]).join(' · '),k,target.area===k,
-   second&&k===s.area?'1트랙에서 고른 분야예요. 같은 분야로 설계하려면 이수 방식을 변경하세요.':route.area(k))).join('')+'</div>'
+   second&&k===s.area?'1트랙에서 고른 분야예요. 같은 분야로 설계하려면 이수 방식을 변경하세요.':'',advice108(route.area(k),true))).join('')+'</div>'
  }else if(step===1){
   const jobs=careers89[target.area]
   const other=jobs.some(x=>x[0]===target.goal)?'':target.goal
   const next=dept?(v.editing?'수정 화면으로':'로드맵 만들기'):split&&!second?'2트랙 분야 선택':'추천 트랙 보기'
-  content=`<div class="jobs89">${jobs.map(job=>card('role',job[0],job[0],job[1],target.area,target.goal===job[0],route.role(target.area,job))).join('')}</div>
+  content=`<div class="jobs89">${jobs.map(job=>card('role',job[0],job[0],job[1],target.area,target.goal===job[0],'',advice108(route.role(target.area,job),true))).join('')}</div>
    <div class="other89"><label for="custom89">다른 희망 직무</label><input id="custom89" maxlength="60" value="${esc(other)}" placeholder="목록에 없는 직무를 입력하세요"><button class="btn" type="button" data-make="custom">${next}</button></div>`
  }else{
   const column=i=>{
    const selected=s.tracks[i],partner=s.tracks[1-i],title=single?'단일전공':(i+1)+'트랙'
    const direction=direction98(s,i),action='pick'+(i+1)
-   const why=t=>g.planSlot(t,i+1,partner)
-   const locked=!i&&fixed
-   const top=locked?[{name:fixed}]:[...v.suggested[i]]
-   if(!locked&&top.length&&top.every(x=>why(x.name))){
-    const alternative=route.list.find(t=>!why(t))
-    if(alternative)top[top.length-1]={name:alternative,skills:'선택 가능한 다른 트랙'}
-   }
+   const why=t=>g.planSlot(t,i+1)
+   const top=v.suggested[i]
    const more=route.list.filter(t=>!top.some(x=>x.name===t)).sort((a,b)=>Number(!!why(a))-Number(!!why(b))||a.localeCompare(b,'ko'))
    const tile=x=>{
-    const name=x.name,reason=why(name),mine=[state.profile.track1,state.profile.track2].includes(name)
-    return card(action,name,name+(mine?' · 내 트랙':''),locked?'입학 전공으로 고정돼요.':x.examples?.length?'관련 과목 · '+x.examples.join(', '):x.skills||'', '',selected===name,reason,reason?{}:route.guide(name))
+    const name=x.name,reason=why(name),duplicate=name===partner?'다른 칸에서 고른 트랙이에요. 두 트랙은 서로 달라야 해요.':'',mine=[state.profile.track1,state.profile.track2].includes(name)
+    return card(action,name,name+(mine?' · 내 트랙':''),x.examples?.length?'관련 과목 · '+x.examples.join(', '):x.skills||'', '',selected===name,duplicate,reason?advice108(reason):route.guide(name))
    }
    return `<section class="slot98" aria-label="${title} 선택">
     <div class="head98"><span>${title}</span><strong>${esc(selected||'선택해 주세요')}</strong></div>
     <p>${esc(title89(direction.area)+' · '+direction.goal)}</p>
     <div class="tracks89">${top.map(tile).join('')}</div>
-    ${locked?'':`<details class="more91"><summary>다른 전공·트랙 보기</summary><div class="tracks89">${more.map(name=>tile({name})).join('')}</div></details>`}
+    <details class="more91"><summary>다른 전공·트랙 보기</summary><div class="tracks89">${more.map(name=>tile({name})).join('')}</div></details>
    </section>`
   }
-  const swap=!single&&s.tracks.every(Boolean)&&!g.planPair([...s.tracks].reverse())
+  const swap=!single&&s.tracks.every(Boolean)&&!g.projectionError([...s.tracks].reverse())
   content=`<div class="pair98">${column(0)}${single?'':column(1)}</div>
    <div class="result98" tabindex="-1" role="status">${esc(choiceError98(s)||basis98(s.tracks))}${swap?'<button type="button" class="btn sm" data-make="swap98">1·2트랙 맞바꾸기</button>':''}</div>
+   ${trackWarning108(s.tracks)}
    ${previewImpact103(v)}
-   <small>입학 연도와 소속, 주야 구분, 선발 조건을 적용해요. <a href="https://www.hansung.ac.kr/bbs/hansung/2127/225681/artclView.do" target="_blank" rel="noopener noreferrer">학교 트랙선택 안내 ↗</a></small>
+   <small>실제 신청 조건은 입학 연도, 소속, 주야 구분과 선발 결과에 따라 달라요. <a href="https://www.hansung.ac.kr/bbs/hansung/2127/225681/artclView.do" target="_blank" rel="noopener noreferrer">학교 트랙선택 안내 ↗</a></small>
    ${v.rows.some(r=>r.auto)?'<small>진로를 바꾸면 이전 AI 추천은 지우고 직접 담은 항목은 유지해요.</small>':''}`
  }
  const back=step>(dept?0:-1)
  return `<div class="maker87" id="maker87"><section class="box87 wizard89">
   <ol class="steps89" aria-label="로드맵 만들기 순서">${crumbs}</ol>
   <div class="prompt89">${chain?'<b>'+chain+'</b>':''}<h2 tabindex="-1" id="prompt89">${prompt}</h2><p>${esc(hint)}</p></div>
-  ${step<0?'':'<div class="guide91">회색 항목에 마우스를 올리거나 키보드로 이동하면 제한 사유를 볼 수 있어요. '+(state.profile.admissionPolicy||!state.profile.tracksPending?go('내 정보 확인','settings','sm'):'')+'</div>'}
+  ${step<0?'':'<div class="guide91">신청이 제한된 트랙도 가상으로 설계할 수 있어요. 주의 표시에 마우스를 올리거나 키보드로 이동하면 이유가 보여요. '+(state.profile.admissionPolicy||!state.profile.tracksPending?go('내 정보 확인','settings','sm'):'')+'</div>'}
+  ${department&&step===0&&dept?'<button type="button" class="btn sm dept108" data-make="explore108">다른 트랙으로 가상 설계</button>':''}
+  ${department&&step===-1?'<button type="button" class="btn sm dept108" data-make="department108">소속 학과로 설계</button>':''}
   ${content}
   ${back||v.ready?`<div class="foot89">${back?'<button class="btn" type="button" data-make="back">이전 단계</button>':''}
     ${v.ready?'<button class="btn" type="button" data-make="resume">변경 취소</button>':''}
@@ -382,9 +395,10 @@ function pathScreen89(v){
  </section></div>`
 }
 function pathAction89(v,action,value=''){
- const s=v.path,{g,dept,optional,fixed}=options98()
+ const s=v.path,{g,dept:department,optional}=options98()
+ const dept=s.kind98==='department'&&department
  const split=s.kind98==='split',second=split&&v.side===1
- const route=routes91(slot98(s,v.side)),target=direction98(s,v.side)
+ const target=direction98(s,v.side)
  const apply=()=>{
   if(careerIssue92(s))return
   const changed=v.ready&&['area','goal','area2','goal2','kind98'].some(k=>s[k]!==v.s[k])
@@ -401,8 +415,6 @@ function pathAction89(v,action,value=''){
  }
  const next=goal=>{
   if(!goal||v.step!==1)return
-  const job=careers89[target.area]?.find(x=>x[0]===goal)
-  if(job&&route.role(target.area,job))return
   if(second)s.goal2=goal
   else s.goal=goal
   if(dept){apply();return}
@@ -412,28 +424,34 @@ function pathAction89(v,action,value=''){
  }
  switch(action){
   case 'changePath':
-   v.path=path98(v.engine.blank.tracks,v.s);v.step=dept?0:-1;v.side=0;break
+   v.path=path98(v.engine.blank.tracks,v.s);v.step=v.path.kind98==='department'?0:-1;v.side=0;break
   case 'resume':if(!v.ready)return;v.step=3;break
   case 'back':
    if(v.step===0&&second){v.side=0;v.step=1}
    else if(v.step>(dept?0:-1))v.step--
    break
+  case 'explore108':
+   if(!dept||v.step!==0)return
+   Object.assign(s,{kind98:'same',tracks:['','']})
+   v.step=-1;v.side=0;break
+  case 'department108':
+   if(!department||v.step!==-1)return
+   v.path=path98([department,'']);v.step=0;v.side=0;break
   case 'pathMode':
    if(v.step!==-1||dept||!['same','split',...(optional?['single']:[])].includes(value))return
    s.kind98=value
    if(value!=='split'){s.goal2='';s.area2=''}
    if(value==='single')s.tracks[1]=''
    else if(!s.tracks[1])s.tracks[1]=v.engine.blank.tracks[1]||''
-   if(fixed)s.tracks[0]=fixed
    v.side=0;v.step=0;break
   case 'field':
-   if(v.step!==0||!title89(value)||route.area(value)||second&&s.area===value)return
+   if(v.step!==0||!title89(value)||second&&s.area===value)return
    if(second){
     if(s.area2!==value){s.area2=value;s.goal2=''}
    }else if(s.area!==value){s.area=value;s.goal=''}
    v.step=1;break
   case 'role':
-   if(v.step!==1||!careers89[target.area]?.some(r=>r[0]===value&&!route.role(target.area,r)))return
+   if(v.step!==1||!careers89[target.area]?.some(r=>r[0]===value))return
    next(value);break
   case 'custom':{
    const goal=$('custom89')?.value.trim().slice(0,60)
@@ -442,11 +460,11 @@ function pathAction89(v,action,value=''){
   }
   case 'pick1':case 'pick2':{
    const i=action==='pick1'?0:1
-   if(v.step!==2||!g.list.includes(value)||i&&s.kind98==='single'||g.planSlot(value,i+1,s.tracks[1-i]))return
+   if(v.step!==2||!g.list.includes(value)||i&&s.kind98==='single'||value===s.tracks[1-i])return
    s.tracks[i]=value;break
   }
   case 'swap98':
-   if(v.step!==2||!s.tracks.every(Boolean)||g.planPair([...s.tracks].reverse()))return
+   if(v.step!==2||!s.tracks.every(Boolean)||g.projectionError([...s.tracks].reverse()))return
    s.tracks.reverse();break
   case 'begin':
    if(v.step!==2)return

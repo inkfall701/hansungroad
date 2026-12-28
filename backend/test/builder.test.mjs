@@ -4,6 +4,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {runInNewContext} from 'node:vm'
 import {createPortal} from '../portal.mjs'
+import {checkAdmission83} from '../admission.mjs'
 import {validState} from '../spaces.mjs'
 import {builderEngine87} from '../ui12/builder-engine.mjs'
 
@@ -478,23 +479,32 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
  state.plans.pop()
  state.active=targetId
  run("page='builder';workspaceViews.builder.reset91()")
- const blocked=actions.select91('new')
  const profile=state.profile
  state.profile={...profile,entry:2027,admissionUnit:'AI디지털융합인재학부',track1:'AX디자인',track2:'AI경영컨설팅'}
+ const blocked=actions.select91('new')
  actions.pathAction89(blocked,'pathMode','same')
  const grid=actions.html87(blocked)
- assert.match(grid,/aria-disabled="true"/)
+ assert.doesNotMatch(grid,/aria-disabled="true"|class="choice89" disabled/)
  assert.match(grid,/role="tooltip"/)
  assert.match(grid,/AI디지털융합인재학부 안에서만/)
- assert.match(grid,/class="choice89" disabled/)
+ assert.match(grid,/연계 트랙 주의/)
  actions.pathAction89(blocked,'field','archive')
- assert.equal(blocked.step,0)
- actions.pathAction89(blocked,'field','design')
- actions.pathAction89(blocked,'role','UX 디자이너')
+ assert.equal(blocked.step,1)
+ assert.doesNotMatch(actions.html87(blocked),/class="choice89" disabled/)
+ actions.pathAction89(blocked,'role','학예사')
+ assert.equal(blocked.step,2)
  actions.pathAction89(blocked,'pick1','빅데이터')
- assert.notEqual(blocked.path.tracks[0],'빅데이터')
- actions.pathAction89(blocked,'pick1','AX디자인')
- assert.equal(blocked.path.tracks[0],'AX디자인')
+ assert.equal(blocked.path.tracks[0],'빅데이터')
+ assert.match(actions.html87(blocked),/현재 신청 제한/)
+ actions.pathAction89(blocked,'swap98')
+ assert.equal(blocked.path.tracks[1],'빅데이터')
+ actions.pathAction89(blocked,'swap98')
+ actions.pathAction89(blocked,'pick2','빅데이터')
+ assert.equal(blocked.path.tracks[1],'AI경영컨설팅')
+ actions.pathAction89(blocked,'begin')
+ assert.equal(blocked.step,3)
+ assert.match(actions.html87(blocked),/졸업요건 미리보기[^]*가상 진로 계획[^]*1트랙 · 빅데이터[^]*AI디지털융합인재학부 안에서만/)
+ assert.equal(state.profile.track1,'AX디자인')
  state.profile=profile
  const allItems=JSON.parse(textContent).items
 const sid=new Set('XP14067 XP14130 XP14097 XP14100 XP14239 XP14073 XP14215 XP14238 XP14289'.split(' '))
@@ -685,6 +695,61 @@ for(let i of [1,2]){
   assert.equal(run('rules12()').trackMin,39)
  }
 
+ // Department students start with their own degree, but may explicitly explore two tracks.
+ const alt=actions.select91('new')
+ const explore=(k,value)=>actions.pathAction89(alt,k,value)
+ explore('changePath')
+ explore('explore108')
+ assert.equal(alt.step,-1)
+ explore('pathMode','same');explore('field','data');explore('role','데이터 분석가')
+ explore('pick1','빅데이터');explore('pick2','시각디자인');explore('begin')
+ assert.equal(alt.step,3)
+ assert.match(actions.html87(alt),/소속 학과의 단일전공으로만/)
+ assert.deepEqual([...actions.editDraft91(alt.engine.planOf([],alt.s)).s.tracks],['빅데이터','시각디자인'])
+
+ // A restricted first track and an unmet prerequisite on the second one
+ // must allow recommendations, saving, re-opening and returning to an eligible pair.
+ Object.assign(state.profile,{admissionUnit:'IT공과대학',admissionCollege:'IT공과대학',admissionPolicy:1,conditions:{shift:'주간'}})
+ const unchangedProfile=JSON.stringify(state.profile)
+ const virtual=actions.select91('new')
+ const select=(k,value)=>actions.pathAction89(virtual,k,value)
+ select('pathMode','same');select('field','design');select('role','UX 디자이너')
+ select('pick1','시각디자인');select('pick2','빅데이터')
+ const warnings=actions.html87(virtual)
+ assert.match(warnings,/현재 신청 제한/)
+ assert.match(warnings,/추가 조건 필요/)
+ assert.match(warnings,/컴퓨터프로그래밍 B0 이상/)
+ assert.match(warnings,/전과 선발/)
+ assert.doesNotMatch(warnings,/data-make="begin" disabled/)
+ select('begin')
+ assert.equal(virtual.step,3)
+ virtual.mode='ai'
+ const ui=actions.html87(virtual)
+ assert.match(ui,/졸업요건 미리보기[^]*가상 진로 계획[^]*전과 선발[^]*컴퓨터프로그래밍 B0 이상[^]*예상 총학점/)
+ assert.doesNotMatch(ui,/data-make="generate" disabled/)
+ await actions.generate87(virtual)
+ assert.ok(virtual.rows.some(x=>x.auto&&x.track==='시각디자인'),virtual.notice)
+ assert.ok(virtual.rows.some(x=>x.auto&&x.track==='빅데이터'),virtual.notice)
+ const total=state.plans.length
+ await actions.store87(virtual)
+ assert.equal(state.plans.length,total+1)
+ const savedVirtual=state.plans.at(-1)
+ assert.deepEqual([...savedVirtual.career68.exploreTracks],['시각디자인','빅데이터'])
+ const validateStored=()=>checkAdmission83(null,{...state,plans:[state.plans.at(-1)]})
+ assert.equal(validateStored(),'')
+ run("page='builder';workspaceViews.builder.reset91()")
+ const reopen=actions.select91('edit',savedVirtual.id)
+ assert.match(actions.html87(reopen),/가상 진로 계획/)
+ const fix=(k,value)=>actions.pathAction89(reopen,k,value)
+ fix('changePath');fix('pathMode','same');fix('field','design');fix('role','UX 디자이너')
+ fix('pick1','전자');fix('pick2','시각디자인');fix('begin')
+ assert.doesNotMatch(actions.html87(reopen),/가상 진로 계획/)
+ await actions.store87(reopen)
+ const revised=state.plans.at(-1)
+ assert.equal(revised.career68.exploreTracks,undefined)
+ assert.deepEqual([...revised.versions[0].edit91.career68.exploreTracks],['시각디자인','빅데이터'])
+ assert.equal(validateStored(),'')
+ assert.equal(JSON.stringify(state.profile),unchangedProfile)
 })
 
 test('계절학기 과목 수와 학점, 중복 인정, 휴학, 선수 과목을 직접·추천에서 함께 검증한다',async()=>{

@@ -206,6 +206,17 @@ export function admissions83(year){
    if(department)return slot===1&&name===department?'':'소속 학과의 단일전공으로만 설계할 수 있어요.'
    return reason(name,slot,planningMode,partner)
   }
+  // A hypothetical roadmap still needs a real, non-duplicated set of majors.
+  // Registration and simulation continue to use reason() and pair().
+  function projectionError(ts){
+   if(!Array.isArray(ts)||ts.length!==2||ts.some(t=>typeof t!=='string'||t&&!list.includes(t)))
+    return '목록에 있는 전공·트랙을 선택하세요.'
+   const [a,b]=ts
+   if(!a)return '1트랙을 선택하세요.'
+   if(a===b)return '같은 트랙을 중복으로 선택할 수 없어요.'
+   const single=department===a||(get(approved)||r)?.optional||['학사편입','외국인 유학생'].includes(c.student)
+   return !b&&!single?'2트랙을 선택하세요.':''
+  }
   function planPair(ts){
    if(!Array.isArray(ts)||ts.length!==2||ts.some(t=>typeof t!=='string'))return '로드맵의 전공·트랙을 확인하세요.'
    if(department)return ts[1]?'학과제에는 제2트랙이 없어요.':planSlot(ts[0],1)
@@ -219,9 +230,17 @@ export function admissions83(year){
    if(!a||!b)return ''
    return a===b||t===self||r?.type==='plus'?a:'1트랙 · '+a+' 2트랙 · '+b
   }
-  return {r,list,transferUnits,historic,reason,pair,planSlot,planPair,department,interest,registration}
+  return {r,list,transferUnits,historic,reason,pair,planSlot,planPair,projectionError,department,interest,registration}
  }
  return {rows,get,stage,eligibility,shifts,shiftFor,basis,separate,activeNames,retired}
+}
+
+// The builder records the exact virtual pair in its career settings. Changing
+// either slot elsewhere cannot inherit a previous pair's advisory-only status.
+function isExploration108(q,row=q){
+ const selected=(row===q?q.career68:row.edit91?.career68)?.exploreTracks
+ return q.roadmap98===true&&Array.isArray(selected)&&selected.length===2&&
+  Array.isArray(row.tracks)&&selected.every((t,i)=>t===row.tracks[i])
 }
 
 // Preserve blank starter plans and old snapshots. Only explicit roadmap
@@ -242,7 +261,7 @@ export function pendingPlans98(body,priorPlans=[]){
     Array.isArray(ts)&&ts.length===2&&ts.every((t,i)=>x?.tracks?.[i]===t))
    if(prior&&row!==q)continue
    if(prior&&saved.tracks.every((t,i)=>ts[i]===t))continue
-   const issue=g.planPair(ts)
+   const issue=isExploration108(q,row)?g.projectionError(ts):g.planPair(ts)
    if(issue)return issue
   }
  }
@@ -266,7 +285,7 @@ export function checkAdmission83(previous,body,priorPlans=[]){
     if(blocked)return blocked
    }
    if(!p.tracksPending&&(!saved||saved.tracks.some((t,i)=>t!==q.tracks[i]))){
-    const issue=gates.pair(q.tracks)
+    const issue=isExploration108(q)?gates.projectionError(q.tracks):gates.pair(q.tracks)
     if(issue)return issue
    }
   }

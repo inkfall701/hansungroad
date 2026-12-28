@@ -469,8 +469,8 @@ function remainingNeeds104(d,tracks,r){
 function report89(v,d,draft){
  const {p,rows,available,start}=v,s=d.stats,r=rules12(p)
  const impact=impactPanel103(v,v.impact,true)
- const heading='<h2>졸업요건 미리보기</h2>'
- if(!d.known)return '<section class="box87 check89" aria-label="졸업요건 미리보기">'+heading+'<p>이 입학 연도의 졸업 기준이 미등록이라 학점 충족 여부는 보류했어요.</p>'+impact+'</section>'
+ const heading='<h2>졸업요건 미리보기</h2>',warning=trackWarning108(p.tracks)
+ if(!d.known)return '<section class="box87 check89" aria-label="졸업요건 미리보기">'+heading+warning+'<p>이 입학 연도의 졸업 기준이 미등록이라 학점 충족 여부는 보류했어요.</p>'+impact+'</section>'
  const gpa=s.gpa===null?'평점 확인 필요':Number(s.gpa)<r.minGpa?'현재 평점 '+s.gpa+' · '+r.minGpa+' 이상 필요':'현재 평점 '+s.gpa+' / 기준 '+r.minGpa
  const term=s.month?s.month.slice(0,4)+'년 '+Number(s.month.slice(-2))+'월':'졸업 시기 확인 필요'
  const pending=rows.filter(x=>x.cr&&(x.registration?.blocked||x.registration?.condition))
@@ -503,6 +503,7 @@ function report89(v,d,draft){
  const text=!qualify?'전공 요건 확인 필요':d.open?'교과 요건 보완 필요':'교과 학점·지정 과목 계획 충족'
  return `<section class="box87 check89" aria-label="졸업요건 미리보기">
   <div class="line87">${heading}<strong class="${!qualify||d.open||needsCheck?'warn102':'ok102'}">${!d.open&&qualify&&needsCheck?(pending.length?'수강 조건 확인 필요':'인정 기준 확인 필요'):text}</strong></div>
+  ${warning}
   <div class="metrics89">
    <div><span>예상 졸업 시기</span><b>${term}</b><small>${esc(gpa)}</small></div>
    ${progress('예상 총학점',s.total,r.minTotalCredits,'학점',uncertain?'개설 미확정 '+uncertain+'과목 포함':'')}
@@ -535,7 +536,7 @@ function planError91(p){
  const g=gates91()
  if(!g)return '입학 연도와 소속을 확인하세요.'
  if(state.profile.tracksPending&&!p.tracks.some(Boolean))return ''
- return g.planPair(p.tracks)
+ return g.projectionError(p.tracks)
 }
 // The empty starter is a storage container, not a saved design.
 function existing91(){
@@ -555,7 +556,7 @@ function chooser91(){
   <div class="fork91"><div><h3>기존 로드맵 수정</h3><p>일정을 불러와 수정해요. 저장하면 수정 전 계획을 복원할 수 있어요.</p>
   <label for="edit91">수정할 로드맵</label><select id="edit91">${items}</select>
   <button type="button" class="btn primary" data-start91="edit" ${plans.every(p=>planError91(p))?'disabled':''}>선택한 로드맵 수정</button></div>
-  <div><h3>새로 만들기</h3><p>기존 계획을 유지하고 내 소속에 맞는 진로와 전공을 새로 선택해요.</p>
+  <div><h3>새로 만들기</h3><p>기존 계획을 유지하고 관심 있는 진로와 전공을 자유롭게 선택해요.</p>
   <button type="button" class="btn" data-start91="new">새 로드맵 만들기</button></div></div>
   </section></div>`
 }
@@ -568,8 +569,6 @@ function careerIssue92(s){
  for(const i of s.kind98==='split'?[0,1]:[0]){
   const choice=direction98(s,i)
   if(!choice.goal?.trim()||!title89(choice.area))return 'AI 추천을 받으려면 관심 분야와 희망 직무를 확인하세요.'
-  const issue=routeError91(choice,slot98(s,i))
-  if(issue)return issue
  }
  return ''
 }
@@ -782,6 +781,13 @@ async function store87(v){
  if(!state.plans.includes(v.p)||v.stamp!==stamp91(v.p))return toast('학적이나 이수내역이 바뀌었어요. 만들기 화면을 다시 열어 주세요.')
  const draft=v.engine.planOf(v.rows,v.s)
  const q=v.editing?edited91(v,draft):draft
+ // Scope the exception to the pair chosen here. Snapshots keep it in career68.
+ if(q.tracks[0]&&gates91().planPair(q.tracks)){
+  q.career68={...q.career68,exploreTracks:[...q.tracks]}
+ }else if(q.career68?.exploreTracks){
+  q.career68={...q.career68}
+  delete q.career68.exploreTracks
+ }
  if(q.entries.length>550||q.external17.length>100)return toast('저장할 수 있는 항목 수를 초과했어요.')
  const problem=audit(q).issues.find(x=>x.type!=='unverified12'&&v.rows.some(r=>!r.original&&r.id===x.id))
  if(problem)return toast(problem.text)
@@ -825,7 +831,8 @@ for(const id of ['road','all']){
   const d=part(html)
   if(id==='road')d.querySelector('.heading .row')?.insertAdjacentHTML('afterbegin',go('로드맵 만들기·수정','builder','sm'))
   const context=d.querySelector('.road-context, .context-strip')||d.querySelector('.tabs11')
-  context?.insertAdjacentHTML('afterend',savedImpact104(plan()))
+  const p=plan()
+  context?.insertAdjacentHTML('afterend',(p.roadmap98?trackWarning108(p.tracks):'')+savedImpact104(p))
   return d.innerHTML
  }
 }

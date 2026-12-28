@@ -172,3 +172,37 @@ test('신입생 희망 조합은 계획과 복원본에만 저장하고 변경 �
   assert.equal((await write()).status,400)
  }
 })
+
+test('가상 설계는 선택한 조합만 저장하고 실제 등록과 변경은 계속 심사한다',async()=>{
+ for(const term of [1,5]){
+  const s=student(2026,rules.get('IT공과대학'),term,...(term===1?['','']:['전자','기업경영']))
+  const original=structuredClone(s),p=s.profile,q=s.plans[0]
+  const db={$queryRaw:async()=>[{rev:1}]}
+  const write=()=>writeSpace(db,{name:'student',incoming:original.profile},{account:'student',body:s,rev:0})
+  p.conditions.CTE0001=''
+  const virtual=['시각디자인','빅데이터']
+  q.roadmap98=true
+  q.tracks=[...virtual]
+  assert.equal((await write()).status,400)
+  q.career68={exploreTracks:[...virtual]}
+  assert.equal((await write()).rev,1)
+  assert.match(rules.eligibility(p).pair(q.tracks,term===1?'initial':'change'),/전과/)
+  const snapshot={tracks:[...virtual],edit91:{career68:structuredClone(q.career68)}}
+  q.versions.push(snapshot)
+  q.tracks=['전자','빅데이터']
+  assert.match((await write()).error,/B0/)
+  q.career68.exploreTracks=[...q.tracks]
+  assert.equal((await write()).rev,1)
+  const prior=structuredClone(q)
+  for(const invalid of [['전자','전자'],['미등록 트랙','전자'],['전자',''],['','전자']]){
+   q.tracks=invalid;q.career68.exploreTracks=invalid
+   assert.equal((await write()).status,400)
+  }
+  Object.assign(q,prior)
+  q.roadmap98=false
+  assert.equal((await write()).status,400)
+  q.roadmap98=true
+  p.track1='시각디자인'
+  assert.equal((await write()).status,400)
+ }
+})
