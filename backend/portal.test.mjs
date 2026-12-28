@@ -45,7 +45,8 @@ test('웹 화면, 정적 파일과 API는 같은 주소로 동작한다', async 
   assert.doesNotMatch(html,/한성로드/);
   const workspace = await (await get('/src/workspace.js')).text();
   assert.doesNotMatch(workspace,/openSetup\(\)/);
-  assert.match(workspace,/migrateStability\(\);render\(\);/);
+  assert.match(workspace,/migrateStability\(\);/);
+  assert.doesNotMatch(workspace,/migrateStability\(\);\s*render\(\)/);
   const core = await (await get('/src/core.js')).text();
   assert.doesNotMatch(core,/한성로드 시작하기/);
   assert.match(core,/state.setupDone=true;delete state.drafts.setup/);

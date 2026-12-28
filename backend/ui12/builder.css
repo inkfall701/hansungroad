@@ -284,7 +284,7 @@
  .impact103 td span:not(:empty){display:block;margin:0 0 2px}
  .impact103 h2{font-size:15px}
 }
-.saved-wrap104{margin:12px 0}
+.saved-wrap104{margin:12px 0;container-type:inline-size}
 .check89{container-type:inline-size}
 .check89 .estimate105{color:#8b470f;font-size:12px}
 .maker87 .was103{white-space:normal;display:inline-block;font-weight:650}

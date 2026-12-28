@@ -1,3 +1,6 @@
+/* The layout becomes visible as soon as the first real view populates main. */
+.shell:has(#main:empty){visibility:hidden}
+.shell #main:empty::before{content:"화면을 불러오는 중…";visibility:visible;position:fixed;inset:0;display:grid;place-items:center;color:#526b88;font-size:14px;background:#f5f8fc}
 .hr-bar,.hr-dialog{font-family:inherit;color:#17375c}
 .hr-bar{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap;padding:10px 22px;background:#f4f8ff;border-bottom:1px solid #dbe6f4}
 .hr-bar b{margin-right:auto;font-size:13px;letter-spacing:.3px}.hr-bar small{color:#166249}

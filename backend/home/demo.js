@@ -22,6 +22,8 @@
  }
  document.querySelector('.topbar').after(bar);
  const pageName=new URLSearchParams(location.search).get('view');
+ // Choose the demo destination before the first paint, including on reload.
  if(fresh)navigate('settings');
- if(['builder','road','grad','timetable','activity','simtrack','goal'].includes(pageName))navigate(pageName);
+ else if(['builder','road','grad','timetable','activity','simtrack','goal'].includes(pageName))navigate(pageName);
+ else render();
 })();
