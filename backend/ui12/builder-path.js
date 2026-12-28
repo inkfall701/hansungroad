@@ -310,8 +310,7 @@ function trackWarning108(tracks){
  if(!items)return ''
  return '<aside class="warning108" aria-label="트랙 신청 주의"><strong>가상 진로 계획</strong> 실제 신청 전에는 아래 조건을 확인하세요.<ul>'+items+'</ul></aside>'
 }
-// The expanded list uses the same cards as the recommendations. Only the
-// visible slice changes, so searching does not reset either selection.
+// The expanded list shares the recommendation cards and filters them in place.
 function trackExamples111(){
  const byName=new Map()
  for(const c of C){
@@ -326,39 +325,24 @@ function trackExamples111(){
  }
  return byName
 }
-const pageSize111=4
-function filterTracks111(box,offset=0){
+function filterTracks111(box){
  const key=box.querySelector('input').value.toLowerCase().replace(/\s/g,'')
- const rows=[...box.querySelectorAll('[data-track111]')]
- const matching=rows.filter(row=>row.dataset.track111.toLowerCase().replace(/\s/g,'').includes(key))
- const start=Math.min(Math.max(0,offset),Math.max(0,Math.ceil(matching.length/pageSize111)-1)*pageSize111)
- const visible=new Set(matching.slice(start,start+pageSize111))
- for(const row of rows)row.hidden=!visible.has(row)
- box.dataset.offset=String(start)
- box.querySelector('[data-range111]').textContent=matching.length?(start+1)+'–'+(start+visible.size)+' / '+matching.length:'0개'
- box.querySelector('[data-turn111="-1"]').disabled=start===0
- box.querySelector('[data-turn111="1"]').disabled=start+pageSize111>=matching.length
- box.querySelector('[data-empty111]').hidden=matching.length>0
+ let count=0
+ for(const row of box.querySelectorAll('[data-track111]')){
+  row.hidden=!row.dataset.track111.toLowerCase().replace(/\s/g,'').includes(key)
+  if(!row.hidden)count++
+ }
+ box.querySelector('[data-count111]').textContent=count+'개'
+ box.querySelector('[data-empty111]').hidden=count>0
 }
 document.addEventListener('input',e=>{
  if(e.target.matches?.('.more91 input[type="search"]'))filterTracks111(e.target.closest('.more91'))
 })
-document.addEventListener('click',e=>{
- const b=e.target.closest('.more91 [data-turn111]')
- if(!b||b.disabled)return
- const box=b.closest('.more91')
- filterTracks111(box,Number(box.dataset.offset||0)+Number(b.dataset.turn111)*pageSize111)
-})
 function trackBrowser111(more,tile,title,i){
- const cards=more.map((name,j)=>`<div data-track111="${esc(name)}"${j>=pageSize111?' hidden':''}>${tile({name})}</div>`).join('')
- return `<details class="more91" data-slot111="${i}"><summary>다른 전공·트랙 보기<span>${more.length}개</span></summary>
+ const cards=more.map(name=>`<div data-track111="${esc(name)}">${tile({name})}</div>`).join('')
+ return `<details class="more91" data-slot111="${i}"><summary>다른 전공·트랙 보기<span data-count111 aria-live="polite">${more.length}개</span></summary>
   <div class="lookup111">
    <input type="search" aria-label="${title} 전공·트랙 검색" placeholder="전공·트랙 검색">
-   <div class="pager111">
-    <button type="button" data-turn111="-1" aria-label="${title} 이전 목록" disabled>‹</button>
-    <span data-range111 aria-live="polite">${more.length?'1–'+Math.min(pageSize111,more.length)+' / '+more.length:'0개'}</span>
-    <button type="button" data-turn111="1" aria-label="${title} 다음 목록" ${more.length<=pageSize111?'disabled':''}>›</button>
-   </div>
   </div>
   <div class="tracks89">${cards}</div>
   <small data-empty111 ${more.length?'hidden':''}>일치하는 트랙이 없어요. 검색어를 바꿔 보세요.</small>
@@ -534,14 +518,14 @@ function pathAction89(v,action,value=''){
   default:return
  }
  const openLists=action.startsWith('pick')||action==='swap98'?
-  [...document.querySelectorAll('#maker87 .more91[open]')].map(box=>[box.dataset.slot111,box.querySelector('input').value,Number(box.dataset.offset||0)]):[]
+  [...document.querySelectorAll('#maker87 .more91[open]')].map(box=>[box.dataset.slot111,box.querySelector('input').value]):[]
  paint87(v)
- for(const [slot,key,start] of openLists){
+ for(const [slot,key] of openLists){
   const box=document.querySelector('#maker87 .more91[data-slot111="'+slot+'"]')
   if(!box)continue
   box.open=true
   box.querySelector('input').value=key
-  filterTracks111(box,start)
+  filterTracks111(box)
  }
  if(action.startsWith('pick')||action==='swap98'){
   const choice=[...($('maker87').querySelectorAll?.('[data-make="'+action+'"]')||[])].find(x=>x.dataset.value===value)

@@ -33,7 +33,7 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
    const start=js.indexOf(';(()=>{\nconst family69=')
    assert.ok(start>0)
    js=js.slice(start,js.indexOf('// Weekly schedule stays',start))
-    .replace('workspaceViews.builder=render87','globalThis.editor=()=>view;globalThis.actions={shortChange105,draftPreview105,savedImpact104,remainingNeeds104,select91,results87,availableCourses99,opportunities87,html87,selectStrategy93,undoPreview93,editDraft91,edited91,routes91,guidance89,pathAction89,trackList89,careers89,generate87,store87,add87,remove87};workspaceViews.builder=render87')
+    .replace('workspaceViews.builder=render87','globalThis.editor=()=>view;globalThis.actions={filterTracks111,shortChange105,draftPreview105,savedImpact104,remainingNeeds104,select91,results87,availableCourses99,opportunities87,html87,selectStrategy93,undoPreview93,editDraft91,edited91,routes91,guidance89,pathAction89,trackList89,careers89,generate87,store87,add87,remove87};workspaceViews.builder=render87')
   }
   runInNewContext(js,ctx,{filename:src})
   if(src.endsWith('home.js'))break
@@ -125,7 +125,23 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
  assert.match(tracksMarkup,/aria-label="2트랙 전공·트랙 검색"/)
  for(const section of tracksMarkup.split('<details class="more91"').slice(1)){
   const expanded=section.split('</details>')[0]
-  assert.equal((expanded.match(/<div data-track111="[^"]+">/g)||[]).length,4)
+  const count=Number(expanded.match(/data-count111[^>]*>(\d+)개/)?.[1])
+  const names=[...expanded.matchAll(/<div data-track111="([^"]+)">/g)].map(m=>m[1])
+  assert.ok(count>4)
+  assert.equal(names.length,count)
+  assert.doesNotMatch(expanded,/data-turn111|pager111|data-range111/)
+  const rows=names.map(track111=>({dataset:{track111}}))
+  const input={value:'없는트랙검색'},empty={},counter={}
+  const box={querySelectorAll:()=>rows,querySelector:s=>s==='input'?input:s==='[data-count111]'?counter:empty}
+  actions.filterTracks111(box)
+  assert.ok(rows.every(x=>x.hidden)&&!empty.hidden)
+  input.value=names.at(-1)
+  actions.filterTracks111(box)
+  assert.ok(!rows.at(-1).hidden&&empty.hidden)
+  input.value=''
+  actions.filterTracks111(box)
+  assert.equal(counter.textContent,count+'개')
+  assert.ok(rows.every(x=>!x.hidden))
   assert.match(expanded,/class="tracks89"[^]*class="choice89"[^]*class="words89"[^]*관련 과목 · [^]*class="arrow89"/)
  }
  assert.match(tracksMarkup,/aria-label="사이버보안 선택 제한"[^]*?disabled[^]*?모집 중지/)

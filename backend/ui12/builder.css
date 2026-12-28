@@ -257,14 +257,10 @@
 .more91[open]>summary:after{transform:rotate(225deg);margin-top:4px}
 .more91>summary:hover{color:#123e77}
 .maker87 .more91 [hidden]{display:none!important}
-.lookup111,.pager111{display:flex;align-items:center;gap:8px}
 .lookup111{margin:10px 0}
-.maker87 .lookup111 input{height:36px;flex:1;min-width:110px;width:0;font-size:13px}
-.pager111{margin-left:auto;flex:none;color:#425f81;font-size:12px;font-variant-numeric:tabular-nums}
-.maker87 .pager111 button{border:1px solid #ceddec;background:white;width:32px;height:34px;line-height:1;padding:0;border-radius:8px;color:#1c5691;font-size:21px}
-.maker87 .pager111 button:disabled{opacity:.4}
+.maker87 .lookup111 input{width:100%;height:36px;font-size:13px}
 .more91 [data-empty111]{text-align:center;padding:16px 4px}
-@media(max-width:670px){.maker87 .pair98{grid-template-columns:1fr}.maker87 .slot98{padding:12px}.lookup111{flex-wrap:wrap}.maker87 .slot98 .tracks89 button.choice89{padding:12px 13px;min-height:98px}.slot98 .words89 small{white-space:normal}}
+@media(max-width:670px){.maker87 .pair98{grid-template-columns:1fr}.maker87 .slot98{padding:12px}.maker87 .slot98 .tracks89 button.choice89{padding:12px 13px;min-height:98px}.slot98 .words89 small{white-space:normal}}
 .maker87 .result98{margin:16px 0 8px;font-size:14px}
 .maker87 .result98:focus-visible{outline:2px solid #386bb2;outline-offset:4px}
 @container(max-width:840px){.maker87 .steps89{flex-wrap:wrap;gap:7px}.maker87 .steps89 li{white-space:nowrap}}
