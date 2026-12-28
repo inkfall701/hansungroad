@@ -136,5 +136,4 @@ document.addEventListener('click',e=>{
  b.textContent=expanded?'▴ 접기':'▾ 더 보기 · '+b.dataset.count+'개'
 })
 renderEmpty=function(){empty();const el=document.querySelector('.hexa-panel');if(el)el.innerHTML=radar(null)}
-render()
 })()

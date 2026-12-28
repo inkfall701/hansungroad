@@ -356,21 +356,15 @@ function impactPanel103(v,impact,inline=false){
   ${note}
  </section>`
 }
-// A saved plan can predate roadmap98. Calculate from a detached plan without
-// creating a draft, generating entry IDs or building recommendation pools.
-function savedPreview105(original){
- const p={...original,roadmap98:true}
- const impact=confirmed121(p)?.roadmapChange||null
- const available=availableTerms105(p)
- const {rows}=scheduledRows105(p,p.tracks,available,termCalendar105())
- const d=degreeGaps89(forecast89(p,rows,impact),rules12(p),p.tracks)
+// Saved roadmaps show earned-credit changes only. Forecasts belong to the editor.
+function savedImpact104(p){
+ const {track1,track2}=state.profile
+ if(!track1||!p.tracks[0]||track1===p.tracks[0]&&(track2||'')===(p.tracks[1]||''))return ''
+ const impact=confirmed121({...p,roadmap98:true})?.roadmapChange
+ if(!impact)return ''
  const last=document.querySelector('.saved-wrap104')
- const same=last?.dataset.plan104===p.id
- const start=available.find(t=>Number.isInteger(t)&&studyAt(p,t)<9)??available[0]
- const html=report89({p,rows,impact,available,start,
-  changesOpen:same&&last.querySelector('.saved-impact104')?.open,
-  reviewOpen:same&&last.querySelector('.review105')?.open},d)
- return `<div class="maker87 saved-wrap104" data-plan104="${esc(p.id)}">${html}</div>`
+ const changesOpen=last?.dataset.plan104===p.id&&last.querySelector('.saved-impact104')?.open
+ return `<div class="maker87 saved-wrap104" data-plan104="${esc(p.id)}">${impactPanel103({changesOpen},impact,true)}</div>`
 }
 function draftPreview105(v){
  const {engine,rows,s,impact,changesOpen,reviewOpen}=v
@@ -592,7 +586,7 @@ function editDraft91(p){
  Object.assign(v,scheduledRows105(p,v.engine.blank.tracks,v.engine.available,v.calendar))
  return v
 }
-// Editing and the saved preview project the same eligible rows, excluding
+// Only project editable entries in the builder, excluding
 // past attempts, recorded results, leave and semesters outside the study plan.
 function scheduledRows105(p,tracks,available,calendar){
  const fixed=x=>state.history.some(h=>h.term===x.term&&h.code===x.code)
@@ -831,7 +825,7 @@ for(const id of ['road','all']){
   const d=part(html)
   if(id==='road')d.querySelector('.heading .row')?.insertAdjacentHTML('afterbegin',go('로드맵 만들기·수정','builder','sm'))
   const context=d.querySelector('.road-context, .context-strip')||d.querySelector('.tabs11')
-  context?.insertAdjacentHTML('afterend',savedPreview105(plan()))
+  context?.insertAdjacentHTML('afterend',savedImpact104(plan()))
   return d.innerHTML
  }
 }

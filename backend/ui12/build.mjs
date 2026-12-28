@@ -186,6 +186,9 @@ export function apply12(path,s){
   return replaceBlock(s,'function progressMark(s){',null,
    'const registrationData102='+JSON.stringify(JSON.parse(asset('registration-2026.json')))+'\n'+asset('registration.js')+'\n'+asset('history.js'))
  case 'src/workspace.js':
+  // Install the views first. The hosted entry point renders after all overrides
+  // and its account or demo controls have been registered.
+  s=edit(s,'migrateStability();render();','migrateStability();')
   s=edit(s,'대표 계획과 복사본을 선택하고 관리합니다.','저장한 로드맵을 열거나 대표 계획을 선택하세요.')
   s=edit(s,"p.leaveScenario?'휴학 비교':'일반 계획'","p.leaveScenario?'휴학 비교':p.origin87==='ai'?'AI 추천':p.origin87==='manual'?'직접 설계':'일반 계획'")
   s=edit(s,"go('계획 선택','saved','sm')","planChoice100()")
@@ -208,6 +211,7 @@ export function apply12(path,s){
   s=replaceBlock(s,'function simView(){','function leaveView(){',asset('simulation-view.js')+'\n')
   return edit(s,"case 'trackfilter':trackCourseFilter=d.value;","case 'trackfilter':trackCourseFilter=trackCourseFilter==='taken'?'all':'taken';")
  case 'src/career.js':
+  s=edit(s,'if(!modal)render()','')
   return replaceBlock(s," for(const id of ['track','history','confirm'])"," for(const id of ['recommend','activity']",asset('tabs.js'))
  case 'src/program-ui.css':return s+'\n'+asset('program-plan.css')
  case 'src/program-ui.js':
@@ -246,6 +250,8 @@ export function apply12(path,s){
   s=edit(s,"const missing32=r=>","const missing32=r=>r.subMissing||")
   return edit(s,"${B(fav?'★ 현재 메뉴 해제':'☆ 현재 메뉴 저장','star')}",'')
  case 'src/home.js':
+  s=edit(s,"if(page==='home'&&state.setupDone)render()","")
+  s=edit(s,";if(!state.setupDone)render()",";")
   s=edit(s,"go('계획 선택','saved','sm')","planChoice100()")
   s=edit(s,"esc(p.tracks.join(' / '))","esc(state.profile.tracksPending&&!p.tracks.some(Boolean)?state.profile.admissionUnit+' · '+pendingLabel83():p.tracks.filter(Boolean).join(' / '))")
   s=edit(s,"if(!model.basis)a.push","if(!model.basis&&!state.profile.tracksPending)a.push")
@@ -262,7 +268,7 @@ export function apply12(path,s){
   s=s.replaceAll("go('진로 목표 설정','goal'","go('나의 진로 계획','goal'")
   const builder=[';(()=>{','const family69='+family69.toString(),courseMatcher69.toString(),evidence89.toString(),degreeGaps89.toString(),planDegree89.toString(),builderEngine87.toString(),
    'const training87='+JSON.stringify(trained.examples),asset('builder-path.js'),asset('builder.js'),'})()'].join('\n')
-  return (s+'\n;'+asset('page.js')+'\n;'+asset('plan-tabs.js')+'\n;'+asset('motion.js')+'\n;'+asset('responsive.js')+'\n'+builder+'\n;'+weeklyBrowser29()+'\n;'+asset('weekly.js')).replaceAll("go('학생 정보 설정','settings')","go('내 정보 등록','settings')")
+  return (s+'\n;'+asset('page.js')+'\n;'+asset('plan-tabs.js')+'\n;'+asset('motion.js')+'\n;'+asset('responsive.js')+'\n'+builder+'\n;'+weeklyBrowser29()+'\n;'+asset('weekly.js')+"\n;if(typeof campusStore==='undefined'&&typeof render==='function')render();").replaceAll("go('학생 정보 설정','settings')","go('내 정보 등록','settings')")
  case 'src/home.css':return s+'\n'+asset('style.css')+'\n'+asset('motion.css')+'\n'+asset('weekly.css')+'\n'+asset('road-add.css')+'\n'+asset('responsive.css')+'\n'+asset('mypage.css')+'\n'+asset('career-pages.css')+'\n'+asset('builder.css')+'\n'+asset('eligibility.css')
  default:return s
  }

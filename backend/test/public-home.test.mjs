@@ -58,6 +58,39 @@ test('신입생 계정은 첫 학기의 비어 있는 공간을 한 번만 생�
  assert.match(ctx.simView(),/아직 트랙을 선택하기 전/);
 });
 
+async function checkFirstRender(html,url){
+ const scripts=await Promise.all(Array.from(html.matchAll(/<script src="([^"]+\.js)"/g),async([,src])=>
+  [src,await (await fetch(new URL(src,url))).text()]));
+ const [demo,entry]=scripts.pop();
+ assert.equal(demo,'/home/demo.js');
+ const account=readFileSync(new URL('../campus-ui.js',import.meta.url),'utf8');
+ const raw=html.match(/id="campusData">([^<]+)<\/script>/)[1];
+ const quiet=()=>{};
+ for(const [view,destination] of [['road','road'],['builder','builder'],['freshman','settings'],['','home'],['account','home']]){
+  const events=[];
+  const element=()=>({querySelector:()=>null,addEventListener:quiet,append:quiet,setAttribute:quiet,replaceChildren:quiet,
+   classList:{toggle:quiet,remove:quiet,add:quiet},after(){events.push('toolbar')}});
+  const data=JSON.parse(raw);
+  data.freshmanTrial=view==='freshman';
+  data.trial=view!=='account';
+  const fields={main:element(),menubtn:element(),sidebar:element(),modalroot:element(),campusData:{textContent:JSON.stringify(data),remove:quiet}};
+  const ctx={document:{addEventListener:quiet,createElement:element,getElementById:id=>fields[id]||null,
+   querySelector:q=>q==='.topbar'?element():null,querySelectorAll:()=>[],documentElement:element(),body:element()},
+   window:{matchMedia:()=>({}),addEventListener:quiet,scrollTo:quiet},matchMedia:()=>({matches:true}),
+   location:{protocol:'file:',search:'?view='+view},localStorage:{getItem:()=>null},sessionStorage:{getItem:()=>null},
+   Element:class{},MutationObserver:class{observe(){}},URLSearchParams,Intl,structuredClone,console,AbortController,
+   setInterval:quiet,setTimeout:quiet,clearTimeout:quiet,requestAnimationFrame:quiet,events};
+  // Fail if any view tries to render while the remaining scripts are loading.
+  for(const [src,js] of scripts){
+   runInNewContext(js,ctx,{filename:src});
+   if(src.endsWith('core.js'))runInNewContext('render=()=>{throw Error("premature render: "+page)}',ctx);
+  }
+  runInNewContext('render=()=>events.push(page)',ctx);
+  runInNewContext(view==='account'?account:entry,ctx);
+  assert.deepEqual(events,['toolbar',destination],view);
+ }
+}
+
 test('공개 홈페이지와 로그인, 가상 학생 체험은 서로 분리된다',async t=>{
  process.env.DATABASE_URL='postgresql://localhost:5432/hsu_draft_test';
  const app=await createPortal();
@@ -106,6 +139,7 @@ test('공개 홈페이지와 로그인, 가상 학생 체험은 서로 분리된
  assert.equal(data.body.plans[0].tracks.length,2);
  assert.ok(!Object.hasOwn(data,'rev'));
  assert.ok(!raw.includes('passwordHash'));
+ await t.test('초기 화면은 계정 도구를 설치한 뒤 목적지만 한 번 그린다',()=>checkFirstRender(html,url));
  const normal=await get('/demo',{ 'accept-encoding':'identity' });
  assert.equal(normal.headers.get('content-encoding'),null);
  assert.equal((await normal.text()).length,html.length);

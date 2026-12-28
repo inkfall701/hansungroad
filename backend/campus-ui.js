@@ -230,5 +230,6 @@
  if(manager)quick.append(button('관리',()=>list(true)));
  const observer=new MutationObserver(()=>{const setup=document.getElementById('setupform');if(setup&&!setup.contains(quick))setup.prepend(quick)});
  observer.observe(document.getElementById('modalroot'),{childList:true,subtree:true});
+ render();
  document.getElementById('setupform')?.prepend(quick);
 })();

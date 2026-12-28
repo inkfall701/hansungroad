@@ -25,14 +25,14 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
  for(const [,src] of html.matchAll(/<script src="([^"]+\.js)"/g)){
   if(src.includes('demo.js')||src.includes('academic-ui.js'))break
   let js=await (await fetch(new URL(src,url))).text()
-  if(src.endsWith('workspace.js'))js=js.replace('migrateStability();render();','migrateStability();render=()=>{};')
+  if(src.endsWith('workspace.js'))js=js.replace('migrateStability();','migrateStability();render=()=>{};')
   if(src.endsWith('home.js')){
    const outside=js.slice(js.indexOf('const outsideRows17='),js.indexOf('let more17='))
    run('(()=>{'+outside+'})()')
    const start=js.indexOf(';(()=>{\nconst family69=')
    assert.ok(start>0)
    js=js.slice(start,js.indexOf('// Weekly schedule stays',start))
-    .replace('workspaceViews.builder=render87','globalThis.editor=()=>view;globalThis.actions={shortChange105,draftPreview105,savedPreview105,remainingNeeds104,select91,results87,availableCourses99,opportunities87,html87,selectStrategy93,undoPreview93,editDraft91,edited91,routes91,guidance89,pathAction89,trackList89,careers89,generate87,store87,add87,remove87};workspaceViews.builder=render87')
+    .replace('workspaceViews.builder=render87','globalThis.editor=()=>view;globalThis.actions={shortChange105,draftPreview105,savedImpact104,remainingNeeds104,select91,results87,availableCourses99,opportunities87,html87,selectStrategy93,undoPreview93,editDraft91,edited91,routes91,guidance89,pathAction89,trackList89,careers89,generate87,store87,add87,remove87};workspaceViews.builder=render87')
   }
   runInNewContext(js,ctx,{filename:src})
   if(src.endsWith('home.js'))break
@@ -159,9 +159,9 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
  const normal={...state.plans[0],tracks:['웹공학','기업경영']}
  const design={...normal,id:'design',tracks:['웹공학','UX/UI디자인'],roadmap98:true}
  const legacyPlan={...normal,id:'legacyPlan',tracks:['빅데이터','기업경영'],roadmap98:undefined}
- verifyPreview(actions.savedPreview105(normal),false)
- const savedPanel=actions.savedPreview105(design)
- verifyPreview(savedPanel,true)
+ assert.equal(actions.savedImpact104(normal),'')
+ const savedPanel=actions.savedImpact104(design)
+ assert.doesNotMatch(savedPanel,/졸업요건 미리보기|예상 총학점|세부 졸업심사 확인|남은 교과 요건/)
  assert.match(savedPanel,/인정 변경 7과목/)
  assert.match(savedPanel,/2트랙 <b class="drop103">-21학점/)
  assert.match(savedPanel,/일반선택 <b class="gain103">\+21학점/)
@@ -169,12 +169,12 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
  assert.match(savedPanel,/data-make="impactCourse"/)
  assert.doesNotMatch(savedPanel,/<details[^>]* open/)
  ctx.document.querySelector=selector=>selector==='.saved-wrap104'?{querySelector:()=>({open:true}),dataset:{plan104:'design'}}:null
- assert.equal(actions.savedPreview105(design).match(/<details[^>]* open/g).length,2)
- const oldPlan=actions.savedPreview105(legacyPlan)
+ assert.equal(actions.savedImpact104(design).match(/<details[^>]* open/g).length,1)
+ const oldPlan=actions.savedImpact104(legacyPlan)
  assert.doesNotMatch(oldPlan,/<details[^>]* open|UX\/UI디자인/)
  assert.match(oldPlan,/빅데이터/)
  assert.match(oldPlan,/CTE0002/)
- verifyPreview(actions.savedPreview105(normal),false)
+ assert.equal(actions.savedImpact104(normal),'')
  ctx.document.querySelector=()=>null
  assert.equal(legacyPlan.roadmap98,undefined)
  const model=run('requirementModel')(v.engine.blank).m
@@ -229,15 +229,16 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
  assert.ok(validState({...state,plans:[...state.plans,manual],active:manual.id}))
  const previewFacts=html=>[html.match(/<div class="metrics89">[^]*?(?=<div class="remaining104")/)?.[0],
   html.match(/<div class="remaining104">[^]*?(?=<p class="points102">)/)?.[0]].map(s=>s?.trim())
- const savedManual=actions.savedPreview105(manual)
+ assert.equal(actions.savedImpact104(manual),'')
+ const savedManual=actions.draftPreview105(actions.editDraft91(manual))
  verifyPreview(savedManual,false)
  assert.match(savedManual,/개설 미확정 1과목 포함/)
  assert.deepEqual(previewFacts(savedManual),previewFacts(actions.draftPreview105(v)))
  const noRows={...manual,entries:manual.entries.filter(x=>x.code!==first.code)}
  const previewTotal105=html=>Number(html.match(/예상 총학점<\/span><b>(\d+)/)[1])
- assert.equal(previewTotal105(savedManual)-previewTotal105(actions.savedPreview105(noRows)),first.cr)
+ assert.equal(previewTotal105(savedManual)-previewTotal105(actions.draftPreview105(actions.editDraft91(noRows))),first.cr)
  const withLeave={...manual,leave:[first.term]}
- assert.equal(previewTotal105(actions.savedPreview105(withLeave)),previewTotal105(actions.savedPreview105(noRows)))
+ assert.equal(previewTotal105(actions.draftPreview105(actions.editDraft91(withLeave))),previewTotal105(actions.draftPreview105(actions.editDraft91(noRows))))
  assert.equal(manual.public,false)
  assert.equal(manual.origin87,'manual')
  for(const x of state.plans[0].entries){
