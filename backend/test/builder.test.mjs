@@ -33,7 +33,7 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
    const start=js.indexOf(';(()=>{\nconst family69=')
    assert.ok(start>0)
    js=js.slice(start,js.indexOf('// Weekly schedule stays',start))
-    .replace('workspaceViews.builder=render87','globalThis.editor=()=>view;globalThis.actions={filterTracks111,shortChange105,draftPreview105,savedImpact104,remainingNeeds104,select91,results87,availableCourses99,opportunities87,html87,selectStrategy93,undoPreview93,editDraft91,edited91,routes91,guidance89,pathAction89,trackList89,careers89,generate87,store87,add87,remove87};workspaceViews.builder=render87')
+    .replace('workspaceViews.builder=render87','globalThis.editor=()=>view;globalThis.actions={select87,activateTerm113,filterTracks111,shortChange105,draftPreview105,savedImpact104,remainingNeeds104,select91,results87,availableCourses99,opportunities87,html87,selectStrategy93,undoPreview93,editDraft91,edited91,routes91,guidance89,pathAction89,trackList89,careers89,generate87,store87,add87,remove87};workspaceViews.builder=render87')
   }
   runInNewContext(js,ctx,{filename:src})
   if(src.endsWith('home.js'))break
@@ -176,10 +176,18 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
  const verifyPreview=(html,changed)=>{
   assert.equal(html.split('<h2>졸업요건 미리보기</h2>').length,2)
   assert.match(html,/예상 졸업 시기[^]*예상 총학점[^]*비교과 포인트[^]*세부 졸업심사 확인/)
+  assert.match(html,/class="totals113"[^]*?data-estimate110=/)
+  assert.match(html,/<details class="review105"\s*>[^]*<p class="points102">[^]*실제 졸업/)
+  if(html.includes('class="remaining104"'))assert.match(html,/<details class="needs113"\s*>\s*<summary>남은 교과 요건[^]*class="remaining104"/)
+  if(html.includes('class="warning108"'))assert.match(html,/<details class="notice113"\s*>[^]*트랙 신청 조건 확인/)
   assert.equal(html.includes('트랙 변경에 따른 학점 인정 변화'),changed)
   if(changed)assert.match(html,/비교과 포인트[^]*트랙 변경에 따른 학점 인정 변화[^]*남은 교과 요건[^]*세부 졸업심사 확인/)
  }
  verifyPreview(fields.maker87.outerHTML,true)
+ const expanded113=actions.draftPreview105({...v,reviewOpen:true,needsOpen:true,changesOpen:true})
+ assert.match(expanded113,/<details class="needs113" open>/)
+ assert.match(expanded113,/<details class="review105" open>/)
+ assert.match(expanded113,/saved-impact104" open>/)
  assert.match(fields.maker87.outerHTML,/일반선택 전환/)
  const compared=actions.editDraft91({...state.plans[0],tracks:['빅데이터','기업경영'],roadmap98:true})
  assert.deepEqual([...compared.impact.before],[...v.impact.before])
@@ -257,6 +265,34 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
  const other=v.gridItems110.find(x=>x.term!==v.term&&!x.registration?.condition&&!v.engine.reason(run('catalog')[x.code],x.term,v.rows,v.s))
  assert.ok(other)
  const startColumn=v.term
+ // Clicking a semester must not rerun degree checks or rebuild the whole grid.
+ const originalQuery=ctx.document.querySelectorAll
+ const elements=columns.flatMap(t=>['options110','design110'].map(attr=>{
+  const el={dataset:{[attr]:String(t)},classList:{toggle:(name,on)=>{el.active=on}},
+   querySelector:()=>({setAttribute:(name,value)=>{el.pressed=value}})}
+  return el
+ }))
+ ctx.document.querySelectorAll=selector=>selector.includes('data-design110')?elements:[]
+ const picker113={value:'',focus:()=>{picker113.focused=true},closest:()=>({scrollIntoView:quiet})}
+ Object.assign(fields,{find87:picker113,term87:{},group87:{},results87:{}})
+ const cached=v.pools110,items=v.gridItems110
+ const expensive=v.engine.choices
+ v.engine.choices=()=>assert.fail('학기를 선택할 때 과목을 다시 조회함')
+ actions.select87(v,other.term)
+ assert.equal(fields.term87.value,String(other.term))
+ assert.ok(picker113.focused)
+ assert.equal(v.pool,cached.get(other.term))
+ assert.equal(v.gridItems110,items)
+ assert.deepEqual(elements.filter(el=>el.active).map(el=>el.pressed),[undefined,'true'])
+ assert.ok(v.list.every(item=>item.term===other.term))
+ v.query='테스트';v.category='교필'
+ actions.select87(v,startColumn)
+ assert.equal(v.query+v.category,'')
+ assert.equal(v.pools110,cached)
+ assert.ok(fields.results87.innerHTML.includes('data-options110'))
+ assert.equal(v.rows.length,0)
+ v.engine.choices=expensive
+ ctx.document.querySelectorAll=originalQuery
  actions.add87(v,other)
  assert.equal(v.rows[0].term,other.term)
  assert.equal(v.term,other.term)
