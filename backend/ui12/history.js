@@ -151,6 +151,10 @@ function courseLevels93(c,focus){
   <small>${esc(band||grades.length?basis:note?'아래 학기별 안내를 확인하세요.':'학년 정보가 명시되지 않았어요.')} 분반별 수강 조건은 종합정보시스템에서 확인하세요.</small>
   ${variants}${note}</details>`}
 }
+function impactLabel103(row,before=false){
+ const slot=before?row.start:row.end,name=before?row.from:row.to,kind=before?row.before:row.after
+ return name?(slot+1)+'트랙 '+name+' · '+kind:kind==='일선'?'일반선택':kind
+}
 function courseDetails55(c,p,m,track,schedule='',actions){
  const s=c.progress,pass=m.audit.done.get(c.id),done=pass?.term===s.term?pass:null
  const attempts=state.history.filter(h=>h.code===c.id).sort((a,b)=>b.term-a.term)
@@ -158,11 +162,16 @@ function courseDetails55(c,p,m,track,schedule='',actions){
  const own=done?.assignedTrack||attempts.find(h=>h.term===s.term)?.assignedTrack||p.entries.find(x=>x.code===c.id&&x.term===s.term)?.assignedTrack
  const matches=p.tracks.filter(t=>c.tracks.includes(t))
  const focus=matches.includes(track)?track:matches.includes(own)?own:matches[0]
- const category=focus?trackKind13(c,focus,m):classify(c,p)
+ const row=m.confirmed121?.roadmapChange?.rows?.[c.id]
+ const change=row&&row.term===s.term?row:null
+ const category=change?impactLabel103(change):focus?trackKind13(c,focus,m):classify(c,p)
  const fields=[field('과목 코드',c.id),field('학점 / 포인트',(done?.credit??c.cr)+'학점 · '+(c.pt??0)+'pt'),
   field('기본 이수구분',c.base),field('내 계획 인정 구분',category),
   field('인정 트랙',c.tracks.map(t=>trackNames[t]||t).join(', ')||'공통 / 해당 없음')]
- if(matches.length>1)fields.push(field('배정 트랙',own||'배정 확인 필요'))
+ if(change&&(change.changed||change.review)){
+  fields.splice(2,1,field('내 정보 기준',impactLabel103(change,true)))
+  fields.push(field('인정 근거',change.reason))
+ }else if(matches.length>1)fields.push(field('배정 트랙',own||'배정 확인 필요'))
  const levels=courseLevels93(c,focus)
  fields.push(field('개설 학기',transcriptOffering57(c)),field('수강 대상 학년',levels.label),field('선수과목',c.pre?.map(id=>catalog[id]?.name||id).join(', ')||'없음'))
  if(Number.isFinite(s.term))fields.push(field(s.key==='new'?'배치 검토 학기':s.key==='planned'?'계획 학기':'수강 학기',s.key==='new'?calendarLabel(s.term):transcriptTerm55(c)))

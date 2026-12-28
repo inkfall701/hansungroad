@@ -221,3 +221,37 @@
 .maker87 .result98:focus-visible{outline:2px solid #386bb2;outline-offset:4px}
 @container(max-width:840px){.maker87 .steps89{flex-wrap:wrap;gap:7px}.maker87 .steps89 li{white-space:nowrap}}
 @container(max-width:440px){.maker87 .steps89 li:not([aria-current]){font-size:0;gap:0}.maker87 .steps89 li[aria-current]{flex:2}}
+
+/* Transcript changes are read-only in both the selection step and the editor. */
+.maker87 .impact103{min-width:0;border:1px solid var(--line87);border-radius:13px;padding:18px 20px;background:white;overflow-wrap:anywhere}
+.wizard89 .impact103{margin:16px 0}
+.impact103 h2{margin:0;font-size:17px;color:var(--nav87)}
+.impact103 .line87>span,.impact103 .flag103{font-size:12.5px;font-weight:650;background:#eaf3ff;color:#195493;border-radius:6px;padding:4px 8px}
+.impact103 table{table-layout:fixed;border-collapse:collapse;width:100%;min-width:0;margin:12px 0;font-size:13px;font-variant-numeric:tabular-nums}
+.impact103 :is(th,td){border:0;border-bottom:1px solid #e6edf5;padding:9px 12px;white-space:normal;line-height:1.5;text-align:left;color:#264769}
+.impact103 thead th{background:#f3f7fc;font-weight:600;color:#526d88}
+.impact103 th:first-child{width:17%}
+.impact103 :is(th,td):last-child{width:15%;text-align:right;font-weight:650}
+.impact103 td span:not(:empty){display:inline-block;margin-right:8px}
+.impact103 td b{display:inline-block;font-weight:650}
+.impact103 td.gain103{color:#006f5b}
+.impact103 td.drop103,.maker87 .was103{color:#9b4c12}
+.impact103 details{margin:10px 0}
+.impact103 summary{cursor:pointer;color:#1559a6;font-size:13.5px;font-weight:650}
+.impact103 ul{margin:8px 0;padding:0;list-style:none}
+.impact103 li{display:grid;grid-template-columns:minmax(190px,1fr) minmax(240px,2fr) auto;align-items:center;gap:12px;border-top:1px solid #e6edf5;padding:11px 0;font-size:13px}
+.impact103 li small{margin-top:3px}
+.impact103 li b{color:var(--nav87)}
+.maker87 .impact103 button.course93{padding:0;color:#165694;text-align:left;white-space:normal;text-decoration:underline;text-underline-offset:3px;font-size:14px}
+.impact103 .warn103,.impact-note103{background:#fff3df;color:#8e470e}
+.impact-note103{border-radius:8px;padding:12px}
+@media(max-width:800px){
+ .maker87 .impact103{padding:14px}
+ .impact103 li{grid-template-columns:minmax(0,1fr) auto;gap:6px}
+ .impact103 li div:nth-child(2){grid-row:2;grid-column:1/-1}
+ .impact103 li .flag103{grid-area:1/2}
+ .impact103 :is(th,td){padding:8px 4px;font-size:12px}
+ .impact103 th:first-child,.impact103 :is(th,td):last-child{width:19%}
+ .impact103 td span:not(:empty){display:block;margin:0 0 2px}
+ .impact103 h2{font-size:15px}
+}

@@ -48,9 +48,9 @@ export function recommend(goal,selected,skip,items,study=1) {
  return {job,tracks,certificate,project,courses:ranked.slice(0,8),activity:activities.slice(0,2)};
 }
 
-import {resolveCourse,termOf,majorLabels,terms} from './curriculum.mjs';
-import {resolveHistory} from './academic-history.mjs';
-import {transferCredits} from './transfer.mjs';
+import {resolveCourse,termOf,majorLabels,terms,year as courseYear} from './curriculum.mjs';
+import {resolveHistory,coverage} from './academic-history.mjs';
+import {transferCredits,transferDirectory} from './transfer.mjs';
 import {trackGraduation,directory,browserGraduation} from './track-graduation.mjs';
 import {departmentSource} from './department-requirements.mjs';
 const grades={'A+':4.5,A0:4,'B+':3.5,B0:3,'C+':2.5,C0:2,'D+':1.5,D0:1,F:0};
@@ -87,8 +87,51 @@ export function planRules98(rules,tracks){
   ...(department&&rules.entry===2026?{minAreas:0,distribution:15,core98:['GEN0868','GEN0765','GEN0878','GEN0892','GEN0962']}:{}),
   ...(byName?{tracks:byName}:{})}
 }
-export function progress(state,items,rules){
+// The student's own tracks are the only baseline, even when another roadmap
+// is active. Resolve attempts once, before adding any hypothetical courses.
+function roadmapChange103(state,items,rules,selected){
+ const profile=state.profile,prior=[profile.track1||'',profile.track2||'']
+ if(!prior[0]||!selected[0]||prior.every((t,i)=>t===(selected[i]||'')))return null
+ const history=state.history.filter(h=>h.term<=profile.current&&(h.status==='done'||h.status==='failed'))
+ if(!history.some(h=>h.status==='done'&&h.grade!=='F'))return null
+ const codes=new Set(history.map(h=>h.code))
+ const records=items.filter(c=>codes.has(c.code))
+ const actual={...state,history,plans:[{id:state.active,tracks:prior,entries:[],leave:[]}]}
+ const ledger=new Map()
+ const stats=progress(actual,records,rules,{ledger})
+ if(!stats.total&&!stats.unknown)return null
+ const next=planRules98(rules,selected),program=next?.program||'융합전공 I'
+ const targets=transferDirectory({coverage,courseYear},profile.entry,selected.filter(Boolean),true)
+ if(targets.some(id=>!id)||new Set(targets).size!==targets.length||targets[0]==='Y070'||
+   next?.majorPrograms?.[program]?.length!==targets.length)return {unavailable:true}
+ const report=transferCredits({state:actual,items:records,stats,coverage,rules:next,targets,program})
+ const rows={},electives=[0,0]
+ let pending=0
+ for(const d of report.details){
+  const old=ledger.get(d.code)
+  if(!old||old.general)continue
+  if(old.elective)electives[0]+=d.credits
+  // A general elective from the liberal arts catalogue stays in that bucket.
+  if(old.liberal){electives[1]+=d.credits;continue}
+  if(d.status==='general')continue
+  const from=old.owner||'',to=d.to||''
+  const before=from?old.category:old.elective?'일선':'확인 필요'
+  const review=d.status==='review'
+  const after=review?'확인 필요':to?d.category:'일선'
+  if(after==='일선')electives[1]+=d.credits
+  if(review)pending+=d.credits
+  const start=from?prior.indexOf(from):-1,end=to?selected.indexOf(to):-1
+  const changed=!review&&(before!==after||from!==to||start!==end)
+  rows[d.code]={code:d.code,name:old.name,term:old.term,credits:d.credits,from,to,start,end,before,after,
+   review,changed,unit:d.unit,reason:d.reason}
+ }
+ return {prior,selected:[...selected],rows,earned:stats.total,before:stats.credit,
+  after:selected.map((_,i)=>report.after[i]?.earned||0),electives,pending,unknown:stats.unknown}
+}
+export function progress(state,items,rules,options={}){
  const plan=state.plans.find(x=>x.id===state.active), selected=plan.tracks;
+ const impact=options.impact!==undefined?options.impact:
+  plan.roadmap98?roadmapChange103(state,items,rules,selected):null
  rules=planRules98(rules,selected)
  const catalog=new Map(items.map(x=>[x.code,x])), groups=new Map(), unknown=new Set();
  let gradeSum=0,gradeCr=0;
@@ -109,7 +152,15 @@ export function progress(state,items,rules){
   const item=catalog.get(row.code)
   const final=finalAttempt.get(item?.equivalenceGroup||row.code)
   if(item?.kind==='COURSE'&&final&&row!==final&&row.term<=final.term)continue
-  const c=resolveHistory(catalog.get(row.code),row.term,selected,row.assignedTrack,state.timelineBase);
+  const placement=impact?.rows?.[row.code]
+  const earned=placement?.term===row.term&&row.status==='done'&&row.grade!=='F'?placement:null
+  // Keep the original number of credits and the original grade. Only the
+  // degree allocation can change. Never give a reviewed course major credit.
+  const c=earned?{...item,credits:earned.credits,name:earned.name,baseCategory:earned.after,
+   historicalYear:Number.isInteger(state.timelineBase)?state.timelineBase+Math.floor((row.term-1)/2):undefined,
+   unitReview:earned.review,tracks:earned.to?[earned.to]:[],perTrack:earned.to?{[earned.to]:earned.after}:{},
+   assignmentUnits:earned.unit?[earned.unit]:[]}:
+   resolveHistory(item,row.term,selected,row.assignedTrack,state.timelineBase);
   if(!c||c.demo){if(row.status==='done')unknown.add(row.code);continue;}
   if(row.term>state.profile.current)continue;
   if(row.status==='failed'||row.status==='done'){
@@ -131,13 +182,25 @@ export function progress(state,items,rules){
    }continue;
   }
   total+=c.credits;
-  if(c.historicalYear||c.unitReview)historicalCourses[c.code]={name:c.name,cr:c.credits,base:c.baseCategory,
+  if(earned||c.historicalYear||c.unitReview)historicalCourses[c.code]={name:c.name,cr:c.credits,base:c.baseCategory,
     byTrack:c.perTrack,tracks:c.tracks,year:c.historicalYear};
   const source=electiveSource63(item,row.term,state,selected,c.credits)
+  if(options.ledger){
+   const eligible=selected.filter(t=>t&&c.tracks.includes(t))
+   const owner=eligible.length===1?eligible[0]:eligible.find(t=>t===row.assignedTrack)
+   const general=['선필교','일교','교필','교양','소양','핵심','기초','자율'].includes(c.baseCategory)
+   options.ledger.set(c.code,{term:row.term,name:c.name,owner,category:c.perTrack?.[owner]||c.baseCategory,
+    general,liberal:source==='liberal',elective:!owner&&!c.unitReview&&!general&&
+     (c.baseCategory==='일선'||source==='liberal'||source==='outside'&&!row.assignedTrack)})
+  }
+  if(earned?.review){unassigned+=c.credits;checkHistory.push(c.code);continue}
+  if(earned?.after==='일선'){
+   outsideElectives.push({code:c.code,name:c.name,credits:c.credits});continue
+  }
   if(source==='liberal'){
    general+=c.credits;liberalElectives+=c.credits;continue
   }
-  if(source==='outside'&&!c.unitReview&&!row.assignedTrack){
+  if(!earned&&source==='outside'&&!c.unitReview&&!row.assignedTrack){
    outsideElectives.push({code:c.code,name:c.name,credits:c.credits});continue
   }
   if(['선필교','일교','교필','교양','소양','핵심','기초','자율'].includes(c.baseCategory)){
@@ -183,7 +246,7 @@ export function progress(state,items,rules){
  }
  const graduation=trackGraduation(selected,state.profile.entry,plan.graduationMonth,completed,directory,departmentSource)
  if(checkHistory.length&&graduation.length)graduation[0].summary+=' 구분 변경·명칭 중복·과목표 미확보 항목은 종정시 이수구분과 대조하세요. '+[...new Set(checkHistory)].join(', ')
- return {recognized,total,projected,general,liberalElectives,outsideElectives,areas:[...areas],distribution,basic,points,unassigned,credit,req,foundation,sharedBasic,checkHistory,historicalCourses,graduation,
+ return {...(impact?{roadmapChange:impact}:{}),recognized,total,projected,general,liberalElectives,outsideElectives,areas:[...areas],distribution,basic,points,unassigned,credit,req,foundation,sharedBasic,checkHistory,historicalCourses,graduation,
   gpa:gradeCr?(gradeSum/gradeCr).toFixed(2):null,unknown:unknown.size,checkOffering:offered.size,
   missing:missing.filter(([k])=>!required.has(k)).map(x=>x[1]),
   missingCourses:missing.filter(([k])=>!required.has(k)).map(([code,label])=>({code,label})),targets:rules||null};
@@ -191,7 +254,13 @@ export function progress(state,items,rules){
 
 // Serialize only pure calculation functions. Never include account data in a static asset.
 export function browserProgress(){
- return `${planRules98.toString()}\nconst {academic121,electiveSource63}=(()=>{
+ return `${planRules98.toString()}\n${transferDirectory.toString()}
+ const transferHEXA=(()=>{const termOf=${termOf.toString()},terms=${JSON.stringify(terms)};
+ return ${transferCredits.toString()}})();
+ const {academic121,electiveSource63}=(()=>{
+   const coverage=${JSON.stringify({units:coverage.units,terms:coverage.terms})},courseYear=${courseYear};
+   const transferCredits=transferHEXA;
+   ${roadmapChange103.toString()}
    const grades=${JSON.stringify(grades)},terms=${JSON.stringify(terms)},majorLabels=${JSON.stringify(majorLabels)};
    const distinct=values=>[...new Set(values)];
    ${termOf.toString()}
@@ -201,7 +270,5 @@ export function browserProgress(){
    ${browserGraduation()}
    ${progress.toString()}
    return {academic121:progress,electiveSource63}
- })();
- const transferHEXA=(()=>{const termOf=${termOf.toString()},terms=${JSON.stringify(terms)};
- return ${transferCredits.toString()}})();`
+ })();`
 }

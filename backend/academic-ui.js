@@ -179,31 +179,6 @@
  const views=[['학번별 졸업',graduation],['전공별 심사',byUnit],['변경·상호인정',()=>{for(const c of data.changes){const card=summary(c.title,c.summary);card.append(sources(c.sourceKeys));body.append(card)}}],['공통 과목',compare]];
  // Names saved on roadmaps need not uniquely identify a registrar unit.
  // Use only explicitly selected historical entries outside the current list.
- function transferDirectory(data,entry,tracks){
-  const {units,terms}=data.coverage
-  const regular=y=>new Set(['SPRING','FALL'].flatMap(t=>terms[y+'-'+t]?.listed||[]))
-  const current=regular(data.courseYear),admitted=regular(entry)
-  const nameOf=id=>units[id].replace(/트랙$/,'')
-  const selected=new Set(tracks)
-  const options=Object.keys(units).filter(id=>
-   current.has(id)&&/(트랙|학과|전공|학부|학부제|과)$/.test(units[id])||selected.has(nameOf(id))
-  ).sort((a,b)=>units[a].localeCompare(units[b],'ko')||a.localeCompare(b))
-  const candidates=tracks.map(name=>options.filter(id=>nameOf(id)===name))
-  const ids=candidates.map((all,i)=>{
-   if(all.length===1)return all[0]
-   // K170 is the former single-department curriculum, V020 is the faculty
-   // listing for the track system. They must not be pooled.
-   if(tracks[i]==='컴퓨터공학부'&&entry>=2017&&all.includes('V020'))return 'V020'
-   const active=all.filter(id=>current.has(id))
-   const original=active.filter(id=>admitted.has(id))
-   if(original.length===1)return original[0]
-   if(active.length===1)return active[0]
-   // Overlapping directories: offer an explicit choice alongside the estimate.
-   return original[0]||active[0]||''
-  })
-  const label=id=>units[id]+' · '+id+(id==='K170'?' (구 학부제)':id==='V020'?' (학부 공통)':'')
-  return {ids,candidates,options:options.map(id=>[id,label(id)])}
- }
  function updateEarnedSummary(preview,r){
   const summary=preview.closest('#sim-summary')
   if(!summary)return
