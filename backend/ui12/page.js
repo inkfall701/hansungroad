@@ -278,19 +278,8 @@ function summary18(model,free){
   </div>${groups}</div>${electiveNote53(free)}`
 }
 function warnings18(issues){
- const groups=new Map()
- for(const q of issues){
-  const key=q.type==='unverified12'&&q.text.includes('개설 미확정')?q.term:null
-  if(key===null){groups.set(q,[q]);continue}
-  if(!groups.has(key))groups.set(key,[])
-  groups.get(key).push(q)
- }
  const action=q=>q.type==='past'?go('결과 입력','confirm','sm'):q.id?btn('상세','detail','sm','data-id="'+esc(String(q.id))+'"'):go('경로 재설계','recover','sm')
- return [...groups].map(([key,rows])=>{
-  const grouped=typeof key==='number'&&rows.length>1
-  const items=rows.map(q=>'<div class="issue18"><span>'+esc(grouped?q.text.split(': 개설 미확정')[0]:calendarLabel(q.term)+' · '+q.text)+'</span>'+action(q)+'</div>').join('')
-  return grouped?'<details><summary>'+calendarLabel(key)+' · '+rows.length+'건 개설 미확정 · 예상 학점 제외</summary>'+items+'</details>':items
- }).join('')
+ return issues.map(q=>'<div class="issue18"><span>'+esc(calendarLabel(q.term)+' · '+q.text)+'</span>'+action(q)+'</div>').join('')
 }
 // The roadmap keeps its interactive chart and course recommendations.
 function plot20(el){
@@ -313,6 +302,7 @@ document.addEventListener('click',event=>{
 const originalGrad18=workspaceViews.grad
 workspaceViews.grad=()=>{
  const d=part(originalGrad18()),m=requirementModel(),review=graduationPanel(m)
+ d.querySelector('.credit-summary')?.insertAdjacentHTML('afterend',projectionNote109(m.m))
  const wrap=d.querySelector('.requirements-table')
  if(!wrap||!m.basis){
   d.querySelector('.heading')?.insertAdjacentHTML('afterend',review)

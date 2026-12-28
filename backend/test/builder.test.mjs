@@ -233,12 +233,27 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
  assert.equal(actions.savedImpact104(manual),'')
  const savedManual=actions.draftPreview105(actions.editDraft91(manual))
  verifyPreview(savedManual,false)
- assert.match(savedManual,/개설 미확정 1과목 포함/)
+ const planned=run('requirementModel')(manual).m
+ const baseline=run('requirementModel')(v.engine.blank).m
+ assert.equal(planned.earned,baseline.earned)
+ assert.equal(planned.expected,baseline.expected+first.cr)
+ assert.equal(planned.held,0)
+ assert.deepEqual({...planned.unconfirmed},{count:1,credits:first.cr})
+ assert.ok(savedManual.includes('개설 미확정 1과목 · '+first.cr+'학점 포함'))
+ assert.ok(!savedManual.includes('개설 미확정 과목 제외'))
  assert.deepEqual(previewFacts(savedManual),previewFacts(actions.draftPreview105(v)))
  const noRows={...manual,entries:manual.entries.filter(x=>x.code!==first.code)}
  const previewTotal105=html=>Number(html.match(/예상 총학점<\/span><b>(\d+)/)[1])
+ assert.equal(previewTotal105(savedManual),planned.expected)
  assert.equal(previewTotal105(savedManual)-previewTotal105(actions.draftPreview105(actions.editDraft91(noRows))),first.cr)
  const withLeave={...manual,leave:[first.term]}
+ const duringLeave=run('requirementModel')(withLeave).m
+ assert.equal(duringLeave.expected,baseline.expected)
+ assert.equal(duringLeave.unconfirmed.count,0)
+ assert.equal(duringLeave.held,first.cr)
+ const duplicate=run('requirementModel')({...manual,entries:[...manual.entries,{id:'extra',code:first.code,term:first.term}]}).m
+ assert.equal(duplicate.expected,planned.expected)
+ assert.equal(duplicate.unconfirmed.count,1)
  assert.equal(previewTotal105(actions.draftPreview105(actions.editDraft91(withLeave))),previewTotal105(actions.draftPreview105(actions.editDraft91(noRows))))
  assert.equal(manual.public,false)
  assert.equal(manual.origin87,'manual')
@@ -297,7 +312,12 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
  assert.ok(auto.every(x=>!x.registration?.condition&&!x.registration?.blocked))
  assert.ok(result.points>0)
  assert.equal(run('requirementModel().m.earned'),67)
- assert.equal(run('requirementModel().m.expected'),73)
+ const samplePlan=run('requirementModel()').m
+ assert.equal(samplePlan.ongoing,6)
+ assert.equal(samplePlan.future,15)
+ assert.equal(samplePlan.unconfirmed.credits,15)
+ assert.equal(samplePlan.expected,67+6+15)
+ assert.equal(previewTotal105(fields.maker87.outerHTML),130)
  const low={...v.s,autoCap:false,cap:9}
  const scant=await v.engine.recommend([first],low,async()=>{})
  const gap=v.engine.inspect(scant,low)
@@ -347,6 +367,13 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
  assert.equal(JSON.stringify(state.profile),JSON.stringify(JSON.parse(snapshot).profile))
  assert.equal(state.active,state.plans[1].id)
  assert.equal(state.plans[1].origin87,'ai')
+ const savedStats=run('requirementModel()').m
+ assert.equal(savedStats.expected,previewTotal105(actions.draftPreview105(v)))
+ assert.equal(savedStats.earned,67)
+ assert.equal(savedStats.future,v.rows.reduce((n,x)=>n+(x.cr||0),0))
+ assert.equal(savedStats.unconfirmed.credits,savedStats.future)
+ assert.equal(savedStats.unconfirmed.count,v.rows.filter(x=>x.cr).length)
+ assert.equal(savedStats.held,0)
  assert.equal(state.representative,JSON.parse(snapshot).representative)
  assert.equal(JSON.stringify(state.plans[0]),JSON.stringify(JSON.parse(snapshot).plans[0]))
  assert.equal(JSON.stringify(state.history),JSON.stringify(JSON.parse(snapshot).history))
@@ -538,6 +565,26 @@ for(let i of [1,2]){
  assert.ok(!offered(1,true).has('V022008')&&offered(3,true).has('V022008'))
  assert.equal(calendarProbe.calendar(3).catalogYear,2026)
  assert.equal(calendarProbe.calendar(3).year,2027)
+ // Mix one published course and one future elective. Reject an off-term course
+ // and a grade-restricted course even if they were present in an older saved plan.
+ const mixed={...calendarProbe.p,entries:[
+  {id:'published',code:'V022003',term:1,assignedTrack:'빅데이터'},
+  {id:'annual',code:'GEN0787',term:3},
+  {id:'grade',code:'V022008',term:1,assignedTrack:'빅데이터'},
+  {id:'wrong-term',code:'V022004',term:3,assignedTrack:'빅데이터'}
+ ]}
+ const checkMixed=run('requirementModel')(mixed).m
+ assert.equal(checkMixed.earned,0)
+ assert.equal(checkMixed.future,6)
+ assert.equal(checkMixed.general,3)
+ assert.equal(checkMixed.held,6)
+ assert.deepEqual({...checkMixed.unconfirmed},{count:1,credits:3})
+ assert.ok(checkMixed.audit.issues.some(x=>x.id==='grade'&&x.type==='registration'))
+ assert.ok(checkMixed.audit.issues.some(x=>x.id==='wrong-term'&&x.type==='offering'))
+ const mixedPreview=actions.draftPreview105(actions.editDraft91(mixed))
+ assert.equal(previewTotal105(mixedPreview),checkMixed.expected)
+ assert.match(mixedPreview,/교양 3 \/ /)
+ assert.match(mixedPreview,/개설 미확정 1과목 · 3학점 포함/)
  const firstTerm=actions.availableCourses99(calendarProbe)
  assert.ok(firstTerm.some(x=>x.code==='V022003'))
  assert.ok(firstTerm.every(x=>x.level<=3&&x.assignments.every(a=>!a.level||a.level<=3)))

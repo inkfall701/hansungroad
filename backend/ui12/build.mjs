@@ -1,6 +1,6 @@
 import {browserProgress} from '../guide.mjs'
 import {statusOf} from '../programs.mjs'
-import {offering13,enrollmentKey13,visibleTerm13} from './eligibility.mjs'
+import {enrollmentKey13,visibleTerm13} from './eligibility.mjs'
 import {readFileSync} from 'node:fs'
 import {applyTrackSimulation22} from './track-sim.mjs'
 import {admissions83} from '../admission.mjs'
@@ -135,12 +135,13 @@ export function apply12(path,s){
   s=applyTrackSimulation22(s)
   s=edit(s,'휴학 시작 실제 학기 (계획 연차 기준)','휴학 시작 학기')
   s=edit(s,"actual?'시연 취득 기준 충족':met?'계획상 충족 예상'","actual?'학점 기준 도달 · 세부 요건 확인':met?'계획 학점 도달 · 세부 요건 확인'")
-  s=edit(s,'if(!x.ongoing&&c.season',`if(!x.ongoing&&c.cr&&availability12(c.id,x.term))why.push(['unverified12',availability12(c.id,x.term)+' · 예상 학점 제외']);if(!x.ongoing&&!record12(c.id)?.assignments&&c.season`)
+  s=edit(s,'if(!x.ongoing&&c.season',`if(!x.ongoing&&c.cr)checkOffering109(p,x,why);if(!x.ongoing&&!record12(c.id)?.assignments&&c.season`)
   s=edit(s,'function metrics(p){','function originalMetrics121(p){')
   s=edit(s,'const entries=[...p.entries].sort','normalizeDone121(p,done);const entries=[...p.entries].sort')
   s=edit(s,'return {done,current,proposed,accepted,held,pending,issues};','normalizePlans121(done,accepted,held,issues);return {done,current,proposed,accepted,held,pending,issues};')
-  return [browserProgress(),offering13,enrollmentKey13,visibleTerm13].join('\n')+'\n'+s+'\n'+asset('rules.js')+'\n'+asset('sync.js')+'\n'+asset('simulation.js')
+  return [browserProgress(),enrollmentKey13,visibleTerm13].join('\n')+'\n'+s+'\n'+asset('rules.js')+'\n'+asset('sync.js')+'\n'+asset('simulation.js')
  case 'src/analytics.js':
+  s=edit(s,'검증 후 예상학점','계획 포함 예상 학점')
   s=edit(s,'p.tracks.every(t=>trackRules[t]&&Number.isFinite(trackRules[t].credits))',
    "!!p.tracks[0]&&p.tracks.filter(Boolean).every(t=>trackRules[t]&&Number.isFinite(trackRules[t].credits))&&(!!p.tracks[1]||!!rules12(p).program)")
   s=edit(s,'function basisNotice(model){','function basisNotice(model){if(state.profile.tracksPending&&!model.p.tracks.some(Boolean))return "";if(state.profile.admissionPolicy&&!model.basis)return "<p>해당 학번 또는 이수 유형의 졸업 심사 기준이 확인되기 전에는 판정을 보류해요.</p>";')
@@ -157,6 +158,7 @@ export function apply12(path,s){
   s=s.replaceAll('rows.every(r=>r.actualRatio===100)',"rows.every(r=>r.status==='취득 충족')").replaceAll('rows.every(r=>r.projectedRatio===100)',"rows.every(r=>['취득 충족','계획상 충족'].includes(r.status))")
   return edit(s,'return {rows,basis,gap,retake,m,p};','return adjust12({rows,basis,gap,retake,m,p});').replace('학점·필수과목 중 낮은 값','학점 비율 표시 · 세부 기준은 판정에 별도 반영')
  case 'src/road-ui.js':
+  s=edit(s,'${roadUnit(c)}</span>${cardRequired(c,p)}','${roadUnit(c)}</span>${cardRequired(c,p)}${unconfirmedEntry109(m,e)?\'<small class="future109">개설 미확정</small>\':\'\'}')
   s=edit(s,'esc(state.profile.goal)','esc(p.aim||state.profile.goal)')
   s=edit(s,"esc(p.tracks.join(' · '))} / ${esc(p.aim||state.profile.goal)","esc([p.tracks.filter(Boolean).join(' · ')||pendingLabel83(),p.aim||state.profile.goal].filter(Boolean).join(' / '))")
   s=edit(s,"data-action=\"${e.historyOnly?'nav:history':'detail'}\"",
@@ -180,7 +182,7 @@ export function apply12(path,s){
   s=replaceBlock(s,'function batchPool(p){','function batchDuplicate(','')
   s=replaceBlock(s,'function batchModal(t,','function road31Action(',asset('road-add.js')+'\n')
   s=edit(s,'closeModal=function(){const old=modalFocus31;', 'closeModal=function(){picker39=null;const old=modalFocus31;')
-  return edit(s,'after.issues.find(x=>x.id===id||!old.has(key(x)))',"after.issues.find(x=>x.type!=='unverified12'&&(x.id===id||!old.has(key(x))))")
+  return s
  case 'src/course-ui.js':
   s=edit(s,"let trackCourseFilter='all'","let trackCourseFilter='taken'")
   return replaceBlock(s,'function progressMark(s){',null,
@@ -250,6 +252,7 @@ export function apply12(path,s){
   s=edit(s,"const missing32=r=>","const missing32=r=>r.subMissing||")
   return edit(s,"${B(fav?'★ 현재 메뉴 해제':'☆ 현재 메뉴 저장','star')}",'')
  case 'src/home.js':
+  s=edit(s,"학점 제외</span>':''}</div></section>","학점 제외</span>':''}</div>${projectionNote109(m)}</section>")
   s=edit(s,"if(page==='home'&&state.setupDone)render()","")
   s=edit(s,";if(!state.setupDone)render()",";")
   s=edit(s,"go('계획 선택','saved','sm')","planChoice100()")
