@@ -1,6 +1,6 @@
 // Simulations change the active roadmap only. Student records live outside the plan.
 function planMenuParent(id){
- return ({history:'track',confirm:'track',all:'road',versions:'road',recover:'road',changes:'road',leave:'settings',simcompare:'road',saved:'road',builder:'road',recommend:'road'})[id]||id
+ return ({history:'track',confirm:'track',all:'road',versions:'road',recover:'road',changes:'road',leave:'settings',simcompare:'road',saved:'road',recommend:'road'})[id]||id
 }
 
 function planSnapshot(p,reason){

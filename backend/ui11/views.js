@@ -9,9 +9,6 @@ sidebarHTML=function(){
   GROUPS.forEach((g,i)=>closedGroups[g[2].some(([k])=>k===(page==='all'?'road':page))?'delete':'add'](i))
  }
  const d=part(side())
- for(const key of ['all','builder'])d.querySelector('.nav-child[data-action="nav:'+key+'"]')?.remove()
- const library=GROUPS.findIndex(g=>g[2].some(([id])=>id==='recommend'))
- d.querySelector('.group-title[data-index="'+library+'"]')?.closest('.nav-group')?.remove()
  d.querySelectorAll('.group-title').forEach(b=>{
   if(GROUPS[b.dataset.index][0]==='졸업 관리')b.querySelector('svg')?.replaceWith(part(svg('M2 9l10-5 10 5-10 5z M6 12v5q6 5 12 0v-5 M22 9v7')).firstElementChild)
   b.querySelector('.chev').innerHTML=svg('M6 9l6 6 6-6')

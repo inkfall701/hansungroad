@@ -28,11 +28,15 @@ function setup(){
   block(work,'function settingsView','function goalView()')].join('\n'),ctx)
  return {ctx,state,fields}
 }
-test('마이페이지는 진로, 포트폴리오, 출력만 펼치고 내 정보와 휴학 기록은 계정에서 연다',()=>{
+test('졸업 관리에서 진로, 포트폴리오, 출력을 열고 내 정보와 휴학 기록은 계정에서 연다',()=>{
  const groups=runInNewContext(block(core,'const GROUPS =','const NAV=')+'\nGROUPS')
- const i=groups.findIndex(([name])=>name==='마이페이지')
+ const i=groups.findIndex(([name])=>name==='졸업 관리')
+ assert.ok(!groups.some(([name])=>name==='마이페이지'))
+ const ids=groups.flatMap(g=>g[2].map(([id])=>id))
+ assert.equal(ids.length,new Set(ids).size)
+ assert.equal(groups.find(g=>g[0]==='로드맵 탐색')[2].map(([id])=>id).join(','),'builder,road')
  assert.ok(i>=0)
- const ctx={GROUPS:groups,page:'goal',closedGroups:new Set(groups.map((_,k)=>k)),icon:()=>'',planMenuParent:id=>id}
+ const ctx={GROUPS:groups,pendingHistory:()=>[],page:'goal',closedGroups:new Set(groups.map((_,k)=>k)),icon:()=>'',planMenuParent:id=>id}
  const sidebar=runInNewContext(block(work,'function sidebarHTML()','const panel=')+'\nsidebarHTML',ctx)
  assert.doesNotMatch(sidebar(),/nav:goal|nav:settings/)
  ctx.closedGroups.delete(i)
