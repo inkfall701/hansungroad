@@ -420,8 +420,9 @@ function editor20(m){
  const pendingTrack=m.commonOnly&&(axis20===2||axis20===3)
  const status=pendingTrack?pendingLabel83():freeWithoutGoal?'개인 목표 미설정':left===null?'기준 확인 필요':left?axis20===4?'목표까지 '+left+unit:left+unit+' 부족':'목표량 도달'
  const summary=pendingTrack?'교양과 비교과 추천은 지금도 확인할 수 있어요.':r.unknown||!Number.isFinite(r.earned)||!Number.isFinite(r.expected)?'이수 기록을 먼저 확인해 주세요.':'취득 '+r.earned+unit+' → <span'+hexHint110(m,axis20,true)+'>계획 포함 '+r.expected+unit+'</span>'+(r.target?' / '+r.target+unit:'')
- const chart=`<div class="panel-head"><h2>HSU HEXA</h2><span class="key11">━ 취득　┄ 계획 포함</span></div>
- <div class="radar11 map20">${plot20(el)}${controls}</div><p class="caption20">계획 포함 기준이에요. ${rows[4].target&&!rows[4].personal?'일선·일교는 참고 목표 기준이에요. ':''}영역을 눌러 추천을 확인하세요.</p>
+ const chart=`<div class="panel-head"><h2>HSU HEXA</h2></div>
+ <div class="radar11 map20">${plot20(el)}${controls}</div>
+ <div class="hexa-key">${el.querySelector('.hexa-key').innerHTML}</div><p class="caption20">계획 포함 기준이에요. ${rows[4].target&&!rows[4].personal?'일선·일교는 참고 목표 기준이에요. ':''}영역을 눌러 추천을 확인하세요.</p>
  <div class="focus20"><b>${esc(title)}</b><strong>${status}</strong><small>${summary}${axis20===4&&r.target?(r.personal?' · 개인 목표':' · 참고 목표'):''}</small></div>
  ${el.querySelector('details')?.outerHTML||''}`
  const context=JSON.stringify([m.p.id,m.p.tracks,term20,axis20])
