@@ -1,0 +1,31 @@
+/* Neutral, compact action lists. Preserve the four summary gradients. */
+@media screen{
+ #main .tasks128{min-width:0;background:#fff;color:var(--hx-ink,#0b1b3c);word-break:keep-all;overflow-wrap:anywhere}
+ #main .week-actions128{border:1px solid #d0deef;border-radius:10px;padding:12px 15px;margin:12px 0 14px}
+ .actions-head128{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px 12px}
+ #main .actions-head128 :is(h2,h3){font-size:17px;line-height:1.4;margin:0;font-weight:750}
+ .actions-count128,.actions-context128,.actions-note128{font-size:12px;color:#465971}
+ .actions-count128{font-weight:600}
+ .actions-context128{margin:4px 0}
+ .action-list128{list-style:none;margin:0;padding:0}
+ .action-list128 li+li{border-top:1px solid #e3e9f2}
+ #main .tasks128 .action128{display:grid;grid-template-columns:74px minmax(0,1fr);gap:10px;align-items:start;width:100%;text-align:left;background:none;border:0;border-radius:6px;color:#203653;font:inherit;padding:10px 2px;cursor:pointer;white-space:normal}
+ #main .tasks128 .action128:hover{background:#f5f7fa;color:#174a91}
+ #main .tasks128 .action128:focus-visible,#main .actions-more128 summary:focus-visible{outline:2px solid #1b5aae;outline-offset:1px}
+ .action-label128{display:inline-flex;width:fit-content;background:#edf2f8;color:#365271;border-radius:5px;padding:4px 6px;font-size:12px;font-weight:650;white-space:nowrap;line-height:1.3}
+ .action-label128.urgent128{background:#fff3e3;color:#803d13}
+ .action-copy128{display:grid;gap:4px;min-width:0}
+ .action-copy128 strong{font-size:14px;font-weight:700;line-height:1.5;color:var(--hx-ink,#0b1b3c)}
+ .action-reason128{font-size:12.5px;color:#465971;line-height:1.6}
+ .action-cta128{font-size:12.5px;color:#174e98;font-weight:700;line-height:1.4}
+ .actions-more128 summary{cursor:pointer;font-weight:650;font-size:13px;color:#174e98;padding:7px 0}
+ .actions-empty128{color:#465971;font-size:13px;line-height:1.65;margin:12px 0}
+ .actions-note128{line-height:1.55;margin:8px 0 0}
+ #week-actions128,#home-actions128{scroll-margin-top:80px}
+ .conflict128{border-bottom:1px solid #e3e9f2;padding:10px 0}
+ .conflict128 p{margin:3px 0 8px;color:#465971;font-size:13px}
+ @media(max-width:600px){
+  #main .tasks128 .action128{grid-template-columns:1fr;gap:4px;padding:10px 2px}
+  #main .week-actions128{padding:12px}
+ }
+}

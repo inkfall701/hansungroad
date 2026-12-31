@@ -52,7 +52,7 @@ const openCourse58=(()=>{
   if(!row&&stored?.source==='manual'&&!enrolled&&!options.length)row=stored
   return {course,key,stored,enrolled,options,rows,index,row,reselect}
  }
- function view29(){
+ function view29(week=week29()){
   const p=plan(),saved=saved29()||blank(),byKey=new Map(saved.classes.map(c=>[classKey29(c),c]))
   const classes=[],enrolled=[]
   for(const course of courseChoices29(p)){
@@ -63,7 +63,7 @@ const openCourse58=(()=>{
    if(info.enrolled)enrolled.push(info)
   }
   const events=saved.events.filter(e=>e.planId===p.id),programs=selectedPrograms29(p)
-  const result=weeklyRows29(week29(),classes,events,programs)
+  const result=weeklyRows29(week,classes,events,programs)
   // Feed dates are application deadlines, not meeting times. An undated
   // roadmap item stays in the strip until a linked event is scheduled.
   for(const item of externalChoices63(p)){
@@ -75,6 +75,43 @@ const openCourse58=(()=>{
   result.enrolled=enrolled
   result.missing=enrolled.filter(x=>!x.row).length
   return result
+ }
+ function weekOptions128(v){
+  const currentWeek=v.dates[0]===monday29(today29()),range=termRange39(state.profile.current)
+  return {currentWeek,inTerm:range?v.dates[0]<=range.to&&v.dates[6]>=range.from:currentWeek,
+   missing:v.enrolled.filter(x=>!x.row).map(x=>({name:catalog[x.course.code].name,selectable:x.rows.some(Boolean)&&(x.options.length>1||x.reselect)})),
+   evidenceFailed,ready:!!evidence}
+ }
+ if(typeof weekSnapshot128!=='undefined'){
+  weekSnapshot128=()=>{
+   const v=view29(monday29(today29()))
+   const options=weekOptions128(v),items=weekTasks128(v,options)
+   if(options.inTerm&&options.missing.length&&!options.ready&&!options.evidenceFailed)items.push({key:'week-check',rank:17,label:'시간표 확인',title:'이번 주 수업 시간표 확인',reason:'학교 분반 정보를 불러온 뒤 수업 시간과 겹침을 확인해 주세요.',cta:'시간표 확인',action:'weekly',value:'task-sections'})
+   return taskSort128(items)
+  }
+  openCurrentWeek128=()=>{
+   chosenWeek=null
+   navigate('timetable')
+   const el=document.getElementById('week-actions128-title')
+   if(el){el.focus({preventScroll:true});el.scrollIntoView({block:'start'})}
+  }
+ }
+ function showTaskConflicts128(date){
+  const v=view29()
+  if(!v.dates.includes(date))return
+  const pairs=overlaps128(v.rows,date)
+  if(!pairs.length)return
+  const row=r=>'<button type="button" class="btn sm" '+rowLink29(r)+'>'+h(r.title)+' 상세</button>'
+  showModal('겹치는 일정 · '+date,pairs.map(({a,b,start,end})=>
+   '<div class="conflict128"><strong>'+h(a.title)+' / '+h(b.title)+'</strong><p>'+h(timeSpan29(start,end))+' 겹침 · 등록된 일정 기준</p><div class="w29-actions">'+row(a)+row(b)+'</div></div>').join(''))
+ }
+ function focusTask128(kind){
+  const target=kind==='task-sections'?document.querySelector('#week29 .enroll39'):
+   document.querySelector('#week29 .w29-unscheduled, #week29 .w29-period-day:has(button)')
+  if(!target)return
+  if(kind==='task-sections')target.open=true
+  const focus=target.querySelector('select,summary,button')||target
+  focus.focus?.({preventScroll:true});target.scrollIntoView?.({block:'start'})
  }
  const btn29=(label,action,cls='btn sm',extra='')=>'<button type="button" class="'+cls+'" data-w29="'+action+'" '+extra+'>'+h(label)+'</button>'
  const kind29=r=>r.kind==='수업'?'class':r.kind==='개인 일정'?'personal':r.kind==='교외활동'?'outside':'activity'
@@ -235,6 +272,7 @@ const openCourse58=(()=>{
   const legend='<div class="w29-key"><span class="class">수업</span><span class="activity">비교과</span><span class="personal">개인 일정</span><span class="outside">교외활동</span>'+(collision?'<span class="w29-alert">시간 겹침</span>':'')+'</div>'
   return '<section class="card week29" id="week29" aria-label="주간 시간표"><div class="w29-head"><div><h2>'+(current===week?'이번 주 시간표':'선택한 주의 시간표')+'</h2><p>'+week.replaceAll('-','.')+' ~ '+v.dates[6].replaceAll('-','.')+' · '+h(plan().name)+' 기준</p></div><div class="w29-actions">'+btn29('엑셀 다운로드','export')+btn29('＋ 일정 추가','event','btn primary sm')+'</div></div>'+
    '<div class="w29-nav">'+btn29('‹ 이전 주','prev')+btn29('이번 주','today')+btn29('다음 주 ›','next')+'<label>날짜 선택 <input type="date" id="w29-date" min="1901-01-01" max="2199-12-31" value="'+week+'"></label></div>'+
+   (typeof renderWeekActions128==='function'?renderWeekActions128(v,weekOptions128(v),plan().name):'')+
    '<div class="w29-tools">'+legend+'<span>빈칸을 누르면 해당 시간에 일정을 추가할 수 있어요.</span></div>'+
    enrollmentPanel39(v,expanded)+pending29(v)+grid29(v)+
    '<p class="w29-help">한 칸은 1시간이에요. 수업은 실제 시각에 맞춰 표시하고, 시각이 불확실한 수업은 해당 요일 맨 위에 학교 교시로 표시해요. 비교과 공고의 운영일은 참여 확정과 별개예요.</p>'+
@@ -448,6 +486,8 @@ const openCourse58=(()=>{
   if(a==='prev'||a==='next'){const n=shiftDay29(week29(),a==='prev'?-7:7);if(validDate29(n)&&n>='1901-01-01'&&n<='2199-12-31'){chosenWeek=n;paint29()}}
   else if(a==='today'){chosenWeek=null;paint29()}
   else if(a==='retry'){loadEvidence29(true);paint29()}
+  else if(a==='task-conflicts'&&typeof overlaps128==='function')showTaskConflicts128(b.dataset.date29)
+  else if(a==='task-sections'||a==='task-pending')focusTask128(a)
   else if(a==='termweek'){const r=termRange39(state.profile.current);if(r){showWeek39(r);paint29()}}
   else if(a==='class')classDialog29(Number(b.dataset.term29))
   else if(a==='event')eventDialog29()
