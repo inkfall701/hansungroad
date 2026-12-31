@@ -7,7 +7,7 @@ if(document.querySelector('#sidebar .brand') && document.querySelector('.topbar 
 'use strict'
 const q=(s,el=document)=>el.querySelector(s)
 const glyphs={
- home:'M3 10 12 3l9 7v10H3ZM9 20v-7h6v7',plan:'M4 4h16v16H4zM4 9h16M9 9v11',cap:'M2 9l10-5 10 5-10 5zM6 12v5q6 5 12 0v-5M22 9v7',activity:'M12 3 2 8l10 5 10-5zM2 12l10 5 10-5M2 16l10 5 10-5',change:'M4 7h15m-4-4 4 4-4 4M20 17H5l4-4m-4 4 4 4',search:'M18 10a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0ZM16 16l5 5',user:'M8 8a4 4 0 1 1 8 0 4 4 0 0 1-8 0ZM4 21v-2a8 5 0 0 1 16 0v2',time:'M4 5h16v16H4ZM8 3v5m8-5v5M4 10h16m-11 4v3m6-3v3',target:'M3 12a9 9 0 1 1 18 0 9 9 0 1 1-18 0Zm5 4 3-6 5-2-2 6z',replay:'M4 9a8.5 8.5 0 1 1 .5 7M4 4v5h5m1-.5 5.5 3.5-5.5 3.5z',star:'m12 3 3 6 6.5.8-4.7 4.8 1.1 6.2-5.9-3-5.9 3 1.1-6.2-4.7-4.8L9 9z',arrow:'M5 12h14m-5-5 5 5-5 5',expand:'m6 9 6 6 6-6',book:'M12 6Q8 3 2 5v14q5-2 10 1 5-3 10-1V5q-6-2-10 1v14',close:'M6 6l12 12M6 18 18 6',tools:'M5 3h5v7H3V3ZM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'
+ home:'M3 10 12 3l9 7v10H3ZM9 20v-7h6v7',plan:'M4 4h16v16H4zM4 9h16M9 9v11',cap:'M2 9l10-5 10 5-10 5zM6 12v5q6 5 12 0v-5M22 9v7',activity:'M12 3 2 8l10 5 10-5zM2 12l10 5 10-5M2 16l10 5 10-5',change:'M4 7h15m-4-4 4 4-4 4M20 17H5l4-4m-4 4 4 4',user:'M8 8a4 4 0 1 1 8 0 4 4 0 0 1-8 0ZM4 21v-2a8 5 0 0 1 16 0v2',time:'M4 5h16v16H4ZM8 3v5m8-5v5M4 10h16m-11 4v3m6-3v3',target:'M3 12a9 9 0 1 1 18 0 9 9 0 1 1-18 0Zm5 4 3-6 5-2-2 6z',replay:'M4 9a8.5 8.5 0 1 1 .5 7M4 4v5h5m1-.5 5.5 3.5-5.5 3.5z',star:'m12 3 3 6 6.5.8-4.7 4.8 1.1 6.2-5.9-3-5.9 3 1.1-6.2-4.7-4.8L9 9z',arrow:'M5 12h14m-5-5 5 5-5 5',expand:'m6 9 6 6 6-6',book:'M12 6Q8 3 2 5v14q5-2 10 1 5-3 10-1V5q-6-2-10 1v14',close:'M6 6l12 12M6 18 18 6',tools:'M5 3h5v7H3V3ZM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'
 }
 const ico=k=>`<svg class="hx-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${glyphs[k]}"/></svg>`
 const mark=typeof hexaBrand130==='string'?hexaBrand130:'<svg viewBox="0 0 44 44" width="36" height="36" aria-hidden="true"><path d="M22 1 43 16 35 41H9L1 16Z" fill="#2559e5"/><path d="M22 1 43 16 29 20 22 15 15 20 1 16Z" fill="#53bbff"/><path d="m10 15 7 3v6h10v-6l7-3-3 19h-6v-5h-6v5h-6Z" fill="#fff"/></svg>'
@@ -86,8 +86,7 @@ q('.hx-backdrop').onclick=q('.hx-close').onclick=closeNav
 const tb=q('.topbar'),pf=q('.profile',tb)
 q('#menubtn').innerHTML='<svg class="hx-i" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg>'
 q('#crumb').insertAdjacentHTML('afterend',`<button class="hx-fav" title="즐겨찾기" aria-label="즐겨찾기" data-dx="star">${ico('star')}</button>`)
-pf.insertAdjacentHTML('beforeend',`<button type="button" id="hx-search" title="메뉴 검색 (Ctrl+K)" aria-label="메뉴 검색">${ico('search')}<span>메뉴 검색</span><kbd>Ctrl K</kbd></button>
-<details class="hx-pop"><summary>${ico('tools')}<span>학업 도구</span>${ico('expand')}</summary><section id="hx-tools"></section></details>
+pf.insertAdjacentHTML('beforeend',`<details class="hx-pop"><summary>${ico('tools')}<span>학업 도구</span>${ico('expand')}</summary><section id="hx-tools"></section></details>
 <details class="hx-pop hx-mode"><summary><i></i>${campusStore.data.trial?'체험 메뉴':'내 계정'} ${ico('expand')}</summary><section id="hx-account-tools"></section></details>`)
 const closePops=target=>document.querySelectorAll('.hx-pop[open]').forEach(e=>{if(!e.contains(target)||target?.closest('button'))e.open=false})
 document.addEventListener('click',e=>{closePops(e.target);if(e.target.closest('[data-dx="star"]'))paintStar()},false)
@@ -98,28 +97,8 @@ function paintStar(){
  star.title=saved?'즐겨찾기 해제':'즐겨찾기 추가'
  star.disabled=!state.setupDone
 }
-const search=document.createElement('dialog')
-search.id='hx-finder'
-search.innerHTML=`<form method="dialog">${ico('search')}<input autocomplete="off" placeholder="메뉴 검색" aria-label="메뉴 검색"><button aria-label="닫기">${ico('close')}</button></form><div></div>`
-document.body.append(search)
-const searchInput=q('input',search)
-function find(){
- const key=searchInput.value.trim().toLowerCase().replace(/\s/g,'')
- const pinned=new Set((state.stars32||[]).map(id=>id==='history'?'track':id))
- const options=NAV.filter(([id])=>id!=='history').sort(([a],[b])=>Number(pinned.has(b))-Number(pinned.has(a)))
- q('div',search).innerHTML=options.map(([id])=>{
-  const group=category(id)?.[1]||(id==='home'?'홈':'내 정보'),tags=({goal:'5년 직무 준비',replay:'회고',simleave:'복학',grad:'졸업 학점 분석',outside:'공모전',activity:'교내',builder:'AI설계 추천',track:'성적 이수내역 조회 학기별 기록 관리',settings:'학생정보'})[id]||''
-  return (title(id)+group+tags).toLowerCase().replace(/\s/g,'').includes(key)?`<button data-action="nav:${id}"><small>${pinned.has(id)?'★ ':''}${esc(group)}</small><b>${esc(menuNames[id]||title(id))}</b>${ico('arrow')}</button>`:''
- }).join('')||'<p>검색어와 일치하는 메뉴가 없어요.</p>'
-}
-searchInput.oninput=find
-q('form',search).onsubmit=e=>{if(e.submitter?.matches('button'))return;e.preventDefault();q('div button',search)?.click()}
-searchInput.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();q('div button',search)?.click()}}
-q('#hx-search').onclick=()=>{find();search.showModal();searchInput.focus();searchInput.select()}
-search.addEventListener('click',e=>{if(e.target.closest('[data-action]')||e.target===search)search.close()})
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'){closeNav();closePops(null)}
- if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&!q('dialog[open],.modalback')){e.preventDefault();q('#hx-search').click()}
 })
 let replayTerm
 const reached=h=>h.status==='done'&&catalog[h.code]
@@ -454,7 +433,6 @@ const side=$s('#sidebar'),shell=$s('.shell'),main=$s('#main')
 const strip=$s('.topbar'),brand=$s('#sidebar .brand')
 const menu=$s('#menubtn'),nav=$s('#nav')
 const tools=$s('.profile',strip)
-const short=$s('#hx-search',tools),mode=$s('.hx-mode',tools)
 const fab=$s('.hx-fav',tools)
 const icon=path=>`<svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`
 const icons={home:'M12 3 22 11v10H2V11ZM9 21v-7h6v7',road:'M4 5l5-2 6 2 5-2v16l-5 2-6-2-5 2zm5-2v16m6-14v16',grad:'M2 9l10-5 10 5-10 5-10-5m4 3v5q6 5 12 0v-5m4-3v8',activity:'m12 3 3 6 6 1-4.5 4.5 1 6-5.5-3-5.5 3 1-6L3 10l6-1z',simtrack:'M4 7h16l-4-4m4 14H4l4 4M4 7l4 4m12 6-4-4',simleave:'M3 5h18v16H3zM7 3v5m10-5v5M3 10h18m-11 4v3m4-3v3',goal:'M4 21V4q4-3 9 0t8 0v11q-3 3-8 0t-9 0',settings:'M4 21c0-5 3.5-8 8-8s8 3 8 8M8 7a4 4 0 1 1 8 0 4 4 0 1 1-8 0Z',toggle:'M3 5h18v14H3zM9 5v14',timetable:'M3 12a9 9 0 1 1 18 0 9 9 0 1 1-18 0zm9-5v5l4 2'}
@@ -482,7 +460,7 @@ menu.addEventListener('click',()=>{
 })
 const shelf=document.createElement('div')
 shelf.className='camp-shelf'
-shelf.append(short,fab)
+shelf.append(fab)
 brand.after(shelf)
 nav.after(tools)
 strip.setAttribute('hidden','')
