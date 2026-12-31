@@ -204,7 +204,7 @@ function estimateLine110(model){
  const items=[['track1',first],['track2','2트랙'],['general','교양']].map(([key,label],i)=>{
   const row=rows.find(r=>r.id===key)
   if(!row||row.unknown||!Number.isFinite(row.expected)||i<2&&!p.tracks[i])return ''
-  return '<span'+creditHint110(model,key,true)+'>'+label+' <b>'+row.expected+'학점</b></span>'
+  return '<span data-hx-area="'+key+'"'+creditHint110(model,key,true)+'>'+label+' <b>'+row.expected+'학점</b></span>'
  }).join('')
  return items?'<div class="estimates110"><span>예상 학점</span>'+items+'</div>':''
 }

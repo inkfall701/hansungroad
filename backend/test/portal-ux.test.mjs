@@ -21,7 +21,7 @@ test('여러 번 펼쳐도 닫기를 누르면 처음 세 과목이 남는다',(
  const handler=section(home,"const b=e.target.closest('[data-axis20]",'document.querySelector(selector)?.focus')
  const items=Array.from({length:8},(_,i)=>({c:{id:'C'+i,name:'과목'+i,cr:3},reasons:['추천']}))
  const ctx={page:'road',pickLimit27:3,pickStep27:3,render:()=>{},m:{basis:true},title:'제1트랙',axis20:2,term20:4,
-  chart:'',esc:String,calendarLabel:()=>'',slots13:()=>[4],picks20:(_,t,n)=>items.slice(0,n),
+  chart:'',esc:String,hexaArea:()=> 'track1',calendarLabel:()=>'',slots13:()=>[4],picks20:(_,t,n)=>items.slice(0,n),
   document:{querySelector:()=>({focus:()=>{}})}}
  ctx.pendingTrack=false
  runInNewContext(section(home,'const canRecommend119=', 'function trackPrompt119('),ctx)
@@ -31,6 +31,7 @@ test('여러 번 펼쳐도 닫기를 누르면 처음 세 과목이 남는다',(
  const press=key=>click({target:{closest:()=>({dataset:{[key]:''}})}})
  function check(n){
   const html=draw().suggestions
+  assert.equal((html.match(/data-hx-area="track1"/g)||[]).length,n)
   assert.equal(html.includes('data-collapse-picks'),n>3)
   assert.equal(html.includes('data-more-picks27'),n<items.length)
   assert.deepEqual([...html.matchAll(/data-pick20="([^"]+)"/g)].map(m=>m[1]),items.slice(0,n).map(x=>x.c.id))

@@ -11,7 +11,7 @@ const glyphs={
 }
 const ico=k=>`<svg class="hx-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${glyphs[k]}"/></svg>`
 const mark=typeof hexaBrand130==='string'?hexaBrand130:'<svg viewBox="0 0 44 44" width="36" height="36" aria-hidden="true"><path d="M22 1 43 16 35 41H9L1 16Z" fill="#2559e5"/><path d="M22 1 43 16 29 20 22 15 15 20 1 16Z" fill="#53bbff"/><path d="m10 15 7 3v6h10v-6l7-3-3 19h-6v-5h-6v5h-6Z" fill="#fff"/></svg>'
-const labels={outside:'교외활동·공모전',simtrack:'트랙변경 시뮬레이션',simleave:'휴학 시뮬레이션',goal:'나의 진로 계획',replay:'대학생활 리플레이',all:'로드맵 전체 보기'}
+const labels={outside:'교외활동·공모전',simtrack:'트랙변경 시뮬레이션',simleave:'휴학 시뮬레이션',goal:'나의 진로 계획',replay:'대학생활 리플레이'}
 NAV.push(['replay',labels.replay])
 const title=id=>labels[id]||NAV.find(n=>n[0]===id)?.[1]||'종합현황'
 document.body.classList.add('hx-app')
@@ -38,7 +38,7 @@ function menuItem(id){
  const name=label+(shortage?' · 부족':'')
  const choice=`<button type="button" class="nav-child ${current(id)}" data-action="nav:${id}" ${currentAttr(id)}>${esc(name)}</button>`
  if(id!=='road')return choice
- return '<div class="hx-create-row">'+choice+'<button type="button" class="hx-create-plan" title="새 로드맵 만들기" aria-label="새 로드맵 만들기" data-new-map>+</button></div>'
+ return '<div class="hx-create-row">'+choice+'<button type="button" class="hx-create-plan" title="새 로드맵 만들기" aria-label="새 로드맵 만들기" data-new-map><span class="create-plus" aria-hidden="true">+</span>만들기</button></div>'
 }
 sidebarHTML=function(){
  if(lastPage!==page){
@@ -62,6 +62,7 @@ function revealGroup(i,focus=false){
 }
 const visit=navigate
 navigate=function(id){
+ if(id==='all')id='road'
  if(id==='road'&&state.setupDone&&window.campusHasPlans?.()===false)id='builder'
  return visit(id)
 }
@@ -235,50 +236,6 @@ workspaceViews.home=function(){
  makePanel(radar);board.append(radar,rail)
  return holder.innerHTML
 }
-let timeMapYear=-1
-function atlas(){
- const p=plan(),m=metrics(p),owners=trackOwners(p,m)
- const totals=new Map(semesterModel(p).map(row=>[row.term,row]))
- const ts=[...new Set([1,2,3,4,5,6,7,8,state.profile.current,...totals.keys(),...(state.unverifiedGap||[]),...ALL_TERMS.filter(t=>actualBlocked(t)),...p.entries.map(x=>x.term),...state.history.map(x=>x.term),...p.leave,...(p.external17||[]).map(e=>e.term)])].filter(t=>Number.isFinite(t)&&t>0).sort((a,b)=>a-b)
- const yrs=[...new Set(ts.map(t=>Math.floor((t-1)/2)))]
- const yr=yrs.includes(timeMapYear)?timeMapYear:Math.floor((state.profile.current-1)/2)
- const termList=ts.filter(t=>Number.isInteger(t)||roadEntries(p,t).some(e=>status(e)!=='cancelled')||(p.external17||[]).some(e=>e.term===t))
- const fields=[['track1',p.tracks[0]||'1트랙'],['track2',p.tracks[1]||'2트랙'],['shared','공통 전공'],['general','교양'],['other','일반선택·기타'],['activity','활동']]
- const matrix=termList.map(t=>{
-  const cols=Object.fromEntries(fields.map(([k])=>[k,[]]))
-  roadEntries(p,t).forEach((e,i)=>{
-   const c=catalog[e.code]
-   if(!c||status(e)==='cancelled')return
-   const k=courseGroup(c,p,owners),slot=cols[k]||cols.other
-   const statusKey=({done:'done',doing:'doing',failed:'failed',planned:'planned'})[roadAttemptState(e,m).key]||'review'
-   const flag={done:'✓ 이수 완료',doing:'◐ 수강 중',failed:'! 미이수',planned:'◇ 수강 계획',review:'? 확인 필요'}[statusKey]
-   slot.push(`<button type="button" class="camp-item ${statusKey}" data-atlas="${t},${i}"><b>${esc(c.name)}</b><small>${flag} · ${c.cr?c.cr+'학점':(c.pt||0)+'pt'}</small>${statusKey==='planned'&&unconfirmedEntry109(m,e)?'<small>개설 미확정</small>':''}</button>`)
-  })
-  for(const x of (p.external17||[]).filter(e=>e.term===t))cols.activity.push(`<button data-action="nav:outside">${esc(x.name||x.title||'교외활동')}</button>`)
-  return cols
- })
- const nav=yrs.map(y=>`<button data-campusyear="${y}" aria-pressed="${y===yr}">${state.timelineBase+y}년</button>`).join('')
- const headers=termList.map(t=>{
-  const row=totals.get(t)||{}
-  const blocked=planBlocked(p,t),gap=state.unverifiedGap?.includes(Math.floor(t))
-  const tag=blocked?'휴학':gap?'이력 확인':t===state.profile.current?'현재':t<state.profile.current?'지난 학기':'예정'
-  const credits=[['earned','취득'],['ongoing','수강 중'],['future','계획'],['held','보류']].filter(([key])=>row[key]>0).map(([key,text])=>'<span class="camp-'+key+'">'+text+' '+row[key]+'학점</span>').join('')
-  const sub=blocked?'':gap?'이수 단계 미확인':termName(studyAt(p,t))
-  return '<div class="camp-termhead'+(t===state.profile.current?' camp-current':'')+'" data-atlasy="'+Math.floor((t-1)/2)+'"><button data-action="openyear" title="이 학기 편집" data-term="'+t+'">'+esc(calendarLabel(t))+' <small>'+tag+' ↗</small></button><div>'+esc(sub)+'</div><div class="camp-amounts">'+(credits||(blocked?'':'0학점'))+'</div></div>'
- }).join('')
- const grid=fields.filter(([k])=>matrix.some(col=>col[k].length)||k==='general'||k==='track1'||k==='track2'&&p.tracks[1]||k==='activity').map(([k,title])=>`<div class="camp-maprow ${k}"><h3>${k.startsWith('track')?'<small>'+k.slice(-1)+'트랙</small>':''}${esc(title)}</h3>${matrix.map(col=>`<div>${col[k].join('')||'<span>—</span>'}</div>`).join('')}</div>`).join('')
- return `<section class="camp-map" aria-label="전공별 학기 지도"><div class="camp-maphead"><h2>전공별 학기 지도</h2><div class="camp-years">${nav}</div><div class="camp-nudge"><button data-shift="-1" aria-label="이전 학기">${getIcon('arrow')}</button><button data-shift="1" aria-label="다음 학기">${getIcon('arrow')}</button></div></div><div class="camp-legend"><span>✓ 이수 완료</span><span>◐ 수강 중</span><span>◇ 수강 계획</span><span>! 미이수</span></div><div class="camp-mapscroll" tabindex="0" role="region" aria-label="학기별 로드맵, 좌우 방향키로 이동"><div style="--camp-n:${termList.length};min-width:calc(var(--camp-w)*${termList.length} + var(--camp-axis))"><div class="camp-maprow camp-mapdates"><b>이수 구분</b>${headers}</div>${grid}</div></div></section>`
-}
-const entire=workspaceViews.all
-workspaceViews.all=()=>{
- const d=document.createElement('div');d.innerHTML=entire()
- if(state.setupDone){
-   const redundant=all('.work-panel h2',d).find(el=>el.textContent.trim()==='학기별 계획 요약')?.closest('.work-panel')
-   if(redundant)redundant.outerHTML=atlas()
-   else ($one('.context-strip',d)||$one('.tabs11',d))?.insertAdjacentHTML('afterend',atlas())
-  }
- return d.innerHTML
-}
 function showEntry(e){
  const c=catalog[e?.code]
  if(!c)return
@@ -287,15 +244,7 @@ function showEntry(e){
  showModal(esc(c.name),`<p>${esc(calendarLabel(e.term))} · ${esc(c.base||'비교과')} · ${c.pt||0}pt</p>${go('비교과 활동 보기','activity','primary')}`)
 }
 document.addEventListener('click',e=>{
- const y=e.target.closest('[data-campusyear]'),c=e.target.closest('[data-atlas]'),r=e.target.closest('[data-hxc]')
- if(y){
-  timeMapYear=Number(y.dataset.campusyear)
-  jumpMap(timeMapYear)
- }
- if(c){
-  const [t,i]=c.dataset.atlas.split(',').map(Number)
-  showEntry(roadEntries(plan(),t)[i])
- }
+ const r=e.target.closest('[data-hxc]')
  if(r){const h=state.history[+r.dataset.hxc];if(!catalog[h.code]?.cr)showEntry(h)}
 })
 // Only the baseline cards in the unrun simulation preview are styled here.
@@ -350,67 +299,14 @@ function prep(){
   const model=requirementModel(),p=model.p
   const ds=model.rows.filter(r=>r.target>0&&!r.unknown&&Number.isFinite(r.earned)&&r.id!=='points').slice(0,4)
   const anchor=$one('.context-strip',root)||ribbon||heading
-  if(ds.length)anchor.insertAdjacentHTML('afterend',`<div class="camp-meter">${ds.map((r,i)=>`<div><span>${esc((r.id==='track1'?p.tracks[0]:r.id==='track2'?p.tracks[1]:'')||r.label.split(' · ')[0])}</span><b>${r.earned}<small> / ${r.target}학점</small></b><i style="--n:${Math.min(100,r.earned/r.target*100)}%"></i></div>`).join('')}</div>`)
+  if(ds.length)anchor.insertAdjacentHTML('afterend',`<div class="camp-meter">${ds.map((r,i)=>`<div data-hx-area="${esc(r.id)}"><span>${esc((r.id==='track1'?p.tracks[0]:r.id==='track2'?p.tracks[1]:'')||r.label.split(' · ')[0])}</span><b>${r.earned}<small> / ${r.target}학점</small></b><i style="--n:${Math.min(100,r.earned/r.target*100)}%"></i></div>`).join('')}</div>`)
  }
 }
-function updateMap(){
- const view=$one('.camp-mapscroll')
- if(!view)return
- const x=view.scrollLeft,w=view.scrollWidth-view.clientWidth
- $one('[data-shift="-1"]').disabled=x<=2
- $one('[data-shift="1"]').disabled=x>=w-2
- const list=all('.camp-termhead',view),first=list[0],left=first.getBoundingClientRect().left+x
- const found=list.find(cell=>cell.getBoundingClientRect().left>=left-4)||list.at(-1)
- const max=x>=w-2,year=max&&view.querySelector('[data-atlasy="'+timeMapYear+'"]')?.offsetLeft>=x-3?timeMapYear:Number(found.dataset.atlasy)
- for(const b of all('[data-campusyear]'))b.setAttribute('aria-pressed',String(+b.dataset.campusyear===year))
-}
-function jumpMap(year,instant=false){
- const view=$one('.camp-mapscroll'),dest=$one('[data-atlasy="'+year+'"]')
- if(view&&dest)view.scrollTo({left:dest.offsetLeft-$one('.camp-termhead',view).offsetLeft,behavior:instant||matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'})
-}
-function mountMap(){
- const view=$one('.camp-mapscroll')
- if(!view)return
- const chosen=$one('[data-campusyear][aria-pressed=true]')
- const step=dx=>{
-  const width=$one('.camp-termhead',view).getBoundingClientRect().width
-  view.scrollBy({left:dx*width,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'})
- }
- view.addEventListener('scroll',updateMap,{passive:true})
- let drag=null,suppress=false
- view.addEventListener('pointerdown',ev=>{
-  if(ev.pointerType!=='mouse'||ev.button!==0||ev.clientY>=view.getBoundingClientRect().top+view.clientHeight)return
-  suppress=false
-  drag={px:ev.clientX,x:view.scrollLeft}
- })
- view.addEventListener('pointermove',ev=>{
-  if(!drag||ev.buttons!==1){drag=null;return}
-  const dx=ev.clientX-drag.px
-  if(!suppress&&Math.abs(dx)<7)return
-  if(!suppress){suppress=true;view.setPointerCapture(ev.pointerId);view.classList.add('camp-dragging')}
-  ev.preventDefault()
-  view.scrollLeft=drag.x-dx
- })
- const finish=()=>{drag=null;view.classList.remove('camp-dragging');setTimeout(()=>suppress=false,0)}
- view.addEventListener('lostpointercapture',finish)
- view.addEventListener('pointerup',finish)
- view.addEventListener('pointercancel',finish)
- view.addEventListener('click',ev=>{if(suppress){ev.preventDefault();ev.stopImmediatePropagation()}},true)
- view.addEventListener('keydown',e=>{
-  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();step(e.key==='ArrowLeft'?-1:1)}
-  if(e.key==='Home'||e.key==='End'){e.preventDefault();view.scrollLeft=e.key==='Home'?0:view.scrollWidth}
- })
- for(const b of all('[data-shift]'))b.onclick=()=>step(+b.dataset.shift)
- if(chosen)jumpMap(+chosen.dataset.campusyear,true)
- updateMap()
-}
-window.addEventListener('resize',updateMap)
 const native=render
 render=function(...args){
  const value=native(...args)
  if(page==='home'&&!state.setupDone&&$one('.hexa-panel .radar11',root))makePanel($one('.hexa-panel',root))
  prep()
- if(page==='all')mountMap()
  return value
 }
 })();
@@ -514,6 +410,10 @@ function integrate(){
  mountAccount()
  const heading=$s('.heading',main),actions=heading&&$s('.row',heading)
  if(!state.setupDone||!actions)return
+ if(heading.classList.contains('hxHero')){
+  const description=$s('.muted',heading)
+  if(description)description.textContent='학기별 수강 계획과 저장한 로드맵, 변경 이력을 관리하세요.'
+ }
  const link=(text,id,variant='sm')=>{
   if(!$s('[data-action="nav:'+id+'"]',actions))actions.insertAdjacentHTML('beforeend',go(text,id,variant))
  }
@@ -536,6 +436,8 @@ function integrate(){
 }
 const draw=render
 render=function(...args){
+ // Older bookmarks and restored sessions may still point at the retired map.
+ if(page==='all')page='road'
  const res=draw(...args)
  integrate()
  const group=$s('.nav-child.active',nav)?.closest('.nav-group')

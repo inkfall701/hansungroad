@@ -58,7 +58,7 @@ export function apply12(path,s){
   s=edit(s,"shown=arr.filter(x=>filter==='전체'||kind(catalog[x.code])===filter)","shown=arr")
   s=replaceBlock(s,'<select id="filter" aria-label="활동 유형">','</div></div><div class="roadlayout">','')
   // Field events already persist real drafts. Browsing alone must not enqueue a server write.
-  s=edit(s,'function navigate(p){captureDraft();persistUi();',"function navigate(p){captureDraft();if(p==='builder')workspaceViews.builder?.reset91?.();if(p==='history'||p==='track'){trackCourseFilter='taken';trackGroupFilter='all';}")
+  s=edit(s,'function navigate(p){captureDraft();persistUi();',"function navigate(p){if(p==='all')p='road';captureDraft();if(p==='builder')workspaceViews.builder?.reset91?.();if(p==='history'||p==='track'){trackCourseFilter='taken';trackGroupFilter='all';}")
   s=edit(s,'simType=type;simResult=null;persistUi();','simType=type;simResult=null;')
   s=edit(s,'if(!target&&!state.drafts[g[0]])return;', 'if(!target&&(!state.drafts[g[0]]||JSON.stringify(vals)===JSON.stringify(state.drafts[g[0]])))return;')
   s=replaceBlock(s,'function historyModal(i){','function eventAction(a,b){',asset('history-picker.js')+'\n')
@@ -216,7 +216,7 @@ export function apply12(path,s){
   s=s.replace('입학 연도와 두 트랙을 설정하면','입학 연도와 소속을 등록하면')
   s='let records13=false;\n'+s
   s=replaceBlock(s,'function settingsView(){','const workspaceViews=',
-   [asset('mypage.js'),asset('career-pages.js'),asset('career-fields.js'),asset('career-paths.js'),careerMatcher69.toString(),pathInput69.toString(),
+   [asset('mypage.js'),asset('registrar-import.js'),asset('career-pages.js'),asset('career-fields.js'),asset('career-paths.js'),careerMatcher69.toString(),pathInput69.toString(),
     'const learned69='+JSON.stringify(trained.weights),asset('career-ai.js'),asset('career-market.js'),asset('career-practice.js'),asset('career-generate.js')].join('\n')+'\n')
   s=edit(s,'settings:settingsView,goal:goalView','settings:settingsView,profileEdit:settings,goal:goalView')
   s=edit(s,'future:futureView,','')

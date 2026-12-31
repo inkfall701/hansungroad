@@ -13,11 +13,12 @@
     if(state.plans.length>1||state.back32)heading.querySelector('.row')?.insertAdjacentHTML('afterbegin',go('저장한 계획 비교','simcompare','sm'))
    }
    if(id==='road'||id==='all'){
+    d.querySelector('.tabs11 [data-action="nav:all"]')?.remove()
     d.querySelector('.tabs11 span')?.insertAdjacentHTML('beforebegin',roadmapTools())
    }else{
     const profile=id==='settings'||id==='leave'
     const tools=profile?tab('settings','내 정보')+tab('leave','휴학·복학 기록'):
-     tab('road','학기별 보기')+tab('all','전체 보기')+roadmapTools()
+     tab('road','학기별 보기')+roadmapTools()
     heading.insertAdjacentHTML('afterend','<div class="tabs11">'+tools+'</div>'+(profile||id==='recommend'||id==='saved'?'':currentLine()))
     if(id==='versions'){
      heading.querySelector('h1').textContent='계획 복원'

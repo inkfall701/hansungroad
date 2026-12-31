@@ -1,8 +1,10 @@
 (()=>{
  const original=workspaceViews.road
  let editor=false, hidePast=false
- const groups={track1:'제1트랙',track2:'제2트랙',shared:'공통 인정',general:'교양·기타',activity:'비교과',external:'교외활동'}
+ const groups={track1:'제1트랙',track2:'제2트랙',shared:'공통 인정',general:'교양',other:'일반선택',activity:'비교과',external:'교외활동'}
  // Presentation only: never change the audit keys or credit calculation.
+ const expanded=new Set()
+ let visiblePlan
  const states129={
   done:['✓','이수 완료'],doing:['◐','수강 중'],planned:['◇','수강 계획'],
   failed:['!','미이수'],review:['?','확인 필요'],cancelled:['×','수강 취소']
@@ -27,11 +29,29 @@
    '<strong>'+esc(c.name)+'</strong><small class="hxTile-status"><span aria-hidden="true">'+symbol+'</span> '+text+' · '+roadUnit(c)+'</small>'+
    (unconfirmedEntry109(m,e)?'<small>개설 미확정</small>':'')+'</button>'
  }
+ function pile(c,k){
+  const entries=c.cells[k]
+  if(k==='external')return entries||'<span class="hxBlank">—</span>'
+  if(!entries?.length){
+   const scope=k==='track1'||k==='track2'?k:'all'
+   if(!c.add||k==='activity'||k==='shared'||k==='other'||(scope!=='all'&&!visiblePlan.tracks[k==='track1'?0:1]))return '<span class="hxBlank">—</span>'
+   return '<button class="hxAddSlot" data-action="roadbatch" data-scope="'+scope+'" data-term="'+c.t+'" aria-label="'+esc(calendarLabel(c.t)+' '+groups[k]+' 행에서 과목 추가')+'">＋ 과목 추가</button>'
+  }
+  if(entries.length<=2)return entries.join('')
+  const id=k+'-'+c.t,more=entries.length-2,open=expanded.has(id)
+  return entries.slice(0,2).join('')+'<div class="hxExtra" id="extra-'+id+'"'+(open?'':' hidden')+'>'+entries.slice(2).join('')+'</div>'+
+   '<button type="button" class="hxMore" data-grid="more" aria-controls="extra-'+id+'" data-count="'+more+'" aria-expanded="'+open+'">'+(open?'접기':more+'개 더 보기')+'</button>'
+ }
  function board(p,m){
+  if(visiblePlan!==p){expanded.clear();visiblePlan=p}
+  const subtitle={track1:p.tracks[0],track2:p.tracks[1],general:'교필 · 선필교 · 일교',other:'일선 · 기타',shared:'두 트랙 공통',activity:'교내 활동',external:'교외 활동'}
   const now=state.profile.current, owners=trackOwners(p,m)
   const stats=new Map(semesterModel(p,m).map(x=>[x.term,x]))
+  const occupied=new Set([now,...stats.keys(),...(state.unverifiedGap||[]),...(p.leave||[]),
+   ...p.entries.map(x=>x.term),...state.history.map(x=>x.term),...(p.external17||[]).map(x=>x.term)])
   const terms=ALL_TERMS.filter(t=>(!hidePast||t>=now)&&
-   (Number.isInteger(t)&&t<=8||stats.has(t)||(p.external17||[]).some(x=>x.term===t)||t===now))
+   (Number.isInteger(t)&&(t<=8||actualBlocked(t))||occupied.has(t)))
+  const years=[...new Set(terms.map(year12))]
   const seen=new Set()
   const columns=terms.map(t=>{
    const cells={external:workspaceViews.roadActivities17(p,t)}
@@ -39,33 +59,146 @@
     const c=catalog[e.code]
     if(!c)continue
     let k=roadGroup(c,p,owners)
-    if(!Object.hasOwn(groups,k))k='general'
-    cells[k]=(cells[k]||'')+tile(e,m,seen)
+    if(!Object.hasOwn(groups,k))k='other'
+    ;(cells[k]??=[]).push(tile(e,m,seen))
    }
    const r=stats.get(t)||{},blocked=planBlocked(p,t),gap=state.unverifiedGap?.includes(Math.floor(t))
-   const tag=blocked?'휴학':gap?'확인 필요':t===now?'이번 학기':t<now?'지난 학기':'계획 학기'
+   const tag=blocked?'휴학':gap?'확인 필요':t===now?'이번 학기':t<now?'지난 학기':'계획'
    const name=blocked||gap?calendarLabel(t):termName(studyAt(p,t))
    const head=`<button data-action="openyear" data-term="${t}"><strong>${esc(name)}</strong><span>${tag}</span><small>${name===calendarLabel(t)?'학기 상세 보기':esc(calendarLabel(t))}</small></button>`
-   const credits=[['earned','취득'],['ongoing','수강'],['future','계획'],['held','보류']].filter(([k])=>r[k]).map(([k,l])=>l+' '+r[k]).join(' · ')
+   const credits=[['earned','취득'],['ongoing','수강'],['future','계획'],['held','보류']].filter(([k])=>r[k]).map(([k,l])=>l+' '+r[k]+'학점').join(' · ')
    const add=t>=now&&!blocked&&!gap?`<button data-action="roadbatch" data-scope="all" data-term="${t}" aria-label="${esc(calendarLabel(t))} 과목 추가">＋ 과목 추가</button>`:''
    return {t,cells,head,credits,add}
   })
-  const row=(label,get,key='',el='td')=>`<tr class="${key}"><th scope="row">${label}</th>${columns.map(c=>`<${el} class="${c.t===now?'hxNow':''}">${get(c)||''}</${el}>`).join('')}</tr>`
-  const body=Object.keys(groups).filter(k=>['track1','track2','general'].includes(k)||columns.some(c=>c.cells[k]))
+  const row=(label,get,key='',el='td')=>`<tr class="${key}"><th scope="row">${label}</th>${columns.map(c=>`<${el} class="${c.t===now?'hxNow':''}"${el==='th'?' data-term-year="'+year12(c.t)+'"':''}>${get(c)||''}</${el}>`).join('')}</tr>`
+  const body=Object.keys(groups).filter(k=>k==='general'||k==='track1'&&p.tracks[0]||k==='track2'&&p.tracks[1]||columns.some(c=>c.cells[k]))
+  const nav=years.map(y=>'<button type="button" data-jump-year="'+y+'" aria-pressed="'+(y===year12(now))+'">'+y+'년</button>').join('')
   return `<div class="hxTools">${legend129(seen)}
-   <div>${now>1?`<button data-grid="past" aria-pressed="${hidePast}">이전 학기 ${hidePast?'펼치기':'접기'}</button>`:''}
+   <div class="hxYearBar" role="group" aria-label="연도별 이동">${nav}</div>
+   <div class="hxShift">${now>1?`<button data-grid="past" aria-pressed="${hidePast}">이전 학기 ${hidePast?'펼치기':'접기'}</button>`:''}
    <button data-grid="prev" aria-label="이전 열">‹</button><button data-grid="now">이번 학기</button><button data-grid="next" aria-label="다음 열">›</button></div></div>
    <div class="hxScroll" tabindex="0" role="region" aria-label="학기별 진로로드맵"><table class="hxTable" style="--terms:${terms.length}">
    <thead>${row('학기 선택',c=>c.head,'','th').replace('scope="row"','scope="col"')}</thead>
-   <tbody>${row('학기 학점',c=>c.credits||'—','hxCredits')}${body.map(k=>row(groups[k],c=>c.cells[k],k)).join('')}
+   <tbody>${row('학기 학점',c=>c.credits||'—','hxCredits')}${body.map(k=>row(groups[k]+(subtitle[k]?'<small>'+esc(subtitle[k])+'</small>':''),c=>pile(c,k),k)).join('')}
    ${row('계획 편집',c=>c.add)}</tbody></table></div>`
  }
  function center(){
   const box=document.querySelector('.hxScroll'),cell=box?.querySelector('thead .hxNow')
   if(!cell)return
   const label=box.querySelector('th').offsetWidth
-  const before=Math.max(0,Math.floor(((box.clientWidth-label)/cell.offsetWidth-1)/2))
-  box.scrollLeft=cell.offsetLeft-label-before*cell.offsetWidth
+  const width=cell.getBoundingClientRect().width
+  const count=Math.round((box.clientWidth-label)/width)
+  const before=Math.max(0,Math.floor((count-1)/2))
+  box.scrollLeft=cell.offsetLeft-label-before*width
+ }
+ function mountBoard(){
+  const box=document.querySelector('.hxScroll')
+  resize?.disconnect()
+  if(!box)return
+  const board=box.closest('.hxBoard'),buttons=[...board.querySelectorAll('[data-jump-year]')]
+  const headers=[...box.querySelectorAll('thead th[data-term-year]')]
+  const prev=board.querySelector('[data-grid="prev"]'),next=board.querySelector('[data-grid="next"]')
+  let selected=null,lastWidth=-1,drag=null,suppress=false
+  const left=el=>el.offsetLeft-headers[0].offsetLeft
+  function update(){
+   const x=box.scrollLeft,max=box.scrollWidth-box.clientWidth
+   prev.disabled=x<2
+   next.disabled=x>=max-2
+   const first=headers.find(h=>left(h)>=x-2)||headers.at(-1)
+   const visible=h=>left(h)>=x-2&&left(h)+h.offsetWidth<=x+box.clientWidth-headers[0].offsetLeft+2
+   if(selected&&!headers.some(h=>h.dataset.termYear===selected&&visible(h)))selected=null
+   const year=selected||first.dataset.termYear
+   for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.jumpYear===year))
+   for(const h of headers)h.classList.toggle('hxSelectedYear',h.dataset.termYear===year)
+  }
+  function jump(year){
+   const target=headers.find(h=>h.dataset.termYear===year)
+   if(!target)return
+   selected=year
+   box.scrollLeft=left(target)
+   update()
+  }
+  const today=()=>{
+   selected=box.querySelector('thead .hxNow')?.dataset.termYear
+   center()
+   update()
+  }
+  const step=dir=>{
+   selected=null
+   box.scrollLeft+=dir*headers[0].getBoundingClientRect().width
+   update()
+  }
+  for(const b of buttons)b.onclick=()=>jump(b.dataset.jumpYear)
+  prev.onclick=()=>step(-1)
+  next.onclick=()=>step(1)
+  board.querySelector('[data-grid="now"]').onclick=today
+  box.addEventListener('scroll',update,{passive:true})
+  box.addEventListener('keydown',e=>{
+   if(e.altKey||e.metaKey||e.ctrlKey||e.shiftKey)return
+   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();step(e.key==='ArrowLeft'?-1:1)}
+   if(e.key==='Home'||e.key==='End'){e.preventDefault();jump((e.key==='Home'?buttons[0]:buttons.at(-1)).dataset.jumpYear)}
+  })
+  box.addEventListener('pointerdown',e=>{
+   if(e.pointerType!=='mouse'||e.button!==0||e.clientY>=box.getBoundingClientRect().top+box.clientHeight)return
+   suppress=false
+   drag={px:e.clientX,x:box.scrollLeft}
+  })
+  box.addEventListener('pointermove',e=>{
+   if(!drag||e.buttons!==1)return
+   const dx=e.clientX-drag.px
+   if(!suppress&&Math.abs(dx)<7)return
+   if(!suppress){suppress=true;box.setPointerCapture(e.pointerId);box.classList.add('hxDragging')}
+   e.preventDefault()
+   box.scrollLeft=drag.x-dx
+  })
+  const finish=()=>{drag=null;box.classList.remove('hxDragging');setTimeout(()=>suppress=false,0)}
+  for(const name of ['pointerup','pointercancel','lostpointercapture'])box.addEventListener(name,finish)
+  box.addEventListener('click',e=>{if(suppress){e.preventDefault();e.stopImmediatePropagation()}},true)
+  today()
+  if(typeof ResizeObserver==='function'){
+   lastWidth=box.clientWidth
+   resize=new ResizeObserver(()=>{
+    if(!box.isConnected||!box.clientWidth||box.clientWidth===lastWidth)return
+    lastWidth=box.clientWidth
+    today()
+   })
+   resize.observe(box)
+  }
+ }
+ let resize
+ function decorate(title,p,model){
+  const target=model.rows.find(x=>x.id==='total')?.target,actual=model.m.earned
+  const actions=title.querySelector('.row')
+  title.classList.add('hxHero')
+  title.querySelector('.muted').textContent='학기를 선택해 계획을 편집하거나 과목을 눌러 상세 정보를 확인하세요.'
+  title.querySelector('h1').parentElement.append(actions)
+  title.insertAdjacentHTML('beforeend',`<svg aria-hidden="true" viewBox="0 0 300 70"><path d="M1 62 Q90 60 150 35 T298 8" fill="none" stroke="#608af2" stroke-width="3" stroke-dasharray="1 6" stroke-linecap="round"/></svg>
+   <div class="hxGoal"><small>진로 목표</small><strong>${esc(planGoal120(p)||'목표를 설정해 보세요')}</strong>
+   <span>${p.tracks.filter(Boolean).map(esc).join(' · ')}</span>
+   ${target>0&&Number.isFinite(actual)?`<div>졸업까지 ${Math.max(0,target-actual)}학점 <b>${actual} / ${target}</b></div><progress aria-label="취득 학점" value="${actual}" max="${target}"></progress>`:'졸업 기준 확인 필요'}</div>`)
+ }
+ function toolsHeader(fragment,p,model){
+  const title=fragment.querySelector('.heading'),tabs=fragment.querySelector('.road-sections')
+  if(!title||!tabs)return
+  const content=document.createElement('section')
+  content.className='hxSubHead'
+  const caption=document.createElement('h2')
+  caption.textContent=title.querySelector('.hexa-title130, h1')?.textContent||''
+  const row=title.querySelector('.row')
+  row.querySelector('[data-action="clone"]')?.remove()
+  const copy=document.createElement('div')
+  copy.append(caption,title.querySelector('.muted'))
+  content.append(copy)
+  if(row.children.length)content.append(row)
+  const actions='<button class="btn" data-grid="edit-road">학기 편집</button>'+go('로드맵 만들기·수정','builder','sm')+btn('계획 복제','clone')+btn('저장','save','primary')+go('로드맵 출력','export','sm')
+  const holder=document.createElement('div')
+  holder.innerHTML=heading('나의 진로로드맵','',actions)
+  const hero=holder.querySelector('.heading')
+  decorate(hero,p,model)
+  title.replaceWith(hero)
+  const rate=executionModel(p,model.m).actualRatio
+  tabs.insertAdjacentHTML('beforeend','<span>로드맵 실행률 '+(rate==null?'—':Number(rate.toFixed(1))+'%')+'</span>')
+  tabs.after(content)
  }
  workspaceViews.road=()=>{
   const html=original(),d=document.createElement('div')
@@ -78,19 +211,32 @@
    if(!root.querySelector('[data-action=roadcurrent]'))actions.insertAdjacentHTML('afterbegin','<button class="btn" data-action="roadcurrent">이번 학기</button>')
    return d.innerHTML
   }
-  const p=plan(),model=requirementModel(p),m=model.m,target=model.rows.find(x=>x.id==='total')?.target
-  const actual=m.earned
-  title.classList.add('hxHero')
-  title.querySelector('.muted').textContent='학기를 선택해 계획을 편집하거나 과목을 눌러 상세 정보를 확인하세요.'
-  title.querySelector('h1').parentElement.append(actions)
-  title.insertAdjacentHTML('beforeend',`<svg aria-hidden="true" viewBox="0 0 300 70"><path d="M1 62 Q90 60 150 35 T298 8" fill="none" stroke="#608af2" stroke-width="3" stroke-dasharray="1 6" stroke-linecap="round"/></svg>
-   <div class="hxGoal"><small>진로 목표</small><strong>${esc(planGoal120(p)||'목표를 설정해 보세요')}</strong>
-   <span>${p.tracks.filter(Boolean).map(esc).join(' · ')}</span>
-   ${target>0&&Number.isFinite(actual)?`<div>졸업까지 ${Math.max(0,target-actual)}학점 <b>${actual} / ${target}</b></div><progress aria-label="취득 학점" value="${actual}" max="${target}"></progress>`:'졸업 기준 확인 필요'}</div>`)
-  root.innerHTML=`<details class="hxManage"><summary>계획 선택 및 관리 · ${esc(p.name||'내 계획')}</summary>${context.outerHTML}</details>`+board(p,m)
+  const p=plan(),model=requirementModel(p),m=model.m
+  decorate(title,p,model)
+  // Show the existing credit projection once, outside the folded plan controls.
+  const totals=context.querySelector('.road-totals')
+  const estimates=totals?.querySelector('.estimates110')?.outerHTML||''
+  const note=totals?.querySelector('.estimate109')?.outerHTML||''
+  totals?.querySelectorAll('.estimates110,.estimate109,:scope > span:nth-child(2)')?.forEach(el=>el.remove())
+  const summary=`<div class="hxForecast"><div>예상 누적 <b>${m.expected}학점</b></div>${estimates}${note}</div>`
+  const changes=root.querySelector('.road-changes')?.outerHTML||''
+  root.innerHTML=`<details class="hxManage"><summary>계획 선택 및 관리 · ${esc(p.name||'내 계획')}</summary>${context.outerHTML}</details>`+summary+changes+board(p,m)
   root.classList.add('hxBoard')
-  requestAnimationFrame(center)
+  requestAnimationFrame(mountBoard)
   return d.innerHTML
+ }
+ workspaceViews.all=()=>workspaceViews.road()
+ for(const id of ['saved','recover','versions','changes']){
+  const old=workspaceViews[id]
+  if(!old)continue
+  workspaceViews[id]=()=>{
+   const html=old()
+   if(!state.setupDone)return html
+   const fragment=document.createElement('div')
+   fragment.innerHTML=html
+   toolsHeader(fragment,plan(),requirementModel(plan()))
+   return fragment.innerHTML
+  }
  }
  document.addEventListener('click',e=>{
   const b=e.target.closest('[data-grid],[data-action]')
@@ -98,10 +244,16 @@
   const {action,grid}=b.dataset
   if(action==='openyear'||action==='roadcurrent')editor=true
   if(action==='nav:road'){editor=false;hidePast=false}
-  if(!grid)return
-  const box=document.querySelector('.hxScroll')
-  if(grid==='now')return center()
-  if(grid==='prev'||grid==='next'){box.scrollLeft+=(grid==='next'?1:-1)*box.querySelector('thead th:nth-child(2)').offsetWidth;return}
+  if(!grid||['prev','next','now'].includes(grid))return
+  if(grid==='edit-road'){editor=true;navigate('road');return}
+  if(grid==='more'){
+   const key=b.getAttribute('aria-controls'),extra=document.getElementById(key),open=extra.hidden
+   if(open)expanded.add(key.slice(6));else expanded.delete(key.slice(6))
+   extra.hidden=!open
+   b.setAttribute('aria-expanded',String(open))
+   b.textContent=open?'접기':b.dataset.count+'개 더 보기'
+   return
+  }
   if(grid==='switch')editor=!editor
   if(grid==='past')hidePast=!hidePast
   render()

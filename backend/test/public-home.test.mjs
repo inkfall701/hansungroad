@@ -50,10 +50,11 @@ test('신입생 계정은 첫 학기의 비어 있는 공간을 한 번만 생�
   assert.equal((await write(other)).status,400);
  }
  const ctx={state:body,plan:()=>body.plans[0],page:'simtrack',currentLine:()=>'<select>계획 선택</select>',esc:String,icon:()=>'',go:()=>'',calendarLabel:String,termName:String,heading:String,panel:(a,b)=>a+b};
- Object.assign(ctx,{admissions83,year12:()=>2026});
- for(const f of ['profile','admission-form','mypage','simulation-view'])runInNewContext(readFileSync(new URL('../ui12/'+f+'.js',import.meta.url),'utf8'),ctx);
+ Object.assign(ctx,{admissions83,year12:()=>2026,ALL_TERMS:[1],actualBlocked:()=>false});
+ for(const f of ['profile','admission-form','mypage','registrar-import','simulation-view'])runInNewContext(readFileSync(new URL('../ui12/'+f+'.js',import.meta.url),'utf8'),ctx);
  const view=ctx.settings();
  assert.ok(view.includes('가상학생 D')&&view.includes('IT공과대학')&&view.includes('미선택'));
+ assert.match(view,/종정시 가져오기/);
  assert.doesNotMatch(view,/ptrack|profileEdit|누락 정보/);
  assert.match(ctx.simView(),/계획 선택[^]*sim-layout[^]*아직 트랙을 선택하기 전[^]*변경 전후 비교/);
 });
@@ -144,8 +145,8 @@ async function checkFirstRender(html,url){
  const reload={type:'reload',storage};
  let run=boot('account','home',{storage});
  run("navigate('all')");
- assert.deepEqual(JSON.parse(storage.get('hsu:view:account:test')), {page:'all'});
- run=boot('account','all',reload);
+ assert.equal(JSON.parse(storage.get('hsu:view:account:test')).page,'road');
+ run=boot('account','road',reload);
  run("navigate('simleave')");
  run=boot('account','simleave',reload);
  assert.equal(run('simType'),'leave');
@@ -168,7 +169,7 @@ async function checkFirstRender(html,url){
  // A refresh on an existing demo URL follows the last tab. A new visit keeps the link.
  run=boot('builder','builder',{storage});
  run("navigate('all')");
- run=boot('builder','all',reload);
+ run=boot('builder','road',reload);
  run("clearView42()");
  boot('builder','builder',reload);
  storage.set('hsu:view:demo','{"page":"unknown"}');

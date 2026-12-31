@@ -31,6 +31,7 @@ function settingsView(){
    <dl class="my66-tracks">${tracks.map(([k,v],i)=>'<div class="my66-track my66-track-'+(i+1)+'"><dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd></div>').join('')}</dl>
   </section>
  </section>
+ ${transferPanel134()}
  ${rule?admissionNote83(rule):`<details class="my66-data"><summary>내 데이터 관리</summary>
   <div><p>초기화하면 ${campus?'이 가상 계정':'이 브라우저'}의 계획, 이수 기록과 설정이 삭제돼요.</p>${btn('내 기록 초기화','reset','danger sm')}</div>
  </details>`}

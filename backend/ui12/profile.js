@@ -24,7 +24,7 @@ function settings(){
  const known=!first&&admissions83(s.entry)?.basis(s)
  const conditions=Object.fromEntries(conditionKeys91.map(k=>['pc91'+k,s.conditions?.[k]||'']))
  return heading(first?'내 정보 등록':'학적 정보 정정',first?'입학 연도와 소속을 등록하고 첫 로드맵을 시작하세요.':'종합정보시스템의 학적 정보와 다른 항목만 수정하세요.')+
- `<form class="my66-form" id="profileform">
+ `${typeof transferPanel134==='function'?transferPanel134(true):''}<form class="my66-form" id="profileform">
  <div class="my66-grid">
  <div class="field"><label for="pname">이름</label><input id="pname" required maxlength="60" value="${esc(s.name||'')}"></div>
  <div class="field"><label for="pentry">입학 연도</label><input type="number" id="pentry" required min="2000" max="2035" value="${s.entry}" ${s.admissionPolicy?'readonly':''}></div>

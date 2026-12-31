@@ -84,6 +84,7 @@ test('개인시간표는 학업·로드맵에서 열고 종합현황 상단 요�
  assert.equal(open.home,undefined)
  ctx.page='timetable'
  assert.match(open.timetable(),/개인시간표[\s\S]*?2026\.12\.21[\s\S]*?활동/)
+ assert.doesNotMatch(open.timetable(),/이번 주 할 일|선택한 주 확인 사항|id="week-actions128"/)
  const click=w29=>listeners.click({target:{closest:()=>({dataset:{w29}})}})
  click('next')
  assert.match(panel.outerHTML,/2026\.12\.28/)
