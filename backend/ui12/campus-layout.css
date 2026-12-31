@@ -1548,4 +1548,66 @@ body.hx-app{--side:246px;--blue:#3059aa;--blue2:#e1eaf6;--ink:#192e4c;--muted:#5
  html[data-hx-theme=dark] body.hx-app #main .career68 [data-phase73][aria-pressed=true]{background:#4b5263!important;color:#e0e2e5!important;border-color:var(--way)!important;box-shadow:inset 0 -2px var(--way)}
  html[data-hx-theme=dark] body.hx-app #main .career68 .clock73 text{fill:var(--hx-dark-text)}
  html[data-hx-theme=dark] body.hx-app #main .career68 .clock73 text:last-child{fill:var(--hx-dark-muted)}
+
+ /* History, graduation, activity and builder subcomponents have their own light fills. */
+ html[data-hx-theme=dark] body.hx-app #main :is(.course-legend-wrap,.filterbar,.impact103,.picks110,.restore63,.ideas20,.tasks128,.sim-ledger[data-slot="0"]){background:var(--hx-dark-panel)!important;color:var(--hx-dark-text)!important;border-color:var(--hx-dark-line)!important;box-shadow:none}
+ html[data-hx-theme=dark] body.hx-app :is(#main,.hx-panel,.drawer116) :is(.out17-empty,.history-empty54,.empty87,.restore63-fields,.switch116,.gap110,.my66-data>div,.ext-road17,.checks53 li:not(.note62),.elective53 summary>span,.review-refs51 a,.program-detail61 .program-note61.blocked,.check89 .line87>strong,.sim-credit-detail,.hx-tiles>div,.hx-ribbon,.action-label128,.impact103 .flag103,.impact103 .line87>span){background:var(--hx-dark-raised)!important;color:var(--hx-dark-text)!important;border-color:var(--hx-dark-line)!important;box-shadow:none}
+ html[data-hx-theme=dark] body.hx-app #main #note87{background:var(--hx-dark-raised)!important;color:var(--hx-dark-text)!important;border-color:var(--hx-dark-line)!important}
+ html[data-hx-theme=dark] body.hx-app #main .w29-head p{background:transparent!important;color:var(--hx-dark-muted)!important}
+ html[data-hx-theme=dark] body.hx-app #main :is(.grad-tracks footer,.grad-tracks li,.out17-row,.out17 details,.out17-guide li,.out17-note,.ext-road17 div,.w29-rail span,.w29-period-day,.action-list128 li,.restore63-fields){border-color:var(--hx-dark-line)}
+ html[data-hx-theme=dark] body.hx-app #main .w29-rail{box-shadow:1px 0 var(--hx-dark-line)}
+ html[data-hx-theme=dark] body.hx-app #main .w29-slot{box-shadow:inset 0 -1px var(--hx-dark-line)}
+ html[data-hx-theme=dark] body.hx-app #main .w29-slot:is(:hover,:focus-visible)::after{color:#b2c5ff}
+ html[data-hx-theme=dark] body.hx-app #main .enroll-item39{box-shadow:0 1px var(--hx-dark-line),1px 0 var(--hx-dark-line)}
+ html[data-hx-theme=dark] body.hx-app :is(#main,.hx-panel,.drawer116) :is(.hx-action,.hxAddSlot,.switch116 button,.terms20 button,.plus110,.hx-tabs button){background:var(--hx-dark-raised)!important;color:var(--hx-dark-text)!important;border-color:var(--hx-dark-line)!important}
+ html[data-hx-theme=dark] body.hx-app :is(#main,.hx-panel,.drawer116) :is(.hx-action,.hxAddSlot,.terms20 button,.plus110):hover{background:#4b4e56!important;color:#d2dcff!important}
+ html[data-hx-theme=dark] body.hx-app :is(#main,.hx-panel,.drawer116) :is(.switch116,.hx-tabs) button[aria-pressed=true]{background:#454b5b!important;color:#c4d0ff!important;box-shadow:inset 0 -2px #a3b6fa}
+ html[data-hx-theme=dark] body.hx-app #main :is(.course-link55,.course93,.w29-link,.review-jump51,.enroll39 summary span,.out17 h3 span,.out17 summary span,.action-cta128,.actions-more128 summary){color:#b2c5ff!important}
+ html[data-hx-theme=dark] body.hx-app #main .course-link55::after{color:var(--hx-dark-muted)}
+ html[data-hx-theme=dark] body.hx-app #main :is(.enroll-caption39,.enroll-note39,.track23-stats span,.track23-stats em,.restore63-fields span,.restore63>footer span,.action-reason128,.actions-count128,.actions-context128,.actions-note128,.ext-cond17){color:var(--hx-dark-muted)!important}
+ html[data-hx-theme=dark] body.hx-app #main .history-switch54{color:var(--hx-dark-text)}
+ html[data-hx-theme=dark] body.hx-app #main .history-switch54:hover{background:var(--hx-dark-raised)}
+ html[data-hx-theme=dark] body.hx-app #main .history-switch54>span{background:#6b717b}
+ html[data-hx-theme=dark] body.hx-app #main .history-switch54>span::after{background:#d0d4db}
+ html[data-hx-theme=dark] body.hx-app #main .history-switch54[aria-checked=true]{color:#c4d0ff}
+ html[data-hx-theme=dark] body.hx-app #main .history-switch54[aria-checked=true]>span{background:#5d70ab}
+
+ /* Course-type legend colors remain distinct without pastel surfaces. */
+ html[data-hx-theme=dark] body.hx-app :is(.ct-major-required){--ct-bg:#3c465c;--ct-edge:#80aaf5;--ct-text:#b7d2ff}
+ html[data-hx-theme=dark] body.hx-app :is(.ct-major-elective){--ct-bg:#354650;--ct-edge:#88b9d3;--ct-text:#c1dfef}
+ html[data-hx-theme=dark] body.hx-app :is(.ct-major-foundation){--ct-bg:#443b54;--ct-edge:#b39af0;--ct-text:#d6c8fa}
+ html[data-hx-theme=dark] body.hx-app :is(.ct-general-required){--ct-bg:#3b4937;--ct-edge:#a0c780;--ct-text:#d0e5bc}
+ html[data-hx-theme=dark] body.hx-app :is(.ct-general-select-required){--ct-bg:#4b4535;--ct-edge:#d8bd74;--ct-text:#ead9aa}
+ html[data-hx-theme=dark] body.hx-app :is(.ct-general-elective){--ct-bg:#354b47;--ct-edge:#77c9b9;--ct-text:#b1e0d5}
+ html[data-hx-theme=dark] body.hx-app :is(.ct-free){--ct-bg:#42454d;--ct-edge:#a6b6c9;--ct-text:#d2deed}
+ html[data-hx-theme=dark] body.hx-app :is(.ct-activity){--ct-bg:#4d3c4b;--ct-edge:#d0a0c8;--ct-text:#edcbe7}
+ html[data-hx-theme=dark] body.hx-app #main .course-type{background:var(--ct-bg,var(--hx-dark-raised));color:var(--ct-text,var(--hx-dark-text));border-color:var(--ct-edge,var(--hx-dark-line))}
+
+ /* Graduation headers stay gray; track badges keep their blue and teal accents. */
+ html[data-hx-theme=dark] body.hx-app #main .grad-tracks article{--hue:#b7d2ff;--tint:#3c465c;--wash:var(--hx-dark-raised)}
+ html[data-hx-theme=dark] body.hx-app #main .grad-tracks article:nth-child(2){--hue:#9de4d3;--tint:#354b47;--wash:var(--hx-dark-raised)}
+ html[data-hx-theme=dark] body.hx-app #main .grad-tracks h3{background:var(--wash)!important;border-color:var(--hx-dark-line)}
+ html[data-hx-theme=dark] body.hx-app #main .grad-tracks h3>span{background:var(--tint)!important;color:var(--hue)!important}
+ html[data-hx-theme=dark] body.hx-app #main :is(.grad18 summary:hover,.grad18 details[open]>summary,.elective53 summary:hover){background:var(--hx-dark-raised)}
+ html[data-hx-theme=dark] body.hx-app #main .field62 .lack{color:#f6d497!important}
+ html[data-hx-theme=dark] body.hx-app #main .field62 .met{color:#a9e5c8!important}
+ html[data-hx-theme=dark] body.hx-app #main .field62 .field-review62{color:var(--hx-dark-muted)!important}
+
+ /* Status badges and notice strips use dark semantic colors. */
+ html[data-hx-theme=dark] body.hx-app #main :is(.ext-meta17>span,.program-badge61){background:#454b5b!important;color:#c4d0ff!important;border-color:var(--hx-dark-line)!important}
+ html[data-hx-theme=dark] body.hx-app #main .ext-meta17>b{color:#f6d497!important}
+ html[data-hx-theme=dark] body.hx-app :is(#main,.hx-panel,.drawer116) :is(.program-badge61.today,.review-state51.verify,.impact103 .warn103,.impact-note103,.check89 .line87>.warn102,.action-label128.urgent128,.hx-warning){background:#4c402c!important;color:#f6d497!important;border-color:#a88950!important}
+ html[data-hx-theme=dark] body.hx-app #main :is(.review-state51.met,.check89 .line87>.ok102){background:#204c3f!important;color:#a9e5c8!important;border-color:#478f70!important}
+ html[data-hx-theme=dark] body.hx-app #main .review-state51.missing{background:#53313e!important;color:#ffc4d0!important;border-color:#a35c71!important}
+
+ /* Overview shortcuts, current-semester highlight and setup illustrations. */
+ html[data-hx-theme=dark] body.hx-app #main :is(.camp-actions button i,.glyph89,.my66-avatar){background:#3c465c!important;color:#b7d2ff!important}
+ html[data-hx-theme=dark] body.hx-app #main :is(.camp-actions button:nth-child(2) i,.fields89 button:nth-child(3n) .glyph89){background:#443b54!important;color:#d6c8fa!important}
+ html[data-hx-theme=dark] body.hx-app #main :is(.camp-actions button:nth-child(3) i,.fields89 button:nth-child(3n+2) .glyph89){background:#354b47!important;color:#9de4d3!important}
+ html[data-hx-theme=dark] body.hx-app #main .camp-actions button:nth-child(4) i{background:#4b4035!important;color:#f2d2a9!important}
+ html[data-hx-theme=dark] body.hx-app #main .semester-chart .chart-row.is-current{background:#454b5b;color:var(--hx-dark-text)}
+ html[data-hx-theme=dark] body.hx-app #main .semester-chart .chart-row:is(:hover,:focus-visible){background:var(--hx-dark-raised);color:var(--hx-dark-text)}
+ html[data-hx-theme=dark] body.hx-app #main .steps89 li>span{background:#4b4e56!important;color:#c4cad3!important}
+ html[data-hx-theme=dark] body.hx-app #main .steps89 .done89>span{background:#3c465c!important;color:#b7d2ff!important}
+ html[data-hx-theme=dark] body.hx-app #main .steps89 [aria-current=step]>span{background:#4b5d9f!important;color:#f0f1f4!important}
 }
