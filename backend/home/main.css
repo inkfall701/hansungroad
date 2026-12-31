@@ -86,3 +86,23 @@ form button:disabled{opacity:.6}
  .entry h1,.entry h2{font-size:23px}
 }
 @media(max-width:360px){.brand{font-size:14px}nav{font-size:13px;gap:10px}.brand img{width:21px}.intro h1{font-size:32px}}
+
+.hx-theme-toggle{box-sizing:border-box;display:grid;place-items:center;flex:none;width:30px;height:30px;padding:0;margin:0;border:1px solid #c7d7ea;border-radius:8px;background:#f7faff;color:#365d93;cursor:pointer}
+.hx-theme-toggle:hover{background:#e0ebfa;color:#24529a}
+.hx-theme-toggle:focus-visible{outline:2px solid #537fca;outline-offset:2px}
+.hx-theme-toggle svg{display:block;flex:none}
+header .wrap{gap:clamp(18px,4vw,65px)}
+@media(max-width:800px){header .wrap{gap:12px}}
+@media(max-width:520px){header .wrap{gap:5px}nav{gap:9px;font-size:13px}.hx-theme-toggle{width:28px;height:28px}}
+@media screen and (forced-colors:none){
+ html[data-hx-theme=dark]{color-scheme:dark;--nav:#e5effd;--ink:#e3ecf9;--blue:#9bc3ff;--muted:#b0c0d8;--line:#354965;--bg:#1a293d}
+ html[data-hx-theme=dark] body{background:#111b2b}
+ html[data-hx-theme=dark] nav a{color:#b0c0d8}
+ html[data-hx-theme=dark] nav a:is(:hover,[aria-current]){color:var(--blue)}
+ html[data-hx-theme=dark] .hx-theme-toggle{background:#253950;color:#f4cf83;border-color:#405777}
+ html[data-hx-theme=dark] :is(.sample>div,.secondary,input,.skip){background:#1d3047;color:#e3ecf9;border-color:#405671}
+ html[data-hx-theme=dark] .primary{background:#365e9d;color:white}
+ html[data-hx-theme=dark] .primary:hover{background:#4574b9}
+ html[data-hx-theme=dark] .secondary:hover{background:#2a435e}
+ html[data-hx-theme=dark] input::placeholder{color:#9aaec8}
+}
