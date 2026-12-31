@@ -2,18 +2,37 @@
  const original=workspaceViews.road
  let editor=false, hidePast=false
  const groups={track1:'제1트랙',track2:'제2트랙',shared:'공통 인정',general:'교양·기타',activity:'비교과',external:'교외활동'}
- function tile(e,m){
-  const c=catalog[e.code],key=roadAttemptState(e,m).key
+ // Presentation only: never change the audit keys or credit calculation.
+ const states129={
+  done:['✓','이수 완료'],doing:['◐','수강 중'],planned:['◇','수강 계획'],
+  failed:['!','미이수'],review:['?','확인 필요'],cancelled:['×','수강 취소']
+ }
+ function display129(key,actual){
+  if(actual==='cancelled')return 'cancelled'
+  return ['done','doing','planned','failed'].includes(key)?key:'review'
+ }
+ function legend129(seen){
+  const keys=['done','doing','planned','failed',...['review','cancelled'].filter(k=>seen.has(k))]
+  return '<div class="hxKey" role="group" aria-label="로드맵 이수 상태 범례">'+keys.map(k=>
+   '<span class="hxKey-item" data-hx-legend="'+k+'"><i class="hxKey-mark" data-hx-state="'+k+'" aria-hidden="true">'+states129[k][0]+'</i>'+states129[k][1]+'</span>'
+  ).join('')+'</div>'
+ }
+ function tile(e,m,seen){
+  const c=catalog[e.code],key=roadAttemptState(e,m).key,display=display129(key,status(e))
   const action=e.historyOnly?(c.cr?'historycourse58':'nav:history'):'detail'
-  const label=status(e)==='cancelled'?'취소':({done:'✓ 이수완료',doing:'◐ 수강 중',planned:'◇ 계획',failed:'! 미취득'})[key]||'! 확인 필요'
-  return `<button class="hxTile ${key}" data-action="${action}" data-id="${esc(e.id)}" data-term="${e.term}" data-code="${esc(e.code)}">
-   <strong>${esc(c.name)}</strong><small>${label} · ${roadUnit(c)}</small>${unconfirmedEntry109(m,e)?'<small>개설 미확정</small>':''}</button>`
+  const [symbol,label]=states129[display]
+  const text=display==='review'?(key==='held'?'검증 보류':key==='pending'?'결과 확인 필요':label):label
+  seen.add(display)
+  return '<button class="hxTile '+esc(key)+'" data-hx-state="'+display+'" data-action="'+action+'" data-id="'+esc(e.id)+'" data-term="'+esc(e.term)+'" data-code="'+esc(e.code)+'">'+
+   '<strong>'+esc(c.name)+'</strong><small class="hxTile-status"><span aria-hidden="true">'+symbol+'</span> '+text+' · '+roadUnit(c)+'</small>'+
+   (unconfirmedEntry109(m,e)?'<small>개설 미확정</small>':'')+'</button>'
  }
  function board(p,m){
   const now=state.profile.current, owners=trackOwners(p,m)
   const stats=new Map(semesterModel(p,m).map(x=>[x.term,x]))
   const terms=ALL_TERMS.filter(t=>(!hidePast||t>=now)&&
    (Number.isInteger(t)&&t<=8||stats.has(t)||(p.external17||[]).some(x=>x.term===t)||t===now))
+  const seen=new Set()
   const columns=terms.map(t=>{
    const cells={external:workspaceViews.roadActivities17(p,t)}
    for(const e of roadEntries(p,t)){
@@ -21,7 +40,7 @@
     if(!c)continue
     let k=roadGroup(c,p,owners)
     if(!Object.hasOwn(groups,k))k='general'
-    cells[k]=(cells[k]||'')+tile(e,m)
+    cells[k]=(cells[k]||'')+tile(e,m,seen)
    }
    const r=stats.get(t)||{},blocked=planBlocked(p,t),gap=state.unverifiedGap?.includes(Math.floor(t))
    const tag=blocked?'휴학':gap?'확인 필요':t===now?'이번 학기':t<now?'지난 학기':'계획 학기'
@@ -33,7 +52,7 @@
   })
   const row=(label,get,key='',el='td')=>`<tr class="${key}"><th scope="row">${label}</th>${columns.map(c=>`<${el} class="${c.t===now?'hxNow':''}">${get(c)||''}</${el}>`).join('')}</tr>`
   const body=Object.keys(groups).filter(k=>['track1','track2','general'].includes(k)||columns.some(c=>c.cells[k]))
-  return `<div class="hxTools"><span class="hxKey"><i></i>이수완료 <i></i>수강 중 <i></i>계획·미이수</span>
+  return `<div class="hxTools">${legend129(seen)}
    <div>${now>1?`<button data-grid="past" aria-pressed="${hidePast}">이전 학기 ${hidePast?'펼치기':'접기'}</button>`:''}
    <button data-grid="prev" aria-label="이전 열">‹</button><button data-grid="now">이번 학기</button><button data-grid="next" aria-label="다음 열">›</button></div></div>
    <div class="hxScroll" tabindex="0" role="region" aria-label="학기별 진로로드맵"><table class="hxTable" style="--terms:${terms.length}">
