@@ -469,10 +469,12 @@ function board87(v,m){
     const c=catalog[h.code],track=h.assignedTrack,d=earned(h)
     const change=d&&(d.changed||d.review)?shortChange105(d):''
     const info=d?['이수 완료',change?'':impactLabel103(d),d.credits+'학점'].filter(Boolean):
-     [h.status==='doing'?'수강 중':'이수 완료',track,h.category||c.byTrack?.[track]||c.base,c.cr?c.cr+'학점':''].filter(Boolean)
+     [h.grade==='F'?'미취득':h.status==='doing'?'수강 중':'이수 완료',track,h.category||c.byTrack?.[track]||c.base,c.cr?c.cr+'학점':''].filter(Boolean)
     const name=c.cr?title93({kind:'course',name:d?.name||c.name},'courseHistory',state.history.indexOf(h)):esc(c.name)
     const label=change?'<span class="was103">'+esc(change)+'</span>':''
-    return `<div class="tile87"><div><strong>${name}</strong><small data-hx-area="${hexaArea(h.code,engine.blank)}">${esc(info.join(' · '))}${label?' · '+label:''}</small></div></div>`
+    const area=hexaArea(h.code,engine.blank,!c.cr)
+    const historyState=h.grade==='F'?'failed':h.status
+    return `<div class="tile87" data-hx="${h.status==='doing'?'doing':'done'}" data-hx-area="${area}" data-hx-state="${historyState}"><div><strong>${name}</strong><small data-hx-area="${area}">${esc(info.join(' · '))}${label?' · '+label:''}</small></div></div>`
    }).join('')
    // Pair by calendar slot, even if the student's study term differs after leave.
    const key=Math.floor(t)
@@ -494,7 +496,7 @@ function board87(v,m){
   const items=added.map(r=>{
    const info=r.cr?[r.track,r.category,r.cr+'학점',levelText93(r.level,y,r.code,r.term,r.registration),r.offeringLabel].filter(Boolean):[label87(r.kind)]
    const why=r.auto&&r.why!==r.category?'<small>'+esc(r.why)+'</small>':''
-   return `<div class="tile87 ${r.auto?'auto87':''}" data-hx-area="${hexaArea(r.code,engine.blank,!r.cr)}">
+   return `<div class="tile87 ${r.auto?'auto87':''}" data-hx-area="${hexaArea(r.code,engine.blank,!r.cr)}" data-hx-state="planned">
     <div><strong>${title93(r,'courseRow',rows.indexOf(r))}</strong><small>${r.auto?'AI 추천':'직접'} · ${esc(info.join(' · '))}</small>${why}</div>
     <button type="button" data-make="remove" data-value="${rows.indexOf(r)}" aria-label="${esc(r.name)} 빼기">×</button>
    </div>`

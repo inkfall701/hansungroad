@@ -70,7 +70,7 @@ async function checkFirstRender(html,url){
  const quiet=()=>{};
  function boot(view,destination,{type='navigate',account:username='test',storage=new Map()}={}){
   const events=[];
-  const element=()=>({querySelector:()=>null,addEventListener:quiet,append:quiet,setAttribute:quiet,replaceChildren:quiet,
+  const element=()=>({dataset:{},querySelector:()=>null,addEventListener:quiet,append:quiet,setAttribute:quiet,replaceChildren:quiet,
    classList:{toggle:quiet,remove:quiet,add:quiet},after(){events.push('toolbar')}});
   const data=JSON.parse(raw);
   data.freshmanTrial=view==='freshman';
@@ -92,6 +92,7 @@ async function checkFirstRender(html,url){
   }
   runInNewContext('render=()=>events.push(page)',ctx);
   runInNewContext(view==='account'?account:entry,ctx);
+  assert.equal(ctx.document.documentElement.dataset.hxTheme,'light');
   assert.deepEqual(events,['toolbar',destination],view+' '+type);
   return js=>runInNewContext(js,ctx);
  }
