@@ -29,8 +29,14 @@ function simFields22(p){
  const title=t=>t==='글로컬역사'?'글로컬역사 (모집 중지)':t==='역사문화큐레이션'?'역사문화큐레이션 (구 글로컬역사)':trackNames[t]||t
  const fields=p.tracks.map((current,i)=>{
   const missing=!simChoices22[i]||!Object.hasOwn(trackNames,simChoices22[i])
-  const options=(missing?'<option value="" selected disabled>트랙 선택</option>':'')+names.map(t=>{
-   const reason=gates?.reason(t,i+1,'change')
+  // Show eligible replacement tracks before the current track and blocked choices.
+  // Do not change eligibility, selected values, or the order of the second track.
+  const candidates=names.map(t=>({t,reason:gates?.reason(t,i+1,'change')}))
+  if(i===0){
+   const rank=({t,reason})=>reason?2:t===current?1:0
+   candidates.sort((a,b)=>rank(a)-rank(b))
+  }
+  const options=(missing?'<option value="" selected disabled>트랙 선택</option>':'')+candidates.map(({t,reason})=>{
    return '<option value="'+esc(t)+'"'+(t===simChoices22[i]?' selected':'')+
     (reason?' disabled title="'+esc(reason)+'"':'')+'>'+esc(title(t))+(t===current?' (유지)':'')+
     (reason?' · '+esc(reason):'')+'</option>'
