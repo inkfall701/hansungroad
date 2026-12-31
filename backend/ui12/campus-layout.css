@@ -1450,20 +1450,63 @@ body.hx-app{--side:246px;--blue:#3059aa;--blue2:#e1eaf6;--ink:#192e4c;--muted:#5
 }
 
 
-/* Only the second track uses an inline, downward-expanding picker. */
-.hx-app #main .sim-layout #simtrack2[hidden]{display:none!important}
-.hx-app #main .sim-layout .sim-picker139{display:block;min-width:0;margin:0;padding:0;border:0;background:transparent;box-shadow:none}
-.hx-app #main .sim-layout .sim-picker139>summary{box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:42px;padding:10px 12px;border:1px solid #c9d5e3;border-radius:8px;background:#f9fbff;color:#203653;font-size:14px;font-weight:400;text-align:left;cursor:pointer;list-style:none;line-height:1.4}
-.hx-app #main .sim-layout .sim-picker139>summary::marker{content:''}
-.hx-app #main .sim-layout .sim-picker139>summary::-webkit-details-marker{display:none}
-.hx-app #main .sim-layout .sim-picker139>summary>span{min-width:0;overflow-wrap:anywhere}
-.hx-app #main .sim-layout .sim-picker139>summary::after{content:'';width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);flex:none;margin-right:3px;margin-top:-3px}
-.hx-app #main .sim-layout .sim-picker139[open]>summary{border-color:#88a5cb}
-.hx-app #main .sim-layout .sim-picker139[open]>summary::after{transform:rotate(225deg);margin-top:3px}
-.hx-app #main .sim-layout .sim-picker-list139{box-sizing:border-box;display:grid;gap:2px;max-height:min(248px,38dvh);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#b4c5d9 transparent;padding:5px;margin-top:6px;border:1px solid #c9d5e3;border-radius:9px;background:#fff}
-.hx-app #main .sim-layout .sim-picker139:not([open])>.sim-picker-list139{display:none}
-.hx-app #main .sim-layout .sim-picker-option139{display:block;min-width:0;width:100%;min-height:36px;margin:0;padding:8px 10px;text-align:left;white-space:normal;overflow-wrap:anywhere;background:transparent;color:#253e5f;border:0;border-radius:6px;font-size:13px;line-height:1.4;cursor:pointer;box-shadow:none}
-.hx-app #main .sim-layout .sim-picker-option139[aria-pressed=true]{background:#e4edf9;color:#244b88;font-weight:700}
-.hx-app #main .sim-layout .sim-picker-option139:not(:disabled):hover{background:#edf3fa;color:#244b88}
-.hx-app #main .sim-layout .sim-picker-option139:disabled{color:#728197;cursor:not-allowed;opacity:.8}
-.hx-app #main .sim-layout .sim-picker139 :focus-visible{outline:2px solid #3059aa;outline-offset:-2px}
+
+/* Student shell theme: retain semantic course colors and print/high-contrast views. */
+.hx-theme-toggle{box-sizing:border-box;display:grid;place-items:center;flex:none;width:30px;height:30px;padding:0;margin:0;border:1px solid #c7d7ea;border-radius:8px;background:#f7faff;color:#365d93;cursor:pointer}
+.hx-theme-toggle:hover{background:#e0ebfa;color:#24529a}
+.hx-theme-toggle:focus-visible{outline:2px solid #537fca;outline-offset:2px}
+.hx-theme-toggle svg{display:block;flex:none}
+.hx-app #sidebar .brand .hx-theme-toggle{margin-left:auto;margin-right:4px}
+.hx-app #sidebar .brand .hx-close{margin-left:0}
+.hx-app .hx-compact>.hx-theme-toggle{margin-top:auto}
+.hx-app .hx-compact>.hx-theme-toggle+button{margin-top:0}
+@media screen and (forced-colors:none){
+ body.hx-app[data-hxpage] :is(#sidebar,.hx-compact){background:linear-gradient(180deg,#e1edfb 0%,#edf4fd 46%,#f5f8fc 100%);border-right-color:#d2dfed}
+ body.hx-app[data-hxpage] #sidebar #nav :is(.nav-home,.nav-child).active{background:#d9e8fa;color:#234b8d}
+ body.hx-app[data-hxpage] #sidebar .sidefoot{border-top-color:#d2dfed}
+ body.hx-app[data-hxpage] #sidebar .profile .hx-pop:not([open])>summary:not(:hover){background:#f8fbff;border-color:#d0ddec}
+ html[data-hx-theme=dark]{color-scheme:dark;--hx-ink:#e3ecf9;--hx-line:#354965;--hx-pale:#243a55;--hx-blue:#83adf2}
+ html[data-hx-theme=dark] body.hx-app{--bg:#111b2b;--paper:#1a293d;--ink:#e3ecf9;--muted:#a8b9d1;--line:#34465f;--blue:#88b4ff;--blue2:#29435e;--nav:#14253a;--r-bg:#111b2b;--r-paper:#1a293d;--r-line:#34465f;--hx-ink:#e3ecf9;--hx-line:#34465f;--hx-pale:#253d57;--hx-blue:#88b4ff;--hx-surface:none;background:#111b2b;color:#e3ecf9}
+ html[data-hx-theme=dark] .hx-theme-toggle{background:#253950;color:#f4cf83;border-color:#405777}
+ html[data-hx-theme=dark] body.hx-app :is(.shell,.workspace,#main){background:#111b2b!important;color:#e3ecf9}
+ html[data-hx-theme=dark] body.hx-app :is(#sidebar,.hx-compact){background:linear-gradient(180deg,#172c48,#172439 60%,#142033)!important;border-right-color:#34465f!important;color:#dbe8fa}
+ html[data-hx-theme=dark] body.hx-app #sidebar :is(.hx-logo b,.hx-logo em,.hx-close,.hx-account b,.hx-account small,.hx-sync),html[data-hx-theme=dark] body.hx-app #sidebar #nav :is(.nav-home,.group-title,.nav-child),html[data-hx-theme=dark] body.hx-app #sidebar #nav :is(.nav-home,.group-title) svg,html[data-hx-theme=dark] body.hx-app .hx-compact button{color:#d3e2f5!important}
+ html[data-hx-theme=dark] body.hx-app #sidebar #nav :is(.nav-home,.nav-child).active,html[data-hx-theme=dark] body.hx-app #sidebar #nav button:hover,html[data-hx-theme=dark] body.hx-app .hx-compact button[aria-current]{background:#294764!important;color:#a8cbff!important}
+ html[data-hx-theme=dark] body.hx-app #sidebar .sidefoot{border-color:#34465f}
+ html[data-hx-theme=dark] body.hx-app #sidebar :is(.hx-account:hover,.hx-avatar,.hx-create-plan){background:#29415c!important;color:#b6d2fa!important}
+ html[data-hx-theme=dark] body.hx-app #sidebar .profile .hx-pop>summary,html[data-hx-theme=dark] body.hx-app #sidebar :is(.hx-pop>section,.hx-pop section button){background:#21354c!important;color:#d9e8fc!important;border-color:#40516a!important}
+ html[data-hx-theme=dark] body.hx-app #sidebar #campus-error{color:#ffb4b4}
+ html[data-hx-theme=dark] body.hx-app #main :is(.card,.work-panel,.context-strip,.restore-history65,.restore-list65>li,.box68,.steps68>li,.road-semester,.chart20,.road-context,.hexa-panel,.camp-summary,.camp-journal,.camp-axis-detail,.hub-tasks,.hub-credit,.track23-panel,.grad-tracks article,.credit-summary,.program-card,.program-summary,.out17-list article,.my66-id,.my66-form,.sim-layout>.card,#simpreview>.card,.sim-summary,.camp-switch,.enroll39,.w29-grid,.find12,.matches12 article,.box87,.board87,.inputs87,.check89,.records87,.focus89,.hxBoard,.camp-map,.import134,.paper68,.leave-form,.review-state51,.form66,.hr-card,.hxManage){background:#1a293d!important;border-color:#354965!important;color:#e3ecf9;box-shadow:none}
+ html[data-hx-theme=dark] body.hx-app #main :is(.panel-head,.boxhead68,.intro74,.track-type-title,.my66-academic>div,.my66-track,.w29-day-head,.w29-day,.w29-rail,.w29-tools,.w29-key,.w29-unscheduled,.history-area130,.line18.head53,.checks53,.elective53,.stats16>div,.leave-dates55>div,.compare16,.my66-data,.admission83-note,.program-buttons,.program-reason,.history-note130,.enroll-item39,.notice,.context-strip>div,.camp-base-item133,.camp-meter>div,.fork91>div,.points102,.need104 h4,.strategy93,.career-row101,.metrics89>div,.slot87,.result87,.switch87,.line87,.pick110,.batch-row,.seg,.hub-switch,.camp-maprow>h3,.hxGoal,.phases73 li,.projects73>div,.sample,.sim-picker-list139){background:#223349!important;border-color:#3b506b!important;color:#e3ecf9}
+ html[data-hx-theme=dark] body.hx-app #main :is(h1,h2,h3,h4,h5,dt,dd,label,strong,b,p,li,summary){color:#e3ecf9!important}
+ html[data-hx-theme=dark] body.hx-app #main :is(.muted,.tiny,.small,small,.caption74,.reason12,.sim-evidence,.hxTile-status,.w29-key,.axis-details span,.camp-key,.hxGoal){color:#aebfd6!important}
+ html[data-hx-theme=dark] body.hx-app :is(#main,.hr-dialog,.modal) :is(a,.link){color:#9ac3ff!important}
+ html[data-hx-theme=dark] body.hx-app :is(#main,.hr-dialog,.modal) :is(input,select,textarea){background:#13243a!important;color:#e3ecf9!important;border-color:#425976!important;color-scheme:dark}
+ html[data-hx-theme=dark] body.hx-app :is(#main,.hr-dialog,.modal) :is(input,textarea)::placeholder{color:#9aaec8}
+ html[data-hx-theme=dark] body.hx-app :is(#main,.hr-dialog,.modal) :is(.btn,button:not([class]),.sim-picker139>summary,.sim-picker-option139,.hxTools button,.tabs11 button,.seg button,.hub-switch button,.camp-switch button){background:#263a52!important;color:#dce9fc!important;border-color:#405671!important}
+ html[data-hx-theme=dark] body.hx-app :is(#main,.hr-dialog,.modal) :is(.btn.primary,.hr-primary,button[data-action=runsim]){background:#365e9d!important;color:white!important;border-color:#658cc7!important}
+ html[data-hx-theme=dark] body.hx-app #main :is(.tabs11,.seg,.hub-switch,.camp-switch) button:is([aria-pressed=true],.active),html[data-hx-theme=dark] body.hx-app #main .sim-picker-option139[aria-pressed=true]{background:#344e73!important;color:#c7deff!important;box-shadow:inset 0 -2px #85aef0}
+ html[data-hx-theme=dark] body.hx-app #main .sim-picker-option139:disabled{color:#8496b0!important;opacity:.75}
+ html[data-hx-theme=dark] body.hx-app #main :is(table,thead,tbody,tr,th,td){background:#1a293d!important;color:#dce8f8!important;border-color:#34465f!important}
+ html[data-hx-theme=dark] body.hx-app #main :is(thead th,.hxTable .hxNow,.w29-day.today,.w29-day.weekend){background:#22374e!important}
+ html[data-hx-theme=dark] body.hx-app #main :is([data-hx-area=track1],.my66-track-1,.first133,.hxTable tr.track1,.track23-panel[data-slot="1"]){--route-hue:#80aaf5!important;--route-ink:#b7d2ff!important;--route-fill:#243d60!important}
+ html[data-hx-theme=dark] body.hx-app #main :is([data-hx-area=track2],.my66-track-2,.second133,.hxTable tr.track2,.track23-panel[data-slot="2"]){--route-hue:#59c5ae!important;--route-ink:#9de4d3!important;--route-fill:#1c4546!important}
+ html[data-hx-theme=dark] body.hx-app #main :is([data-hx-area=general],.hxTable tr.general){--route-hue:#87cba2!important;--route-ink:#b8e8c9!important;--route-fill:#24463f!important}
+ html[data-hx-theme=dark] body.hx-app #main :is([data-hx-area=activity],[data-hx-area=shared],.hxTable tr.activity,.hxTable tr.shared){--route-hue:#b39af0!important;--route-ink:#d6c8fa!important;--route-fill:#3b3357!important}
+ html[data-hx-theme=dark] body.hx-app #main :is([data-hx-area=other],.hxTable tr.other){--route-hue:#a6b6c9!important;--route-ink:#d2deed!important;--route-fill:#304154!important}
+ html[data-hx-theme=dark] body.hx-app #main :is(.hxTile,.camp-item,.w29-block,.w29-pending,.road-course,.tile87){background:var(--route-fill,#27394f)!important;color:var(--route-ink,#dce8f8)!important;border-color:var(--route-hue,#6480a4)!important}
+ html[data-hx-theme=dark] body.hx-app #main :is(.hxTile,.camp-item,.w29-block,.w29-pending,.road-course,.tile87) :is(b,strong,small,span){color:inherit!important}
+ html[data-hx-theme=dark] body.hx-app #main :is(.tag,.state13,.hxKey-mark,.badge,.track-number){background:#2f425c!important;color:#c8dcf7!important;border-color:#4c6685!important}
+ html[data-hx-theme=dark] body.hx-app #main :is(.state13.done,.hxKey-mark[data-hx-state=done]){background:#204c3f!important;color:#a9e5c8!important;border-color:#478f70!important}
+ html[data-hx-theme=dark] body.hx-app #main :is(.state13.doing,.hxKey-mark[data-hx-state=doing]){background:#204a50!important;color:#a4e4e9!important;border-color:#53a8b2!important}
+ html[data-hx-theme=dark] body.hx-app #main :is(.state13.failed,.state13.cancelled,.hxKey-mark[data-hx-state=failed],.hxKey-mark[data-hx-state=cancelled]){background:#53313e!important;color:#ffc4d0!important;border-color:#a35c71!important}
+ html[data-hx-theme=dark] body.hx-app #main :is(.state13.pending,.state13.review,.hxKey-mark[data-hx-state=review]){background:#4c402c!important;color:#f6d497!important;border-color:#a88950!important}
+ html[data-hx-theme=dark] body.hx-app #main :is(.dual-progress,.progress53,.hub-bar,.hxGoal progress){background:#334963!important}
+ html[data-hx-theme=dark] body.hx-app #main :is(.radar11,.camp-hex,.plot16) text{fill:#d7e5fa!important}
+ html[data-hx-theme=dark] body.hx-app #main :is(.radar11,.camp-hex,.plot16) tspan{fill:#9cc2fa!important}
+ html[data-hx-theme=dark] body.hx-app #main :is(.radar-boundary132,.radar-ring132,.radar-axis132){stroke:#6784a6!important}
+ html[data-hx-theme=dark] body.hx-app :is(dialog,.hr-dialog,.modal,.modalbody,.modalhead,.hr-head,.hr-content,.hr-row,.hr-grid article){background:#1d2d43!important;color:#e3ecf9!important;border-color:#40536e!important}
+ html[data-hx-theme=dark] body.hx-app :is(dialog,.hr-dialog,.modal) :is(h1,h2,h3,h4,b,strong,p,label,small,summary,span){color:#dce8f8!important}
+ html[data-hx-theme=dark] body.hx-app :is(dialog,.hr-dialog,.modal)::backdrop{background:#050d1bb5}
+ html[data-hx-theme=dark] body.hx-app :is(#main,#sidebar) :focus-visible{outline-color:#9bc3ff}
+}
