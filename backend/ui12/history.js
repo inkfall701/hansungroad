@@ -188,7 +188,7 @@ function courseDetails55(c,p,m,track,schedule='',actions){
  return `<div class="course-detail55"><div class="row">${progressMark(s)}<span class="tag blue">교과</span></div>
   ${schedule}${fields.join('')}${levels.info}${history}${link}</div>`
 }
-function compactTrackRows(items,p,m,track){
+function compactTrackRows(items,p,m,track,actions=true){
  return items.map(c=>{
   const s=c.progress,actual=m.audit.done.get(c.id),actionKey=s.raw||s.key
   const owner=actual?.assignedTrack||p.entries.find(x=>x.code===c.id)?.assignedTrack
@@ -197,8 +197,26 @@ function compactTrackRows(items,p,m,track){
   const title=`<div class="compact-course-name">${courseButton55(c,track)}<small>${esc(c.id)}${shared?' · '+(owner?esc(owner)+' 배정':'공통 인정 후보'):''}</small>${required?'<span class="req-flag">필수요건</span>':''}</div>`
   const canAdd=['new','failed'].includes(s.key)&&!p.entries.some(e=>e.code===c.id&&!['failed','cancelled'].includes(status(e)))&&!state.history.some(h=>h.code===c.id&&['done','doing'].includes(h.status))
   const action=canAdd?btn('추가','trackadd','sm',`data-code="${esc(c.id)}"`):actionKey==='pending'?go('확인','confirm','sm'):''
-  return [title,actual?.credit??c.cr,esc(transcriptTerm55(c)),progressMark(s)+action]
+  return [title,actual?.credit??c.cr,esc(transcriptTerm55(c)),progressMark(s)+(actions?action:'')]
  })
+}
+function historySummary130(r,label,{meterLabel='학점 충족률',meterText='',note='',noTarget=false}={}){
+ const known=n=>Number.isFinite(n)?fmtNum(n):'—'
+ const value=n=>known(n)+'<em>학점</em>'
+ const available=!noTarget&&!r?.unknown&&Number.isFinite(r?.actualRatio)&&Number.isFinite(r?.projectedRatio)
+ const meter=available?percentText(r.actualRatio)+' / '+percentText(r.projectedRatio):meterText||'확인 필요'
+ return '<div class="track23-stats"><div><small>취득 확정</small><strong>'+value(r?.earned)+'</strong></div><div><small>계획 포함</small><strong>'+value(r?.expected)+'</strong></div><div><small>목표</small><strong>'+(noTarget?'<span class="history-target130">별도 기준 없음</span>':value(r?.target))+'</strong></div></div>'+
+ (noTarget?'':'<div class="track23-meter"><span>'+esc(meterLabel)+'</span><b>'+esc(meter)+'</b>'+
+ (available?'<div class="dual-progress" role="img" aria-label="'+esc(label+' · 취득 '+percentText(r.actualRatio)+' / 계획 포함 '+percentText(r.projectedRatio))+'"><i class="projection" style="width:'+Math.max(0,Math.min(100,r.projectedRatio))+'%"></i><i class="confirmed" style="width:'+Math.max(0,Math.min(100,r.actualRatio))+'%"></i></div>':'')+'</div>')+
+ (note?'<div class="note12 history-note130">'+note+'</div>':'')
+}
+function commonCandidates130(p,pool){
+ const tracks=[...new Set(p.tracks.filter(Boolean))]
+ if(tracks.length!==2)return []
+ return pool.filter(c=>tracks.every(t=>c.tracks.includes(t))).sort(byProgress54)
+}
+function historyScope130(scope,shared){
+ return scope==='common'&&!shared.length?'all':scope
 }
 function trackSection23(p,m,k,track,pool,model,expanded){
  const r=model.rows.find(v=>v.id===k)
@@ -221,50 +239,77 @@ function trackSection23(p,m,k,track,pool,model,expanded){
    <summary class="track-type-title">${courseTypes[key][1]} (${key}) <span>${rows.length}과목</span></summary>
    ${table(['교과목','학점','학기','이수 상태'],compactTrackRows(rows,p,m,track),'해당 과목 없음')}</details>`
  }).join('')
- const meter=pending?pendingLabel83():r?.actualRatio==null?'확인 필요':percentText(r.actualRatio)+' / '+percentText(r.projectedRatio)
+ const note=r?.major?esc(majorText(r))+' · 계획 포함 '+esc(fmtNum(r.major.expected))+'학점 '+go('졸업요건 확인','grad','sm'):''
  return `<section class="card track-course-section track23-panel" data-course-group="${k}" id="requirement-${k}" tabindex="-1">
   <div class="track23-heading"><span class="track-number ${k}">${k==='track1'?'트랙 1':'트랙 2'}</span><h2>${esc(trackNames[track]||track)}</h2></div>
-  <div class="track23-stats"><div><small>취득 확정</small><strong>${r?.earned??'—'}<em>학점</em></strong></div><div><small>계획 포함</small><strong>${r?.expected??'—'}<em>학점</em></strong></div><div><small>목표</small><strong>${r?.target??'—'}<em>학점</em></strong></div></div>
-  <div class="track23-meter"><span>전공학점 충족률</span><b>${meter}</b>${r?.actualRatio==null?'':`<div class="dual-progress"><i class="projection" style="width:${r.projectedRatio}%"></i><i class="confirmed" style="width:${r.actualRatio}%"></i></div>`}</div>
-  ${r?.major?`<p class="note12">${majorText(r)} · 계획 포함 ${r.major.expected}학점 ${go('졸업요건 확인','grad','sm')}</p>`:''}
+  ${historySummary130(r,trackNames[track]||track,{meterLabel:'전공학점 충족률',meterText:pending?pendingLabel83():'',note})}
   ${expanded&&remaining.length?`<details class="track23-required"><summary>미수강 필수과목</summary>${remaining.map(c=>courseButton55(c,track)).join(' · ')}</details>`:''}
   ${groups||'<p class="history-empty54">'+(pending?(pendingLabel83()==='학과제'?'학과제는 일반 트랙을 선택하지 않아요.':'트랙을 선택하면 전공 이수 내역을 확인할 수 있어요. '+go('진로로드맵 만들기','builder','sm')):expanded?'표시할 과목이 없어요.':'수강 이력이나 계획이 없어요.')+'</p>'}</section>`
 }
-function generalHistory23(p,m,scope,items){
+function generalHistory23(p,m,scope,items,model){
+ if(!['all','general','other'].includes(scope))return ''
  const groups=[['교필','교양필수'],['선필교','선택필수교양'],['일교','일반교양'],['일선','일반선택']]
- const html=groups.filter(([k])=>scope==='all'||(scope==='general'&&k!=='일선')||(scope==='other'&&k==='일선')).map(([kind,label])=>{
-  const rows=items.filter(c=>{
-   if(kind==='일선')return ['일선','일반선택'].includes(classify(c,p))
-   if(kind==='일교')return ['일교','일반교양','교양'].includes(c.base)
-   return c.base===kind
-  }).sort((a,b)=>byProgress54(a,b)||(a.progress.term??0)-(b.progress.term??0))
-  if(!rows.length)return ''
-  const lines=rows.map(c=>{
-   const s=c.progress,h=m.audit.done.get(c.id)||m.audit.current.get(c.id)
-   return [courseButton55(c),h?.credit??c.cr,esc(transcriptTerm55(c)),progressMark(s)]
-  })
-  return `<details class="card general-history-group ct-${courseTypes[kind][0]}" ${scope!=='all'||(kind!=='일선'&&rows.some(c=>['doing','failed'].includes(c.progress.key)))?'open':''}>
-   <summary><b>${label} (${kind})</b><span>${rows.length}과목</span></summary>
-   ${table(['교과목','학점','학기','이수 상태'],lines)}</details>`
- }).join('')
- return html||(['general','other'].includes(scope)?'<p class="history-empty54">해당 영역에 표시할 과목이 없어요.</p>':'')
+ const lists=groups.map(([kind,label])=>({kind,label,rows:items.filter(c=>{
+  if(kind==='일선')return ['일선','일반선택'].includes(classify(c,p))
+  if(kind==='일교')return ['일교','일반교양','교양'].includes(c.base)
+  return c.base===kind
+ }).sort((a,b)=>byProgress54(a,b)||(a.progress.term??0)-(b.progress.term??0))}))
+ const renderGroups=groups=>groups.filter(g=>g.rows.length).map(({kind,label,rows})=>
+  '<details class="track-type-section general-history-group ct-'+courseTypes[kind][0]+'" open>'+
+  '<summary class="track-type-title">'+label+' ('+kind+') <span>'+rows.length+'과목</span></summary>'+
+  table(['교과목','학점','학기','이수 상태'],compactTrackRows(rows,p,m,null,false),'해당 과목 없음')+'</details>'
+ ).join('')
+ const general=lists.filter(g=>g.kind!=='일선'),other=lists.filter(g=>g.kind==='일선')
+ const section=(key,label,tag,summary,groups)=>'<section class="card track-course-section track23-panel history-area130 '+key+'" data-course-group="'+key+'" id="requirement-'+key+'" tabindex="-1">'+
+  '<div class="track23-heading"><span class="track-number '+key+'">'+tag+'</span><h2>'+label+'</h2></div>'+summary+
+  (renderGroups(groups)||'<p class="history-empty54">해당 영역에 표시할 과목이 없어요.</p>')+'</section>'
+ let html=''
+ if(scope==='all'||scope==='general'){
+  const r=model.rows.find(x=>x.id==='general')
+  const checks=!r?.unknown&&(model.basis||model.commonOnly)?(model.detail12?.checks||[]).filter(([name])=>!/^(제|공통)/.test(name)):[]
+  const note=checks.map(([name,a,b,target])=>{
+   const unit=name.includes('영역')?'개':'학점'
+   const number=x=>Number.isFinite(x)?fmtNum(x):'—'
+   return '<span>'+esc(name)+' '+number(a)+'/'+number(target)+unit+' · 계획 포함 '+number(b)+unit+'</span>'
+  }).join('')+go('졸업요건 확인','grad','sm')
+  html+=section('general','교양 이수현황','교양',historySummary130(r,'교양',{meterLabel:'교양학점 충족률',note}),general)
+ }
+ if(scope==='all'||scope==='other'){
+  // General-selection credits have no independent mandatory graduation target.
+  const allowed=new Set(other.flatMap(g=>g.rows.map(c=>c.id)))
+  const totals={earned:0,expected:0},seen=new Set()
+  for(const code of m.codes||[]){
+   if(!allowed.has(code))continue
+   const group=record12(code)?.equivalenceGroup||code
+   if(seen.has(group))continue
+   seen.add(group)
+   const place=creditPlacement12(p,m,code)
+   if(place.owner||!Number.isFinite(place.credits))continue
+   totals.expected+=place.credits
+   if(m.audit.done.has(code))totals.earned+=place.credits
+  }
+  html+=section('other','일반선택 이수현황','일반선택',historySummary130(totals,'일반선택',{noTarget:true,note:'일반선택은 별도 필수 목표 학점 없이 졸업학점에 반영돼요. '+go('졸업요건 확인','grad','sm')}),other)
+ }
+ return html
 }
 function trackCourseView(){
  const model=requirementModel(),{p,m}=model
  const scopes=[['all','전체 영역'],['track1','제1트랙'],['track2','제2트랙'],['general','교양'],['other','일반선택'],['common','공통']]
- const scope=trackGroupFilter,expanded=trackCourseFilter==='all'
+ const expanded=trackCourseFilter==='all'
  const title='이수내역 · 트랙별 현황'
  const {major:pool,general}=transcriptRows54(p,m,expanded)
- const shared=pool.filter(c=>p.tracks.every(t=>c.tracks.includes(t))).sort(byProgress54)
+ const shared=commonCandidates130(p,pool)
+ const scope=historyScope130(trackGroupFilter,shared)
+ if(trackGroupFilter!==scope)trackGroupFilter=scope
  const sections=['track1','track2'].map((k,i)=>scope==='all'||scope===k?trackSection23(p,m,k,p.tracks[i],pool,model,expanded):'').join('')
  const filters=`<div class="filterbar track23-filter scope13">
-  <div class="seg" role="group" aria-label="과목 영역">${scopes.map(([k,l])=>`<button data-action="trackscope" data-value="${k}" aria-pressed="${scope===k}" class="${scope===k?'active':''}">${l}</button>`).join('')}</div>
+  <div class="seg" role="group" aria-label="과목 영역">${scopes.filter(([k])=>k!=='common'||shared.length).map(([k,l])=>`<button data-action="trackscope" data-value="${k}" aria-pressed="${scope===k}" class="${scope===k?'active':''}">${l}</button>`).join('')}</div>
   <button type="button" class="history-switch54" role="switch" aria-checked="${expanded}" aria-describedby="history-hint54" data-action="trackfilter" data-value="toggle">미수강 과목 보기<span aria-hidden="true"></span></button>
  </div>`
- const common=scope==='common'||(scope==='all'&&shared.length)?panel('공통 인정 후보',table(['교과목','학점','학기','이수 상태'],compactTrackRows(shared,p,m,null),'공통 과목이 없어요.')):''
+ const common=shared.length&&['all','common'].includes(scope)?'<section class="card track-course-section track23-panel history-common54" data-course-group="common"><div class="track23-heading"><span class="track-number common">공통</span><h2>공통 인정 후보 · '+shared.length+'과목</h2></div><p class="note12">두 트랙에 포함된 과목이에요. 실제 인정 학점은 배정된 트랙 기준으로 계산해요.</p><details class="track-type-section" open><summary class="track-type-title common-title130">공통 인정 과목 <span>'+shared.length+'과목</span></summary>'+table(['교과목','학점','학기','이수 상태'],compactTrackRows(shared,p,m,null))+'</details></section>':''
  const hint='미취득은 F를 받은 과목이에요. 미수강 과목 보기를 켜면 아직 듣지 않은 전공 과목도 보여요.'
  return heading(title,'<span id="history-hint54">'+hint+'</span>',go('내게 맞는 과목 찾기','missing','primary'))+
   currentLine()+basisNotice(model)+'<div class="course-legend-wrap">'+courseLegend()+'</div>'+filters+
   '<div class="transcript55">'+(sections?`<div class="track23-grid ${scope==='all'?'':'single13'}">${sections}</div>`:'')+
-  (common?'<div class="history-common54">'+common+'</div>':'')+generalHistory23(p,m,scope,general)+'</div>'+sourceNote()
+  common+generalHistory23(p,m,scope,general,model)+'</div>'+sourceNote()
 }

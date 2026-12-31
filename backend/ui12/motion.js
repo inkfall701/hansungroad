@@ -16,6 +16,7 @@
  reduce.addEventListener('change',()=>{
   for(const a of active)a.cancel()
   document.querySelectorAll('.hx-overlay').forEach(el=>el.remove())
+  finishWizardFade130()
  })
  function transforms(el,values,ms,curve,opts){
   return play(el,values.map(transform=>({transform})),ms,curve,opts)
@@ -68,12 +69,15 @@
    chart()
   }
   if(tab){
-   const {group,index,rect,position,label}=tab
+   const {group,index,rect,position,label,scope}=tab
    tab=null
-   const parent=main.querySelectorAll(group)[index],next=parent?.querySelectorAll('button')[position]
+   const parent=main.querySelectorAll(group)[index]
+   const next=scope?parent?.querySelector('button[data-action="trackscope"][aria-pressed=true]'):parent?.querySelectorAll('button')[position]
    if(!next)return
    const dest=next.getBoundingClientRect()
-   if(!dest.width||!rect.width||Math.abs(dest.top-rect.top)>80)return
+   const shift=dest.left>=rect.left?6:-6
+   if(scope)play(main.querySelector('.transcript55'),{opacity:[.55,1],transform:['translateX('+shift+'px)','none']},160)
+   if(!dest.width||!rect.width||!scope&&Math.abs(dest.top-rect.top)>80)return
    // A shared selection surface moves between the old and new tab rectangles.
    const layer=overlay(dest)
    layer.style.cssText+=';background:#4284d629;border-radius:8px'
@@ -84,8 +88,10 @@
    ghost.textContent=label
    play(ghost,{opacity:[.9,0]},145,'linear',{fill:'forwards'})
    play(next,{opacity:[.45,1]},155,'ease-out')
-   const panel=main.querySelector('.roadboard,.program-grid,.track23-grid,.find12 article,.hub-switch + *')
-   play(panel,{opacity:[.55,1],transform:['translateX('+(dest.left>=rect.left?6:-6)+'px)','none']},160)
+   if(!scope){
+    const panel=main.querySelector('.roadboard,.program-grid,.track23-grid,.find12 article,.hub-switch + *')
+    play(panel,{opacity:[.55,1],transform:['translateX('+shift+'px)','none']},160)
+   }
   }
  }
  function overlay(rect){
@@ -105,7 +111,7 @@
    const parent=b.closest(group)
    if(!parent||!main.contains(parent))continue
    const old=parent.querySelector('button[aria-pressed=true],button.active')
-   tab={group,label:old?.textContent||"",index:[...main.querySelectorAll(group)].indexOf(parent),position:[...parent.querySelectorAll('button')].indexOf(b),rect:old?.getBoundingClientRect()||rect}
+   tab={group,label:old?.textContent||"",scope:b.dataset.action==='trackscope',index:[...main.querySelectorAll(group)].indexOf(parent),position:[...parent.querySelectorAll('button')].indexOf(b),rect:old?.getBoundingClientRect()||rect}
    requestAnimationFrame(()=>{if(tab)enter()})
    break
   }
@@ -143,6 +149,69 @@
   const thumb=e.target.closest('.program-thumb')
   if(thumb&&!thumb.contains(e.relatedTarget))thumb.style.removeProperty('--hx-shift')
  })
+ // Only wizard step changes get a fade. The draft updates synchronously.
+ let wizardFade=null
+ function finishWizardFade130(){
+  if(!wizardFade)return
+  const old=wizardFade
+  wizardFade=null
+  old.animations.forEach(a=>a.cancel())
+  old.layer.remove()
+ }
+ function wizardCapture130(){
+  if(reduce.matches||document.hidden)return null
+  const root=main.querySelector('#maker87'),stage=root?.querySelector('.wizard89,.start91')
+  if(!stage)return null
+  const rect=stage.getBoundingClientRect()
+  if(!rect.width||!rect.height||rect.bottom<=0||rect.top>=innerHeight)return null
+  const clone=stage.cloneNode(true)
+  clone.removeAttribute('id')
+  clone.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'))
+  clone.querySelectorAll('input,select,textarea,button,a,[tabindex]').forEach(el=>{
+   el.removeAttribute('name');el.setAttribute('tabindex','-1')
+  })
+  return {root,rect,clone}
+ }
+ function wizardTransition130(snapshot){
+  if(reduce.matches||document.hidden)return
+  const root=main.querySelector('#maker87')
+  if(!root||snapshot?.root===root)return
+  finishWizardFade130()
+  const stage=root.querySelector('.wizard89,.start91')||root
+  if(!snapshot){play(stage,{opacity:[0,1]},210,'ease-out');return}
+  const {rect,clone}=snapshot
+  const layer=overlay(rect)
+  layer.classList.add('maker87','wizard-fade130')
+  layer.inert=true
+  layer.style.cssText+=';display:block;pointer-events:none;overflow:hidden;contain:strict;background:#fff'
+  layer.append(clone)
+  const out=play(layer,{opacity:[1,0]},120,'ease-in',{fill:'forwards'})
+  const incoming=play(stage,{opacity:[0,0,1],offset:[0,.35,1]},270,'ease-out')
+  const token={layer,animations:[out,incoming].filter(Boolean)}
+  wizardFade=token
+  Promise.allSettled(token.animations.map(a=>a.finished)).then(()=>{
+   if(wizardFade===token){layer.remove();wizardFade=null}
+  })
+ }
+ document.addEventListener('scroll',()=>{if(wizardFade)wizardFade.layer.remove()},true)
+ function wizardKey130(){
+  const root=main.querySelector('#maker87')
+  return root?(root.querySelector('#prompt89')?.textContent||'editor'):''
+ }
+ function queueWizard130(e){
+  if(reduce.matches||document.hidden||typeof page!=='string'||page!=='builder')return
+  const keyboard=e.type==='keydown'&&e.key==='Enter'&&!e.isComposing&&e.target.id==='custom89'
+  const button=e.target.closest('#maker87 [data-make],#maker87 [data-start91]')
+  if(!keyboard&&(!button||button.disabled))return
+  const action=keyboard?'custom':button.dataset.make||button.dataset.start91
+  if(!['pathMode','field','role','custom','begin','back','resume','changePath','explore108','department108','new','edit'].includes(action))return
+  const key=wizardKey130(),snapshot=wizardCapture130()
+  requestAnimationFrame(()=>{
+   if(page==='builder'&&key&&wizardKey130()!==key)wizardTransition130(snapshot)
+  })
+ }
+ document.addEventListener('click',queueWizard130,true)
+ document.addEventListener('keydown',queueWizard130,true)
  new MutationObserver(enter).observe(main,{childList:true})
  enter()
 })()

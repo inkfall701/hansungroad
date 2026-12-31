@@ -302,3 +302,25 @@
 .plan-choice100>span{white-space:nowrap;font-size:13px;color:#475e7a;font-weight:600}
 .plan-choice100>select{width:auto;min-width:0;max-width:min(240px,52vw);height:36px;padding:0 8px;border:1px solid #c8d6e8;border-radius:8px;background-color:white;color:#183b66;font-size:14px;text-overflow:ellipsis}
 .plan-choice100>select:focus-visible{outline:3px solid #96c0f5;outline-offset:2px}
+
+/* One card vocabulary for the transcript. */
+.transcript55{display:grid;gap:14px;min-width:0}
+.transcript55 .history-area130,.transcript55 .history-common54{margin:0;min-width:0}
+.track23-heading .track-number.general{background:#46794e}
+.track23-heading .track-number.other{background:#52657d}
+.track23-heading .track-number.common{background:#68519b}
+.transcript55 .history-area130 .general-history-group summary{padding:7px 9px}
+.transcript55 .history-area130 .general-history-group summary:after{font-size:inherit;min-width:0}
+.history-note130{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap}
+.history-note130>span{font-size:13px}
+.track23-stats .history-target130{font-size:14px;font-weight:650}
+.common-title130{--ct-bg:#f0ebf9;--ct-text:#523d82;--ct-edge:#68519b}
+.transcript55 .track23-panel .tablewrap table{table-layout:fixed}
+@container(min-width:541px){
+ .transcript55 .track23-panel .tablewrap :is(th,td):nth-child(2){width:12%}
+ .transcript55 .track23-panel .tablewrap :is(th,td):nth-child(3){width:22%}
+ .transcript55 .track23-panel .tablewrap :is(th,td):last-child{width:20%}
+}
+
+.wizard-fade130{padding:0!important;margin:0!important;box-shadow:none!important}
+.wizard-fade130>.box87{margin:0!important;width:100%;min-height:100%;pointer-events:none}

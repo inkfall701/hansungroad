@@ -10,7 +10,7 @@ const glyphs={
  home:'M3 10 12 3l9 7v10H3ZM9 20v-7h6v7',plan:'M4 4h16v16H4zM4 9h16M9 9v11',cap:'M2 9l10-5 10 5-10 5zM6 12v5q6 5 12 0v-5M22 9v7',activity:'M12 3 2 8l10 5 10-5zM2 12l10 5 10-5M2 16l10 5 10-5',change:'M4 7h15m-4-4 4 4-4 4M20 17H5l4-4m-4 4 4 4',search:'M18 10a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0ZM16 16l5 5',user:'M8 8a4 4 0 1 1 8 0 4 4 0 0 1-8 0ZM4 21v-2a8 5 0 0 1 16 0v2',time:'M4 5h16v16H4ZM8 3v5m8-5v5M4 10h16m-11 4v3m6-3v3',target:'M3 12a9 9 0 1 1 18 0 9 9 0 1 1-18 0Zm5 4 3-6 5-2-2 6z',replay:'M4 9a8.5 8.5 0 1 1 .5 7M4 4v5h5m1-.5 5.5 3.5-5.5 3.5z',star:'m12 3 3 6 6.5.8-4.7 4.8 1.1 6.2-5.9-3-5.9 3 1.1-6.2-4.7-4.8L9 9z',arrow:'M5 12h14m-5-5 5 5-5 5',expand:'m6 9 6 6 6-6',book:'M12 6Q8 3 2 5v14q5-2 10 1 5-3 10-1V5q-6-2-10 1v14',close:'M6 6l12 12M6 18 18 6',tools:'M5 3h5v7H3V3ZM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'
 }
 const ico=k=>`<svg class="hx-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${glyphs[k]}"/></svg>`
-const mark='<svg viewBox="0 0 44 44" width="36" height="36" aria-hidden="true"><path d="M22 1 43 16 35 41H9L1 16Z" fill="#2559e5"/><path d="M22 1 43 16 29 20 22 15 15 20 1 16Z" fill="#53bbff"/><path d="m10 15 7 3v6h10v-6l7-3-3 19h-6v-5h-6v5h-6Z" fill="#fff"/></svg>'
+const mark=typeof hexaBrand130==='string'?hexaBrand130:'<svg viewBox="0 0 44 44" width="36" height="36" aria-hidden="true"><path d="M22 1 43 16 35 41H9L1 16Z" fill="#2559e5"/><path d="M22 1 43 16 29 20 22 15 15 20 1 16Z" fill="#53bbff"/><path d="m10 15 7 3v6h10v-6l7-3-3 19h-6v-5h-6v5h-6Z" fill="#fff"/></svg>'
 const labels={outside:'교외활동·공모전',simtrack:'트랙변경 시뮬레이션',simleave:'휴학 시뮬레이션',goal:'나의 진로 계획',replay:'대학생활 리플레이',all:'로드맵 전체 보기'}
 NAV.push(['replay',labels.replay])
 const title=id=>labels[id]||NAV.find(n=>n[0]===id)?.[1]||'종합현황'
@@ -155,6 +155,7 @@ render=function(...args){
 const $one=(s,el=document)=>el.querySelector(s)
 const all=(s,el=document)=>[...el.querySelectorAll(s)]
 const head=$one('.topbar'),side=$one('#sidebar'),profile=$one('.profile',head),root=$one('#main')
+const mark=typeof hexaBrand130==='string'?hexaBrand130:side.querySelector('.hx-logo svg')?.outerHTML||''
 const action=$one('.hx-action',head)
 if(action)$one('#hx-tools').prepend(action)
 $one('.hx-pop summary',profile).setAttribute('aria-label','학업 도구')
@@ -228,35 +229,19 @@ const art={
 const getIcon=key=>svg(art[key]||art.road)
 const actions=[['builder','로드맵 만들기','직무별 과목과 활동 설계'],['simtrack','트랙변경 시뮬레이션','전공별 인정 학점 비교'],['simleave','휴학 시뮬레이션','복학 이후 일정 확인'],['missing','내게 맞는 과목 찾기','남은 졸업요건별 추천']]
 const quick=(id,title,copy)=>`<button data-action="nav:${id}"><i>${getIcon(id)}</i><span><b>${title}</b><small>${copy}</small></span>${getIcon('arrow')}</button>`
-let six=false
-const fiveIcon='<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2 22 9 18 21H6L2 9Z" stroke="#275fec" stroke-width="2.2" stroke-linejoin="round"/><path d="m12 7 5 4-2 6H9l-2-6Z" fill="#30bbae"/></svg>'
-function graph(){
- const values=window.campusIndicators(state.setupDone?requirementModel():null)
- const axes=[2,3,0,1,5].map((id,i)=>({name:['1트랙','2트랙','교양필수','선필교','비교과'][i],...values[id]}))
- const pt=(i,f=1)=>[204+123*f*Math.sin(i*Math.PI*2/5),185-123*f*Math.cos(i*Math.PI*2/5)]
- const score=(i,k)=>{const a=axes[i];return a.unknown||!(a.target>0)||!Number.isFinite(a[k])?null:Math.max(0,Math.min(1,a[k]/a.target))}
- const pct=f=>f==null?'—':Math.min(f<1?99.9:100,Math.round(f*1000)/10)+'%'
- const grid=[1,.8,.6,.4,.2].map((f,i)=>`<polygon points="${axes.map((_,i)=>pt(i,f).join(',')).join(' ')}" fill="${i%2?'#fff':'#f5f8ff'}" stroke="#d6e1f4"/>`).join('')+axes.map((_,i)=>`<path d="M204 185L${pt(i)}" stroke="#cedbf1"/>`).join('')
- function layer(k){
-  const p=axes.map((a,i)=>score(i,k)==null?null:pt(i,score(i,k)))
-  const body=p.every(Boolean)?`<polygon points="${p.map(x=>x.join(',')).join(' ')}"/>`:p.map((v,i)=>v&&p[(i+1)%5]?`<line x1="${v[0]}" y1="${v[1]}" x2="${p[(i+1)%5][0]}" y2="${p[(i+1)%5][1]}"/>`:'').join('')
-  return `<g class="${k}">${body}${p.map((v,i)=>v?`<circle cx="${v[0]}" cy="${v[1]}" r="4"><title>${esc(axes[i].name)} · ${k==='earned'?'취득':'계획 포함'} ${pct(score(i,k))}</title></circle>`:'').join('')}</g>`
- }
- const names=axes.map((a,i)=>{const [x,y]=[[204,22],[365,136],[301,315],[107,315],[43,136]][i];return `<text x="${x}" y="${y}">${esc(a.name)}<tspan x="${x}" dy="19">${pct(score(i,'earned'))}</tspan></text>`}).join('')
- return `<svg class="camp-five" viewBox="0 0 408 347" role="img" aria-label="다섯 영역의 취득 및 계획 포함 달성률">${grid}${layer('expected')}${layer('earned')}${names}</svg>`
-}
+// HEXA always uses the existing six-axis academic radar. No alternate chart.
 function makePanel(panel){
  const chart=$one('.radar11',panel),title=$one('.panel-head',panel)
- const original=$one('figure.hexa-plot',chart);if(original)original.replaceWith($one('svg',original))
- title.innerHTML=`<h2>${fiveIcon} 영역별 달성률</h2><div class="camp-shape"><button data-shape="5" aria-pressed="${!six}">오각형</button><button data-shape="6" aria-pressed="${six}">6개 영역</button></div>`
- chart.classList.toggle('camp-six',six)
- chart.insertAdjacentHTML('afterbegin',graph())
- chart.insertAdjacentHTML('afterend','<div class="camp-key"><i></i>취득 <i></i>계획 포함</div>')
+ if(!chart||!title)return
+ const original=$one('figure.hexa-plot',chart),hex=original&&$one('svg',original)
+ if(hex){
+  hex.classList.add('camp-hex')
+  hex.setAttribute('aria-label','육각형 달성률 · 교양필수, 선필교, 제1트랙, 제2트랙, 일선·일교, 비교과 포인트')
+  original.replaceWith(hex)
+ }
+ title.innerHTML=`<h2>${mark} 영역별 달성률</h2>`
+ if(!$one('.camp-key',panel))chart.insertAdjacentHTML('afterend','<div class="camp-key"><i></i>취득 <i></i>계획 포함</div>')
 }
-document.addEventListener('click',e=>{
- const b=e.target.closest('[data-shape]')
- if(b){six=b.dataset.shape==='6';const panel=b.closest('.hexa-panel');$one('.radar11',panel).classList.toggle('camp-six',six);for(const el of all('[data-shape]',panel))el.setAttribute('aria-pressed',String(el===b))}
-})
 const home=workspaceViews.home
 workspaceViews.home=function(){
  const holder=document.createElement('div');holder.innerHTML=home()
@@ -498,10 +483,9 @@ workspaceViews.home=()=>{
  entry.prepend(info)
  info.append(h,content)
  if(set)info.append(set)
- const toggles=$s('.camp-shape',h)
  const caption=document.createElement('div')
  caption.className='camp-chart-header'
- caption.append(key,toggles)
+ if(key)caption.append(key)
  const chart=document.createElement('div')
  chart.className='camp-chart'
  chart.append(graphic,caption)
@@ -524,10 +508,6 @@ workspaceViews.home=()=>{
   total.title='총학점 기준으로 계산해요. 전공·교양·비교과 요건은 개별 확인이 필요해요.'
   if(footer)footer.before(total);else p.append(total)
  }
- const figure=$s('figure.hexa-plot',graphic)
- if(figure)figure.replaceWith($s('svg',figure))
- const svg=$s('.camp-five',graphic)
- if(svg)svg.setAttribute('aria-label','오각형 달성률 · 1트랙, 2트랙, 교필, 선필교, 비교과')
  return el.innerHTML
 }
 function mountAccount(){
@@ -567,7 +547,10 @@ function integrate(){
   if(page==='portfolio')link('대학생활 리플레이','replay','primary sm')
   else link('나의 진로로드맵','road')
  }
- if(['history','confirm','track'].includes(page)&&$s('.tabs35',main))$s('h1',heading).textContent='이수내역'
+ if(['history','confirm','track'].includes(page)&&$s('.tabs35',main)){
+  const h=$s('h1',heading),label=h&&($s('.hexa-title130',h)||h)
+  if(label)label.textContent='이수내역'
+ }
 }
 const draw=render
 render=function(...args){

@@ -32,6 +32,11 @@ function planChoice100(){
 export function apply12(path,s){
  switch(path){
  case 'src/core.js':
+  const logo=asset('../home/logo.svg').trim().replace('<svg ','<svg class="hexa-logo130" aria-hidden="true" focusable="false" ')
+  s=s.replaceAll("$('brandicon').innerHTML=icon('route')","$('brandicon').innerHTML=hexaBrand130")
+  s=edit(s,'<h1>${a}</h1>','<h1>${hexaBrand130}<span class="hexa-title130">${a}</span></h1>')
+  s='const hexaBrand130='+JSON.stringify(logo)+';\n'+s
+
   s=edit(s,"else if(id==='planselect'){state.active=e.target.value;save();render()}",
    "else if(id==='planselect'){const selected=e.target.value;if(!selected){e.target.value=state.active;navigate('saved');return}if(state.plans.some(a=>a.id===selected)&&state.active!==selected){if(typeof cancelCareer69==='function')cancelCareer69();state.active=selected;save();render();if(typeof $==='function')$('planselect')?.focus({preventScroll:true})}}")
   s=edit(s,'function valid32(x){','function valid32(x){prepareAdmission83(x?.profile);')
