@@ -93,7 +93,7 @@ function careerPreview68(p,choice){
  const sub=[c.area!==c.goal?c.area:'',c.route,c.conflict?'직접 선택한 관심 분야를 우선했어요.':''].filter(Boolean).join(' · ')
  return `<section class="box68 future68">${boxHead68('road','졸업 후 5년 계획','<span class="pill68">'+source69(c,ai)+'</span>'+proof)}
  <div class="focus68"><div><strong>${esc(c.goal)}</strong><span>${esc(sub)}</span></div>${actions69(p,c,ai)}</div>
- ${basis69(c,ai)}${c.generated?.partial?'<p class="note71">일부 출처가 갱신 중이에요. 확인을 마친 자료만 반영했어요.</p>':''}${jumps73(c,steps)}</section>
+ ${c.generated?.partial?'<p class="note71">일부 출처가 갱신 중이에요. 확인을 마친 자료만 반영했어요.</p>':''}${jumps73(c,steps)}</section>
  <section class="journey74" aria-label="졸업 후 5년 실행 계획">
  <div class="intro74"><h2>연차별 실행 계획</h2><span>위에서 연차를 고르고 아래에서 기간별 할 일을 확인하세요.</span></div>
  ${steps68(steps,c,true)}${c.generated?sources77(ai):marketPanel71(c)}${opportunities69(p,c)}</section>`

@@ -142,7 +142,11 @@ test('both built views show results, course changes and in-place controls with n
   const full=result.slice(result.indexOf('<div class="sim-full">'))
   assert.doesNotMatch(full,/id="hx-transfer-preview"/)
   assert.match(full,/^<div class="sim-full">\s*<section class="compare16" aria-label="졸업요건 비교">\s*<div class="plot16"><svg/)
-  assert.doesNotMatch(result.slice(0,result.indexOf('class="plot16"')),/<details\b/)
+  // The two track selectors use details. The comparison itself must stay expanded.
+  const beforePlot=result.slice(0,result.indexOf('class="plot16"'))
+  const picker=/<details class="sim-picker139" data-track-slot="[^"]+"[^>]*>[\s\S]*?<\/details>/g
+  assert.equal((beforePlot.match(picker)||[]).length,type==='track'?2:0)
+  assert.doesNotMatch(beforePlot.replace(picker,''),/<details\b/)
   if(type==='track'){
    assert.match(full,/<div class="plot16"><svg[\s\S]*?현재 계획에 적용[\s\S]*?id="track-course-changes"/)
    assert.doesNotMatch(full,/졸업 타임라인|학점과 학기 상세 비교|세부 변경|class="line16"/)

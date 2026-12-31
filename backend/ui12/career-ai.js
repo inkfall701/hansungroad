@@ -84,12 +84,16 @@ function prepareCareer69(){
 function actions69(p,c,ai){
  const action=(key,name,primary='')=>'<button type="button" class="btn sm '+primary+'" data-ai69="'+key+'">'+name+'</button>'
  const busy=run69?.p===p&&run69.stamp===c.stamp
- const text=busy?run69.message:message69||'기기 AI가 이력과 직무에 맞게 프로젝트와 검증 방법을 조합해요. 처음에 약 650MB를 내려받고 몇 분 걸릴 수 있어요. 빠른 추천은 다운로드 없이 바로 볼 수 있어요.'
+ const text=busy?run69.message:message69
  const reset=ai?action('base','기본안 보기'):''
  const restore=draftCareer69.has(p)&&selectedCareer69(p,c,false)&&ai!==p.career68?.ai?action('restore','저장한 계획 보기'):''
  const create=action('local',ai?'기기 AI로 다시 작성':'기기 AI로 새로 작성','primary')+action('fresh','빠른 추천')
  return '<div class="ai-actions69">'+(busy?action('cancel','중단'):create+reset+restore)+
-   '</div><span class="ai-msg69" role="status">'+esc(text)+'</span>'
+   '</div>'+(text?'<span class="ai-msg69" role="status">'+esc(text)+'</span>':'')+
+   '<div class="readingHelp"><span>기기 AI 첫 실행 시 약 650MB 다운로드</span>'+
+   '<details><summary>추천 방식과 반영한 경험</summary>'+
+   '<p>기기 AI가 이력과 직무에 맞게 프로젝트와 검증 방법을 조합해요. 처음에는 몇 분 걸릴 수 있어요. 빠른 추천은 다운로드 없이 바로 볼 수 있어요.</p>'+
+   basis69(c,ai)+'</details></div>'
 }
 function basis69(c,ai){
  const entries=ai?.refs||c.refs

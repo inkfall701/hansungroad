@@ -1001,7 +1001,7 @@ body.hx-app{--side:246px;--blue:#3059aa;--blue2:#e1eaf6;--ink:#192e4c;--muted:#5
 @media screen and (forced-colors:none){
  body.hx-app{--route-hue:#516982;--route-ink:#354a66;--route-fill:#e8edf4}
  body.hx-app :is([data-hx-area="other"],.tile87:has(small[data-hx-area="other"]),[data-course-group="other"],[data-group104="other"],#review-other,#requirement-other,.hxTable tr.other,.camp-maprow.other,[data-axis20="4"]){
-   --route-hue:#516982;--route-ink:#354a66;--route-fill:#e8edf4;
+   --route-hue:#cd7437;--route-ink:#8b470d;--route-fill:#fff0e1;
  }
  body.hx-app :is(.my66-track-1,.first133,.directions104 .career-row101:first-child,.hxTable tr.track1,.camp-maprow.track1,[data-hx-area="track1"],.tile87:has(small[data-hx-area="track1"]),[data-course-group="track1"],[data-group104="track1"],#review-track1,#requirement-track1,.track23-panel[data-slot="1"],.sim-ledger[data-slot="1"],[data-axis20="2"],[data-filter12="제1트랙"]){
    --route-hue:#416ec3;--route-ink:#204987;--route-fill:#e2ecfd
@@ -1013,7 +1013,7 @@ body.hx-app{--side:246px;--blue:#3059aa;--blue2:#e1eaf6;--ink:#192e4c;--muted:#5
    --route-hue:#8563be;--route-ink:#61418f;--route-fill:#efe7fc
  }
  body.hx-app :is(.hxTable tr.shared,.camp-maprow.shared,[data-hx-area="shared"],.tile87:has(small[data-hx-area="shared"]),[data-course-group="shared"],[data-group104="shared"],#review-shared,#requirement-shared,[data-course-group="common"]){
-   --route-hue:#467b98;--route-ink:#285874;--route-fill:#e0eef5
+   --route-hue:#27869a;--route-ink:#155c6c;--route-fill:#daf1f5
  }
  body.hx-app :is(.hxTable tr.activity,.hxTable tr.external,.camp-maprow.activity,[data-hx-area="activity"],.tile87:has(small[data-hx-area="activity"]),[data-course-group="activity"],[data-group104="activity"],#review-activity,#requirement-activity,[data-axis20="5"],[data-filter12="비교과"],.w29-block:is(.activity,.outside),.w29-pending:is(.activity,.outside),.program-card,.out17-card){
    --route-hue:#c27b35;--route-ink:#89490e;--route-fill:#fcebd8
@@ -1493,8 +1493,8 @@ body.hx-app{--side:246px;--blue:#3059aa;--blue2:#e1eaf6;--ink:#192e4c;--muted:#5
  html[data-hx-theme=dark] body.hx-app #main :is([data-hx-area=track2],.my66-track-2,.second133,.hxTable tr.track2,.track23-panel[data-slot="2"]){--route-hue:#59c5ae!important;--route-ink:#9de4d3!important;--route-fill:#354b47!important}
  html[data-hx-theme=dark] body.hx-app #main :is([data-hx-area=general],.hxTable tr.general){--route-hue:#b39af0!important;--route-ink:#d6c8fa!important;--route-fill:#443b54!important}
  html[data-hx-theme=dark] body.hx-app #main :is([data-hx-area=activity],.hxTable tr.activity,.w29-block.activity,.w29-block.outside,.w29-pending.activity,.w29-pending.outside,.w29-key .activity,.w29-key .outside){--route-hue:#d9a366!important;--route-ink:#f2d2a9!important;--route-fill:#4b4035!important}
- html[data-hx-theme=dark] body.hx-app #main :is([data-hx-area=shared],.hxTable tr.shared){--route-hue:#88b9d3!important;--route-ink:#c1dfef!important;--route-fill:#354650!important}
- html[data-hx-theme=dark] body.hx-app #main :is([data-hx-area=other],.hxTable tr.other){--route-hue:#a6b6c9!important;--route-ink:#d2deed!important;--route-fill:#42454d!important}
+ html[data-hx-theme=dark] body.hx-app #main :is([data-hx-area=shared],.hxTable tr.shared){--route-hue:#73c9d8!important;--route-ink:#b9edf5!important;--route-fill:#334951!important}
+ html[data-hx-theme=dark] body.hx-app #main :is([data-hx-area=other],.hxTable tr.other){--route-hue:#f4ac68!important;--route-ink:#ffd5ad!important;--route-fill:#514033!important}
  html[data-hx-theme=dark] body.hx-app #main :is(.w29-block.personal,.w29-pending.personal,.w29-key .personal){--route-hue:#bc9aea!important;--route-ink:#e0cffa!important;--route-fill:#493c59!important}
  html[data-hx-theme=dark] body.hx-app #main :is(.w29-block.class,.w29-pending.class,.w29-key .class):not([data-hx-area]){--route-hue:#80aaf5!important;--route-ink:#b7d2ff!important;--route-fill:#3c465c!important}
  html[data-hx-theme=dark] body.hx-app #main :is(.w29-block,.w29-pending,.w29-key .class,.w29-key .activity,.w29-key .outside,.w29-key .personal,.w29-key [data-hx-area]){--accent:var(--route-hue);--surface:var(--route-fill);--ink:var(--route-ink)}
@@ -1610,4 +1610,208 @@ body.hx-app{--side:246px;--blue:#3059aa;--blue2:#e1eaf6;--ink:#192e4c;--muted:#5
  html[data-hx-theme=dark] body.hx-app #main .steps89 li>span{background:#4b4e56!important;color:#c4cad3!important}
  html[data-hx-theme=dark] body.hx-app #main .steps89 .done89>span{background:#3c465c!important;color:#b7d2ff!important}
  html[data-hx-theme=dark] body.hx-app #main .steps89 [aria-current=step]>span{background:#4b5d9f!important;color:#f0f1f4!important}
+}
+
+/* Shared review of the recommendation sources, including during local generation. */
+.career68 .focus68 .readingHelp{display:flex;align-items:baseline;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;flex-basis:100%;padding:2px 0 11px;font-size:13px}
+.career68 .readingHelp details[open]{width:100%}
+.career68 .readingHelp summary{cursor:pointer;font-weight:600}
+.career68 .readingHelp p{margin:8px 0;line-height:1.65}
+.career68 .readingHelp .basis69{margin:0;font-size:13px}
+@media screen and (forced-colors:none){
+ html[data-hx-theme=dark] body.hx-app #main .readingHelp{border-bottom:1px solid var(--hx-dark-line);color:var(--hx-dark-muted)}
+ html[data-hx-theme=dark] body.hx-app #main .readingHelp summary{color:#b9d4ff}
+}
+/* Student pages have a soft neutral canvas behind the information panels. */
+@media screen and (forced-colors:none){
+ html:not([data-hx-theme=dark]) body.hx-app[data-hxpage]{
+  --canvas:#edf1f5;--bg:var(--canvas);--paper:#fff;--line:#ccd6e1;--ink:#202f44;--muted:#475a71;--blue:#325b99;
+  --r-bg:var(--canvas);--r-line:var(--line);--r-paper:var(--paper);--r-shadow:none;
+  background:var(--canvas);
+  & :is(.shell,.workspace,#main){background:var(--canvas)}
+  & :is(#sidebar,.hx-compact){background:#e4ebf3;border-color:#c5d1df}
+  & #sidebar #nav .nav-child{font-size:14px;color:#344960}
+  & #sidebar #nav :is(.nav-child,.nav-home).active{background:#fdfefe;color:#204c86}
+  & #main{
+   & .heading h1{color:var(--ink);font-weight:750;letter-spacing:-.04em}
+   & .heading .muted,& .intro74 span{color:#495b70}
+   & .heading .row{flex-wrap:wrap;gap:8px}
+   & :is(.card,.work-panel,.box68,.context-strip,.camp-summary,.steps68>li,.track23-panel,.my66-id,.program-card,.import134){background-color:#fff;box-shadow:none}
+   & :is(.box68,.context-strip,.steps68>li,.my66-id,.import134){border-color:var(--line)}
+   & .context-strip{border-radius:12px;padding:12px 16px;gap:12px}
+   & .context-strip :is(small,.muted){font-size:13px;color:#475a71}
+   & .context-strip strong{color:#24374f;font-size:16px}
+   & .plan-choice100 :is(span,select){font-size:14px;color:#30465e}
+   & :is(.panel-head,.boxhead68){background:#f6f8fb;border-bottom-color:#dae2eb}
+   & .card thead th,& .hxTable thead tr:not(.legend) th:not(.hxNow){background:#f4f7fb;color:#3c536d}
+   & .hxTable tbody .hxTile strong{font-size:14px}
+   & .hxTable .hxTile small{font-size:13px}
+   & .tabs11{background-color:transparent}
+   & .hub .camp-summary .camp-gap{font-size:15px;color:#3d5068}
+   & .hub .camp-summary .camp-gap strong{font-size:19px}
+   & .hub .camp-summary :is(.hub-key span,.estimates110 span,.estimate109){font-size:13px}
+   & .heading .row>.btn:not(.primary,.danger){color:#354e6e;border-color:#b8c7d7}
+  }
+  &[data-hxpage=goal] #main{
+   padding-top:clamp(16px,2vw,30px);
+   & .heading{margin-bottom:16px}
+   & .head68{margin-bottom:14px}
+   & .career68{--ink68:#21354c;--muted68:#455970;--line68:#cbd6e2}
+   & .boxhead68{padding:12px 16px;border-radius:13px 13px 0 0}
+   & .boxhead68 h2{font-size:17px;letter-spacing:-.035em}
+   & .body68{padding:16px}
+   & .body68 :is(label,legend){font-size:14px;color:#344961}
+   & .body68 :is(select,input[type=text]){border-color:#b6c5d7;color:#23384f;font-size:14px}
+   & .hint68{font-size:13px;color:#485c72}
+   & .future68 .pill68{font-size:12px;color:#226558;background:#f5faf8;border-color:#cce2da}
+   & .future68 .focus68{padding:0;margin:16px 18px 0;gap:8px 10px;border:none;border-radius:0;background:transparent}
+   & .focus68 strong{font-size:18px;font-weight:750;letter-spacing:-.035em;color:#233953}
+   & .focus68 span{font-size:13px;color:#475a71}
+   & .focus68 .ai-actions69 .btn{font-size:13px;min-height:32px}
+   & .focus68 .ai-actions69 .btn.primary{color:#224c86;background:#f2f6fc;border-color:#9eb7d5}
+   & .focus68 .ai-actions69 .btn:hover{color:#1f4e89;background:#e8f1fd;border-color:#6584ab}
+   & .focus68 .readingHelp{border-bottom:1px solid #d9e1ea;color:#475a71}
+   & .readingHelp summary{color:#335986}
+   & .future68 .jump73{margin:12px 14px 14px}
+   & .jump73 button strong{font-size:15px;color:#25384f;font-weight:700;line-height:1.45}
+   & .jump73 button small{font-size:13px;color:#4a5d72;line-height:1.45}
+   & .jump73 button[aria-pressed=true]{background:#eef4fb;box-shadow:inset 0 0 0 1px #b4cae4}
+   & .jump73 button[aria-pressed=true] strong{color:#1f466e}
+   & .jump73 button[aria-pressed=true] i{box-shadow:0 0 0 4px #eef4fb}
+   & .jump73 button:hover{background:#f0f4fa}
+   & .intro74{background:transparent;margin-top:4px}
+   & .intro74 h2{font-size:19px}
+   @container(min-width:551px){
+    & .jump73 button strong{min-height:2.9em;display:grid;align-items:center;text-wrap:balance}
+    & .jump73 button small{text-wrap:balance}
+   }
+   & .intro74 span{font-size:13px}
+   & .steps68 :is(.goal74,.phases73 p){font-size:15px;line-height:1.72;color:#30465d;max-width:75ch}
+   & .steps68 .advice71{font-size:14px;line-height:1.6}
+   & .steps68 .phases73 h4{font-size:17px}
+   & .steps68 .handoff74{font-size:14px;padding-top:8px}
+   & .steps68 .result74{font-size:15px;color:#14645b}
+   & .steps68 .yearHead74 h3{font-size:20px}
+   & .steps68 [data-phase73]{font-size:14px}
+   @media(min-width:821px) and (max-width:1120px){
+    & .career68{grid-template-columns:minmax(246px,.8fr) minmax(0,1.8fr);gap:14px}
+   }
+   @container(max-width:550px){
+    & .future68 .jump73{gap:2px;grid-template-rows:repeat(5,minmax(49px,auto));margin:9px 12px 12px}
+    & .jump73 button{min-height:49px;grid-template-columns:36px auto minmax(0,1fr);padding:6px 10px;gap:1px 12px}
+    & .jump73 button i{height:32px;width:32px}
+    & .jump73 button i svg{height:22px;width:22px}
+    & .jump73 button:not(:last-child):before{left:25px}
+   }
+   @container(min-width:390px) and (max-width:550px){
+    & .jump73 button{grid-template-columns:34px 49px minmax(0,1.2fr) minmax(0,1fr);column-gap:8px}
+    & .jump73 button strong{grid-column:3;grid-row:1/3;letter-spacing:-.04em}
+    & .jump73 button small{grid-column:4;grid-row:1/3;text-align:right;word-break:keep-all}
+   }
+   @media(max-width:600px){
+    & .heading .muted{font-size:13px;line-height:1.45}
+    & .heading .row{margin-block:0;justify-content:space-between}
+    & .boxhead68{padding:9px 12px;gap:4px 6px}
+    & .boxhead68 h2{font-size:16px;gap:6px}
+    & .boxhead68 .pill68{font-size:11px;padding:3px 5px}
+    & .future68 .focus68{gap:5px}
+    & .future68 .focus68 .readingHelp{padding-bottom:7px;gap:2px}
+    & .jump73 button{padding-block:4px}
+    & .steps68 [data-phase73]{font-size:12px}
+    & .context-strip{padding:11px 13px}
+    & .future68 .focus68{margin:12px 14px 0}
+    & .body68{padding:13px}
+   }
+  }
+ }
+}
+
+/* Restrict decorative fills to the student screen. Status labels and print colors remain independent. */
+@media screen and (forced-colors:none){
+ body.hx-app[data-hxpage] #main{
+  --panel-wash:linear-gradient(165deg,#eff4f9 0%,#f9fbfd 56%,#f5f8fb 100%);
+  --head-wash:linear-gradient(115deg,#e5edf6,#f0f5fa);
+  --sheet-wash:linear-gradient(180deg,#f8fafd,#f2f6fa);
+  --row-wash:linear-gradient(180deg,#f9fbfd,#f5f8fb);
+  --course-base:#fdfefe;
+  --failed-rim:#bd4855;--failed-ink:#8c2c3c;
+  --panel-line:#c8d4e1;
+ }
+ html[data-hx-theme=dark] body.hx-app[data-hxpage] #main{
+  --panel-wash:linear-gradient(165deg,#40444c,#383a40 60%,#36393f);
+  --head-wash:linear-gradient(115deg,#464c58,#3e424a);
+  --sheet-wash:linear-gradient(180deg,#3c3f46,#37393f);
+  --row-wash:linear-gradient(180deg,#3a3d44,#37393f);
+  --course-base:var(--hx-dark-panel);
+  --failed-rim:#f68d9c;--failed-ink:#ffd9df;
+  --panel-line:var(--hx-dark-line);
+ }
+ /* Change only the image layer so that sticky cells keep their opaque backgrounds.
+    Both themes use high-priority background shorthands on these surfaces. */
+ html body.hx-app[data-hxpage] #main{
+  & :is(.card,#simpreview>.card,.work-panel,.context-strip,.box68,.steps68>li,.road-semester,.chart20,.road-context,.hexa-panel,
+        .camp-summary,.camp-journal,.camp-axis-detail,.hub-tasks,.track23-panel,.grad-tracks article,.credit-summary,
+        .program-card,.program-summary,.out17-list article,.my66-id,.my66-form,.my66-appearance,.sim-summary,.camp-switch,.find12,.w29-grid,.review-state51,
+        .enroll39,.matches12 article,.box87:not(.start91),.board87,.inputs87,.check89,.records87,.focus89,
+        .hxBoard,.import134,.leave-form,.form66,.hr-card,.hxManage,.prior68,.restore-history65,.restore-list65>li,
+        .fork91>div,.camp-base-item133,.camp-meter>div,.my66-academic>div,.my66-track,.stats16>div,
+        .leave-dates55>div,.metrics89>div,.career-row101,.w29-unscheduled,.checks53,.elective53,.tasks128,.ideas20,.projects73>div,.exam73,.market71){
+    background-image:var(--panel-wash)!important
+  }
+  & .context-strip>div{background:transparent!important}
+  & .hxGoal::before{background-image:var(--panel-wash)!important}
+  & :is(.panel-head,.boxhead68,.track-type-title,.w29-day-head:not(.today),.line18.head53,.need104 h4,
+        thead th:not(.hxNow),thead td:not(.hxNow),.hxTable tbody th[scope=row]){
+    background-image:var(--head-wash)!important
+  }
+  & :is(.my66-data,.enroll-item39,.slot87:not(.active87,.active,.selected),.points102,.paper68 dl,
+         .bar91,.compare16,.program-reason,.out17-empty,.history-note130,.course-legend-wrap,.filterbar,.w29-day.weekend,.enroll-grid39,.field62,
+         .picks110,.line87,.pick110,.switch87,.result87,.history-area130,.notice.info,.hxManage summary,.hxKey){
+    background-image:var(--sheet-wash)!important
+  }
+  & table tbody tr:not(:hover,.active,[aria-selected=true])>td:not(.hxNow,.selected,.active,[aria-selected=true]){
+    background-image:var(--row-wash)!important
+  }
+  & :is(.boxhead68,.panel-head,.context-strip,.my66-appearance,.import134,.leave-form){border-color:var(--panel-line)}
+  & .hxTable .hxTile[data-hx-state] strong{font-size:14px;line-height:1.45}
+  & .hxTable .hxTile[data-hx-state] .hxTile-status{font-size:13px}
+  & .maker87 .tile87[data-hx-state]{line-height:1.45}
+ }
+ html:not([data-hx-theme=dark]) body.hx-app[data-hxpage] #main{
+  & :is(.hxBoard .hxTable .hxNow,.w29-day-head.today){background-color:#ebf3ff}
+  & .career68 .jump73 button:not([aria-pressed=true],:hover,:focus-visible),& .career68 .next74,
+  & .career68 :is(.phases73 li,.handoff74,.focus68),& .hxGoal{background:transparent}
+  & .career68 .jump73 button:not([aria-pressed=true]) i{box-shadow:0 0 0 4px #f8fafc}
+  & .card .panel-head:not(:first-child){border-radius:0}
+  & .hxBoard .hxTable button[data-action="roadbatch"]{background-color:#f8fafc}
+  & .hxBoard .hxTable button[data-action="roadbatch"]:hover{background-color:#e6effb}
+  & .camp-summary .hub-credit{background:transparent}
+  & .camp-summary :is(.hub-key span,.camp-gap,.hub-line){color:#344960}
+  & .my66-track :is(dd,dt){color:var(--route-ink)}
+ }
+ html[data-hx-theme=dark] body.hx-app[data-hxpage] #main{
+  & :is(.hxGoal>div,.road-sections>span,.road-totals>span,.hxForecast>div:first-child,.hxKey-item,.hxTable thead button span){
+   color:#c6d0df!important
+  }
+  & .hxBoard .hxTable thead .hxNow span{color:#e2ecff!important;background:#425272!important}
+  & .hxForecast{border-color:var(--hx-dark-line)}
+  & .hxBoard .hxTable .hxNow{background-color:#374354!important}
+  & .career68 .jump73 button:not([aria-pressed=true],:hover,:focus-visible){background:transparent!important}
+ }
+ /* State controls intensity. Each row supplies its category hue. */
+ body.hx-app[data-hxpage] #main :is(.hxBoard .hxTable tr:is(.track1,.track2,.general,.shared,.other) button.hxTile,
+     .maker87 .tile87[data-hx-area]:not([data-hx-area=activity])):is([data-hx-state=done],[data-hx-state=doing],[data-hx-state=planned],[data-hx-state=failed]){
+   --wash-amount:16%;--rim:var(--route-hue);
+   background-image:linear-gradient(102deg,color-mix(in srgb,var(--rim) var(--wash-amount),var(--course-base)),var(--course-base) 98%)!important;
+   border:1px solid color-mix(in srgb,var(--rim) 55%,var(--course-base));
+   border-inline-start:3px solid var(--rim);box-shadow:none;
+   &[data-hx-state=doing]{--wash-amount:25%;border:2px solid var(--rim)}
+   &[data-hx-state=planned]{--wash-amount:8%;border:1px dashed color-mix(in srgb,var(--rim) 74%,var(--course-base))}
+   &[data-hx-state=failed]{
+     --wash-amount:17%;--rim:var(--failed-rim);
+     color:var(--failed-ink)!important;border-color:var(--rim)!important
+   }
+   &[data-hx-state=failed] :is(small,strong,span,button){color:var(--failed-ink)!important}
+   &:is(:hover,:focus-within){outline:2px solid var(--rim);outline-offset:1px}
+ }
 }
