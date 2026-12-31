@@ -25,6 +25,31 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as w:
  p.goto((Path(folder)/'index.html').as_uri())
  p.evaluate("""()=>{const s=seed();Object.assign(s.profile,{entry:2025,current:4,studyTerm:4,track1:'웹공학',track2:'기업경영',name:'테스트'});s.timelineBase=2025;s.setupDone=true;s.plans[0].tracks=['웹공학','기업경영'];window.loadAcademicState(s)}""")
  assert not p.locator('[data-dx=star]').count()
+ if os.getenv('GRID_ONLY'):
+  p.evaluate("navigate('road')")
+  assert not p.locator('#sidebar .quick32').count()
+  for width in (375,768,1440):
+   p.set_viewport_size(dict(width=width,height=970))
+   p.click('[data-grid=now]')
+   assert p.locator('.hxTable thead .hxNow').count()==1
+   assert p.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+   assert p.evaluate("""()=>{const rect=s=>document.querySelector(s).getBoundingClientRect()
+   return rect('thead .hxNow').left>=rect('.hxTable th').right-1&&rect('thead .hxNow').right<=rect('.hxScroll').right+1}""")
+  p.click('[data-grid=past]')
+  assert p.locator('.hxTable thead th:nth-child(2).hxNow').count()
+  p.click('[data-grid=past]')
+  p.click('.hxTable .hxNow [data-action=openyear]')
+  assert p.locator('.road31-board').count()
+  p.click('[data-grid=switch]')
+  p.click('.tabs11 [data-action="nav:all"]');p.click('[data-action=openyear]')
+  assert p.locator('.road31').count()
+  assert p.locator('[data-term20="1"][aria-pressed=true]').count()
+  p.click('[data-action=roadcurrent]')
+  assert p.locator('[data-term20="4"][aria-pressed=true]').count()
+  assert not errors,errors
+  print('PASS semester grid, sidebar, editor, current semester and credit summary')
+  b.close()
+  raise SystemExit(0)
  values=p.evaluate("""()=>{
  const row=(code,term,extra={})=>({code,term,status:'done',...extra})
  state.history=[row('REQ0311',1),row('REQ0312',2),row('GEN0941',4),row('GEN0925',3,{grade:'F'}),row('HSU-HSP3',1)]

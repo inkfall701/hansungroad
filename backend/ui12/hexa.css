@@ -1,0 +1,92 @@
+/* Shared portal palette. Leave the login and print templates alone. */
+@media screen {
+:root{--hx-ink:#0b1b3c;--hx-line:#e3e9f2;--hx-blue:#295ed7;--hx-pale:#f0f4ff;--hx-green:#087f72}
+#sidebar.sidebar{background:#f8f9fd;border-right:1px solid var(--hx-line);scrollbar-width:thin}
+#sidebar .brand,#sidebar .brand :is(b,strong,small,div){background:transparent;color:var(--hx-ink)}
+#sidebar .brandmark{color:var(--hx-blue)!important}
+#sidebar .quick32{display:none!important}
+#sidebar .group-title{color:var(--hx-ink);padding-block:13px}
+#sidebar .nav-child{color:#53627a;line-height:1.55}
+#sidebar :is(.nav-child,.group-title):hover,#sidebar .nav-child.active{background:#eaf0ff;color:#184eba;border-radius:6px}
+body:has(#sidebar) main{background:#fff;color:var(--hx-ink)}
+main .heading h1{font-size:clamp(24px,2.25vw,35px);letter-spacing:-.045em;color:var(--hx-ink);line-height:1.28}
+main .card{border-color:var(--hx-line);border-radius:10px;box-shadow:none}
+main .btn.primary{background:var(--hx-ink);border-color:var(--hx-ink);color:white}
+main .btn.primary:hover{background:#204693}
+main .tabs11 button[aria-pressed=true]{background:var(--hx-pale);color:#164ab5}
+main .heading.hxHero{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(230px,31%);align-items:center;gap:20px;margin:18px 0 24px}
+.hxHero .eyebrow{display:none}
+main .hxHero h1{font-size:clamp(27px,3vw,46px)}
+.hxHero .row{margin-top:19px;flex-wrap:wrap}
+.hxHero .row .btn{min-height:38px}
+.hxHero>svg{width:100%;max-height:90px}
+.hxGoal{display:grid;gap:6px;color:#526178;font-size:13px;overflow-wrap:anywhere}
+.hxGoal strong{font-size:21px;color:var(--hx-ink);line-height:1.35}
+.hxGoal div{margin-top:10px}
+.hxGoal b{float:right}
+.hxGoal progress{width:100%;height:7px;appearance:none;accent-color:var(--hx-blue);border:0}
+.hxGoal progress::-webkit-progress-bar{background:#e9edf5;border-radius:6px}
+.hxGoal progress::-webkit-progress-value{background:#527ce2;border-radius:6px}
+main .hxBoard{display:block;max-width:100%;min-width:0}
+.hxManage summary{padding:10px 14px;background:#f7f9fd;color:#435473;cursor:pointer;font-size:13px;overflow-wrap:anywhere}
+.hxTools,.hxTools>div,.hxKey{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.hxTools{justify-content:space-between;margin:10px 0;color:#435473;font-size:13px}
+.hxBoard button{color:inherit;font:inherit;border:none;cursor:pointer;background:transparent;padding:7px;border-radius:5px}
+.hxTools button{min-width:34px;background:#f6f8fc}
+.hxKey i{display:inline-block;width:17px;height:13px;border-radius:3px;background:#e9efff;border:1px solid #7797de}
+.hxKey i:nth-child(2){background:white;border:3px double var(--hx-blue)}
+.hxKey i:last-child{background:white;border:1px dashed var(--hx-blue)}
+.hxScroll{position:relative;overflow:auto;scroll-padding-left:128px;scrollbar-width:thin;scrollbar-color:#acbddb #f6f8fb}
+.hxScroll table.hxTable{width:max(100%,calc(128px + var(--terms)*193px));min-width:0;table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:13px}
+.hxTable tr{--tone:#516583;--wash:#eff3f8;background:white}
+.hxTable .track1{--tone:#2358c9;--wash:#edf3ff}
+.hxTable .track2{--tone:#08786a;--wash:#e3f7f3}
+.hxTable .shared,.hxTable .activity{--tone:#68469d;--wash:#f4effc}
+.hxBoard .hxTable :is(th,td){text-align:left;vertical-align:top;padding:12px 9px;background:white;border:0;border-bottom:1px solid var(--hx-line);white-space:normal;word-break:keep-all;overflow-wrap:anywhere;color:var(--hx-ink)}
+.hxBoard .hxTable th:first-child{width:128px;position:sticky;left:0;z-index:1;background:white;color:var(--tone);padding-top:18px}
+.hxTable tbody tr:not(.hxCredits,:last-child) th:before{content:'';display:inline-block;width:4px;height:15px;border-radius:4px;background:currentColor;vertical-align:middle;margin-right:8px}
+.hxBoard .hxTable .hxNow{background:#f2f5ff}
+.hxTable thead button{width:100%;text-align:left;font-weight:500}
+.hxTable thead strong{font-size:15px}
+.hxTable thead span{float:right;font-size:11px;padding:3px 5px;color:#55647c}
+.hxTable .hxNow span{background:#2d61d9;color:white;border-radius:4px}
+.hxTable small{display:block;clear:both;color:#52617a;margin-top:5px;font-size:12px;font-weight:400}
+.hxTable .hxCredits td{color:#465873;vertical-align:middle}
+.hxTable button.hxTile{display:block;width:100%;text-align:left;padding:10px 9px;line-height:1.4}
+.hxTile+.hxTile{margin-top:8px}
+main :is(.hxTile,.road-course,.state13,.tile87){border-radius:5px}
+main :is(.hxTile,.road-course,.tile87,.state13){--stroke:var(--tone,#365eb6)}
+main :is(.hxTile.done,.tile87[data-hx=done],.road-course:has(.state13.done),.state13.done){background:var(--wash,#eff4ff);border:1px solid color-mix(in srgb,var(--stroke) 35%,white);border-left:4px solid var(--stroke)}
+main :is(.hxTile.planned,.road-course:has(.planned),.tile87,.state13.planned,.state13.untaken){background:white;border:1px dashed var(--stroke)}
+main :is(.hxTile.doing,.tile87[data-hx=doing],.road-course:has(.doing),.state13.doing){background:white;border:3px double var(--stroke)}
+main :is(.hxTile.failed,.hxTile.held,.hxTile.pending,.road-course:has(.failed,.pending,.state-failed),.state13.failed,.state13.pending){background:#fff7f4;color:#932e19;border:1px dashed #bd503a}
+.hxTile:is(.failed,.held,.pending) small{color:#972d18}
+.hxBoard button:hover{background:#e6efff}
+.hxBoard :focus-visible{outline:2px solid var(--hx-blue);outline-offset:-2px}
+.hxBoard .hxTable button[data-action=roadbatch]{color:#2457b7}
+.hxTable .ext-road17{padding:5px;margin:0;min-width:0}
+@media(max-width:1100px){
+ main .heading.hxHero{grid-template-columns:1fr 30%}
+ .hxHero>svg{display:none}
+}
+@media(max-width:800px){
+ main .heading.hxHero{grid-template-columns:minmax(0,1fr);gap:16px}
+ .hxHero .row{margin-top:12px}
+ .hxGoal strong{font-size:17px}
+ .hxGoal div{margin:0}
+ .hxBoard .hxTable th:first-child{width:87px;padding-inline:4px;font-size:12px}
+ .hxScroll table.hxTable{width:calc(87px + var(--terms)*188px)}
+ .hxScroll{scroll-padding-left:88px}
+}
+}
+/* Fit whole terms between the fixed labels and the edge of the panel. */
+@supports (width:1cqw){
+ .hxScroll{container-type:inline-size;--label:128px}
+ @media(max-width:800px){.hxScroll{--label:87px}}
+ .hxScroll table.hxTable{--visible:1;width:max(100%,calc(var(--label) + (100cqw - var(--label)) / var(--visible) * var(--terms)))}
+ @container (min-width:485px){.hxScroll table.hxTable{--visible:2}}
+ @container (min-width:675px){.hxScroll table.hxTable{--visible:3}}
+ @container (min-width:880px){.hxScroll table.hxTable{--visible:4}}
+ @container (min-width:1070px){.hxScroll table.hxTable{--visible:5}}
+ @container (min-width:1280px){.hxScroll table.hxTable{--visible:6}}
+}
