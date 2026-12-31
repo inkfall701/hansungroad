@@ -9,7 +9,7 @@ test('일괄 추가는 학기별 후보를 재사용하고 검색과 페이지 �
  const p={tracks:['웹공학'],entries:[]},catalog=Object.fromEntries(C.map(c=>[c.id,c]))
  const queue=[],listeners={},controls={},commit={},prev={},next={},messages=[]
  let calls=0,html=''
- const ctx={C,catalog,PROGRAM_BY_ID:{},plan:()=>p,ALL_TERMS:[4,5],state:{history:[],profile:{current:4}},
+ const ctx={C,catalog,roadGroup:(c,p)=>c.tracks.includes(p.tracks[0])?'track1':'other',PROGRAM_BY_ID:{},plan:()=>p,ALL_TERMS:[4,5],state:{history:[],profile:{current:4}},
   trackRules:{웹공학:{required:['X3333']}},basisAvailable:()=>true,planBlocked:()=>false,addResults:()=>{},esc:x=>x,
   btn:()=>'',calendarLabel:String,termName:String,status:()=>'',clone:structuredClone,rules12:()=>({}),termLimitHEXA:()=>6,
   item:(code,term)=>({code,term,id:code}),rememberRoadEdit(){},render(){},save:t=>messages.push(t),toast:t=>messages.push(t),closeModal(){},
@@ -38,6 +38,7 @@ test('일괄 추가는 학기별 후보를 재사용하고 검색과 페이지 �
  assert.equal(calls,1)
  assert.equal(controls.addresults.innerHTML.match(/data-batch-code=/g).length,30)
  assert.match(controls.addresults.innerHTML,/2학년 편성/)
+ assert.match(controls.addresults.innerHTML,/data-hx-area="track1"/)
  const parts=[{track:'웹공학',level:4,category:'전필'},{track:'빅데이터',level:2,category:'전선'}]
  assert.equal(ctx.placement93(parts,['웹공학','빅데이터'],2).hit.track,'빅데이터')
  assert.equal(ctx.placement93(parts,['웹공학'],2).hit.level,4)

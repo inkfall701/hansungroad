@@ -255,7 +255,7 @@ function generalHistory23(p,m,scope,items,model){
   return c.base===kind
  }).sort((a,b)=>byProgress54(a,b)||(a.progress.term??0)-(b.progress.term??0))}))
  const renderGroups=groups=>groups.filter(g=>g.rows.length).map(({kind,label,rows})=>
-  '<details class="track-type-section general-history-group ct-'+courseTypes[kind][0]+'" open>'+
+  '<details class="track-type-section general-history-group ct-'+courseTypes[kind][0]+'">'+
   '<summary class="track-type-title">'+label+' ('+kind+') <span>'+rows.length+'과목</span></summary>'+
   table(['교과목','학점','학기','이수 상태'],compactTrackRows(rows,p,m,null,false),'해당 과목 없음')+'</details>'
  ).join('')

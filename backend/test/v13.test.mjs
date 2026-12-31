@@ -60,7 +60,7 @@ function transcriptFixture(){
  const m={doneCodes:[...done.keys()],audit:{done,current,accepted,held,proposed,pending}}
  const state={history:[{code:'failed',term:1,status:'failed'},{code:'retake',term:1,status:'failed'},
   {code:'elective',term:1,status:'done',grade:'F'},{code:'unrecognized',term:2,status:'cancelled'}]}
- const ctx={state,catalog,C,trackNames:{},esc:String,calendarLabel:t=>'학기'+t,record12:()=>null,
+ const ctx={state,catalog,C,trackNames:{},go:label=>label,btn:label=>label,fmtNum:String,esc:String,calendarLabel:t=>'학기'+t,record12:()=>null,
   table:(_,rows)=>rows.flat().join(' '),classify:c=>c.tracks.length?'일반선택':c.base}
  runInNewContext(files['src/course-ui.js'],ctx)
  return {ctx,p,m}
@@ -72,14 +72,15 @@ test('기본 이수내역에 미취득과 계획을 유지하고 취소 및 미�
  const keys=Object.fromEntries([...major,...general].map(c=>[c.id,c.progress.key]))
  assert.deepEqual(keys,{pass:'done',outside:'done',retake:'doing',summer:'doing',failed:'failed',elective:'failed',next:'planned',freePlan:'planned',blocked:'planned',pending:'pending'})
  assert.equal(major.find(c=>c.id==='retake').progress.note,'예상 학점 제외')
- const html=ctx.generalHistory23(p,m,'other',general)
- assert.match(html,/summer<\/button> 3 2026년 겨울 계절학기 .*수강 중/)
- assert.match(html,/outside<\/button> 3 학기2 .*이수완료/)
- assert.match(html,/freePlan<\/button> 3 학기5 .*계획 중/)
- const all=ctx.generalHistory23(p,m,'all',general)
- assert.match(all,/elective<\/button> 3 학기1 .*미취득/)
+ const html=ctx.generalHistory23(p,m,'other',general,{rows:[{id:'general',earned:0,target:30,expected:3}]})
+ assert.match(html,/summer<\/button><small>summer<\/small><\/div> 3 2026년 겨울 계절학기 .*수강 중/)
+ assert.match(html,/outside<\/button><small>outside<\/small><\/div> 3 학기2 .*이수완료/)
+ assert.match(html,/freePlan<\/button><small>freePlan<\/small><\/div> 3 학기5 .*계획 중/)
+ const all=ctx.generalHistory23(p,m,'all',general,{rows:[{id:'general',earned:0,target:30,expected:3}]})
+ assert.match(all,/elective<\/button><small>elective<\/small><\/div> 3 학기1 .*미취득/)
  assert.doesNotMatch(all,/general-history-group ct-free" open/)
- assert.match(html,/general-history-group ct-free" open/)
+ assert.match(html,/general-history-group ct-free">/)
+ assert.doesNotMatch(html,/general-history-group ct-free" open/)
  assert.deepEqual([ctx.state,p,m],original)
 })
 test('미수강 표시를 켜면 미수강 전공만 추가하고 다른 전공 전체를 불러오지 않는다',()=>{
@@ -98,10 +99,10 @@ test('미수강 표시를 켜면 미수강 전공만 추가하고 다른 전공 
  assert.equal(rows.has('unrelated'),false)
  assert.equal(rows.has('notTaken'),false)
  assert.equal(major.filter(c=>c.id==='retake').length,1)
- const html=ctx.generalHistory23(p,m,'general',general)
+ const html=ctx.generalHistory23(p,m,'general',general,{rows:[{id:'general',earned:0,target:30,expected:3}]})
  assert.match(html,/미취득/)
  assert.doesNotMatch(html,/freePlan|summer/)
- assert.match(ctx.generalHistory23(p,m,'other',general),/freePlan<\/button> 3 학기5 .*계획 중/)
+ assert.match(ctx.generalHistory23(p,m,'other',general,{rows:[{id:'general',earned:0,target:30,expected:3}]}),/freePlan<\/button><small>freePlan<\/small><\/div> 3 학기5 .*계획 중/)
 })
 test('과목 조회는 영역과 미수강 스위치를 독립적으로 적용하고 학점·학기 기록을 유지한다',()=>{
  const {ctx,p,m}=transcriptFixture()

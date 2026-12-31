@@ -278,7 +278,7 @@ function gridCourses110(v){
    const index=v.gridItems110.push(x)-1
    const info=[x.track,x.category,x.area,x.cr+'학점'].filter(Boolean).join(' · ')
    const condition=x.registration?.condition?'<em>'+esc(x.registration.label||'수강 조건 확인')+'</em>':''
-   return `<div class="pick110"><div>${title93(x,'gridDetail110',index)}<small>${esc(info)}</small>${condition}</div>
+   return `<div class="pick110" data-hx-area="${hexaArea(x.code,v.engine.blank)}"><div>${title93(x,'gridDetail110',index)}<small>${esc(info)}</small>${condition}</div>
     <button type="button" class="plus110" data-make="gridAdd110" data-value="${index}" aria-label="${esc(x.name+' · '+calendar+'에 담기')}">＋</button></div>`
   }).join('')
   return `<section class="slot87 ${term===v.term?'active87':''}" data-options110="${term}" aria-label="${esc(calendar)} 과목">
@@ -329,7 +329,7 @@ function results87(v){
  return v.list.map((x,i)=>{
   const info=course?[x.code,x.track,x.category,x.area,x.cr+'학점',levelText93(x.level,yearOf(studyAt(v.engine.blank,v.term)),x.code,v.term,x.registration),x.offeringLabel,v.mode==='ai'&&x.why!==x.track&&x.why!==x.category?x.why:'']:[x.category,x.why]
   const title=x.kind==='outside'?`<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.name)} ↗</a>`:title93(x,'courseResult',i)
-  return `<div class="result87"><div><strong>${title}</strong><small>${esc(info.filter(Boolean).join(' · '))}</small></div>
+  return `<div class="result87" data-hx-area="${hexaArea(x.code,v.engine.blank,!course)}"><div><strong>${title}</strong><small>${esc(info.filter(Boolean).join(' · '))}</small></div>
    <button type="button" data-make="add" data-value="${i}" aria-label="${esc(x.name)} 담기">＋ 담기</button></div>`
  }).join('')+`<div class="page87"><span>${v.offset+1}–${v.offset+v.list.length} / ${matches.length}개</span><button type="button" aria-label="이전 목록" data-make="prev" ${!v.offset?'disabled':''}>‹</button><button type="button" aria-label="다음 목록" data-make="next" ${v.offset+size>=matches.length?'disabled':''}>›</button></div>`
 }
@@ -472,7 +472,7 @@ function board87(v,m){
      [h.status==='doing'?'수강 중':'이수 완료',track,h.category||c.byTrack?.[track]||c.base,c.cr?c.cr+'학점':''].filter(Boolean)
     const name=c.cr?title93({kind:'course',name:d?.name||c.name},'courseHistory',state.history.indexOf(h)):esc(c.name)
     const label=change?'<span class="was103">'+esc(change)+'</span>':''
-    return `<div class="tile87"><div><strong>${name}</strong><small>${esc(info.join(' · '))}${label?' · '+label:''}</small></div></div>`
+    return `<div class="tile87"><div><strong>${name}</strong><small data-hx-area="${hexaArea(h.code,engine.blank)}">${esc(info.join(' · '))}${label?' · '+label:''}</small></div></div>`
    }).join('')
    // Pair by calendar slot, even if the student's study term differs after leave.
    const key=Math.floor(t)
@@ -494,7 +494,7 @@ function board87(v,m){
   const items=added.map(r=>{
    const info=r.cr?[r.track,r.category,r.cr+'학점',levelText93(r.level,y,r.code,r.term,r.registration),r.offeringLabel].filter(Boolean):[label87(r.kind)]
    const why=r.auto&&r.why!==r.category?'<small>'+esc(r.why)+'</small>':''
-   return `<div class="tile87 ${r.auto?'auto87':''}">
+   return `<div class="tile87 ${r.auto?'auto87':''}" data-hx-area="${hexaArea(r.code,engine.blank,!r.cr)}">
     <div><strong>${title93(r,'courseRow',rows.indexOf(r))}</strong><small>${r.auto?'AI 추천':'직접'} · ${esc(info.join(' · '))}</small>${why}</div>
     <button type="button" data-make="remove" data-value="${rows.indexOf(r)}" aria-label="${esc(r.name)} 빼기">×</button>
    </div>`
@@ -1190,7 +1190,8 @@ for(const id of ['road','all']){
   const totals=d.querySelector('.road-totals')
   if(totals)totals.insertAdjacentHTML('beforeend',projectionNote109(m)+estimateLine110(model))
   const extra=totals?'':'<div class="projection109">예상 누적 <b>'+m.expected+'학점</b> '+projectionNote109(m)+estimateLine110(model)+'</div>'
-  context?.insertAdjacentHTML('afterend',extra+(p.roadmap98?trackWarning108(p.tracks):'')+savedImpact104(p))
+  const changes=(p.roadmap98?trackWarning108(p.tracks):'')+savedImpact104(p)
+  context?.insertAdjacentHTML('afterend',extra+(changes?'<div class="road-changes">'+changes+'</div>':''))
   return d.innerHTML
  }
 }

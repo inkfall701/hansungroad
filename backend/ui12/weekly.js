@@ -92,7 +92,7 @@ const openCourse58=(()=>{
   openCurrentWeek128=()=>{
    chosenWeek=null
    navigate('timetable')
-   const el=document.getElementById('week-actions128-title')
+   const el=document.getElementById('week29')
    if(el){el.focus({preventScroll:true});el.scrollIntoView({block:'start'})}
   }
  }
@@ -120,7 +120,7 @@ const openCourse58=(()=>{
  function rowLink29(r){
   if(r.id)return 'data-w29="edit-event" data-event29="'+h(r.id)+'"'
   if(r.termLabel)return 'data-w29="external" data-code29="'+h(r.code)+'"'
-  if(r.kind==='수업')return 'data-w29="class-info" data-key29="'+h(classKey29({...r,planId:plan().id}))+'"'
+  if(r.kind==='수업')return (typeof hexaArea==='function'?'data-hx-area="'+hexaArea(r.code,plan())+'" ':'')+'data-w29="class-info" data-key29="'+h(classKey29({...r,planId:plan().id}))+'"'
   return 'data-w29="notice" data-code29="'+h(r.code)+'" data-date29="'+h(r.date)+'"'
  }
  function block29({row:r,lane,count,overlaps},min,max){
@@ -269,10 +269,12 @@ const openCourse58=(()=>{
   const current=monday29(today29()),week=week29(),v=view29()
   shownWeek=week
   const collision=v.rows.some(r=>r.conflict)
-  const legend='<div class="w29-key"><span class="class">수업</span><span class="activity">비교과</span><span class="personal">개인 일정</span><span class="outside">교외활동</span>'+(collision?'<span class="w29-alert">시간 겹침</span>':'')+'</div>'
-  return '<section class="card week29" id="week29" aria-label="주간 시간표"><div class="w29-head"><div><h2>'+(current===week?'이번 주 시간표':'선택한 주의 시간표')+'</h2><p>'+week.replaceAll('-','.')+' ~ '+v.dates[6].replaceAll('-','.')+' · '+h(plan().name)+' 기준</p></div><div class="w29-actions">'+btn29('엑셀 다운로드','export')+btn29('＋ 일정 추가','event','btn primary sm')+'</div></div>'+
+  const classAreas=typeof hexaArea==='function'?new Set(v.rows.filter(r=>r.kind==='수업').map(r=>hexaArea(r.code,plan()))):new Set()
+  const courseKeys=[['track1','1트랙'],['track2','2트랙'],['shared','공통 전공'],['general','교양'],['other','일반선택']].filter(([k])=>classAreas.has(k))
+   .map(([k,label])=>'<span class="class" data-hx-area="'+k+'">'+label+'</span>').join('')
+  const legend='<div class="w29-key">'+(courseKeys||'<span class="class">수업</span>')+'<span class="activity">비교과</span><span class="personal">개인 일정</span><span class="outside">교외활동</span>'+(collision?'<span class="w29-alert">시간 겹침</span>':'')+'</div>'
+  return '<section class="card week29" id="week29" tabindex="-1" aria-label="주간 시간표"><div class="w29-head"><div><h2>'+(current===week?'이번 주 시간표':'선택한 주의 시간표')+'</h2><p>'+week.replaceAll('-','.')+' ~ '+v.dates[6].replaceAll('-','.')+' · '+h(plan().name)+' 기준</p></div><div class="w29-actions">'+btn29('엑셀 다운로드','export')+btn29('＋ 일정 추가','event','btn primary sm')+'</div></div>'+
    '<div class="w29-nav">'+btn29('‹ 이전 주','prev')+btn29('이번 주','today')+btn29('다음 주 ›','next')+'<label>날짜 선택 <input type="date" id="w29-date" min="1901-01-01" max="2199-12-31" value="'+week+'"></label></div>'+
-   (typeof renderWeekActions128==='function'?renderWeekActions128(v,weekOptions128(v),plan().name):'')+
    '<div class="w29-tools">'+legend+'<span>빈칸을 누르면 해당 시간에 일정을 추가할 수 있어요.</span></div>'+
    enrollmentPanel39(v,expanded)+pending29(v)+grid29(v)+
    '<p class="w29-help">한 칸은 1시간이에요. 수업은 실제 시각에 맞춰 표시하고, 시각이 불확실한 수업은 해당 요일 맨 위에 학교 교시로 표시해요. 비교과 공고의 운영일은 참여 확정과 별개예요.</p>'+

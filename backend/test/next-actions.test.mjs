@@ -70,7 +70,8 @@ test('운영 번들에 동일한 추천 모델과 종합현황·시간표 연결
  const js=files['src/home.js']
  assert.match(js,/function academicTasks128/)
  assert.match(js,/function weekTasks128/)
- assert.match(js,/renderWeekActions128\(v,weekOptions128\(v\),plan\(\)\.name\)/)
+ assert.doesNotMatch(js,/renderWeekActions128\(v,weekOptions128\(v\),plan\(\)\.name\)/)
+ assert.match(js,/const options=weekOptions128\(v\),items=weekTasks128\(v,options\)/)
  assert.match(js,/panel\.outerHTML=homePanel128\(requirementModel\(\)\)/)
  assert.match(js,/showTaskConflicts128\(b\.dataset\.date29\)/)
  assert.match(files['src/home.css'],/\.actions-head128/)

@@ -63,16 +63,26 @@ function careerPlan68(p,choice){
  const steps=careerSteps68(area,route[0],goal)
  return personalize69(p,{key:area[0],area:area[1],route:route[1],steps,subject,goal,aim,conflict})
 }
+// Show one interval at a time on screen. Reports keep the complete five years.
+function calendar73(i){
+ const spans=[['준비',1,3],['실행',4,9],['정리',10,12]]
+ const slices=spans.map(([label,from,to],n)=>
+  `<circle cx="60" cy="60" r="49" pathLength="12" stroke-dasharray="${to-from+.92} 12" stroke-dashoffset="${1-from}" data-slice73="${n}"/>`).join('')
+ const tabs=spans.map(([label,from,to],n)=>`<button type="button" aria-pressed="${n===0}" data-phase73="${n}"><b>${label}</b> ${from}~${to}개월</button>`).join('')
+ return `<div class="schedule73"><svg viewBox="0 0 120 120" aria-hidden="true" class="clock73"><g transform="rotate(-90 60 60)" fill="none" stroke-width="12">${slices}</g><text x="60" y="55">${i+1}년차</text><text x="60" y="75">12개월</text></svg>
+ <div class="period73" role="group" aria-label="${i+1}년차 기간 선택">${tabs}</div></div>`
+}
 function steps68(steps,career,screen=false){
  const years=career.generated?.years||journey74(career)
  const advice=career.generated?years.map(evidence77):marketAdvice71(career)
  return '<ol class="steps68" aria-label="연차별 상세 계획">'+steps.map(([title,action],i)=>{
   const next=years[i+1],year=years[i]
-  const jump=next?`<button type="button" data-year73="${i+1}">${i+2}년차로 이동 <span aria-hidden="true">↓</span></button>`:'<button type="button" data-year73="-1">5년 요약으로 ↑</button>'
+  const jump=next?`<button type="button" data-year73="${i+1}">${i+2}년차로 이동 <span aria-hidden="true">→</span></button>`:'<button type="button" data-year73="-1">5년 요약으로 ↑</button>'
   const transition=next?`<span><b>다음 연차</b> ${esc(year.output)} → ${esc(next.output)}</span>`:`<span><b>5년차 마무리</b> ${esc(year.output)} · ${esc(year.move)}</span>`
-  return `<li><div class="yearHead74"><span class="year68">${i+1}년차</span><h3>${esc(title)}</h3><span class="result74">${esc(year.output)}</span></div>
+  return `<li${screen?` data-stage73="${i}" data-period73="0"${i?" hidden":""}`:""}><div class="yearHead74"><span class="year68">${i+1}년차</span><h3>${esc(title)}</h3><span class="result74">${esc(year.output)}</span></div>
    <p class="goal74">${esc(action)}</p>${advice[i]?'<p class="advice71">'+esc(advice[i])+'</p>':''}
-   ${practiceGuide73(career,i,year)}
+   ${screen?calendar73(i):''}
+   ${practiceGuide73(career,i,year,screen)}
    <div class="next74">${transition}${screen?jump:''}</div></li>`
  }).join('')+'</ol>'
 }
@@ -85,7 +95,7 @@ function careerPreview68(p,choice){
  <div class="focus68"><div><strong>${esc(c.goal)}</strong><span>${esc(sub)}</span></div>${actions69(p,c,ai)}</div>
  ${basis69(c,ai)}${c.generated?.partial?'<p class="note71">일부 출처가 갱신 중이에요. 확인을 마친 자료만 반영했어요.</p>':''}${jumps73(c,steps)}</section>
  <section class="journey74" aria-label="졸업 후 5년 실행 계획">
- <div class="intro74"><h2>연차별 실행 계획</h2><span>각 연차의 시작부터 12개월을 기준으로 나눈 추천 일정이에요.</span></div>
+ <div class="intro74"><h2>연차별 실행 계획</h2><span>위에서 연차를 고르고 아래에서 기간별 할 일을 확인하세요.</span></div>
  ${steps68(steps,c,true)}${c.generated?sources77(ai):marketPanel71(c)}${opportunities69(p,c)}</section>`
 }
 function saveCareer68(p,choice){

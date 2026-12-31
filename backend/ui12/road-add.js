@@ -1,5 +1,12 @@
 // The editor binds its draft factory after loading. Opening a picker never changes
 // the active draft, student profile or saved plan.
+// Use the plan shown in this view, including unsaved track changes.
+function hexaArea(code,p,activity=false){
+ if(activity)return 'activity'
+ const c=catalog[code]
+ if(!c||!p?.tracks)return 'other'
+ return roadGroup(c,p,new Map())
+}
 let courseDraft100,picker39=null
 const pageSize39=30
 function batchModal(t,scope='all'){
@@ -213,7 +220,7 @@ addResults=function(){
   const required=new Set(basisAvailable(x.p)?x.p.tracks.flatMap(k=>trackRules[k]?.required||[]):[])
   x.root.innerHTML=rows.map(r=>{
    const info=[r.code,r.track,r.category,r.area,r.cr+'학점',levelText93(r.level,grade,r.code,t,r.registration),required.has(r.code)?'필수요건':'']
-   return `<label class="batch-row"><input type="checkbox" data-batch-code="${esc(r.code)}"><span><b>${esc(r.name)}</b><small>${esc(info.filter(Boolean).join(' · '))}</small></span></label>`
+   return `<label class="batch-row" data-hx-area="${hexaArea(r.code,x.p)}"><input type="checkbox" data-batch-code="${esc(r.code)}"><span><b>${esc(r.name)}</b><small>${esc(info.filter(Boolean).join(' · '))}</small></span></label>`
   }).join('')||'<p class="empty">'+(limit?'이 학기의 수강 한도에 도달했어요.':emptyCourses100(x.v))+'</p>'
   x.root.inert=false
   x.root.removeAttribute('aria-busy')

@@ -135,16 +135,25 @@ function page12(){
   const {c,kinds,activity}=r
   if(!activity&&batchReason(c,p,t))continue
   const label=activity?'참여 계획 추가':'로드맵 추가'
-  cards.push(`<article><div><small>${esc([...kinds].join(' · '))} · ${activity?(activity.points??'—')+'pt':c.cr+'학점'}</small><h3>${esc(c.name)}</h3><div>${esc([...new Set(r.reasons)].join(' · ')||'전체 졸업학점 보완')}</div>
-  ${activity?'<small>신청 기간 중 · '+esc(activity.applyEnd)+' 마감</small>':(typeof campusStore==='undefined'?'':'<button type="button" class="btn sm" data-hxcourse="'+esc(c.id)+'" data-hxsemester="'+term12(t)+'">분반·학습 정보</button>')}</div>
-  <button class="btn sm" data-add12="${esc(c.id)}" data-at12="${t}">${label}</button></article>`)
+  const area=hexaArea(c.id,p,!!activity)
+  const focus=activity?null:p.tracks.find((n,i)=>n&&r.tags.has('제'+(i+1)+'트랙'))
+  const grade=activity?'':courseLevels93({id:c.id,progress:{term:t}},focus).label
+  const why=[...new Set(r.reasons)].join(' · ')||'전체 졸업학점 보완'
+  const info=activity?'신청 중 · '+activity.applyEnd+' 마감':sem(t)+' 개설 · '+(grade==='확인 필요'?'편성 학년 확인 필요':/^\d(?:·\d)*학년$/.test(grade)?grade+' 편성':grade)
+  const badges=[...kinds].map(k=>'<span>'+esc(k.replace(/^제([12])트랙/,'$1트랙'))+'</span>').join('')
+  cards.push(`<article data-hx-area="${area}">
+   <div class="subject12"><div class="badges12" role="group" aria-label="${esc([...kinds].join(' · '))} · ${activity?(activity.points??'—')+'pt':c.cr+'학점'}">${badges}<b>${activity?(activity.points??'—')+'pt':c.cr+'학점'}</b></div>
+    <h3>${esc(c.name)}</h3><small>${esc(info)}</small></div>
+   <div class="reason12"><b>추천 이유</b><div>${esc(why)}</div></div>
+   <div class="actions12">${activity||typeof campusStore==='undefined'?'':'<button type="button" class="btn sm" data-hxcourse="'+esc(c.id)+'" data-hxsemester="'+term12(t)+'">분반·학습 정보</button>'}
+    <button class="btn sm" data-add12="${esc(c.id)}" data-at12="${t}">${label}</button></div></article>`)
  }
  const majorOnly=['전공필수','전공기초','제1트랙','제2트랙'].includes(category)
  const empty=!canRecommend119(model)?'입학 연도와 트랙에 맞는 기준이 없어 추천을 보류했어요.':
   model.commonOnly&&majorOnly?trackPrompt119():!published&&category!=='비교과'?'':'이 조건에서 추가할 수 있는 과목이나 활동이 없어요. 학기나 분류를 바꿔 보세요.'
- const body=`<div class="find12">${choose}<p role="status">${category==='비교과'?'해당 학기에 운영되고 현재 신청할 수 있는 활동만 표시해요.':note}</p><div class="tags12">${filter}</div>
+ const body=`<div class="find12"><div class="finder-top12">${choose}<p role="status">${category==='비교과'?'해당 학기에 운영되고 현재 신청할 수 있는 활동만 표시해요.':note}</p></div><div class="tags12" role="group" aria-label="추천 분류">${filter}</div>
  <details><summary>어떻게 추천하나요?</summary>이미 들었거나 계획한 과목을 제외하고, 미충족 전공기초·전공지정, 교양필수와 남은 영역, 진로 연관성을 우선해요. 선수과목과 학기 한도를 확인하며, 비교과는 해당 학기에 등록된 공고만 보여줘요.</details>
- ${cards.slice(0,limit).join('')||(empty?'<p>'+empty+'</p>':'')}${cards.length>limit?'<button class="btn" id="more12">더 보기</button>':''}</div>`
+ <div class="matches12">${cards.slice(0,limit).join('')||(empty?'<p>'+empty+'</p>':'')}</div>${cards.length>limit?'<button class="btn" id="more12">더 보기</button>':''}</div>`
  return title+panel('졸업요건별 추천',body)
 }
 workspaceViews.missing=page12
@@ -338,7 +347,9 @@ function warnings18(issues){
 }
 // The roadmap keeps its interactive chart and course recommendations.
 function plot20(el){
- const svg=el.querySelector('svg')
+ // The title also includes a brand SVG. Only copy the academic radar plot.
+ const svg=el.querySelector('.radar11 .hexa-plot > svg')
+ if(!svg)return ''
  svg.setAttribute('aria-hidden','true')
  svg.querySelectorAll('text').forEach(n=>n.remove())
  return svg.outerHTML
@@ -437,7 +448,7 @@ function editor20(m){
  else if(!slots13(m.p).includes(term20))empty='현재 계획을 추가할 수 없는 학기예요.'
  else if(axis20===5)empty='이 학기에 신청할 수 있는 비교과 활동이 없어요.'
  else if(!options.length&&!C.some(c=>offering13(record12(c.id),year12(term20),term12(term20))))empty='이 학기의 개설 정보가 아직 없어요. 이전 과목은 추천에서 제외했어요.'
- const suggestions=options.map(({c,activity,reasons})=>`<div class="pick20"><div><b>${esc(c.name)}</b><small>${activity?(activity.points??'—')+'pt':c.cr+'학점'} · ${esc(reasons[0]||title+' 관련')}</small></div>
+ const suggestions=options.map(({c,activity,reasons})=>`<div class="pick20" data-hx-area="${hexaArea(c.id,m.p,!!activity)}"><div><b>${esc(c.name)}</b><small>${activity?(activity.points??'—')+'pt':c.cr+'학점'} · ${esc(reasons[0]||title+' 관련')}</small></div>
  <button type="button" class="btn sm" data-pick20="${esc(c.id)}" aria-label="${esc(c.name)} ${calendarLabel(term20)}에 담기">＋ 담기</button></div>`).join('')
  return {chart,suggestions:`<div class="ideas20">${heading}${suggestions||'<p>'+empty+'</p>'}
   ${hasMore||expanded?`<div class="pick-actions">${hasMore?'<button type="button" class="btn sm more-picks27" data-more-picks27 aria-label="추천 과목 또는 활동 더 보기">＋ 더보기</button>':''}

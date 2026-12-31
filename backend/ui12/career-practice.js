@@ -138,33 +138,57 @@ function examGuide73(c,i){
  const entries=picks.map(x=>`<div><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">선택 자격 · ${esc(x.name)} ↗</a><p>${esc(examIdeas73[x.name]?.[1]||'공식 예시 문항을 풀고 약한 영역을 다시 연습하세요.')}</p></div>`).join('')
  return `<div class="exam73"><strong>자격시험 준비 예시</strong>${entries}<small>추천 시점은 예시예요. 공식 안내에서 응시 자격과 취득 요건, 시험 일정을 확인한 뒤 준비할 시험을 정하세요.</small></div>`
 }
-function practiceGuide73(c,i,year=journey74(c)[i]){
+function practiceGuide73(c,i,year=journey74(c)[i],screen=false){
  const [a,first,b,second,check]=year.projects||(practice73[c.key]||practice73.explore)[i]
  const example=(name,action)=>`<div><b>${esc(name)}</b><p>${esc(action)}</p></div>`
  const projects=`<div class="practice74"><div class="caption74">응용 프로젝트 <small>관심 있는 예시 하나를 골라 연습해 보세요.</small></div>
  <div class="projects73" role="group" aria-label="프로젝트 예시 두 가지">${example(a,first)}${example(b,second)}</div>
  <p class="check73"><b>실습 완료 기준</b> ${esc(check)}</p></div>`
  const intake=year.prior?(i+'년차 결과물 · '+year.prior):'출발점 · '+c.goal
- const phase=(n,title,body,period,note)=>`<li><h4><span>${n+1}</span>${esc(title)}</h4><small>${period}</small><p>${esc(body)}</p><div class="handoff74">${esc(note)}</div></li>`
+ const phase=(n,title,body,period,note)=>`<li${screen&&n?" hidden":""}><h4><span>${n+1}</span>${esc(title)}</h4><small>${period}</small><p>${esc(body)}</p><div class="handoff74">${esc(note)}</div></li>`
  const exam=examGuide73(c,i)
  return `<ol class="phases73" aria-label="${i+1}년차 진행 순서">
  ${phase(0,year.entry,year.prep,'1~3개월',intake)}
  ${phase(1,year.experiment,year.task,'4~9개월','결과물 · '+year.output)}
  ${phase(2,year.move,year.decision,'10~12개월',(year.route==='work'&&i<4?'다음 목표 · ':'마무리 · ')+year.finish)}
- </ol><div class="options74${exam?' withExam74':''}">${projects}${exam}</div>`
+ </ol>${screen?'<details class="extras73"><summary>프로젝트 예시'+(exam?' · 자격시험':'')+' 보기</summary>':''}<div class="options74${exam?' withExam74':''}">${projects}${exam}</div>${screen?'</details>':''}`
+}
+// Each station links to the corresponding recommendation, without assigning a score.
+function routeIcon73(i){
+ const art=[
+  '<circle cx="24" cy="24" r="15"/><path d="m31 16-4 11-11 5 5-12z"/><circle cx="24" cy="24" r="2" fill="currentColor"/>',
+  '<path d="M6 12q9-3 18 3 9-6 18-3v24q-9-3-18 2-9-5-18-2zM24 15v23M11 19q4-1 8 1m-8 6q4-1 8 1m10-7q4-2 8-1m-8 8q4-2 8-1"/>',
+  '<rect x="6" y="9" width="36" height="26" rx="4"/><path d="M18 40h12m-6-5v5M17 18l-5 4 5 4m14-8 5 4-5 4m-9 3 4-14"/>',
+  '<path d="m8 34 12-13 7 6L40 12m-11 0h11v11M7 40h34"/><circle cx="20" cy="21" r="2"/><circle cx="27" cy="27" r="2"/>',
+  '<path d="M13 40V8c9 6 14-5 25 1v17c-11-6-16 5-25-1M7 40h13m1-23 4 3 7-7"/>'
+ ]
+ return '<svg aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">'+art[i]+'</svg>'
 }
 function jumps73(c,steps){
  const yearly=c.generated?.years||journey74(c)
- const rows=steps.map(([title],i)=>`<button type="button" data-year73="${i}" aria-label="${i+1}년차">
- <span>${i+1}년차</span><strong>${esc(title)}</strong><small>${esc(yearly[i].output)}</small><i aria-hidden="true">›</i></button>`)
+ const rows=steps.map(([title],i)=>`<button type="button" data-year73="${i}" aria-pressed="${i===0}" aria-label="${i+1}년차 · ${esc(title)} · ${esc(yearly[i].output)}">
+ <i aria-hidden="true">${routeIcon73(i)}</i><span>${i+1}년차</span><strong>${esc(title)}</strong><small>${esc(yearly[i].output)}</small></button>`)
  return '<div class="jump73" role="group" aria-label="5년 계획 바로가기">'+rows.join('')+'</div>'
 }
 document.addEventListener('click',event=>{
+ const phase=event.target.closest('#preview68 [data-phase73]')
+ if(phase){
+  const card=phase.closest('[data-stage73]')
+  card.dataset.period73=phase.dataset.phase73
+  for(const b of card.querySelectorAll('[data-phase73]'))b.setAttribute('aria-pressed',String(b===phase))
+  card.querySelectorAll('.phases73>li').forEach((el,n)=>el.hidden=n!==Number(phase.dataset.phase73))
+  return
+ }
  const trigger=event.target.closest('#preview68 [data-year73]')
  if(!trigger)return
  const i=Number(trigger.dataset.year73),root=$('preview68')
  const item=i===5?root.querySelector('.market71'):i===-1?root.querySelector('.future68'):root.querySelectorAll('.steps68>li')[i]
  if(!item)return
+ if(i>=0&&i<5){
+  root.querySelectorAll('[data-stage73]').forEach(el=>el.hidden=el!==item)
+  root.querySelectorAll('.jump73 button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.year73===i)))
+  if(trigger.closest('.jump73')&&item.getBoundingClientRect().top<innerHeight*.65)return
+ }
  if(i===5)item.open=true
  const target=item.querySelector(i===5?'summary':i===-1?'h2':'h3')
  if(i!==5)target.tabIndex=-1
