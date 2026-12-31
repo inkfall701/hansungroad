@@ -102,6 +102,12 @@ main :is(.hxTile.failed,.hxTile.held,.hxTile.pending,.road-course:has(.failed,.p
 
 /* Fade tinted surfaces to paper. Keep data marks and their keys opaque. */
 @media screen and (forced-colors:none){
+ /* Keep the two roadmap entry choices in the same blue-to-paper family. */
+ main .maker87 .start91 .fork91>div{
+  background:linear-gradient(112deg,#d3e5ff 0%,#e8f2ff 48%,#fbfdff 100%);
+  border-color:#c4d8f1;
+ }
+
  main .hub .heading h1{font-size:clamp(32px,2.9vw,46px);line-height:1.22;letter-spacing:-.045em;margin-bottom:8px}
  main .hub .heading .muted{line-height:1.6;word-break:keep-all;overflow-wrap:anywhere}
  main .hub .hub-credit{
