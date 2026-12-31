@@ -1875,6 +1875,15 @@ body.hx-app{--side:246px;--blue:#3059aa;--blue2:#e1eaf6;--ink:#192e4c;--muted:#5
  /* Timetable grid lines and event edges need separate contrast on the gray canvas. */
  html[data-hx-theme=dark] body.hx-app[data-hxpage] #main .week29{
   --w29-grid-line:#858d9b;--w29-conflict-line:#ff7d91;
+  & :is(.w29-block.activity,.w29-pending.activity,.w29-key .activity){
+   --route-hue:#f28faf!important;--route-ink:#ffd2e1!important;--route-fill:#583a49!important
+  }
+  & :is(.w29-block.personal,.w29-pending.personal,.w29-key .personal){
+   --route-hue:#e9d166!important;--route-ink:#f7e9ae!important;--route-fill:#504a30!important
+  }
+  & :is(.w29-block.outside,.w29-pending.outside,.w29-key .outside){
+   --route-hue:#a4d474!important;--route-ink:#d9edbe!important;--route-fill:#3d4b32!important
+  }
   & :is(.w29-board,.w29-day,.w29-day-head,.w29-period-day,.w29-period-label,.w29-rail span){
    border-color:var(--w29-grid-line)!important
   }
