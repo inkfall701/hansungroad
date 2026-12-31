@@ -22,6 +22,52 @@ function syncSimTargets22(p){
  if(simType==='track'&&simResult&&(!Array.isArray(simResult.tracks)||simResult.tracks.some((t,i)=>t!==simChoices22[i])))simResult=null
 }
 
+function trackPicker143(i,options,candidates,chosen,current,title,missing){
+ const id='simtrack'+(i+1)
+ const text=({t,reason})=>title(t)+(t===current?' (유지)':'')+(reason?' · '+reason:'')
+ const selected=candidates.find(c=>c.t===chosen)
+ const display=missing||!selected?'트랙 선택':text(selected)
+ const buttons=candidates.map(c=>'<button type="button" class="sim-picker-option139" data-simtrack-value="'+esc(c.t)+'" aria-pressed="'+(c.t===chosen)+'"'+(c.reason?' disabled title="'+esc(c.reason)+'"':'')+'>'+esc(text(c))+'</button>').join('')
+ return '<select id="'+id+'" data-sim-value hidden aria-hidden="true" tabindex="-1">'+options+'</select>'+
+  '<details class="sim-picker139" data-track-slot="'+id+'" name="sim-track-picker143"><summary id="'+id+'-trigger" aria-labelledby="'+id+'-label '+id+'-value" aria-controls="'+id+'-list"><span id="'+id+'-value">'+esc(display)+'</span></summary><div id="'+id+'-list" class="sim-picker-list139" role="group" aria-labelledby="'+id+'-label">'+buttons+'</div></details>'
+}
+
+function installTrackPickers143(){
+ if(typeof document==='undefined'||typeof document.addEventListener!=='function'||typeof document.querySelectorAll!=='function')return
+ const pickers=()=>[...document.querySelectorAll('.sim-picker139[data-track-slot]')]
+ const closeOthers=picker=>{for(const p of pickers())if(p!==picker)p.open=false}
+ document.addEventListener('click',e=>{
+  const target=e.target
+  if(!target?.closest)return
+  const picker=target.closest('.sim-picker139[data-track-slot]')
+  if(!picker){closeOthers(null);return}
+  closeOthers(picker)
+  const button=target.closest('button[data-simtrack-value]')
+  if(!button||button.disabled)return
+  const id=picker.dataset.trackSlot,select=document.getElementById(id)
+  const option=select&&[...select.options].find(o=>o.value===button.dataset.simtrackValue)
+  if(!option||option.disabled)return
+  const changed=select.value!==option.value
+  select.value=option.value;picker.open=false
+  const display=document.getElementById(id+'-value');if(display)display.textContent=button.textContent
+  for(const b of picker.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b===button))
+  if(changed)select.dispatchEvent(new Event('change',{bubbles:true}))
+  document.getElementById(id+'-trigger')?.focus({preventScroll:true})
+ })
+ document.addEventListener('keydown',e=>{
+  const picker=e.target?.closest?.('.sim-picker139[data-track-slot]')
+  if(!picker)return
+  const summary=picker.querySelector('summary')
+  if(e.key==='Escape'&&picker.open){e.preventDefault();e.stopPropagation();picker.open=false;summary.focus({preventScroll:true});return}
+  if(e.key!=='ArrowDown'&&e.key!=='ArrowUp')return
+  e.preventDefault();closeOthers(picker);picker.open=true
+  const buttons=[...picker.querySelectorAll('button:not(:disabled)')],at=buttons.indexOf(document.activeElement)
+  if(!buttons.length)return
+  const step=e.key==='ArrowDown'?1:-1
+  buttons[at<0?(step>0?0:buttons.length-1):Math.max(0,Math.min(buttons.length-1,at+step))].focus()
+ },true)
+}
+
 function simFields22(p){
  syncSimTargets22(p)
  const gates=typeof gates91==='function'?gates91():null
@@ -41,7 +87,7 @@ function simFields22(p){
     (reason?' disabled title="'+esc(reason)+'"':'')+'>'+esc(title(t))+(t===current?' (유지)':'')+
     (reason?' · '+esc(reason):'')+'</option>'
   }).join('')
-  return `<div class="field"><label for="simtrack${i+1}">제${i+1}트랙</label><select id="simtrack${i+1}">${options}</select><span class="tiny muted">현재 로드맵: ${esc(trackNames[current]||current||'미설정')}</span></div>`
+  return `<div class="field"><label id="simtrack${i+1}-label">제${i+1}트랙</label>${trackPicker143(i,options,candidates,simChoices22[i],current,title,missing)}<span class="tiny muted">현재 로드맵: ${esc(trackNames[current]||current||'미설정')}</span></div>`
  }).join('')
  const duplicate=gates?.pair(simChoices22)
  return fields+`<p class="small ${duplicate?'notice info':'muted'}" role="status">${duplicate?esc(duplicate):'한 트랙만 바꾸거나 두 트랙을 함께 변경할 수 있어요. 현재 트랙을 선택하면 유지돼요.'}</p>`
@@ -63,7 +109,7 @@ function applyTrackSimulation22(s){
  once("let tr=$('simtrack').value;if(!Object.hasOwn(trackNames,tr)||p.tracks.includes(tr))return toast('현재와 다른 트랙을 선택하세요.');b.tracks=[p.tracks[0],tr];b.name=p.name+' · '+tr+' 비교안';","const chosen=[$('simtrack1')?.value,$('simtrack2')?.value];const problem=trackTargetError22(p.tracks,chosen,trackNames);if(problem)return toast(problem);syncSimTargets22(p);simChoices22=[...chosen];b.tracks=[...chosen];b.name=p.name+' · '+chosen.join(' · ')+' 비교안';")
  once("if(!Object.hasOwn(trackNames,simTrack)||p.tracks.includes(simTrack))simTrack=Object.keys(trackNames).find(t=>!p.tracks.includes(t))||p.tracks[1];","syncSimTargets22(p);")
  once("else if(id==='simtrack'){simTrack=e.target.value;invalidateSim()}","else if(id==='simtrack1'||id==='simtrack2'){syncSimTargets22(plan());simChoices22=simChoices22.map((t,i)=>i===(id==='simtrack1'?0:1)?e.target.value:t);invalidateSim();render();$(id)?.focus({preventScroll:true})}")
- return [normalizeTargets22,trackTargetError22,syncSimTargets22,simFields22].map(fn=>fn.toString()).join('\n')+'\n'+s
+ return [normalizeTargets22,trackTargetError22,syncSimTargets22,trackPicker143,installTrackPickers143,simFields22].map(fn=>fn.toString()).join('\n')+'\n'+s+'\n;installTrackPickers143();'
 }
 
 export {normalizeTargets22,trackTargetError22,applyTrackSimulation22}
