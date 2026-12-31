@@ -85,18 +85,10 @@ const closeNav=()=>sidebar.classList.remove('open')
 q('.hx-backdrop').onclick=q('.hx-close').onclick=closeNav
 const tb=q('.topbar'),pf=q('.profile',tb)
 q('#menubtn').innerHTML='<svg class="hx-i" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg>'
-q('#crumb').insertAdjacentHTML('afterend',`<button class="hx-fav" title="즐겨찾기" aria-label="즐겨찾기" data-dx="star">${ico('star')}</button>`)
 pf.insertAdjacentHTML('beforeend',`<details class="hx-pop"><summary>${ico('tools')}<span>학업 도구</span>${ico('expand')}</summary><section id="hx-tools"></section></details>
 <details class="hx-pop hx-mode"><summary><i></i>${campusStore.data.trial?'체험 메뉴':'내 계정'} ${ico('expand')}</summary><section id="hx-account-tools"></section></details>`)
 const closePops=target=>document.querySelectorAll('.hx-pop[open]').forEach(e=>{if(!e.contains(target)||target?.closest('button'))e.open=false})
-document.addEventListener('click',e=>{closePops(e.target);if(e.target.closest('[data-dx="star"]'))paintStar()},false)
-function paintStar(){
- const star=q('.hx-fav')
- const saved=state.stars32?.includes(page)
- star.setAttribute('aria-pressed',String(!!saved))
- star.title=saved?'즐겨찾기 해제':'즐겨찾기 추가'
- star.disabled=!state.setupDone
-}
+document.addEventListener('click',e=>closePops(e.target),false)
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'){closeNav();closePops(null)}
 })
@@ -123,7 +115,6 @@ render=function(...args){
  q('#crumb').innerHTML=`<span>${selectedGroup()?.[1]||'나의 캠퍼스'}</span>${ico('arrow')}<b>${esc(title(page))}</b>`
  q('#hx-name').textContent=state.profile?.name||'내 정보'
  q('#hx-year').textContent=state.setupDone?state.profile.entry+'학번 · '+termName(state.profile.studyTerm):'학생 정보 등록'
- paintStar()
  document.title=title(page)+' · HSU HEXA'
  return result
 }
@@ -138,8 +129,6 @@ const mark=typeof hexaBrand130==='string'?hexaBrand130:side.querySelector('.hx-l
 const action=$one('.hx-action',head)
 if(action)$one('#hx-tools').prepend(action)
 $one('.hx-pop summary',profile).setAttribute('aria-label','학업 도구')
-const favorites=$one('.hx-fav',head)
-profile.prepend(favorites)
 function skyline(){
  const rects=(x,y,n,m,w,h,g,dy,a,b)=>Array.from({length:n*m},(_,i)=>`<rect x="${x+i%n*g}" y="${y+Math.floor(i/n)*dy}" width="${w}" height="${h}" rx="1" fill="${i%7===0||i%11===3?b:a}"/>`).join('')
  const cloud=(x,y,z)=>`<g transform="translate(${x} ${y}) scale(${z})"><path d="M0 19Q3 8 17 12Q26-8 40 5Q50-2 58 12Q68 9 74 19Z" fill="#effbff"/><path d="M4 23h52M61 23h14" stroke="#e0faff" stroke-width="1.4" stroke-linecap="round"/></g>`
@@ -433,7 +422,6 @@ const side=$s('#sidebar'),shell=$s('.shell'),main=$s('#main')
 const strip=$s('.topbar'),brand=$s('#sidebar .brand')
 const menu=$s('#menubtn'),nav=$s('#nav')
 const tools=$s('.profile',strip)
-const fab=$s('.hx-fav',tools)
 const icon=path=>`<svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`
 const icons={home:'M12 3 22 11v10H2V11ZM9 21v-7h6v7',road:'M4 5l5-2 6 2 5-2v16l-5 2-6-2-5 2zm5-2v16m6-14v16',grad:'M2 9l10-5 10 5-10 5-10-5m4 3v5q6 5 12 0v-5m4-3v8',activity:'m12 3 3 6 6 1-4.5 4.5 1 6-5.5-3-5.5 3 1-6L3 10l6-1z',simtrack:'M4 7h16l-4-4m4 14H4l4 4M4 7l4 4m12 6-4-4',simleave:'M3 5h18v16H3zM7 3v5m10-5v5M3 10h18m-11 4v3m4-3v3',goal:'M4 21V4q4-3 9 0t8 0v11q-3 3-8 0t-9 0',settings:'M4 21c0-5 3.5-8 8-8s8 3 8 8M8 7a4 4 0 1 1 8 0 4 4 0 1 1-8 0Z',toggle:'M3 5h18v14H3zM9 5v14',timetable:'M3 12a9 9 0 1 1 18 0 9 9 0 1 1-18 0zm9-5v5l4 2'}
 const compact=document.createElement('aside')
@@ -458,10 +446,6 @@ menu.addEventListener('click',()=>{
   side.classList.remove('open')
  }
 })
-const shelf=document.createElement('div')
-shelf.className='camp-shelf'
-shelf.append(fab)
-brand.after(shelf)
 nav.after(tools)
 strip.setAttribute('hidden','')
 const pop=$s('.hx-pop:not(.hx-mode)>summary',tools)
