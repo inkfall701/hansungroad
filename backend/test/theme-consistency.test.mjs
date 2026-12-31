@@ -18,10 +18,15 @@ const ratio=(a,b)=>(Math.max(luminance(a),luminance(b))+.05)/(Math.min(luminance
 
 test('공통 카드와 본문 색상은 밝은 배경에서도 충분한 대비를 유지한다',()=>{
  assert.ok(css.includes(marker))
- for(const surface of [color('hx-surface-light'),color('hx-surface-paper')])
-  for(const ink of ['#0b1b3c',color('hx-copy'),color('hx-secondary'),'#54677c','#566e8a','#516984','#50657e','#526982','#52647b'])
+ assert.equal(color('hx-surface-edge'),'#b7d7ff')
+ assert.equal(color('hx-surface-light'),'#eef6ff')
+ assert.match(theme,/--hx-surface:linear-gradient\(180deg,var\(--hx-surface-edge\) 0%,var\(--hx-surface-light\) 50%,var\(--hx-surface-edge\) 100%\)/)
+ for(const surface of [color('hx-surface-edge'),color('hx-surface-light')])
+  for(const ink of ['#0b1b3c',color('hx-copy'),color('hx-secondary'),'#9b3030','#214b91'])
    assert.ok(ratio(ink,surface)>=4.5,ink+' on '+surface)
  assert.ok(luminance(color('hx-surface-light'))>.85)
+ assert.match(theme,/--grey87:var\(--hx-secondary\)/)
+ assert.match(theme,/--my66-muted:var\(--hx-secondary\)/)
  assert.doesNotMatch(theme,/#94c0ff/i)
 })
 
@@ -45,5 +50,6 @@ test('공통 디자인을 모든 주요 화면에 적용하고 고대비 및 인
 test('운영용 CSS 번들에 공통 테마가 포함된다',()=>{
  const {files}=JSON.parse(readFileSync(new URL('../dist/portal-web.json',import.meta.url),'utf8'))
  assert.ok(files['src/home.css'].includes(marker))
+ assert.ok(files['src/home.css'].includes('--hx-surface-edge:'+color('hx-surface-edge')))
  assert.ok(files['src/home.css'].includes('--hx-surface-light:'+color('hx-surface-light')))
 })
