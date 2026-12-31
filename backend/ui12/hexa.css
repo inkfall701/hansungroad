@@ -103,8 +103,8 @@ main :is(.hxTile.failed,.hxTile.held,.hxTile.pending,.road-course:has(.failed,.p
 /* Shared, high-legibility surfaces. Keep semantic states and data marks distinct. */
 @media screen and (forced-colors:none){
  :root{
-  --hx-surface-edge:#b7d7ff;
-  --hx-surface-light:#eef6ff;
+  --hx-surface-edge:#e8edf4;
+  --hx-surface-light:#f7f9fc;
   --hx-surface:linear-gradient(180deg,var(--hx-surface-edge) 0%,var(--hx-surface-light) 50%,var(--hx-surface-edge) 100%);
   --hx-soft-border:#d0deef;
   --hx-copy:#203653;
@@ -118,7 +118,7 @@ main :is(.hxTile.failed,.hxTile.held,.hxTile.pending,.road-course:has(.failed,.p
  #main :is(.work-panel,.box68,.paper68,.prior68,.my66-id,.my66-form,.compare16,.program-card,.ideas20,.road-context,.credit-summary,.hub-tasks){border-color:var(--hx-soft-border)}
  #main .maker87 .box87,#main .maker87 .start91 .fork91>div{border-radius:12px;border-color:var(--hx-soft-border)}
  #main .work-panel>.panel-head,#main .hexa-panel>.panel-head{
-  background-image:var(--hx-surface);border-bottom-color:var(--hx-soft-border)
+  background-color:#f5f7fa;border-bottom-color:var(--hx-soft-border)
  }
  #main .work-panel>.panel-head h2,#main .hexa-panel>.panel-head h2{color:var(--hx-ink)}
  #main .btn,#modalroot .modal .btn{border-radius:8px}
@@ -132,7 +132,7 @@ main :is(.hxTile.failed,.hxTile.held,.hxTile.pending,.road-course:has(.failed,.p
   background-color:white;border-color:#bccde1;color:var(--hx-copy);border-radius:8px
  }
 
- /* 종합현황: a vertical blue-to-light-blue surface, with opaque progress colours. */
+ /* 종합현황: restrained blue-grey only on the main credit summary. */
  #main .hub .hub-credit{
   --earned:#164cba;--ongoing:#087568;--planned:#566ba5;
   color:var(--hx-ink);border:1px solid var(--hx-soft-border);
@@ -149,65 +149,37 @@ main :is(.hxTile.failed,.hxTile.held,.hxTile.pending,.road-course:has(.failed,.p
  #main .hub-credit :is(.hub-bar i:nth-child(2),.hub-key span:nth-child(2) i){background:var(--ongoing)}
  #main .hub-credit :is(.hub-bar i:nth-child(3),.hub-key span:nth-child(3) i){background:var(--planned)}
  #main .hub-credit :is(.estimate109,.estimate109 span),#main .hub-tasks .warn{
-  color:#73390b;background:linear-gradient(105deg,#fff0d7,#fffaf2)
+  color:#73390b;background-color:#fff4e2
  }
- #main :is(.hub-tasks,.hub-switch),#main .hub-tasks small:not(.warn){
-  background-image:var(--hx-surface)
- }
+ #main .hub-switch,#main .hub-tasks small:not(.warn){background-color:#edf2f8}
 
  /* 나의 진로로드맵 / 만들기 / 교과목 추천. Preserve the table and course states. */
- #main :is(.road-context,.ideas20,.focus20,.context-strip,.hxManage>summary,.hxTools button,.find12>p,.note12,.other89,.metrics89>div,.inputs87 .focus89){
-  background-image:var(--hx-surface)
- }
- #main .maker87 .start91 .fork91>div,#main .maker87 .box87:not(.start91){
-  background-image:var(--hx-surface)
- }
- #main .maker87 button.choice89:not([aria-pressed=true],:hover,:disabled){background-image:var(--hx-surface)}
+ #main .maker87 .start91 .fork91>div{background-color:white}
  #main .maker87 button.choice89[aria-pressed=true]{border-color:var(--hx-focus)}
- #main .road31-board .road-semester:not(.leave,.road-drop-ok,.road-drop-no){background-image:var(--hx-surface)}
- #main .hxBoard .hxTable thead th:not(:first-child,.hxNow){background-image:var(--hx-surface)}
- #main .hxBoard .hxTable .hxNow{background-image:linear-gradient(112deg,#e8f0ff,#f8fbff)}
- #main .hxTable .hxTile.done,#main .road-course:has(.state13.done),#main .tile87[data-hx=done]{
-  background-image:linear-gradient(105deg,color-mix(in srgb,var(--stroke) 10%,white),#fcfdff)
- }
- #main .hxTable .hxTile:is(.failed,.held,.pending){background-image:linear-gradient(105deg,#fff0eb,#fffdfc)}
  #main .find12 .tags12 button[aria-pressed=true]{background:#1e4f9d;color:white;border-color:#1e4f9d}
  #main .find12 article h3,#main .ideas20 strong{color:var(--hx-ink)}
  #main .find12 small{color:var(--hx-secondary)}
 
  /* 비교과 / 교외활동 / 진로 카드. Keep badges and eligibility markers intact. */
- #main :is(.program-summary,.program-card,.out17-records,.out17-guide,.out17-ideas,.out17-list article,.out17-empty,.box68,.prior68){
-  background-image:var(--hx-surface)
- }
- #main .program-tabs,#main .nav68{background-image:var(--hx-surface)}
+ #main .program-summary{background-image:var(--hx-surface)}
  #main .program-tabs button.active{border-bottom-color:var(--hx-focus);color:var(--hx-focus)}
  #main .program-body h3,#main .out17-head h2{color:var(--hx-ink)}
 
  /* 졸업요건 종합분석. Track headings retain their blue/teal meaning. */
- #main .grad-credit53>div:first-child,#main .grad18 .head53,#main .checks53,#main .elective53{
-  background-image:var(--hx-surface)
- }
+ #main .credit-summary.grad-credit53{background-image:var(--hx-surface)}
+ #main .grad-credit53>div:first-child{background-color:transparent}
  #main .grad-credit53>div:first-child strong{color:var(--hx-ink)}
  #main .grad-tracks article{border-color:var(--hx-soft-border)}
- #main .grad-tracks h3{background-image:linear-gradient(112deg,var(--wash,#eef4fc),#fff)}
  
  /* 트랙변경 / 휴학. Keep transfer losses, gains and timeline statuses unchanged. */
- #main .sim-layout>.card:not(.notice),#main #simpreview>.sim-summary,#main .compare16,
- #main .stats16>div,#main .compare16 .explain16,#main .leave-dates55>div:first-child,#main .leave-layout55 #leaveinfo{
-  background-image:var(--hx-surface)
- }
+ #main #simpreview>.sim-summary{background-image:var(--hx-surface)}
  #main .stats16 strong{color:var(--hx-ink)}
  
  /* 개인시간표 / 내 정보. Schedule blocks, grid cells and editable fields stay distinct. */
- #main .week29,#main .w29-setup,#main .w29-unscheduled,#main .w29-day-head:not(.today),
- #main .my66-id,#main .my66-form,#main .my66 dl,#main .admission83-note{
-  background-image:var(--hx-surface)
- }
  #main .w29-board{border-color:var(--hx-soft-border)}
  #main .w29-head h2,#main .my66-person h2{color:var(--hx-ink)}
  #main .w29-grid{background:#fff}
- /* Neutral copy needs more contrast against the darker gradient endpoints.
-    Keep badges, course states, validation warnings and schedule blocks untouched. */
+ /* Consistent neutral copy; do not override semantic status colors. */
  #main .maker87{--grey87:var(--hx-secondary)}
  #main :is(.my66,.my66-form){--my66-muted:var(--hx-secondary)}
  #main :is(.box68,.prior68){--muted68:var(--hx-secondary)}
@@ -217,9 +189,7 @@ main :is(.hxTile.failed,.hxTile.held,.hxTile.pending,.road-course:has(.failed,.p
  }
  #main .w29-day-head.sun b{color:#9b3030}
  #main .w29-day-head.sat b{color:#214b91}
- #sidebar .nav :is(.nav-child,.nav-home).active,#main .tabs11 button[aria-pressed=true]{
-  background-image:linear-gradient(105deg,#e4edff,#f8fbff)
- }
+
 }
 @media screen and (forced-colors:active){
  #main .heading h1{font-size:2rem}
