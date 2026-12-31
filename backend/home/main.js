@@ -23,11 +23,17 @@ for(const step of steps)step.addEventListener('click',()=>{
   if(persist)try{localStorage.setItem(key,mode)}catch{}
   const dark=mode==='dark',label=dark?'다크 모드 · 라이트 모드로 전환':'라이트 모드 · 다크 모드로 전환'
   for(const b of document.querySelectorAll('.hx-theme-toggle')){b.innerHTML=svg(dark?moon:sun);b.title=label;b.setAttribute('aria-label',label);b.setAttribute('aria-pressed',String(dark))}
+  for(const b of document.querySelectorAll('[data-hx-theme-choice]'))b.setAttribute('aria-pressed',String(b.dataset.hxThemeChoice===mode))
+  for(const status of document.querySelectorAll('.hx-theme-current'))status.textContent=dark?'현재 다크 모드':'현재 라이트 모드'
  }
  const brand=document.querySelector('#sidebar .brand'),compact=document.querySelector('.hx-compact'),header=document.querySelector('header .wrap')
  if(brand){const b=button(),close=brand.querySelector('.hx-close');if(close)close.before(b);else brand.append(b);if(compact)compact.lastElementChild?.before(button())}
  else if(header)header.append(button())
  let mode='light';try{mode=localStorage.getItem(key)||mode}catch{}apply(mode)
+ document.addEventListener('click',e=>{
+  const choice=e.target.closest?.('[data-hx-theme-choice]'),mode=choice?.dataset.hxThemeChoice
+  if(mode==='light'||mode==='dark')apply(mode,true)
+ })
  window.addEventListener('storage',e=>{if(e.key===key)apply(e.newValue)})
 })()
 
