@@ -33,7 +33,7 @@ function boxHead68(iconName,label,extra=''){
 function pageHead68(title,subtitle){
  const tabs=[['goal','나의 진로 계획'],['portfolio','나의 포트폴리오'],['export','로드맵 출력']]
  const links=tabs.map(([key,name])=>'<button type="button" data-action="nav:'+key+'"'+(page===key?' aria-current="page"':'')+'>'+name+'</button>').join('')
- return '<div class="head68">'+heading(title,subtitle,'<nav class="nav68" aria-label="마이페이지 바로가기">'+links+'</nav>')+'</div>'
+ return '<div class="head68">'+heading(title,subtitle,'<nav class="nav68" aria-label="졸업 관리 바로가기">'+links+'</nav>')+'</div>'
 }
 function representative68(){
  return state.plans.find(p=>p.id===state.representative)||plan()

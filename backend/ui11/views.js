@@ -9,12 +9,16 @@ sidebarHTML=function(){
   GROUPS.forEach((g,i)=>closedGroups[g[2].some(([k])=>k===(page==='all'?'road':page))?'delete':'add'](i))
  }
  const d=part(side())
- d.querySelector('.nav-child[data-action="nav:all"]')?.remove()
- if(page==='all'){
-  const b=d.querySelector('[data-action="nav:road"]')
-  b?.classList.add('active');b?.setAttribute('aria-current','page')
+ d.querySelector('.nav-head')?.remove()
+ // Shorten only the sidebar labels. Keep page titles, badges and navigation IDs.
+ const menuLabels={track:'트랙별 이수내역',simtrack:'트랙 변경',simleave:'휴학',grad:'졸업요건 분석'}
+ for(const [id,label] of Object.entries(menuLabels)){
+  const button=d.querySelector('.nav-child[data-action="nav:'+id+'"]')
+  const title=button?.firstChild
+  if(title?.nodeType===3)title.textContent=label+(id==='grad'&&title.textContent.includes('· 부족')?' · 부족':'')
  }
  d.querySelectorAll('.group-title').forEach(b=>{
+  if(GROUPS[b.dataset.index][1]==='sim')b.querySelector('span:not(.chev)').textContent='시뮬레이션'
   if(GROUPS[b.dataset.index][0]==='졸업 관리')b.querySelector('svg')?.replaceWith(part(svg('M2 9l10-5 10 5-10 5z M6 12v5q6 5 12 0v-5 M22 9v7')).firstElementChild)
   b.querySelector('.chev').innerHTML=svg('M6 9l6 6 6-6')
  })
@@ -106,8 +110,9 @@ function radar(model){
   const info=r.unknown?'이력 확인 필요':r.earned==null?'—':freeCount(r,i)?'취득 '+r.earned+'학점 · 계획 포함 '+r.expected+'학점':r.earned+' / '+(r.target||'—')+unit+' · 예상 '+r.expected+unit
   return `<button data-action="nav:${['grad','grad','track','track','grad','activity'][i]}" ${model?'':'disabled'}${!r.unknown&&Number.isFinite(r.expected)?hexHint110(model,i):''}><b>${['교양필수','선택필수교양','제1트랙','제2트랙','일반선택·일반교양','비교과 포인트'][i]}</b><span>${info}${model&&i===1&&rules12().minAreas?' · '+model.detail12.now.areas.size+'/'+rules12().minAreas+'영역':''}${i===4&&r.target?(r.personal?' · 개인 목표':' · 참고 목표'):''}${model&&i>=2&&i<=3&&(r.detailPending||r.actualRatio!==100)?' · 세부 요건 확인':''}</span><strong>${freeCount(r,i)?'목표 미설정':fmt(v)}</strong><i><u style="width:${w??0}%"></u><u style="width:${v??0}%"></u></i></button>`
  }).join('')
- return `<div class="panel-head"><h2>HSU HEXA</h2><span class="key11">━ 취득　┄ 계획 포함</span></div>
- <div class="radar11"><svg viewBox="0 0 420 396" role="img" aria-label="항목별 학점과 포인트 달성률. 상세 수치는 목록에서 확인하세요."><g fill="none" stroke="#cedbeb">${grid}</g>${series('expected')}${series('earned')}${names}</svg><div>${detail}</div></div>
+ return `<div class="panel-head"><h2>HSU HEXA</h2></div>
+ <div class="radar11"><figure class="hexa-plot"><svg viewBox="0 0 420 396" role="img" aria-label="항목별 학점과 포인트 달성률. 상세 수치는 목록에서 확인하세요."><g fill="none" stroke="#cedbeb">${grid}</g>${series('expected')}${series('earned')}${names}</svg>
+ <figcaption class="hexa-key"><span>취득</span><span>계획 포함</span></figcaption></figure><div>${detail}</div></div>
  ${model?`<details><summary>계산 기준과 개인 목표 설정</summary><p>눈금 한 칸은 20%예요. 계획에는 유효한 수강·예정 내역이 포함돼요. 일선·일교는 개인 목표를 우선 사용해요. ${rows[4].formula?'비워 두면 졸업 총학점에서 교양과 두 트랙의 최소학점을 뺀 참고 목표를 사용해요. ('+rows[4].formula+')':'기준이 없으면 학점만 표시해요.'} 일교는 교양에도 포함될 수 있어요. 참고 목표는 졸업 필수 요건이 아니에요. 선필교는 배분이수 학점 기준이며 영역 수와 전공 필수과목은 졸업요건에서 따로 확인하세요.</p><form id="goal11"><label>일반선택·일반교양 개인 목표 <input type="number" min="1" max="300" value="${Number(state.profile.freeGoal11)||''}" placeholder="${rows[4].formula?'자동 계산':'미설정'}"> 학점</label> <button class="btn sm">저장</button> <small>졸업 판정에는 영향을 주지 않아요.</small></form></details>`:''}`
 }
 document.addEventListener('submit',e=>{

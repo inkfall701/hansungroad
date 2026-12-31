@@ -107,12 +107,16 @@ export function apply12(path,s){
   continue
  }
  const allowed=[...el.options].map`)
-  s=edit(s,"['road','나의 진로로드맵']","['builder','진로로드맵 만들기'],['road','나의 진로로드맵']")
-  s=edit(s,"['all','전체 로드맵'],['history','이수내역 조회']","['all','전체 로드맵'],['timetable','개인시간표'],['history','이수내역 조회']")
+  s=edit(s,"['road','나의 진로로드맵'],['all','전체 로드맵']","['timetable','개인시간표']")
+  const graduationLinks="['goal','나의 진로 계획'],['portfolio','나의 포트폴리오'],['export','로드맵 출력']"
+  s=edit(s,"['missing','내게 맞는 과목 찾기']","['missing','내게 맞는 과목 찾기'],"+graduationLinks)
+  s=edit(s,"['마이페이지','settings',["+graduationLinks+"]]","")
   // These screens remain addressable from their parent pages and old shortcuts.
   s=edit(s,",['simcompare','비교안 보관함']","")
   s=replaceBlock(s," ['학적 및 경로 관리','recover',"," ['로드맵 탐색','library',",'')
-  s=edit(s,"...GROUPS.flatMap(g=>g[2])];","...GROUPS.flatMap(g=>g[2]),['settings','내 정보'],['profileEdit','학적 정보 정정'],['simcompare','저장한 계획 비교'],['leave','휴학·복학 기록'],['changes','학업 변경사항'],['recover','경로 재설계'],['versions','계획 복원']];")
+  const discovery="['recommend','맞춤 로드맵 추천'],['saved','로드맵 보관함']"
+  s=edit(s,discovery,"['builder','진로로드맵 만들기'],['road','나의 진로로드맵']")
+  s=edit(s,"...GROUPS.flatMap(g=>g[2])];","...GROUPS.flatMap(g=>g[2]),['all','전체 로드맵'],"+discovery+",['settings','내 정보'],['profileEdit','학적 정보 정정'],['simcompare','저장한 계획 비교'],['leave','휴학·복학 기록'],['changes','학업 변경사항'],['recover','경로 재설계'],['versions','계획 복원']];")
   s=replaceBlock(s,'function simulation(){',"${simType==='track'?`<div class=\"field\">",
    "function simulation(){const p=plan();return `<div class=\"card\"><h2>${simType==='track'?'트랙 선택':'휴학 기간 선택'}</h2>")
   s=replaceBlock(s,"${btn('비교안 생성','runsim'",'function invalidateSim(){',

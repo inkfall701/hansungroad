@@ -33,3 +33,23 @@
 @media(max-width:560px){.radar11 button{grid-template-columns:1fr auto}.radar11 button span{grid-row:2;text-align:left;grid-column:1/-1}.radar11 svg text{font-size:16px}.tabs11 span{width:100%;padding:5px}.key11{font-size:12px}}
 @media(min-width:960px){.main .program-summary{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:959px){.main .program-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.main .program-summary>div{border:0;padding:0}}
+
+/* Anchor the dashboard legend to the lower left of the chart column. */
+.hexa-plot{position:relative;container-type:inline-size;margin:0;width:100%}
+.hexa-key{display:flex;justify-content:center;gap:12px;margin:8px 0;color:#244468;font-size:13px;line-height:1.5}
+.hexa-key span{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.hexa-key span::before,.plot16 :is(.line-before,.line-after)::before{content:"";display:inline-block;width:24px;border-top:2px solid #1359b5}
+.hexa-key span+span::before{border-top:2px dashed #347f99}
+.hexa-plot .hexa-key{justify-content:flex-start}
+@container (min-width:445px){
+ .hexa-plot .hexa-key{position:absolute;left:0;bottom:0;margin:0}
+}
+@media(max-width:1030px){.hexa-plot{max-width:360px;margin-inline:auto}}
+
+.plot16 :is(.line-before,.line-after)::before{margin-right:5px;vertical-align:middle;border-color:#1558af}
+.plot16 .line-after::before{border-top:2px dashed #b65204}
+@media(max-width:560px){
+ #main .tabs11.road-sections{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ #main .tabs11.road-sections button{padding:9px 2px;font-size:14px}
+ #main .tabs11.road-sections span{grid-column:1/-1}
+}
