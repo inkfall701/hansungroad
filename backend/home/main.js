@@ -1,3 +1,4 @@
+;(function(){
 'use strict';
 const steps=document.querySelectorAll('.steps button[aria-controls]');
 for(const step of steps)step.addEventListener('click',()=>{
@@ -6,3 +7,26 @@ for(const step of steps)step.addEventListener('click',()=>{
   document.getElementById(other.getAttribute('aria-controls')).hidden=step!==other;
  }
 });
+
+})()
+;(function(){
+ 'use strict'
+ if(window.hexaTheme143)return
+ window.hexaTheme143=true
+ const root=document.documentElement,key='hsu:theme:choice'
+ const svg=path=>'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>'
+ const moon='M20.8 15A9 9 0 0 1 9 3.2 9 9 0 1 0 20.8 15Z'
+ const sun='M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10ZM12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4'
+ const button=()=>{const b=document.createElement('button');b.type='button';b.className='hx-theme-toggle';b.addEventListener('click',()=>apply(root.dataset.hxTheme==='dark'?'light':'dark',true));return b}
+ const apply=(mode,persist=false)=>{
+  mode=mode==='dark'?'dark':'light';root.dataset.hxTheme=mode
+  if(persist)try{localStorage.setItem(key,mode)}catch{}
+  const dark=mode==='dark',label=dark?'라이트 모드로 전환':'다크 모드로 전환'
+  for(const b of document.querySelectorAll('.hx-theme-toggle')){b.innerHTML=svg(dark?sun:moon);b.title=label;b.setAttribute('aria-label',label);b.setAttribute('aria-pressed',String(dark))}
+ }
+ const brand=document.querySelector('#sidebar .brand'),compact=document.querySelector('.hx-compact'),header=document.querySelector('header .wrap')
+ if(brand){const b=button(),close=brand.querySelector('.hx-close');if(close)close.before(b);else brand.append(b);if(compact)compact.lastElementChild?.before(button())}
+ else if(header)header.append(button())
+ let mode='light';try{mode=localStorage.getItem(key)||mode}catch{}apply(mode)
+ window.addEventListener('storage',e=>{if(e.key===key)apply(e.newValue)})
+})()
