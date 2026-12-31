@@ -1442,3 +1442,22 @@ body.hx-app{--side:246px;--blue:#3059aa;--blue2:#e1eaf6;--ink:#192e4c;--muted:#5
  .reviewList134 label{grid-template-columns:auto 1fr}
  .reviewList134 b{grid-column:2}
 }
+
+
+/* Only the second track uses an inline, downward-expanding picker. */
+.hx-app #main .sim-layout #simtrack2[hidden]{display:none!important}
+.hx-app #main .sim-layout .sim-picker139{display:block;min-width:0;margin:0;padding:0;border:0;background:transparent;box-shadow:none}
+.hx-app #main .sim-layout .sim-picker139>summary{box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:42px;padding:10px 12px;border:1px solid #c9d5e3;border-radius:8px;background:#f9fbff;color:#203653;font-size:14px;font-weight:400;text-align:left;cursor:pointer;list-style:none;line-height:1.4}
+.hx-app #main .sim-layout .sim-picker139>summary::marker{content:''}
+.hx-app #main .sim-layout .sim-picker139>summary::-webkit-details-marker{display:none}
+.hx-app #main .sim-layout .sim-picker139>summary>span{min-width:0;overflow-wrap:anywhere}
+.hx-app #main .sim-layout .sim-picker139>summary::after{content:'';width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);flex:none;margin-right:3px;margin-top:-3px}
+.hx-app #main .sim-layout .sim-picker139[open]>summary{border-color:#88a5cb}
+.hx-app #main .sim-layout .sim-picker139[open]>summary::after{transform:rotate(225deg);margin-top:3px}
+.hx-app #main .sim-layout .sim-picker-list139{box-sizing:border-box;display:grid;gap:2px;max-height:min(248px,38dvh);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#b4c5d9 transparent;padding:5px;margin-top:6px;border:1px solid #c9d5e3;border-radius:9px;background:#fff}
+.hx-app #main .sim-layout .sim-picker139:not([open])>.sim-picker-list139{display:none}
+.hx-app #main .sim-layout .sim-picker-option139{display:block;min-width:0;width:100%;min-height:36px;margin:0;padding:8px 10px;text-align:left;white-space:normal;overflow-wrap:anywhere;background:transparent;color:#253e5f;border:0;border-radius:6px;font-size:13px;line-height:1.4;cursor:pointer;box-shadow:none}
+.hx-app #main .sim-layout .sim-picker-option139[aria-pressed=true]{background:#e4edf9;color:#244b88;font-weight:700}
+.hx-app #main .sim-layout .sim-picker-option139:not(:disabled):hover{background:#edf3fa;color:#244b88}
+.hx-app #main .sim-layout .sim-picker-option139:disabled{color:#728197;cursor:not-allowed;opacity:.8}
+.hx-app #main .sim-layout .sim-picker139 :focus-visible{outline:2px solid #3059aa;outline-offset:-2px}
