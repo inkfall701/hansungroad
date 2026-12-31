@@ -308,8 +308,9 @@ tabViews42.home={
   s=s.replaceAll("go('진로 목표 설정','goal'","go('나의 진로 계획','goal'")
   const builder=[';(()=>{','const family69='+family69.toString(),courseMatcher69.toString(),evidence89.toString(),degreeGaps89.toString(),planDegree89.toString(),builderEngine87.toString(),
    'const training87='+JSON.stringify(trained.examples),asset('builder-path.js'),edit(asset('builder.js'),'<div class="tile87"><div><strong>',`<div class="tile87" data-hx="\${h.status==='doing'?'doing':'done'}"><div><strong>`),'})()'].join('\n')
-  return (s+'\n;'+asset('page.js')+'\n;'+asset('plan-tabs.js')+'\n;'+asset('motion.js')+'\n;'+asset('responsive.js')+'\n'+builder+'\n;'+asset('semester-grid.js')+'\n;'+weeklyBrowser29()+'\n;'+tasksBrowser128()+'\n;'+asset('tasks.js')+'\n;'+asset('weekly.js')+"\n;if(typeof campusStore==='undefined'&&typeof render==='function')render();").replaceAll("go('학생 정보 설정','settings')","go('내 정보 등록','settings')")
+  return (s+'\n;'+asset('page.js')+'\n;'+asset('plan-tabs.js')+'\n;'+asset('motion.js')+'\n;'+asset('responsive.js')+'\n'+builder+'\n;'+asset('semester-grid.js')+'\n;'+weeklyBrowser29()+'\n;'+tasksBrowser128()+'\n;'+asset('tasks.js')+'\n;'+asset('weekly-image.js')+'\n;'+asset('weekly.js')+"\n;if(typeof campusStore==='undefined'&&typeof render==='function')render();").replaceAll("go('학생 정보 설정','settings')","go('내 정보 등록','settings')")
  case 'src/home.css':return s+'\n'+asset('style.css')+'\n'+asset('motion.css')+'\n'+asset('weekly.css')+'\n'+asset('road-add.css')+'\n'+asset('responsive.css')+'\n'+asset('mypage.css')+'\n'+asset('career-pages.css')+'\n'+asset('builder.css')+'\n'+asset('eligibility.css')+'\n'+asset('hexa.css')+'\n'+asset('tasks.css')
  default:return s
  }
 }
+

@@ -1465,48 +1465,87 @@ body.hx-app{--side:246px;--blue:#3059aa;--blue2:#e1eaf6;--ink:#192e4c;--muted:#5
  body.hx-app[data-hxpage] #sidebar #nav :is(.nav-home,.nav-child).active{background:#d9e8fa;color:#234b8d}
  body.hx-app[data-hxpage] #sidebar .sidefoot{border-top-color:#d2dfed}
  body.hx-app[data-hxpage] #sidebar .profile .hx-pop:not([open])>summary:not(:hover){background:#f8fbff;border-color:#d0ddec}
- html[data-hx-theme=dark]{color-scheme:dark;--hx-ink:#e3ecf9;--hx-line:#354965;--hx-pale:#243a55;--hx-blue:#83adf2}
- html[data-hx-theme=dark] body.hx-app{--bg:#111b2b;--paper:#1a293d;--ink:#e3ecf9;--muted:#a8b9d1;--line:#34465f;--blue:#88b4ff;--blue2:#29435e;--nav:#14253a;--r-bg:#111b2b;--r-paper:#1a293d;--r-line:#34465f;--hx-ink:#e3ecf9;--hx-line:#34465f;--hx-pale:#253d57;--hx-blue:#88b4ff;--hx-surface:none;background:#111b2b;color:#e3ecf9}
- html[data-hx-theme=dark] .hx-theme-toggle{background:#253950;color:#f4cf83;border-color:#405777}
- html[data-hx-theme=dark] body.hx-app :is(.shell,.workspace,#main){background:#111b2b!important;color:#e3ecf9}
- html[data-hx-theme=dark] body.hx-app :is(#sidebar,.hx-compact){background:linear-gradient(180deg,#172c48,#172439 60%,#142033)!important;border-right-color:#34465f!important;color:#dbe8fa}
- html[data-hx-theme=dark] body.hx-app #sidebar :is(.hx-logo b,.hx-logo em,.hx-close,.hx-account b,.hx-account small,.hx-sync),html[data-hx-theme=dark] body.hx-app #sidebar #nav :is(.nav-home,.group-title,.nav-child),html[data-hx-theme=dark] body.hx-app #sidebar #nav :is(.nav-home,.group-title) svg,html[data-hx-theme=dark] body.hx-app .hx-compact button{color:#d3e2f5!important}
- html[data-hx-theme=dark] body.hx-app #sidebar #nav :is(.nav-home,.nav-child).active,html[data-hx-theme=dark] body.hx-app #sidebar #nav button:hover,html[data-hx-theme=dark] body.hx-app .hx-compact button[aria-current]{background:#294764!important;color:#a8cbff!important}
- html[data-hx-theme=dark] body.hx-app #sidebar .sidefoot{border-color:#34465f}
- html[data-hx-theme=dark] body.hx-app #sidebar :is(.hx-account:hover,.hx-avatar,.hx-create-plan){background:#29415c!important;color:#b6d2fa!important}
- html[data-hx-theme=dark] body.hx-app #sidebar .profile .hx-pop>summary,html[data-hx-theme=dark] body.hx-app #sidebar :is(.hx-pop>section,.hx-pop section button){background:#21354c!important;color:#d9e8fc!important;border-color:#40516a!important}
+ html[data-hx-theme=dark]{--hx-dark-bg:#313338;--hx-dark-panel:#383a40;--hx-dark-raised:#404249;--hx-dark-inset:#2b2d31;--hx-dark-line:#545861;--hx-dark-text:#e0e2e5;--hx-dark-muted:#b5bac1;color-scheme:dark;--hx-ink:var(--hx-dark-text);--hx-line:var(--hx-dark-line);--hx-pale:var(--hx-dark-raised);--hx-blue:#a9baff}
+ html[data-hx-theme=dark] body.hx-app{--bg:var(--hx-dark-bg);--paper:var(--hx-dark-panel);--ink:var(--hx-dark-text);--muted:var(--hx-dark-muted);--line:var(--hx-dark-line);--blue:#a9baff;--blue2:var(--hx-dark-raised);--nav:var(--hx-dark-inset);--r-bg:var(--hx-dark-bg);--r-paper:var(--hx-dark-panel);--r-line:var(--hx-dark-line);--hx-ink:var(--hx-dark-text);--hx-line:var(--hx-dark-line);--hx-pale:var(--hx-dark-raised);--hx-blue:#a9baff;--hx-surface:none;--hx-surface-edge:var(--hx-dark-panel);--hx-surface-light:var(--hx-dark-raised);--hx-soft-border:var(--hx-dark-line);--route-hue:#9da3af;--route-ink:#d3d6dd;--route-fill:#42454d;background:var(--hx-dark-bg);color:var(--hx-dark-text)}
+ html[data-hx-theme=dark] .hx-theme-toggle{background:var(--hx-dark-raised);color:#f4cf83;border-color:var(--hx-dark-line)}
+ html[data-hx-theme=dark] body.hx-app :is(.shell,.workspace,#main){background:var(--hx-dark-bg)!important;color:var(--hx-dark-text)}
+ html[data-hx-theme=dark] body.hx-app :is(#sidebar,.hx-compact){background:var(--hx-dark-inset)!important;border-right-color:var(--hx-dark-line)!important;color:var(--hx-dark-text)}
+ html[data-hx-theme=dark] body.hx-app #sidebar :is(.hx-logo b,.hx-logo em,.hx-close,.hx-account b,.hx-account small,.hx-sync),html[data-hx-theme=dark] body.hx-app #sidebar #nav :is(.nav-home,.group-title,.nav-child),html[data-hx-theme=dark] body.hx-app #sidebar #nav :is(.nav-home,.group-title) svg,html[data-hx-theme=dark] body.hx-app .hx-compact button{color:var(--hx-dark-text)!important}
+ html[data-hx-theme=dark] body.hx-app #sidebar #nav :is(.nav-home,.nav-child).active,html[data-hx-theme=dark] body.hx-app #sidebar #nav button:hover,html[data-hx-theme=dark] body.hx-app .hx-compact button[aria-current]{background:#454b5b!important;color:#c4d0ff!important}
+ html[data-hx-theme=dark] body.hx-app #sidebar .sidefoot{border-color:var(--hx-dark-line)}
+ html[data-hx-theme=dark] body.hx-app #sidebar :is(.hx-account:hover,.hx-avatar,.hx-create-plan){background:var(--hx-dark-raised)!important;color:#c4d0ff!important}
+ html[data-hx-theme=dark] body.hx-app #sidebar .profile .hx-pop>summary,html[data-hx-theme=dark] body.hx-app #sidebar :is(.hx-pop>section,.hx-pop section button){background:var(--hx-dark-panel)!important;color:var(--hx-dark-text)!important;border-color:var(--hx-dark-line)!important}
  html[data-hx-theme=dark] body.hx-app #sidebar #campus-error{color:#ffb4b4}
- html[data-hx-theme=dark] body.hx-app #main :is(.card,.work-panel,.context-strip,.restore-history65,.restore-list65>li,.box68,.steps68>li,.road-semester,.chart20,.road-context,.hexa-panel,.camp-summary,.camp-journal,.camp-axis-detail,.hub-tasks,.hub-credit,.track23-panel,.grad-tracks article,.credit-summary,.program-card,.program-summary,.out17-list article,.my66-id,.my66-form,.sim-layout>.card,#simpreview>.card,.sim-summary,.camp-switch,.enroll39,.w29-grid,.find12,.matches12 article,.box87,.board87,.inputs87,.check89,.records87,.focus89,.hxBoard,.camp-map,.import134,.paper68,.leave-form,.review-state51,.form66,.hr-card,.hxManage){background:#1a293d!important;border-color:#354965!important;color:#e3ecf9;box-shadow:none}
- html[data-hx-theme=dark] body.hx-app #main :is(.panel-head,.boxhead68,.intro74,.track-type-title,.my66-academic>div,.my66-track,.w29-day-head,.w29-day,.w29-rail,.w29-tools,.w29-key,.w29-unscheduled,.history-area130,.line18.head53,.checks53,.elective53,.stats16>div,.leave-dates55>div,.compare16,.my66-data,.admission83-note,.program-buttons,.program-reason,.history-note130,.enroll-item39,.notice,.context-strip>div,.camp-base-item133,.camp-meter>div,.fork91>div,.points102,.need104 h4,.strategy93,.career-row101,.metrics89>div,.slot87,.result87,.switch87,.line87,.pick110,.batch-row,.seg,.hub-switch,.camp-maprow>h3,.hxGoal,.phases73 li,.projects73>div,.sample,.sim-picker-list139){background:#223349!important;border-color:#3b506b!important;color:#e3ecf9}
- html[data-hx-theme=dark] body.hx-app #main :is(h1,h2,h3,h4,h5,dt,dd,label,strong,b,p,li,summary){color:#e3ecf9!important}
- html[data-hx-theme=dark] body.hx-app #main :is(.muted,.tiny,.small,small,.caption74,.reason12,.sim-evidence,.hxTile-status,.w29-key,.axis-details span,.camp-key,.hxGoal){color:#aebfd6!important}
- html[data-hx-theme=dark] body.hx-app :is(#main,.hr-dialog,.modal) :is(a,.link){color:#9ac3ff!important}
- html[data-hx-theme=dark] body.hx-app :is(#main,.hr-dialog,.modal) :is(input,select,textarea){background:#13243a!important;color:#e3ecf9!important;border-color:#425976!important;color-scheme:dark}
- html[data-hx-theme=dark] body.hx-app :is(#main,.hr-dialog,.modal) :is(input,textarea)::placeholder{color:#9aaec8}
- html[data-hx-theme=dark] body.hx-app :is(#main,.hr-dialog,.modal) :is(.btn,button:not([class]),.sim-picker139>summary,.sim-picker-option139,.hxTools button,.tabs11 button,.seg button,.hub-switch button,.camp-switch button){background:#263a52!important;color:#dce9fc!important;border-color:#405671!important}
- html[data-hx-theme=dark] body.hx-app :is(#main,.hr-dialog,.modal) :is(.btn.primary,.hr-primary,button[data-action=runsim]){background:#365e9d!important;color:white!important;border-color:#658cc7!important}
- html[data-hx-theme=dark] body.hx-app #main :is(.tabs11,.seg,.hub-switch,.camp-switch) button:is([aria-pressed=true],.active),html[data-hx-theme=dark] body.hx-app #main .sim-picker-option139[aria-pressed=true]{background:#344e73!important;color:#c7deff!important;box-shadow:inset 0 -2px #85aef0}
- html[data-hx-theme=dark] body.hx-app #main .sim-picker-option139:disabled{color:#8496b0!important;opacity:.75}
- html[data-hx-theme=dark] body.hx-app #main :is(table,thead,tbody,tr,th,td){background:#1a293d!important;color:#dce8f8!important;border-color:#34465f!important}
- html[data-hx-theme=dark] body.hx-app #main :is(thead th,.hxTable .hxNow,.w29-day.today,.w29-day.weekend){background:#22374e!important}
- html[data-hx-theme=dark] body.hx-app #main :is([data-hx-area=track1],.my66-track-1,.first133,.hxTable tr.track1,.track23-panel[data-slot="1"]){--route-hue:#80aaf5!important;--route-ink:#b7d2ff!important;--route-fill:#243d60!important}
- html[data-hx-theme=dark] body.hx-app #main :is([data-hx-area=track2],.my66-track-2,.second133,.hxTable tr.track2,.track23-panel[data-slot="2"]){--route-hue:#59c5ae!important;--route-ink:#9de4d3!important;--route-fill:#1c4546!important}
- html[data-hx-theme=dark] body.hx-app #main :is([data-hx-area=general],.hxTable tr.general){--route-hue:#87cba2!important;--route-ink:#b8e8c9!important;--route-fill:#24463f!important}
- html[data-hx-theme=dark] body.hx-app #main :is([data-hx-area=activity],[data-hx-area=shared],.hxTable tr.activity,.hxTable tr.shared){--route-hue:#b39af0!important;--route-ink:#d6c8fa!important;--route-fill:#3b3357!important}
- html[data-hx-theme=dark] body.hx-app #main :is([data-hx-area=other],.hxTable tr.other){--route-hue:#a6b6c9!important;--route-ink:#d2deed!important;--route-fill:#304154!important}
- html[data-hx-theme=dark] body.hx-app #main :is(.hxTile,.camp-item,.w29-block,.w29-pending,.road-course,.tile87){background:var(--route-fill,#27394f)!important;color:var(--route-ink,#dce8f8)!important;border-color:var(--route-hue,#6480a4)!important}
+ html[data-hx-theme=dark] body.hx-app #main :is(.card,.work-panel,.context-strip,.restore-history65,.restore-list65>li,.box68,.steps68>li,.road-semester,.chart20,.road-context,.hexa-panel,.camp-summary,.camp-journal,.camp-axis-detail,.hub-tasks,.hub-credit,.track23-panel,.grad-tracks article,.credit-summary,.program-card,.program-summary,.out17-list article,.my66-id,.my66-form,.sim-layout>.card,#simpreview>.card,.sim-summary,.camp-switch,.enroll39,.w29-grid,.find12,.matches12 article,.box87,.board87,.inputs87,.check89,.records87,.focus89,.hxBoard,.camp-map,.import134,.paper68,.leave-form,.review-state51,.form66,.hr-card,.hxManage,.prior68,.nav68,.camp-hex,.camp-meter,.choice89,.out17-card,.camp-maprow,.hx-actions button,.hx-recap-grid button,.action128,.camp-actions button){background:var(--hx-dark-panel)!important;border-color:var(--hx-dark-line)!important;color:var(--hx-dark-text);box-shadow:none}
+ html[data-hx-theme=dark] body.hx-app #main :is(.panel-head,.boxhead68,.intro74,.track-type-title,.my66-academic>div,.my66-track,.w29-day-head,.w29-day,.w29-rail,.w29-tools,.w29-key,.w29-unscheduled,.history-area130,.line18.head53,.checks53,.elective53,.stats16>div,.leave-dates55>div,.compare16,.my66-data,.admission83-note,.program-buttons,.program-reason,.history-note130,.enroll-item39,.notice,.context-strip>div,.camp-base-item133,.camp-meter>div,.fork91>div,.points102,.need104 h4,.strategy93,.career-row101,.metrics89>div,.slot87,.result87,.switch87,.line87,.pick110,.batch-row,.seg,.hub-switch,.camp-maprow>h3,.hxGoal,.phases73 li,.projects73>div,.sample,.sim-picker-list139,.bar91,.generate87,.focus68,.pill68,.count68,.context68,.market71,.note71,.now69,.market71 summary,.exam73,.paper68 dl,.handoff74,.next74,.w29-setup,.w29-preview,.w58-source,.w29-period-label,.enroll-grid39,.camp-base-top133>i,.camp-journal i){background:var(--hx-dark-raised)!important;border-color:var(--hx-dark-line)!important;color:var(--hx-dark-text)}
+ html[data-hx-theme=dark] body.hx-app #main :is(h1,h2,h3,h4,h5,dt,dd,label,strong,b,p,li,summary){color:var(--hx-dark-text)!important}
+ html[data-hx-theme=dark] body.hx-app #main :is(.muted,.tiny,.small,small,.caption74,.reason12,.sim-evidence,.hxTile-status,.w29-key,.axis-details span,.camp-key,.hxGoal,.basis69,.intro74 span,.focus68 span,.ai-msg69,.w29-rail span,.camp-base-top133>span,.camp-base-credit133>span){color:var(--hx-dark-muted)!important}
+ html[data-hx-theme=dark] body.hx-app :is(#main,.hr-dialog,.modal) :is(a,.link){color:#b2c5ff!important}
+ html[data-hx-theme=dark] body.hx-app :is(#main,.hr-dialog,.modal) :is(input,select,textarea){background:var(--hx-dark-inset)!important;color:var(--hx-dark-text)!important;border-color:var(--hx-dark-line)!important;color-scheme:dark}
+ html[data-hx-theme=dark] body.hx-app :is(#main,.hr-dialog,.modal) :is(input,textarea)::placeholder{color:var(--hx-dark-muted)}
+ html[data-hx-theme=dark] body.hx-app :is(#main,.hr-dialog,.modal) :is(.btn,button:not([class]),.sim-picker139>summary,.sim-picker-option139,.hxTools button,.tabs11 button,.seg button,.hub-switch button,.camp-switch button,.nav68 button,.modes134 button){background:var(--hx-dark-raised)!important;color:var(--hx-dark-text)!important;border-color:var(--hx-dark-line)!important}
+ html[data-hx-theme=dark] body.hx-app :is(#main,.hr-dialog,.modal) :is(.btn.primary,.hr-primary,button[data-action=runsim]){background:#4b5d9f!important;color:#f0f1f4!important;border-color:#7b8ac0!important}
+ html[data-hx-theme=dark] body.hx-app #main :is(.tabs11,.seg,.hub-switch,.camp-switch,.nav68,.modes134) button:is([aria-pressed=true],[aria-current=page],.active),html[data-hx-theme=dark] body.hx-app #main .sim-picker-option139[aria-pressed=true]{background:#454b5b!important;color:#c4d0ff!important;box-shadow:inset 0 -2px #a3b6fa}
+ html[data-hx-theme=dark] body.hx-app #main .sim-picker-option139:disabled{color:#9b9fa7!important;opacity:.75}
+ html[data-hx-theme=dark] body.hx-app #main :is(table,thead,tbody,tr,th,td){background:var(--hx-dark-panel)!important;color:var(--hx-dark-text)!important;border-color:var(--hx-dark-line)!important}
+ html[data-hx-theme=dark] body.hx-app #main :is(thead th,.hxTable .hxNow,.w29-day.today,.w29-day.weekend){background:var(--hx-dark-raised)!important}
+ html[data-hx-theme=dark] body.hx-app #main :is([data-hx-area=track1],.my66-track-1,.first133,.hxTable tr.track1,.track23-panel[data-slot="1"]){--route-hue:#80aaf5!important;--route-ink:#b7d2ff!important;--route-fill:#3c465c!important}
+ html[data-hx-theme=dark] body.hx-app #main :is([data-hx-area=track2],.my66-track-2,.second133,.hxTable tr.track2,.track23-panel[data-slot="2"]){--route-hue:#59c5ae!important;--route-ink:#9de4d3!important;--route-fill:#354b47!important}
+ html[data-hx-theme=dark] body.hx-app #main :is([data-hx-area=general],.hxTable tr.general){--route-hue:#b39af0!important;--route-ink:#d6c8fa!important;--route-fill:#443b54!important}
+ html[data-hx-theme=dark] body.hx-app #main :is([data-hx-area=activity],.hxTable tr.activity,.w29-block.activity,.w29-block.outside,.w29-pending.activity,.w29-pending.outside,.w29-key .activity,.w29-key .outside){--route-hue:#d9a366!important;--route-ink:#f2d2a9!important;--route-fill:#4b4035!important}
+ html[data-hx-theme=dark] body.hx-app #main :is([data-hx-area=shared],.hxTable tr.shared){--route-hue:#88b9d3!important;--route-ink:#c1dfef!important;--route-fill:#354650!important}
+ html[data-hx-theme=dark] body.hx-app #main :is([data-hx-area=other],.hxTable tr.other){--route-hue:#a6b6c9!important;--route-ink:#d2deed!important;--route-fill:#42454d!important}
+ html[data-hx-theme=dark] body.hx-app #main :is(.w29-block.personal,.w29-pending.personal,.w29-key .personal){--route-hue:#bc9aea!important;--route-ink:#e0cffa!important;--route-fill:#493c59!important}
+ html[data-hx-theme=dark] body.hx-app #main :is(.w29-block.class,.w29-pending.class,.w29-key .class):not([data-hx-area]){--route-hue:#80aaf5!important;--route-ink:#b7d2ff!important;--route-fill:#3c465c!important}
+ html[data-hx-theme=dark] body.hx-app #main :is(.w29-block,.w29-pending,.w29-key .class,.w29-key .activity,.w29-key .outside,.w29-key .personal,.w29-key [data-hx-area]){--accent:var(--route-hue);--surface:var(--route-fill);--ink:var(--route-ink)}
+ html[data-hx-theme=dark] body.hx-app #main .w29-key span{color:var(--route-ink,var(--hx-dark-text))}
+ html[data-hx-theme=dark] body.hx-app #main .w29-key :is(.class,.activity,.outside,.personal,[data-hx-area])::before{background:var(--route-hue);border-color:var(--route-hue)}
+ html[data-hx-theme=dark] body.hx-app #main .w29-key .outside::before{background:transparent;border:2px solid var(--route-hue)}
+ html[data-hx-theme=dark] body.hx-app #main :is(.hxTile,.camp-item,.w29-block,.w29-block>span,.w29-pending,.road-course,.tile87){background:var(--route-fill,var(--hx-dark-raised))!important;color:var(--route-ink,var(--hx-dark-text))!important;border-color:var(--route-hue,#858c9a)!important}
  html[data-hx-theme=dark] body.hx-app #main :is(.hxTile,.camp-item,.w29-block,.w29-pending,.road-course,.tile87) :is(b,strong,small,span){color:inherit!important}
- html[data-hx-theme=dark] body.hx-app #main :is(.tag,.state13,.hxKey-mark,.badge,.track-number){background:#2f425c!important;color:#c8dcf7!important;border-color:#4c6685!important}
+ html[data-hx-theme=dark] body.hx-app #main :is(.tag,.state13,.hxKey-mark,.badge,.track-number){background:var(--hx-dark-raised)!important;color:var(--hx-dark-text)!important;border-color:var(--hx-dark-line)!important}
  html[data-hx-theme=dark] body.hx-app #main :is(.state13.done,.hxKey-mark[data-hx-state=done]){background:#204c3f!important;color:#a9e5c8!important;border-color:#478f70!important}
  html[data-hx-theme=dark] body.hx-app #main :is(.state13.doing,.hxKey-mark[data-hx-state=doing]){background:#204a50!important;color:#a4e4e9!important;border-color:#53a8b2!important}
  html[data-hx-theme=dark] body.hx-app #main :is(.state13.failed,.state13.cancelled,.hxKey-mark[data-hx-state=failed],.hxKey-mark[data-hx-state=cancelled]){background:#53313e!important;color:#ffc4d0!important;border-color:#a35c71!important}
  html[data-hx-theme=dark] body.hx-app #main :is(.state13.pending,.state13.review,.hxKey-mark[data-hx-state=review]){background:#4c402c!important;color:#f6d497!important;border-color:#a88950!important}
- html[data-hx-theme=dark] body.hx-app #main :is(.dual-progress,.progress53,.hub-bar,.hxGoal progress){background:#334963!important}
- html[data-hx-theme=dark] body.hx-app #main :is(.radar11,.camp-hex,.plot16) text{fill:#d7e5fa!important}
- html[data-hx-theme=dark] body.hx-app #main :is(.radar11,.camp-hex,.plot16) tspan{fill:#9cc2fa!important}
- html[data-hx-theme=dark] body.hx-app #main :is(.radar-boundary132,.radar-ring132,.radar-axis132){stroke:#6784a6!important}
- html[data-hx-theme=dark] body.hx-app :is(dialog,.hr-dialog,.modal,.modalbody,.modalhead,.hr-head,.hr-content,.hr-row,.hr-grid article){background:#1d2d43!important;color:#e3ecf9!important;border-color:#40536e!important}
- html[data-hx-theme=dark] body.hx-app :is(dialog,.hr-dialog,.modal) :is(h1,h2,h3,h4,b,strong,p,label,small,summary,span){color:#dce8f8!important}
- html[data-hx-theme=dark] body.hx-app :is(dialog,.hr-dialog,.modal)::backdrop{background:#050d1bb5}
- html[data-hx-theme=dark] body.hx-app :is(#main,#sidebar) :focus-visible{outline-color:#9bc3ff}
+ html[data-hx-theme=dark] body.hx-app #main :is(.dual-progress,.progress53,.hub-bar,.hxGoal progress){background:#4b4e56!important}
+ html[data-hx-theme=dark] body.hx-app #main :is(.radar11,.camp-hex,.plot16) text{fill:var(--hx-dark-text)!important}
+ html[data-hx-theme=dark] body.hx-app #main :is(.radar11,.camp-hex,.plot16) tspan{fill:#b2c5ff!important}
+ html[data-hx-theme=dark] body.hx-app #main :is(.radar-boundary132,.radar-ring132,.radar-axis132){stroke:#8b93a3!important}
+ html[data-hx-theme=dark] body.hx-app :is(dialog,.hr-dialog,.modal,.modalbody,.modalhead,.hr-head,.hr-content,.hr-row,.hr-grid article){background:var(--hx-dark-panel)!important;color:var(--hx-dark-text)!important;border-color:var(--hx-dark-line)!important}
+ html[data-hx-theme=dark] body.hx-app :is(dialog,.hr-dialog,.modal) :is(h1,h2,h3,h4,b,strong,p,label,small,summary,span){color:var(--hx-dark-text)!important}
+ html[data-hx-theme=dark] body.hx-app :is(dialog,.hr-dialog,.modal)::backdrop{background:#15161ab5}
+ html[data-hx-theme=dark] body.hx-app :is(#main,#sidebar) :focus-visible{outline-color:#b2c5ff}
+
+ /* Shared inset surfaces and controls that previously kept a light background. */
+ html[data-hx-theme=dark] body.hx-app{--hx-copy:var(--hx-dark-text);--hx-secondary:var(--hx-dark-muted);--hx-focus:#b2c5ff}
+ html[data-hx-theme=dark] body.hx-app #main .maker87{--nav87:var(--hx-dark-text);--blue87:#b2c5ff;--grey87:var(--hx-dark-muted);--line87:var(--hx-dark-line);color:var(--hx-dark-text)}
+ html[data-hx-theme=dark] body.hx-app #main :is(.my66,.my66-form){--my66-ink:var(--hx-dark-text);--my66-muted:var(--hx-dark-muted);--my66-rule:var(--hx-dark-line);--my66-blue:#b2c5ff;color:var(--hx-dark-text)}
+ html[data-hx-theme=dark] body.hx-app #main .hxGoal::before,html[data-hx-theme=dark] body.hx-app #main :is(.tabs11.road-sections,.hxManage summary,.estimate109,.hxTable .hxNow span){background:var(--hx-dark-raised)!important;color:var(--hx-dark-text)!important;border-color:var(--hx-dark-line)!important;box-shadow:none}
+ html[data-hx-theme=dark] body.hx-app #sidebar #hx-tools .hr-bar{background:var(--hx-dark-panel);color:var(--hx-dark-text)}
+ html[data-hx-theme=dark] body.hx-app #main .hxGoal progress::-webkit-progress-bar{background:#4b4e56}
+ html[data-hx-theme=dark] body.hx-app #main .w29-slot:is(:hover,:focus-visible){background:#4b4e56;color:var(--hx-dark-text)}
+ html[data-hx-theme=dark] body.hx-app #main :is(.head68,.desk68){--ink68:var(--hx-dark-text);--blue68:#b2c5ff;--muted68:var(--hx-dark-muted);--line68:var(--hx-dark-line);color:var(--hx-dark-text)}
+ html[data-hx-theme=dark] body.hx-app #main :is(.choices68 span,.skills71 span,.phases73 h4 span){background:var(--hx-dark-raised);color:var(--hx-dark-text);border-color:var(--hx-dark-line)}
+ html[data-hx-theme=dark] body.hx-app #main .choices68 input:is(:hover,:checked)+span{background:#454b5b;color:#d2dcff;border-color:#8b9cc9}
+ html[data-hx-theme=dark] body.hx-app #main :is(.proof74,.next74 button,.sheet68 span){color:#b2c5ff}
+ html[data-hx-theme=dark] body.hx-app #main :is(.result74,.handoff74,.check73){color:#a7d5c9!important}
+ html[data-hx-theme=dark] body.hx-app #main .result74::before{color:var(--hx-dark-muted)}
+ html[data-hx-theme=dark] body.hx-app #main .offers69 a:hover{background:var(--hx-dark-raised)}
+ /* Career milestones use subdued gray circles with distinct accent colors. */
+ html[data-hx-theme=dark] body.hx-app #main .career68 .jump73 button{--way:#a3baff;background:var(--hx-dark-panel)!important;color:var(--hx-dark-text)!important}
+ html[data-hx-theme=dark] body.hx-app #main .career68 .jump73 button:nth-child(2){--way:#adc0f5}
+ html[data-hx-theme=dark] body.hx-app #main .career68 .jump73 button:nth-child(3){--way:#c6a8e8}
+ html[data-hx-theme=dark] body.hx-app #main .career68 .jump73 button:nth-child(4){--way:#81cbd0}
+ html[data-hx-theme=dark] body.hx-app #main .career68 .jump73 button:nth-child(5){--way:#8fd5bf}
+ html[data-hx-theme=dark] body.hx-app #main .career68 .jump73 button::before{border-color:#727985}
+ html[data-hx-theme=dark] body.hx-app #main .career68 .jump73 button i{background:var(--hx-dark-raised);color:var(--way);border-color:var(--way);box-shadow:0 0 0 5px var(--hx-dark-panel)}
+ html[data-hx-theme=dark] body.hx-app #main .career68 .jump73 button:is(:hover,:focus-visible,[aria-pressed=true]) i{background:#4b5263;color:var(--way);box-shadow:0 0 0 5px var(--hx-dark-panel),inset 0 0 0 2px var(--way)}
+ html[data-hx-theme=dark] body.hx-app #main .career68 :is([data-slice73],[data-phase73]){--way:#a3baff}
+ html[data-hx-theme=dark] body.hx-app #main .career68 :is([data-slice73="1"],[data-phase73="1"]){--way:#8fd5bf}
+ html[data-hx-theme=dark] body.hx-app #main .career68 :is([data-slice73="2"],[data-phase73="2"]){--way:#c6a8e8}
+ html[data-hx-theme=dark] body.hx-app #main .career68 [data-phase73]{border-top-color:var(--way)!important}
+ html[data-hx-theme=dark] body.hx-app #main .career68 [data-phase73][aria-pressed=true]{background:#4b5263!important;color:#e0e2e5!important;border-color:var(--way)!important;box-shadow:inset 0 -2px var(--way)}
+ html[data-hx-theme=dark] body.hx-app #main .career68 .clock73 text{fill:var(--hx-dark-text)}
+ html[data-hx-theme=dark] body.hx-app #main .career68 .clock73 text:last-child{fill:var(--hx-dark-muted)}
 }

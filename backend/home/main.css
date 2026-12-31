@@ -95,14 +95,14 @@ header .wrap{gap:clamp(18px,4vw,65px)}
 @media(max-width:800px){header .wrap{gap:12px}}
 @media(max-width:520px){header .wrap{gap:5px}nav{gap:9px;font-size:13px}.hx-theme-toggle{width:28px;height:28px}}
 @media screen and (forced-colors:none){
- html[data-hx-theme=dark]{color-scheme:dark;--nav:#e5effd;--ink:#e3ecf9;--blue:#9bc3ff;--muted:#b0c0d8;--line:#354965;--bg:#1a293d}
- html[data-hx-theme=dark] body{background:#111b2b}
- html[data-hx-theme=dark] nav a{color:#b0c0d8}
+ html[data-hx-theme=dark]{color-scheme:dark;--nav:#e0e2e5;--ink:#e0e2e5;--blue:#b2c5ff;--muted:#b5bac1;--line:#545861;--bg:#383a40}
+ html[data-hx-theme=dark] body{background:#313338}
+ html[data-hx-theme=dark] nav a{color:#b5bac1}
  html[data-hx-theme=dark] nav a:is(:hover,[aria-current]){color:var(--blue)}
- html[data-hx-theme=dark] .hx-theme-toggle{background:#253950;color:#f4cf83;border-color:#405777}
- html[data-hx-theme=dark] :is(.sample>div,.secondary,input,.skip){background:#1d3047;color:#e3ecf9;border-color:#405671}
- html[data-hx-theme=dark] .primary{background:#365e9d;color:white}
- html[data-hx-theme=dark] .primary:hover{background:#4574b9}
- html[data-hx-theme=dark] .secondary:hover{background:#2a435e}
- html[data-hx-theme=dark] input::placeholder{color:#9aaec8}
+ html[data-hx-theme=dark] .hx-theme-toggle{background:#404249;color:#f4cf83;border-color:#545861}
+ html[data-hx-theme=dark] :is(.sample>div,.secondary,input,.skip){background:#2b2d31;color:#e0e2e5;border-color:#545861}
+ html[data-hx-theme=dark] .primary{background:#4b5d9f;color:#f0f1f4}
+ html[data-hx-theme=dark] .primary:hover{background:#5c70b4}
+ html[data-hx-theme=dark] .secondary:hover{background:#404249}
+ html[data-hx-theme=dark] input::placeholder{color:#b5bac1}
 }
