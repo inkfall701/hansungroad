@@ -30,8 +30,12 @@ const selectedGroup=()=>category(page)
 let expanded=0,lastPage
 const current=id=>active()===id?'active':''
 const currentAttr=id=>current(id)?'aria-current="page"':''
+const legacyNavigation=sidebarHTML
 function menuItem(id){
- const name=menuNames[id]||title(id)
+ const label=menuNames[id]||title(id)
+ // Reuse the original graduation warning, including its audit and eligibility checks.
+ const shortage=id==='grad'&&state.setupDone&&legacyNavigation().includes('· 부족')
+ const name=label+(shortage?' · 부족':'')
  const choice=`<button type="button" class="nav-child ${current(id)}" data-action="nav:${id}" ${currentAttr(id)}>${esc(name)}</button>`
  if(id!=='road')return choice
  return '<div class="hx-create-row">'+choice+'<button type="button" class="hx-create-plan" title="새 로드맵 만들기" aria-label="새 로드맵 만들기" data-new-map>+</button></div>'
@@ -101,10 +105,11 @@ document.body.append(search)
 const searchInput=q('input',search)
 function find(){
  const key=searchInput.value.trim().toLowerCase().replace(/\s/g,'')
- const options=NAV.filter(([id])=>id!=='history')
+ const pinned=new Set((state.stars32||[]).map(id=>id==='history'?'track':id))
+ const options=NAV.filter(([id])=>id!=='history').sort(([a],[b])=>Number(pinned.has(b))-Number(pinned.has(a)))
  q('div',search).innerHTML=options.map(([id])=>{
   const group=category(id)?.[1]||(id==='home'?'홈':'내 정보'),tags=({goal:'5년 직무 준비',replay:'회고',simleave:'복학',grad:'졸업 학점 분석',outside:'공모전',activity:'교내',builder:'AI설계 추천',track:'성적 이수내역 조회 학기별 기록 관리',settings:'학생정보'})[id]||''
-  return (title(id)+group+tags).toLowerCase().replace(/\s/g,'').includes(key)?`<button data-action="nav:${id}"><small>${group}</small><b>${esc(menuNames[id]||title(id))}</b>${ico('arrow')}</button>`:''
+  return (title(id)+group+tags).toLowerCase().replace(/\s/g,'').includes(key)?`<button data-action="nav:${id}"><small>${pinned.has(id)?'★ ':''}${esc(group)}</small><b>${esc(menuNames[id]||title(id))}</b>${ico('arrow')}</button>`:''
  }).join('')||'<p>검색어와 일치하는 메뉴가 없어요.</p>'
 }
 searchInput.oninput=find
@@ -485,11 +490,11 @@ workspaceViews.home=()=>{
  const hero=$s('.hub-top',el),credit=$s('.hub-credit',el),panel=$s('.hexa-panel',el),graphic=$s('.radar11',el)
  if(!(hero&&panel&&graphic))return el.innerHTML
  const content=graphic.lastElementChild
- content.classList.add('axis-details')
+ if(content)content.classList.add('axis-details')
  const key=$s('.camp-key',panel),h=$s('.panel-head',panel),set=$s('details',panel)
  const entry=$s('.camp-board',el),info=document.createElement('section')
  info.className='camp-axis-detail'
- if(!entry||!content)return el.innerHTML
+ if(!entry||!content||!h||!credit)return el.innerHTML
  entry.prepend(info)
  info.append(h,content)
  if(set)info.append(set)
