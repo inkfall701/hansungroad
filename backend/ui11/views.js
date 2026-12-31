@@ -9,7 +9,16 @@ sidebarHTML=function(){
   GROUPS.forEach((g,i)=>closedGroups[g[2].some(([k])=>k===(page==='all'?'road':page))?'delete':'add'](i))
  }
  const d=part(side())
+ d.querySelector('.nav-head')?.remove()
+ // Shorten only the sidebar labels. Keep page titles, badges and navigation IDs.
+ const menuLabels={track:'트랙별 이수내역',simtrack:'트랙 변경',simleave:'휴학',grad:'졸업요건 분석'}
+ for(const [id,label] of Object.entries(menuLabels)){
+  const button=d.querySelector('.nav-child[data-action="nav:'+id+'"]')
+  const title=button?.firstChild
+  if(title?.nodeType===3)title.textContent=label+(id==='grad'&&title.textContent.includes('· 부족')?' · 부족':'')
+ }
  d.querySelectorAll('.group-title').forEach(b=>{
+  if(GROUPS[b.dataset.index][1]==='sim')b.querySelector('span:not(.chev)').textContent='시뮬레이션'
   if(GROUPS[b.dataset.index][0]==='졸업 관리')b.querySelector('svg')?.replaceWith(part(svg('M2 9l10-5 10 5-10 5z M6 12v5q6 5 12 0v-5 M22 9v7')).firstElementChild)
   b.querySelector('.chev').innerHTML=svg('M6 9l6 6 6-6')
  })

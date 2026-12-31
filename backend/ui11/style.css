@@ -34,16 +34,17 @@
 @media(min-width:960px){.main .program-summary{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:959px){.main .program-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.main .program-summary>div{border:0;padding:0}}
 
-/* Keep the dashboard legend beside the lower axis when space allows. */
-.hexa-plot{position:relative;container-type:inline-size;margin:0 auto;width:100%;max-width:445px}
+/* Anchor the dashboard legend to the lower left of the chart column. */
+.hexa-plot{position:relative;container-type:inline-size;margin:0;width:100%}
 .hexa-key{display:flex;justify-content:center;gap:12px;margin:8px 0;color:#244468;font-size:13px;line-height:1.5}
 .hexa-key span{display:flex;align-items:center;gap:5px;white-space:nowrap}
 .hexa-key span::before,.plot16 :is(.line-before,.line-after)::before{content:"";display:inline-block;width:24px;border-top:2px solid #1359b5}
 .hexa-key span+span::before{border-top:2px dashed #347f99}
-@container (min-width:420px){
- .hexa-plot .hexa-key{position:absolute;right:0;bottom:5px;margin:0}
+.hexa-plot .hexa-key{justify-content:flex-start}
+@container (min-width:445px){
+ .hexa-plot .hexa-key{position:absolute;left:0;bottom:0;margin:0}
 }
-@media(max-width:1030px){.hexa-plot{max-width:360px}}
+@media(max-width:1030px){.hexa-plot{max-width:360px;margin-inline:auto}}
 
 .plot16 :is(.line-before,.line-after)::before{margin-right:5px;vertical-align:middle;border-color:#1558af}
 .plot16 .line-after::before{border-top:2px dashed #b65204}
