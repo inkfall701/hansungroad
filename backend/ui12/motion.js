@@ -84,7 +84,9 @@
    play(layer,[{opacity:.9,transform:'translate('+(rect.left-dest.left)+'px,'+(rect.top-dest.top)+'px) scaleX('+rect.width/dest.width+')'},{opacity:0,transform:'none'}],210,'ease-in-out',{fill:'forwards'})
    // Crossfade the selected label without retaining a duplicate interactive control.
    const ghost=overlay(rect)
-   ghost.style.cssText+=';display:grid;place-items:center;background:#eef4ff;color:#174d9a;border-radius:7px;font-size:13px'
+   const selectedStyle=getComputedStyle(next)
+   ghost.style.cssText+=';display:grid;place-items:center;border-radius:7px;font-size:13px'
+   Object.assign(ghost.style,{backgroundColor:selectedStyle.backgroundColor,color:selectedStyle.color})
    ghost.textContent=label
    play(ghost,{opacity:[.9,0]},145,'linear',{fill:'forwards'})
    play(next,{opacity:[.45,1]},155,'ease-out')
@@ -149,51 +151,29 @@
   const thumb=e.target.closest('.program-thumb')
   if(thumb&&!thumb.contains(e.relatedTarget))thumb.style.removeProperty('--hx-shift')
  })
- // Only wizard step changes get a fade. The draft updates synchronously.
+ // Animate the live panel in place so its theme and visible content never disappear.
+ // A detached clone loses #main-scoped styles and can flash a light surface in dark mode.
  let wizardFade=null
  function finishWizardFade130(){
   if(!wizardFade)return
   const old=wizardFade
   wizardFade=null
-  old.animations.forEach(a=>a.cancel())
-  old.layer.remove()
+  old.animation.cancel()
  }
- function wizardCapture130(){
-  if(reduce.matches||document.hidden)return null
-  const root=main.querySelector('#maker87'),stage=root?.querySelector('.wizard89,.start91')
-  if(!stage)return null
-  const rect=stage.getBoundingClientRect()
-  if(!rect.width||!rect.height||rect.bottom<=0||rect.top>=innerHeight)return null
-  const clone=stage.cloneNode(true)
-  clone.removeAttribute('id')
-  clone.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'))
-  clone.querySelectorAll('input,select,textarea,button,a,[tabindex]').forEach(el=>{
-   el.removeAttribute('name');el.setAttribute('tabindex','-1')
-  })
-  return {root,rect,clone}
- }
- function wizardTransition130(snapshot){
+ function wizardTransition130(previousRoot){
+  finishWizardFade130()
   if(reduce.matches||document.hidden)return
   const root=main.querySelector('#maker87')
-  if(!root||snapshot?.root===root)return
-  finishWizardFade130()
+  if(!root||previousRoot===root)return
   const stage=root.querySelector('.wizard89,.start91')||root
-  if(!snapshot){play(stage,{opacity:[0,1]},210,'ease-out');return}
-  const {rect,clone}=snapshot
-  const layer=overlay(rect)
-  layer.classList.add('maker87','wizard-fade130')
-  layer.inert=true
-  layer.style.cssText+=';display:block;pointer-events:none;overflow:hidden;contain:strict;background:#fff'
-  layer.append(clone)
-  const out=play(layer,{opacity:[1,0]},120,'ease-in',{fill:'forwards'})
-  const incoming=play(stage,{opacity:[0,0,1],offset:[0,.35,1]},270,'ease-out')
-  const token={layer,animations:[out,incoming].filter(Boolean)}
+  const incoming=play(stage,{transform:['translateY(4px)','none']},160,'ease-out')
+  if(!incoming)return
+  const token={animation:incoming}
   wizardFade=token
-  Promise.allSettled(token.animations.map(a=>a.finished)).then(()=>{
-   if(wizardFade===token){layer.remove();wizardFade=null}
-  })
+  const clear=()=>{if(wizardFade===token)wizardFade=null}
+  incoming.finished.then(clear,clear)
  }
- document.addEventListener('scroll',()=>{if(wizardFade)wizardFade.layer.remove()},true)
+ document.addEventListener('scroll',finishWizardFade130,true)
  function wizardKey130(){
   const root=main.querySelector('#maker87')
   return root?(root.querySelector('#prompt89')?.textContent||'editor'):''
@@ -205,9 +185,9 @@
   if(!keyboard&&(!button||button.disabled))return
   const action=keyboard?'custom':button.dataset.make||button.dataset.start91
   if(!['pathMode','field','role','custom','begin','back','resume','changePath','explore108','department108','new','edit'].includes(action))return
-  const key=wizardKey130(),snapshot=wizardCapture130()
+  const key=wizardKey130(),previousRoot=main.querySelector('#maker87')
   requestAnimationFrame(()=>{
-   if(page==='builder'&&key&&wizardKey130()!==key)wizardTransition130(snapshot)
+   if(page==='builder'&&key&&wizardKey130()!==key)wizardTransition130(previousRoot)
   })
  }
  document.addEventListener('click',queueWizard130,true)
@@ -215,3 +195,4 @@
  new MutationObserver(enter).observe(main,{childList:true})
  enter()
 })()
+
