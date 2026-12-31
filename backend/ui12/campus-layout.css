@@ -1782,10 +1782,10 @@ body.hx-app{--side:246px;--blue:#3059aa;--blue2:#e1eaf6;--ink:#192e4c;--muted:#5
   --panel-line:#c8d4e1;
  }
  html[data-hx-theme=dark] body.hx-app[data-hxpage] #main{
-  --panel-wash:linear-gradient(165deg,#40444c,#383a40 60%,#36393f);
-  --head-wash:linear-gradient(115deg,#464c58,#3e424a);
-  --sheet-wash:linear-gradient(180deg,#3c3f46,#37393f);
-  --row-wash:linear-gradient(180deg,#3a3d44,#37393f);
+  --panel-wash:linear-gradient(180deg,#3c3e45,#383a40);
+  --head-wash:none;
+  --sheet-wash:none;
+  --row-wash:none;
   --course-base:var(--hx-dark-panel);
   --failed-rim:#f68d9c;--failed-ink:#ffd9df;
   --panel-line:var(--hx-dark-line);
@@ -1842,6 +1842,11 @@ body.hx-app{--side:246px;--blue:#3059aa;--blue2:#e1eaf6;--ink:#192e4c;--muted:#5
   & .hxForecast{border-color:var(--hx-dark-line)}
   & .hxBoard .hxTable .hxNow{background-color:#374354!important}
   & .career68 .jump73 button:not([aria-pressed=true],:hover,:focus-visible){background:transparent!important}
+  /* Inset surfaces inherit no decorative wash; sticky cells keep their opaque fill. */
+  & :is(.steps68>li,.camp-switch,.w29-grid,.review-state51,.fork91>div,.camp-base-item133,.camp-meter>div,
+        .my66-academic>div,.my66-track,.stats16>div,.leave-dates55>div,.metrics89>div,.career-row101,
+        .w29-unscheduled,.checks53,.elective53,.tasks128,.ideas20,.projects73>div,.exam73,.market71,
+        .history-area130,.hxGoal,.card .card,.box68 .box68){--panel-wash:none}
  }
  /* State controls intensity. Each row supplies its category hue. */
  body.hx-app[data-hxpage] #main :is(.hxBoard .hxTable tr:is(.track1,.track2,.general,.shared,.other) button.hxTile,
@@ -1858,5 +1863,31 @@ body.hx-app{--side:246px;--blue:#3059aa;--blue2:#e1eaf6;--ink:#192e4c;--muted:#5
    }
    &[data-hx-state=failed] :is(small,strong,span,button){color:var(--failed-ink)!important}
    &:is(:hover,:focus-within){outline:2px solid var(--rim);outline-offset:1px}
+ }
+
+ /* Dark course fills remain uniform while the category and state borders stay distinct. */
+ html[data-hx-theme=dark] body.hx-app[data-hxpage] #main :is(.hxBoard .hxTable tr:is(.track1,.track2,.general,.shared,.other) button.hxTile,
+     .maker87 .tile87[data-hx-area]:not([data-hx-area=activity])):is([data-hx-state=done],[data-hx-state=doing],[data-hx-state=planned],[data-hx-state=failed]){
+  background-color:color-mix(in srgb,var(--rim) var(--wash-amount),var(--course-base))!important;
+  background-image:none!important;
+ }
+
+ /* Timetable grid lines and event edges need separate contrast on the gray canvas. */
+ html[data-hx-theme=dark] body.hx-app[data-hxpage] #main .week29{
+  --w29-grid-line:#858d9b;--w29-conflict-line:#ff7d91;
+  & :is(.w29-board,.w29-day,.w29-day-head,.w29-period-day,.w29-period-label,.w29-rail span){
+   border-color:var(--w29-grid-line)!important
+  }
+  & .w29-rail{box-shadow:1px 0 var(--w29-grid-line)!important}
+  & .w29-slot{box-shadow:inset 0 -1px var(--w29-grid-line)}
+  /* Keep padding transparent so back-to-back events never merge into one block. */
+  & .w29-block{background:transparent!important;box-shadow:none!important}
+  & .w29-block>span,& .w29-pending{
+   border:1px solid var(--route-hue);border-inline-start-width:3px;
+  }
+  & .w29-pending{box-shadow:none}
+  & .w29-block.outside:not(.collision)>span,& .w29-pending.outside{border-style:dashed}
+  & .w29-overlap,& .w29-key .w29-alert::before{border-color:var(--w29-conflict-line)}
+  & .w29-key .w29-alert{color:#ffb5c1}
  }
 }
