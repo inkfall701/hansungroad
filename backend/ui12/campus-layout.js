@@ -330,6 +330,21 @@ document.addEventListener('click',e=>{
  }
  if(r){const h=state.history[+r.dataset.hxc];if(!catalog[h.code]?.cr)showEntry(h)}
 })
+// Only the baseline cards in the unrun simulation preview are styled here.
+function simBaseline133(list,track){
+ const card=([label,value,credits],i)=>{
+  const icon=getIcon(track?'grad':'simleave')
+  const credit=track?(Number.isFinite(credits)?
+   '<div class="camp-base-credit133"><strong>'+esc(credits)+'</strong><span>학점</span><small>취득 학점</small></div>':
+   '<div class="camp-base-credit133"><strong class="camp-base-unknown133">확인 필요</strong></div>'):''
+  return '<div class="camp-base-item133 '+(i===0?'first133':'second133')+'">'+
+   '<div class="camp-base-top133"><i aria-hidden="true">'+icon+'</i><span>'+esc(label)+'</span></div>'+
+   '<b>'+esc(value)+'</b>'+credit+'</div>'
+ }
+ const content=list.map((item,i)=>card(item,i))
+ return '<div class="camp-base camp-base133 '+(track?'camp-base-track133':'camp-base-leave133')+'" role="group" aria-label="'+(track?'현재 로드맵의 트랙별 취득 학점':'현재 로드맵의 학기 범위')+'">'+
+  content.join(track?'':'<span class="camp-base-arrow133" aria-hidden="true">'+getIcon('arrow')+'</span>')+'</div>'
+}
 function prep(){
  if(!state.setupDone)return
  const heading=$one('.heading',root)
@@ -344,17 +359,22 @@ function prep(){
  if(['simtrack','simleave'].includes(page)){
   const l=$one('.sim-layout>.card',root)
   if(l&&$one('#simpreview',root)){
-   const name=page==='simtrack'?'트랙변경':'휴학'
    const nav=`<div class="camp-switch">${['simtrack','simleave'].map((id,i)=>`<button data-action="nav:${id}" aria-pressed="${page===id}">${getIcon(id)}${i?'휴학':'트랙변경'}</button>`).join('')}</div>`
    l.insertAdjacentHTML('afterbegin',nav)
    const p=plan(),m=requirementModel()
    const waiting=$one('#simpreview>.card',root)
    if(waiting&&!$one('#sim-summary',root)){
     const track=page==='simtrack'
-    const list=track?trackAllocation(p,m.m).map((r,i)=>[i+1+'트랙',r.t||'미선택',r.t?r.earned+'학점':'—']):[['현재',calendarLabel(state.profile.current),''],['마지막 계획',calendarLabel(Math.max(state.profile.current,...p.entries.map(e=>e.term))),'']]
-    const oldDates=$one('.leave-dates55',waiting);if(oldDates)oldDates.remove()
     const heading=$one('h2',waiting)
-    if(heading)heading.insertAdjacentHTML('afterend',`<div class="camp-base" aria-label="${name} 전 기준">${list.map(([k,v,n])=>`<div><span>${k}</span><b>${esc(v)}</b><strong>${n}</strong></div>`).join('')}</div>`)
+    if(heading&&!waiting.querySelector('.camp-base133')&&!(track&&state.profile.tracksPending)){
+     const list=track?
+      (p.tracks.every(t=>t&&trackRules[t])?trackAllocation(p,m.m).map((r,i)=>['제'+(i+1)+'트랙',r.t||'미선택',r.t?r.earned:null]):
+       p.tracks.map((t,i)=>['제'+(i+1)+'트랙',t||'해당 없음',t?m.rows.find(r=>r.id==='track'+(i+1))?.earned:null]).filter((_,i)=>p.tracks[i]||i===0)):
+      [['현재 학기',calendarLabel(state.profile.current)],['마지막 계획 학기',calendarLabel(Math.max(state.profile.current,...p.entries.map(e=>e.term)))]]
+     const oldDates=$one('.leave-dates55',waiting);if(oldDates)oldDates.remove()
+     heading.parentElement.classList.add('camp-base-head133')
+     heading.insertAdjacentHTML('afterend',simBaseline133(list,track))
+    }
    }
   }
  }
