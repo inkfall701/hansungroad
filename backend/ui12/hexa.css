@@ -99,3 +99,42 @@ main :is(.hxTile.failed,.hxTile.held,.hxTile.pending,.road-course:has(.failed,.p
  @container (min-width:1070px){.hxScroll table.hxTable{--visible:5}}
  @container (min-width:1280px){.hxScroll table.hxTable{--visible:6}}
 }
+
+/* Fade tinted surfaces to paper. Keep data marks and their keys opaque. */
+@media screen and (forced-colors:none){
+ main .hub .heading h1{font-size:clamp(32px,2.9vw,46px);line-height:1.22;letter-spacing:-.045em;margin-bottom:8px}
+ main .hub .heading .muted{line-height:1.6;word-break:keep-all;overflow-wrap:anywhere}
+ main .hub .hub-credit{
+  --earned:#164cba;--ongoing:#00847b;--planned:#7386bc;
+  color:#0a2452;border:1px solid #b5cff5;
+  background:linear-gradient(112deg,#94c0ff 0%,#c7e1ff 42%,#f8fbff 97%);
+ }
+ .hub .hub-credit :is(h2,strong,.estimates110 b){color:#091f49}
+ .hub .hub-credit :is(span,button,.estimates110 span){color:#183867}
+ .hub .hub-credit .hub-key span{font-weight:600}
+ .hub .hub-credit button{font-weight:650}
+ .hub .hub-credit button:hover{text-decoration:underline;text-underline-offset:4px}
+ .hub .hub-credit button:focus-visible{outline-color:#0b3779}
+ .hub .hub-credit .hub-bar{background:#dce6f5;box-shadow:0 0 0 1px #254d8830;height:11px}
+ .hub-credit :is(.hub-bar i,.hub-key i){background:var(--earned)}
+ .hub-credit :is(.hub-bar i:nth-child(2),.hub-key span:nth-child(2) i){background:var(--ongoing)}
+ .hub-credit :is(.hub-bar i:nth-child(3),.hub-key span:nth-child(3) i){background:var(--planned)}
+ .hub .hub-credit .estimate109,.hub .hub-tasks .warn{
+  color:#73390b;background:linear-gradient(105deg,#ffdfa7,#fffaf2)
+ }
+ .hub .hub-tasks small:not(.warn),.hub .hub-switch,.hub .hexa-panel .panel-head{
+  background:linear-gradient(105deg,#e3efff,#fbfdff)
+ }
+ .hub .hexa-panel .panel-head{border-radius:12px 12px 0 0}
+ main .hxTable .hxTile.done,main .road-course:has(.state13.done),main .tile87[data-hx=done]{
+  background-image:linear-gradient(105deg,color-mix(in srgb,var(--stroke) 15%,white),#fcfdff)
+ }
+ main .hxTable .hxTile:is(.failed,.held,.pending){background-image:linear-gradient(105deg,#ffe4dc,#fffdfc)}
+ main .hxTable .hxNow{background-image:linear-gradient(110deg,#e8efff,#f8faff)}
+ #sidebar .nav :is(.nav-child,.nav-home).active,main .tabs11 button[aria-pressed=true]{
+  background-image:linear-gradient(105deg,#dae8ff,#f5f8ff)
+ }
+}
+@media screen and (forced-colors:active){
+ main .hub .heading h1{font-size:2rem}
+}
