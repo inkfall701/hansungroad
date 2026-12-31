@@ -15,6 +15,14 @@
 #extra11[hidden]{display:none}
 .radar11{display:grid;grid-template-columns:minmax(310px,1fr) 1.2fr;align-items:center;gap:3%;padding:8px 24px 14px}
 .radar11 svg{width:100%;max-width:445px;margin:auto;display:block}
+/* Legible on the matte blue-grey dashboard and white cards, at any SVG size. */
+.radar11 .radar-grid132 :is(polygon,path){fill:none;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.radar11 .radar-boundary132{stroke:#607895;stroke-width:1.8}
+.radar11 .radar-ring132{stroke:#8da0ba;stroke-width:1}
+.radar11 .radar-axis132{stroke:#9bacbf;stroke-width:.9}
+@media screen and (forced-colors:active){
+ .radar11 .radar-grid132 :is(polygon,path){stroke:CanvasText}
+}
 .radar11 svg text{text-anchor:middle;fill:#243f62;font-size:15px;font-weight:650}
 .radar11 tspan,.key11{fill:#195bb5;color:#195bb5;font-size:14px}
 .radar11 .earned,.radar11 .expected{stroke:#1359b5;stroke-width:2.4;fill:#2275d52b}
