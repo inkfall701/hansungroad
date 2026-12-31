@@ -74,6 +74,11 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as w:
  assert switch.get_attribute('aria-checked')=='false'
  assert not p.locator('.state13.untaken,.track23-required').count()
  assert p.locator('.general-history-group .state13.done').count()
+ assert p.locator('#requirement-general .track23-heading').count()==1
+ assert p.locator('#requirement-general .track23-stats').count()==1
+ assert p.locator('#requirement-general .track23-meter').count()==1
+ assert p.locator('#sidebar #brandicon .hexa-logo130').count()==1
+ assert p.locator('#main .heading h1 .hexa-logo130').count()==1
  fingerprint=p.evaluate('JSON.stringify([plan(),state.history])')
  p.click('[data-action=trackscope][data-value=track1]')
  assert p.locator('.hx-overlay').count()
@@ -84,6 +89,15 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as w:
  switch.press('Space')
  assert switch.get_attribute('aria-checked')=='false'
  assert not p.locator('.state13.untaken').count()
+ assert p.evaluate('JSON.stringify([plan(),state.history])')==fingerprint
+ for scope in ['track2','general','other','all']:
+  p.click('[data-action=trackscope][data-value="'+scope+'"]')
+  assert p.evaluate("document.getAnimations().some(a=>a.effect.target.matches('.transcript55'))")
+  p.wait_for_timeout(180)
+  if scope=='general':
+   assert p.locator('#requirement-general .track23-stats').count()==1
+  if scope=='other':
+   assert p.locator('#requirement-other .track23-stats').count()==1
  assert p.evaluate('JSON.stringify([plan(),state.history])')==fingerprint
  p.emulate_media(reduced_motion='reduce')
  p.evaluate("navigate('home')")
