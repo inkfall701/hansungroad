@@ -22,7 +22,7 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as w:
  p.evaluate("""()=>{const s=seed();Object.assign(s.profile,{entry:2025,current:4.5,studyTerm:4.5,track1:'웹공학',track2:'기업경영',name:'테스트'});s.timelineBase=2025;s.setupDone=true;s.plans[0].tracks=['웹공학','기업경영'];window.loadAcademicState(s);state.history=[{code:'GEN0966',term:4.5,status:'doing'}];state.weekly29={classes:[{planId:state.plans[0].id,code:'GEN0966',year:2026,term:'WINTER',source:'school',mode:'주',section:'A',raw:'테스트 강의실 월1~2M',from:'2026-12-21',to:'2027-01-12'}],events:[]};render()}""")
  assert p.locator('#week29').count()==0
  assert p.locator('.hub-top + .hexa-panel').count()==1
- p.get_by_role('button',name='학업 관리',exact=True).click()
+ p.get_by_role('button',name='학업·로드맵',exact=True).click()
  p.get_by_role('button',name='개인시간표',exact=True).click()
  assert p.locator('#week29').count()==1
  assert '2026.12.21' in p.locator('#week29').inner_text()

@@ -34,8 +34,11 @@ test('졸업 관리에서 진로, 포트폴리오, 출력을 열고 내 정보�
  assert.ok(!groups.some(([name])=>name==='마이페이지'))
  const ids=groups.flatMap(g=>g[2].map(([id])=>id))
  assert.equal(ids.length,new Set(ids).size)
- assert.equal(groups.find(g=>g[0]==='로드맵 탐색')[2].map(([id])=>id).join(','),'builder,road')
- assert.ok(i>=0)
+ assert.equal(groups.length,3)
+ assert.equal(groups[0][0],'학업·로드맵')
+ assert.equal(groups[0][2].map(([id])=>id).join(','),'builder,road,timetable,history,confirm,activity,outside')
+ assert.equal(i,1)
+ assert.equal(groups[2][1],'sim')
  const ctx={GROUPS:groups,pendingHistory:()=>[],page:'goal',closedGroups:new Set(groups.map((_,k)=>k)),icon:()=>'',planMenuParent:id=>id}
  const sidebar=runInNewContext(block(work,'function sidebarHTML()','const panel=')+'\nsidebarHTML',ctx)
  assert.doesNotMatch(sidebar(),/nav:goal|nav:settings/)

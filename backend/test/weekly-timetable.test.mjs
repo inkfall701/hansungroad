@@ -66,11 +66,11 @@ test('엑셀 파일에 실제 ZIP 헤더와 문자열 셀이 있고 수식 주�
  assert.match(files['src/home.css'],/\.w29-grid/)
 })
 
-test('개인시간표는 학업 관리에서 열고 종합현황 상단 요약 다음에 HSU HEXA를 표시한다',()=>{
+test('개인시간표는 학업·로드맵에서 열고 종합현황 상단 요약 다음에 HSU HEXA를 표시한다',()=>{
  const {files}=JSON.parse(readFileSync(new URL('../dist/portal-web.json',import.meta.url),'utf8'))
  const core=files['src/core.js'],home=files['src/home.js']
  const menus=runInNewContext(core.slice(core.indexOf('const GROUPS ='),core.indexOf('const C=[...dataset.courses'))+'\n;({GROUPS,NAV})')
- assert.equal(menus.GROUPS.find(([name])=>name==='학업 관리')[2].filter(([id,name])=>id==='timetable'&&name==='개인시간표').length,1)
+ assert.equal(menus.GROUPS.find(([name])=>name==='학업·로드맵')[2].filter(([id,name])=>id==='timetable'&&name==='개인시간표').length,1)
  assert.equal(menus.NAV.filter(([id])=>id==='timetable').length,1)
  assert.match(home,/class="hub-top".*?<\/div><section class="card hexa-panel"/)
  const open={},listeners={},panel={},p={id:'p',name:'내 계획',entries:[]}
