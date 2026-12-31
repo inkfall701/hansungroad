@@ -86,7 +86,7 @@ q('.hx-backdrop').onclick=q('.hx-close').onclick=closeNav
 const tb=q('.topbar'),pf=q('.profile',tb)
 q('#menubtn').innerHTML='<svg class="hx-i" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg>'
 pf.insertAdjacentHTML('beforeend',`<details class="hx-pop"><summary>${ico('tools')}<span>학업 도구</span>${ico('expand')}</summary><section id="hx-tools"></section></details>
-<details class="hx-pop hx-mode"><summary><i></i>${campusStore.data.trial?'체험 메뉴':'내 계정'} ${ico('expand')}</summary><section id="hx-account-tools"></section></details>`)
+<details class="hx-pop hx-mode"><summary>${ico('user')}<span>${campusStore.data.trial?'체험 메뉴':'내 계정'}</span>${ico('expand')}</summary><section id="hx-account-tools"></section></details>`)
 const closePops=target=>document.querySelectorAll('.hx-pop[open]').forEach(e=>{if(!e.contains(target)||target?.closest('button'))e.open=false})
 document.addEventListener('click',e=>closePops(e.target),false)
 document.addEventListener('keydown',e=>{
