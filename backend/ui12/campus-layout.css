@@ -759,3 +759,53 @@ body.hx-app{--side:246px;--blue:#3059aa;--blue2:#e1eaf6;--ink:#192e4c;--muted:#5
 .hx-app #main .transcript55 .history-common54{border-top-color:#68519b}
 .hx-app #sidebar .hx-logo .hexa-logo130{width:33px;height:36px;flex:none}
 .hx-app .camp-axis-detail .panel-head h2 .hexa-logo130{width:22px;height:24px;flex:none}
+
+
+/* Simulation baseline only. Keep the form, comparison result and page layout unchanged. */
+.hx-app #simpreview>.work-panel:only-child>.camp-base-head133{
+ display:flex;align-items:center;flex-wrap:wrap;gap:14px 24px
+}
+.hx-app #simpreview .camp-base-head133>h2{flex:0 0 auto}
+.hx-app #simpreview .camp-base-head133>.row:empty{display:none}
+.hx-app #simpreview .camp-base133{
+ flex:1 1 360px;min-width:0;width:100%;max-width:100%;
+ grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:12px;padding:0
+}
+.hx-app #simpreview .camp-base133:has(>.camp-base-item133:only-child){grid-template-columns:minmax(0,1fr)}
+.hx-app #simpreview .camp-base133>.camp-base-item133{
+ --base-ink133:#254d86;--base-wash133:#edf2f9;--base-edge133:#c7d6e9;
+ min-width:0;display:grid;align-content:start;gap:7px;padding:13px 15px;
+ border:1px solid var(--base-edge133);border-top:3px solid #5579b2;
+ border-radius:11px;background:var(--base-wash133);color:var(--base-ink133);overflow-wrap:anywhere
+}
+.hx-app #simpreview .camp-base133>.second133{
+ --base-ink133:#17685d;--base-wash133:#eaf4f1;--base-edge133:#c9e0d8;border-top-color:#438b7b
+}
+.hx-app #simpreview .camp-base-top133{display:flex;align-items:center;gap:8px;min-width:0}
+.hx-app #simpreview .camp-base-top133>i{
+ display:grid;place-items:center;width:29px;height:29px;flex:none;
+ border-radius:7px;background:#fff;border:1px solid var(--base-edge133);font-style:normal
+}
+.hx-app #simpreview .camp-base-top133 svg{display:block;width:17px;height:17px}
+.hx-app #simpreview .camp-base-top133>span{font-size:12px;font-weight:700;color:var(--base-ink133);line-height:1.4}
+.hx-app #simpreview .camp-base-item133>b{font-size:clamp(15px,1.35vw,19px);line-height:1.45;word-break:keep-all;letter-spacing:-.025em;color:#203653}
+.hx-app #simpreview .camp-base-credit133{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 6px}
+.hx-app #simpreview .camp-base-credit133>strong{font-size:26px;line-height:1.2;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.hx-app #simpreview .camp-base-credit133>span,.hx-app #simpreview .camp-base-credit133>small{font-size:12px;color:#465971;font-weight:600}
+.hx-app #simpreview .camp-base-credit133>small{margin-left:auto}
+.hx-app #simpreview .camp-base-credit133>.camp-base-unknown133{font-size:14px;letter-spacing:normal}
+.hx-app #simpreview .camp-base-leave133{grid-template-columns:minmax(0,1fr) 26px minmax(0,1fr);align-items:stretch;gap:8px}
+.hx-app #simpreview .camp-base-arrow133{display:grid;place-items:center;color:#657b98}
+.hx-app #simpreview .camp-base-arrow133 svg{width:22px;height:22px}
+.hx-app #simpreview .camp-base-leave133>.camp-base-item133{align-content:center;min-height:85px}
+@media(max-width:560px){
+ .hx-app #simpreview .camp-base133{flex-basis:100%;gap:8px}
+ .hx-app #simpreview .camp-base133>.camp-base-item133{padding:10px}
+ .hx-app #simpreview .camp-base-credit133>strong{font-size:22px}
+ .hx-app #simpreview .camp-base-credit133>small{margin-left:0}
+ .hx-app #simpreview .camp-base-leave133{grid-template-columns:minmax(0,1fr) 18px minmax(0,1fr);gap:5px}
+ .hx-app #simpreview .camp-base-arrow133 svg{width:16px}
+}
+@media(forced-colors:active){
+ .hx-app #simpreview .camp-base133>.camp-base-item133{border-color:CanvasText;color:CanvasText;background:Canvas}
+}
