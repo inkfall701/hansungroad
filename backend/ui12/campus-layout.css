@@ -34,7 +34,8 @@ body.hx-app{background:var(--bg);color:var(--ink);font-family:var(--hx-font);let
 .hx-app .topbar .hx-action{margin:0 0 0 10px;padding-left:15px;border-left:1px solid var(--line);border-radius:0;font-size:12px}
 .hx-app .topbar .hx-i{width:17px;height:17px}
 .hx-pop{position:relative}
-.hx-pop>summary{color:#344866;background:white;border:1px solid #e1e7f0}
+.hx-pop>summary{display:flex;align-items:center;gap:7px;padding:8px 11px;background:white;border:1px solid #e1e7f0;border-radius:9px;color:#344866;font-size:12px;list-style:none;white-space:nowrap;font-weight:600;min-height:35px}
+.hx-pop>summary::marker{content:''}
 .hx-pop>summary .hx-i:last-child{width:13px}
 .hx-pop.hx-mode>summary{color:#146c63;background:#e7faf5;border-color:transparent}
 .hx-mode summary i{background:#12af96;width:6px;height:6px;border-radius:100%}
@@ -788,3 +789,25 @@ body.hx-app{--side:246px;--blue:#3059aa;--blue2:#e1eaf6;--ink:#192e4c;--muted:#5
 @media(forced-colors:active){
  .hx-app #simpreview .camp-base133>.camp-base-item133{border-color:CanvasText;color:CanvasText;background:Canvas}
 }
+
+
+/* Consistent sidebar utility buttons and student identity, without native disclosure markers. */
+.hx-app #sidebar>.profile{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:8px;padding:10px 0 6px;min-width:0}
+.hx-app #sidebar>.profile>.hx-pop{width:100%;min-width:0;margin:0}
+.hx-app #sidebar .profile .hx-pop>summary{box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:5px;width:100%;min-width:0;min-height:36px;padding:7px 5px;border:1px solid #d5dfea;border-radius:8px;background:#f8fafc;color:#385373;font-size:12px;font-weight:600;line-height:1.2;white-space:nowrap;list-style:none;text-align:center;box-shadow:none}
+.hx-app #sidebar .profile .hx-pop>summary::marker{content:''}
+.hx-app #sidebar .profile .hx-pop>summary::-webkit-details-marker{display:none}
+.hx-app #sidebar .profile .hx-pop>summary span{display:block;min-width:0;white-space:nowrap}
+.hx-app #sidebar .profile .hx-pop>summary>.hx-i{display:block;width:15px;height:15px;flex:none}
+.hx-app #sidebar .profile .hx-pop>summary>.hx-i:last-child{display:none}
+.hx-app #sidebar .profile .hx-pop[open]>summary,.hx-app #sidebar .profile .hx-pop>summary:hover{border-color:#b5c7de;background:#e4ecf7;color:#244b88}
+.hx-app #sidebar .hx-sync{display:flex;align-items:center;justify-content:center;min-height:25px;width:100%;padding:3px 4px 8px;margin:0;line-height:1.4;font-size:11px;color:#51667e;background:transparent;border:0;border-radius:7px;white-space:normal}
+.hx-app #sidebar .hx-sync:hover{color:#244b88;background:#e4ecf7}
+.hx-app #sidebar .sidefoot:has(.hx-account){border-top:1px solid #d7e1ed;padding:9px 0 11px}
+.hx-app #sidebar .hx-account{display:grid;grid-template-columns:34px minmax(0,1fr) 15px;align-items:center;gap:9px;padding:9px 6px;min-height:57px;border-radius:9px}
+.hx-app #sidebar .hx-account>span:nth-child(2){min-width:0}
+.hx-app #sidebar .hx-account :is(b,small){max-width:none;overflow-wrap:anywhere}
+.hx-app #sidebar .hx-account b{font-size:13px;line-height:1.35}
+.hx-app #sidebar .hx-account small{font-size:11px;line-height:1.45;margin-top:3px;white-space:normal}
+.hx-app #sidebar .hx-account>.hx-i{margin:0;justify-self:end;width:15px;height:15px}
+@media(max-height:670px){.hx-app #sidebar>.profile{padding:6px 0 4px}.hx-app #sidebar .profile .hx-pop>summary{min-height:32px}.hx-app #sidebar .sidefoot:has(.hx-account){padding:5px 0 6px}}
