@@ -21,8 +21,8 @@ for(const step of steps)step.addEventListener('click',()=>{
  const apply=(mode,persist=false)=>{
   mode=mode==='dark'?'dark':'light';root.dataset.hxTheme=mode
   if(persist)try{localStorage.setItem(key,mode)}catch{}
-  const dark=mode==='dark',label=dark?'라이트 모드로 전환':'다크 모드로 전환'
-  for(const b of document.querySelectorAll('.hx-theme-toggle')){b.innerHTML=svg(dark?sun:moon);b.title=label;b.setAttribute('aria-label',label);b.setAttribute('aria-pressed',String(dark))}
+  const dark=mode==='dark',label=dark?'다크 모드 · 라이트 모드로 전환':'라이트 모드 · 다크 모드로 전환'
+  for(const b of document.querySelectorAll('.hx-theme-toggle')){b.innerHTML=svg(dark?moon:sun);b.title=label;b.setAttribute('aria-label',label);b.setAttribute('aria-pressed',String(dark))}
  }
  const brand=document.querySelector('#sidebar .brand'),compact=document.querySelector('.hx-compact'),header=document.querySelector('header .wrap')
  if(brand){const b=button(),close=brand.querySelector('.hx-close');if(close)close.before(b);else brand.append(b);if(compact)compact.lastElementChild?.before(button())}
@@ -30,3 +30,4 @@ for(const step of steps)step.addEventListener('click',()=>{
  let mode='light';try{mode=localStorage.getItem(key)||mode}catch{}apply(mode)
  window.addEventListener('storage',e=>{if(e.key===key)apply(e.newValue)})
 })()
+
