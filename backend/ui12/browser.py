@@ -107,11 +107,14 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as w:
  p.evaluate('state.history=[];render()')
  print('PASS count, wipe, shared tab, reduced motion')
  original=p.evaluate('JSON.stringify([plan(),state.history])')
+ def choose_track(slot,value):
+  field='#simtrack'+str(slot)
+  p.locator(field+'-trigger').click()
+  p.locator(field+'-list button[data-simtrack-value='+json.dumps(value,ensure_ascii=False)+']').click()
+  assert p.locator(field).input_value()==value
+  assert not p.locator(field+'-list').is_visible()
  def choose_track2(value):
-  p.locator('#simtrack2-trigger').click()
-  p.locator('#simtrack2-list button[data-simtrack-value='+json.dumps(value,ensure_ascii=False)+']').click()
-  assert p.locator('#simtrack2').input_value()==value
-  assert not p.locator('#simtrack2-list').is_visible()
+  choose_track(2,value)
  for tab in ['simleave','simtrack']:
   p.evaluate('t=>navigate(t)',tab)
   if tab=='simtrack':
@@ -119,14 +122,21 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as w:
    assert [p.locator('#simtrack1').input_value(),p.locator('#simtrack2').input_value()]==own
    for width,height in [(375,667),(768,640),(1440,900)]:
     p.set_viewport_size(dict(width=width,height=height))
+    for slot in (1,2):
+     field='#simtrack'+str(slot)
+     assert p.locator(field).is_hidden()
+     p.locator(field+'-trigger').click()
+     a=p.locator(field+'-trigger').bounding_box()
+     z=p.locator(field+'-list').bounding_box()
+     assert z['y']>=a['y']+a['height']-1
+     assert p.locator(field+'-list').evaluate('e=>e.scrollHeight>=e.clientHeight')
+     assert p.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+     p.locator(field+'-trigger').press('Escape')
+     assert not p.locator(field+'-list').is_visible()
+    p.locator('#simtrack1-trigger').click()
     p.locator('#simtrack2-trigger').click()
-    a=p.locator('#simtrack2-trigger').bounding_box()
-    z=p.locator('#simtrack2-list').bounding_box()
-    assert z['y']>=a['y']+a['height']-1
-    assert p.locator('#simtrack2-list').evaluate('e=>e.scrollHeight>=e.clientHeight')
-    assert p.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+    assert not p.locator('#simtrack1-list').is_visible()
     p.locator('#simtrack2-trigger').press('Escape')
-    assert not p.locator('#simtrack2-list').is_visible()
    choose_track2(p.evaluate('Object.keys(trackNames).find(t=>!plan().tracks.includes(t))'))
   p.click('[data-action=runsim]')
   assert p.locator('.stats16 strong').count()==4
@@ -173,7 +183,7 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as w:
  alternatives=p.evaluate('Object.keys(trackNames).filter(t=>!plan().tracks.includes(t))')
  assert len(alternatives)>=2
  if p.locator('#simtrack1 option[value="컴퓨터공학부"]').count() and p.locator('#simtrack2 option[value="글로컬역사"]').count():
-  p.select_option('#simtrack1','컴퓨터공학부')
+  choose_track(1,'컴퓨터공학부')
   choose_track2('글로컬역사')
   p.click('[data-action=runsim]')
   # Offline fixture has no public academics endpoint. Check the provisional values.
@@ -186,7 +196,7 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as w:
   assert p.evaluate('JSON.stringify([plan(),state.history])')==original
   p.click('[data-action=cancelsim]')
  for choices in ([alternatives[0],current[1]],[current[0],alternatives[1]],alternatives[:2],current[::-1]):
-  p.select_option('#simtrack1',choices[0])
+  choose_track(1,choices[0])
   choose_track2(choices[1])
   assert not p.locator('#simpreview > .compare16').count()
   p.click('[data-action=runsim]')
@@ -194,20 +204,20 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as w:
   assert p.evaluate('JSON.stringify([plan(),state.history])')==original
   assert p.locator('#simpreview > .compare16').count()==1
  for choices in ([alternatives[0],alternatives[0]],current):
-  p.select_option('#simtrack1',choices[0])
+  choose_track(1,choices[0])
   choose_track2(choices[1])
   p.click('[data-action=runsim]')
   assert not p.locator('#simpreview > .compare16').count()
   assert p.evaluate('simResult===null')
   assert p.evaluate('JSON.stringify([plan(),state.history])')==original
- p.select_option('#simtrack1',alternatives[0])
+ choose_track(1,alternatives[0])
  choose_track2(alternatives[1])
  p.click('[data-action=runsim]')
  assert p.evaluate('simResult.tracks')==alternatives[:2]
  assert [p.locator('#simtrack1').input_value(),p.locator('#simtrack2').input_value()]==alternatives[:2]
  p.click('[data-action=cancelsim]')
  assert [p.locator('#simtrack1').input_value(),p.locator('#simtrack2').input_value()]==own
- p.select_option('#simtrack1',alternatives[0])
+ choose_track(1,alternatives[0])
  p.evaluate("navigate('home');navigate('simtrack')")
  assert [p.locator('#simtrack1').input_value(),p.locator('#simtrack2').input_value()]==own
  assert not p.locator('#simpreview > .compare16').count()
