@@ -215,17 +215,16 @@ body.hx-app{--width:1430px;--edge:clamp(20px,4vw,66px);--gutter:max(var(--edge),
 .hx-app .camp-journal>svg{color:#168584}
 .hx-app #main .hexa-panel .panel-head{display:flex;justify-content:space-between;align-items:center;padding:19px 22px 6px;margin:0}
 .hx-app #main .hexa-panel h2 svg{width:25px;height:25px}
-.camp-shape,.camp-switch,.camp-maphead>div{display:flex;align-items:center;gap:2px;padding:4px;background:#eff3fa;border-radius:11px}
-.camp-shape button,.camp-switch button,.camp-maphead button{border:0;background:none;color:#637693;font-size:12px;font-weight:650;padding:6px 12px;border-radius:8px;white-space:nowrap}
-.camp-shape button[aria-pressed=true],.camp-switch button[aria-pressed=true],.camp-maphead button[aria-pressed=true]{color:#2159db;background:#fff;box-shadow:0 2px 4px #12376d12}
+.camp-switch,.camp-maphead>div{display:flex;align-items:center;gap:2px;padding:4px;background:#eff3fa;border-radius:11px}
+.camp-switch button,.camp-maphead button{border:0;background:none;color:#637693;font-size:12px;font-weight:650;padding:6px 12px;border-radius:8px;white-space:nowrap}
+.camp-switch button[aria-pressed=true],.camp-maphead button[aria-pressed=true]{color:#2159db;background:#fff;box-shadow:0 2px 4px #12376d12}
 .hx-app #main .camp-board .radar11{padding:12px 21px 0 12px;grid-template-columns:minmax(245px,1fr) minmax(265px,1fr);gap:12px}
-.hx-app #main .hexa-panel .radar11:not(.camp-six)>svg:not(.camp-five),.hx-app #main .hexa-panel .radar11.camp-six>svg.camp-five{display:none}
-.hx-app .radar11 .camp-five{overflow:visible}
-.hx-app .radar11 .camp-five text{font-size:16px;font-weight:700}
-.hx-app .radar11 .camp-five tspan{fill:#2556c9;font-size:16px;font-weight:750}
-.hx-app .radar11 .camp-five .earned{stroke:#2860eb;fill:#3b70fa35;stroke-width:3.2}
-.hx-app .radar11 .camp-five .expected{stroke:#0bb5a5;fill:#15beb21b;stroke-width:2.8}
-.hx-app .radar11 .camp-five circle{stroke-width:3}
+.hx-app .radar11 .camp-hex{overflow:visible}
+.hx-app .radar11 .camp-hex text{font-size:16px;font-weight:700}
+.hx-app .radar11 .camp-hex tspan{fill:#2556c9;font-size:16px;font-weight:750}
+.hx-app .radar11 .camp-hex .earned{stroke:#2860eb;fill:#3b70fa35;stroke-width:3.2}
+.hx-app .radar11 .camp-hex .expected{stroke:#0bb5a5;fill:#15beb21b;stroke-width:2.8}
+.hx-app .radar11 .camp-hex circle{stroke-width:3}
 .hx-app .camp-board .radar11 button{display:grid;grid-template-columns:auto 1fr auto;padding:6px;gap:3px 6px;font-size:13px;line-height:1.35}
 .hx-app .camp-board .radar11 button b{font-weight:650}
 .hx-app .camp-board .radar11 button span{grid-row:3;grid-column:1/-1;text-align:left;color:#6e7f96;font-size:11px}
@@ -410,7 +409,6 @@ body.hx-app{--width:1430px;--edge:clamp(20px,4vw,66px);--gutter:max(var(--edge),
  .hx-app #main .camp-board .radar11 svg{max-width:340px}
  .hx-app #main .camp-board .hexa-panel .panel-head{padding:16px 13px 0}
  .hx-app #main .hexa-panel .panel-head h2{font-size:16px}
- .camp-shape button{font-size:11px;padding:5px 8px}
  .camp-journal{flex-direction:row;justify-content:flex-start;text-align:left}
  .camp-journal>svg{display:block}
  .camp-meter{grid-template-columns:1fr 1fr;gap:8px}
@@ -515,14 +513,12 @@ body.hx-app{--edge:clamp(24px,3.6vw,65px);--ink:#0d2148;--line:#e3eaf4;--blue:#3
 .hx-app #main .hub .camp-summary .radar11{display:flex;padding:0;align-items:center;justify-content:center;width:100%;min-width:0}
 .hx-app #main .hub .camp-summary .camp-chart{display:grid;align-items:center;gap:8px;min-width:0;padding:21px 0 18px 9%}
 .hx-app #main .hub .camp-summary .radar11 svg{width:100%;max-width:350px;max-height:276px;margin:auto;min-width:0}
-.hx-app #main .hub .camp-summary .radar11 .camp-five text{font-size:17px;letter-spacing:-.04em;fill:#193154}
-.hx-app #main .hub .camp-summary .radar11 .camp-five tspan{font:700 16px Arial,sans-serif;fill:#2759cf}
+.hx-app #main .hub .camp-summary .radar11 .camp-hex text{font-size:17px;letter-spacing:-.04em;fill:#193154}
+.hx-app #main .hub .camp-summary .radar11 .camp-hex tspan{font:700 16px Arial,sans-serif;fill:#2759cf}
 .camp-chart-header{display:flex;align-items:center;justify-content:center;gap:clamp(8px,1vw,20px);flex-flow:row wrap}
 .camp-chart-header .camp-key{gap:6px;font-size:12px;padding:0}
 .camp-chart-header .camp-key i{width:16px}
 .camp-chart-header .camp-key i+i{margin-left:9px}
-.camp-chart-header .camp-shape{background:#dbe7f59c}
-.camp-chart-header .camp-shape button{font-size:11px;padding:5px 9px}
 .hx-app #main .hub .camp-actions{gap:0;padding:3px 0 23px;border-bottom:1px solid #e7eef6;align-items:center}
 .hx-app #main .hub .camp-actions button{flex-direction:row;align-items:center;gap:12px;box-shadow:none;border:0;padding:10px clamp(6px,1.2vw,24px);border-radius:12px;background:none}
 .hx-app #main .hub .camp-actions button:hover{background:#f4f7ff}
@@ -637,7 +633,6 @@ body.hx-app{--edge:clamp(24px,3.6vw,65px);--ink:#0d2148;--line:#e3eaf4;--blue:#3
  .hx-app #main .camp-board .action128{display:flex;align-items:flex-start}
  .camp-chart-header{gap:8px}
  .camp-chart-header .camp-key{font-size:11px;gap:4px}
- .camp-chart-header .camp-shape button{padding:4px 7px}
 }
 @media(max-width:735px){
  body.hx-app{--edge:15px;--smallrail:49px}
@@ -687,11 +682,10 @@ body.hx-app{--edge:clamp(24px,3.6vw,65px);--ink:#0d2148;--line:#e3eaf4;--blue:#3
 .camp-map .camp-mapscroll{cursor:grab;user-select:none;touch-action:pan-x pan-y}
 .camp-map .camp-mapscroll.camp-dragging{cursor:grabbing;scroll-snap-type:none}
 .camp-map .camp-mapscroll.camp-dragging *{cursor:grabbing!important}
-.hx-app #main .hub .camp-summary .radar11:not(.camp-six)>svg:not(.camp-five),.hx-app #main .hub .camp-summary .radar11.camp-six>.camp-five{display:none!important}
 .hx-app #main .camp-map .camp-item.planned :is(b,small){opacity:1;color:#415b89}
 .hx-app #main .camp-map .camp-item.doing,.hx-app #main .hxBoard .hxKey-mark[data-hx-state=doing]{border:1.5px solid #15937a;background:#ebfaf6;color:#075d58}
 .hx-app #main :is(.heading,.panel-head) h1[tabindex="-1"]:focus{outline:none}
-.hx-app #main .camp-summary .camp-chart .camp-key{margin-right:auto}
+.hx-app #main .camp-summary .camp-chart .camp-key{margin:0 auto}
 .hx-app #main .camp-summary .camp-chart .camp-chart-header{width:100%;max-width:355px;margin:auto}
 .hx-app #main .axis-details button{overflow-wrap:anywhere}
 .hx-app #main .axis-details button i:before{display:none}
@@ -741,9 +735,6 @@ body.hx-app{--side:246px;--blue:#3059aa;--blue2:#e1eaf6;--ink:#192e4c;--muted:#5
 .hx-app #main .hub .camp-summary{background:#dee7f2;border:1px solid #cdd9e7}
 .hx-app #main .hub .camp-summary .camp-gap,.hx-app #main .hub .camp-actions{border-color:#c9d5e4}
 .hx-app #main .hub .camp-summary .hub-line button,.hx-app #main .hub .camp-summary .camp-gap strong{color:#264f93!important}
-.hx-app #main .hub .camp-chart-header .camp-shape{background:#ccd9e9}
-.hx-app #main .hub .camp-chart-header .camp-shape button{color:#3b5575}
-.hx-app #main .camp-chart-header .camp-shape button[aria-pressed=true]{color:#204d96;background:var(--paper)}
 .hx-app #main .hub .camp-actions button i{filter:saturate(.7)}
 .hx-app #main .camp-board .hub-tasks,.hx-app #main .camp-board .camp-axis-detail{padding:20px;background:var(--paper);border:1px solid #d5dfea;border-radius:18px;min-width:0}
 .hx-app #main .camp-board{gap:18px}

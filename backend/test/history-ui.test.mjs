@@ -81,3 +81,16 @@ test('운영 학생 셸도 공통 로고와 이수내역 제목을 보존한다'
  assert.match(shell,/\$s\('\.hexa-title130',h\)\|\|h/)
  assert.match(read('../ui12/campus-layout.css'),/\.history-area130\.general\{border-top-color:/)
 })
+
+test('HEXA 학생 셸은 원래 육각형 6축만 표시하고 차트 전환 UI를 제거한다',()=>{
+ const shell=read('../ui12/campus-layout.js'),css=read('../ui12/campus-layout.css')
+ assert.doesNotMatch(shell,/camp-five|camp-six|camp-shape|data-shape|오각형|Math\.PI\*2\/5/)
+ assert.doesNotMatch(css,/camp-five|camp-six|camp-shape/)
+ assert.match(shell,/original\.replaceWith\(hex\)/)
+ assert.match(shell,/hex\.classList\.add\('camp-hex'\)/)
+ assert.match(shell,/육각형 달성률 · 교양필수, 선필교, 제1트랙, 제2트랙, 일선·일교, 비교과 포인트/)
+ assert.match(shell,/if\(key\)caption\.append\(key\)/)
+ const radar=read('../ui11/views.js')
+ assert.match(radar,/const labels=\['교양필수','선필교','제1트랙','제2트랙','일선·일교','비교과 포인트'\]/)
+ assert.match(radar,/Math\.sin\(i\*Math\.PI\/3\)/)
+})
