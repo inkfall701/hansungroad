@@ -1872,6 +1872,30 @@ body.hx-app{--side:246px;--blue:#3059aa;--blue2:#e1eaf6;--ink:#192e4c;--muted:#5
   background-image:none!important;
  }
 
+ /* Use the same category for the light timetable legend, event fill and edge. */
+ html:not([data-hx-theme=dark]) body.hx-app[data-hxpage] #main .week29{
+  & :is(.w29-block.class,.w29-pending.class,.w29-key .class):not([data-hx-area]){
+   --route-hue:#3977d7;--route-ink:#184985;--route-fill:#dfecff
+  }
+  & :is(.w29-block.activity,.w29-pending.activity,.w29-key .activity){
+   --route-hue:#c04f86;--route-ink:#813055;--route-fill:#fbe3ee
+  }
+  & :is(.w29-block.personal,.w29-pending.personal,.w29-key .personal){
+   --route-hue:#a9850d;--route-ink:#6c5709;--route-fill:#fff5c2
+  }
+  & :is(.w29-block.outside,.w29-pending.outside,.w29-key .outside){
+   --route-hue:#568936;--route-ink:#365d23;--route-fill:#e5f1d9
+  }
+  & :is(.w29-block,.w29-pending,.w29-key .class,.w29-key .activity,.w29-key .personal,.w29-key .outside){
+   --accent:var(--route-hue);--surface:var(--route-fill);--ink:var(--route-ink)
+  }
+  & .w29-block{background:transparent;box-shadow:none;color:var(--ink)}
+  & .w29-block>span,& .w29-pending{background:var(--surface);color:var(--ink);border-color:var(--accent)}
+  & .w29-key :is(.class,.activity,.personal,.outside){color:var(--ink)}
+  & .w29-key :is(.class,.activity,.personal,.outside)::before{background:var(--accent);border-color:var(--accent)}
+  & .w29-key .outside::before{background:transparent}
+ }
+
  /* Timetable grid lines and event edges need separate contrast on the gray canvas. */
  html[data-hx-theme=dark] body.hx-app[data-hxpage] #main .week29{
   --w29-grid-line:#858d9b;--w29-conflict-line:#ff7d91;
