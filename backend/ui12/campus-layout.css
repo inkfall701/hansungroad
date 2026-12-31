@@ -1476,7 +1476,7 @@ body.hx-app{--side:246px;--blue:#3059aa;--blue2:#e1eaf6;--ink:#192e4c;--muted:#5
  html[data-hx-theme=dark] body.hx-app #sidebar :is(.hx-account:hover,.hx-avatar,.hx-create-plan){background:var(--hx-dark-raised)!important;color:#c4d0ff!important}
  html[data-hx-theme=dark] body.hx-app #sidebar .profile .hx-pop>summary,html[data-hx-theme=dark] body.hx-app #sidebar :is(.hx-pop>section,.hx-pop section button){background:var(--hx-dark-panel)!important;color:var(--hx-dark-text)!important;border-color:var(--hx-dark-line)!important}
  html[data-hx-theme=dark] body.hx-app #sidebar #campus-error{color:#ffb4b4}
- html[data-hx-theme=dark] body.hx-app #main :is(.card,.work-panel,.context-strip,.restore-history65,.restore-list65>li,.box68,.steps68>li,.road-semester,.chart20,.road-context,.hexa-panel,.camp-summary,.camp-journal,.camp-axis-detail,.hub-tasks,.hub-credit,.track23-panel,.grad-tracks article,.credit-summary,.program-card,.program-summary,.out17-list article,.my66-id,.my66-form,.sim-layout>.card,#simpreview>.card,.sim-summary,.camp-switch,.enroll39,.w29-grid,.find12,.matches12 article,.box87,.board87,.inputs87,.check89,.records87,.focus89,.hxBoard,.camp-map,.import134,.paper68,.leave-form,.review-state51,.form66,.hr-card,.hxManage,.prior68,.nav68,.camp-hex,.camp-meter,.choice89,.out17-card,.camp-maprow,.hx-actions button,.hx-recap-grid button,.action128,.camp-actions button){background:var(--hx-dark-panel)!important;border-color:var(--hx-dark-line)!important;color:var(--hx-dark-text);box-shadow:none}
+ html[data-hx-theme=dark] body.hx-app #main :is(.card,.work-panel,.context-strip,.restore-history65,.restore-list65>li,.box68,.steps68>li,.road-semester,.chart20,.road-context,.hexa-panel,.camp-summary,.camp-journal,.camp-axis-detail,.hub-tasks,.hub-credit,.track23-panel,.grad-tracks article,.credit-summary,.program-card,.program-summary,.out17-list article,.my66-id,.my66-form,.sim-layout>.card,#simpreview>.card,.sim-summary,.camp-switch,.enroll39,.w29-grid,.find12,.matches12 article,.box87,.board87,.inputs87,.check89,.records87,.focus89,.hxBoard,.camp-map,.import134,.paper68,.leave-form,.review-state51,.form66,.hr-card,.hxManage,.prior68,.nav68,.camp-hex,.camp-meter,.out17-card,.camp-maprow,.hx-actions button,.hx-recap-grid button,.action128,.camp-actions button){background:var(--hx-dark-panel)!important;border-color:var(--hx-dark-line)!important;color:var(--hx-dark-text);box-shadow:none}
  html[data-hx-theme=dark] body.hx-app #main :is(.panel-head,.boxhead68,.intro74,.track-type-title,.my66-academic>div,.my66-track,.w29-day-head,.w29-day,.w29-rail,.w29-tools,.w29-key,.w29-unscheduled,.history-area130,.line18.head53,.checks53,.elective53,.stats16>div,.leave-dates55>div,.compare16,.my66-data,.admission83-note,.program-buttons,.program-reason,.history-note130,.enroll-item39,.notice,.context-strip>div,.camp-base-item133,.camp-meter>div,.fork91>div,.points102,.need104 h4,.strategy93,.career-row101,.metrics89>div,.slot87,.result87,.switch87,.line87,.pick110,.batch-row,.seg,.hub-switch,.camp-maprow>h3,.hxGoal,.phases73 li,.projects73>div,.sample,.sim-picker-list139,.bar91,.generate87,.focus68,.pill68,.count68,.context68,.market71,.note71,.now69,.market71 summary,.exam73,.paper68 dl,.handoff74,.next74,.w29-setup,.w29-preview,.w58-source,.w29-period-label,.enroll-grid39,.camp-base-top133>i,.camp-journal i){background:var(--hx-dark-raised)!important;border-color:var(--hx-dark-line)!important;color:var(--hx-dark-text)}
  html[data-hx-theme=dark] body.hx-app #main :is(h1,h2,h3,h4,h5,dt,dd,label,strong,b,p,li,summary){color:var(--hx-dark-text)!important}
  html[data-hx-theme=dark] body.hx-app #main :is(.muted,.tiny,.small,small,.caption74,.reason12,.sim-evidence,.hxTile-status,.plan-choice100>span,.w29-key,.axis-details span,.camp-key,.hxGoal,.basis69,.intro74 span,.focus68 span,.ai-msg69,.w29-rail span,.camp-base-top133>span,.camp-base-credit133>span){color:var(--hx-dark-muted)!important}
@@ -1489,12 +1489,12 @@ body.hx-app{--side:246px;--blue:#3059aa;--blue2:#e1eaf6;--ink:#192e4c;--muted:#5
  html[data-hx-theme=dark] body.hx-app #main .sim-picker-option139:disabled{color:#9b9fa7!important;opacity:.75}
  html[data-hx-theme=dark] body.hx-app #main :is(table,thead,tbody,tr,th,td){background:var(--hx-dark-panel)!important;color:var(--hx-dark-text)!important;border-color:var(--hx-dark-line)!important}
  html[data-hx-theme=dark] body.hx-app #main :is(thead th,.hxTable .hxNow,.w29-day.today,.w29-day.weekend){background:var(--hx-dark-raised)!important}
- html[data-hx-theme=dark] body.hx-app #main :is([data-hx-area=track1],.my66-track-1,.first133,.hxTable tr.track1,.track23-panel[data-slot="1"]){--route-hue:#80aaf5!important;--route-ink:#b7d2ff!important;--route-fill:#3c465c!important}
- html[data-hx-theme=dark] body.hx-app #main :is([data-hx-area=track2],.my66-track-2,.second133,.hxTable tr.track2,.track23-panel[data-slot="2"]){--route-hue:#59c5ae!important;--route-ink:#9de4d3!important;--route-fill:#354b47!important}
- html[data-hx-theme=dark] body.hx-app #main :is([data-hx-area=general],.hxTable tr.general){--route-hue:#b39af0!important;--route-ink:#d6c8fa!important;--route-fill:#443b54!important}
- html[data-hx-theme=dark] body.hx-app #main :is([data-hx-area=activity],.hxTable tr.activity,.w29-block.activity,.w29-block.outside,.w29-pending.activity,.w29-pending.outside,.w29-key .activity,.w29-key .outside){--route-hue:#d9a366!important;--route-ink:#f2d2a9!important;--route-fill:#4b4035!important}
- html[data-hx-theme=dark] body.hx-app #main :is([data-hx-area=shared],.hxTable tr.shared){--route-hue:#73c9d8!important;--route-ink:#b9edf5!important;--route-fill:#334951!important}
- html[data-hx-theme=dark] body.hx-app #main :is([data-hx-area=other],.hxTable tr.other){--route-hue:#f4ac68!important;--route-ink:#ffd5ad!important;--route-fill:#514033!important}
+ html[data-hx-theme=dark] body.hx-app #main :is([data-hx-area=track1],.tile87:has(small[data-hx-area=track1]),[data-group104=track1],.directions104 .career-row101:first-child,.my66-track-1,.first133,.hxTable tr.track1,.track23-panel[data-slot="1"]){--route-hue:#80aaf5!important;--route-ink:#b7d2ff!important;--route-fill:#3c465c!important}
+ html[data-hx-theme=dark] body.hx-app #main :is([data-hx-area=track2],.tile87:has(small[data-hx-area=track2]),[data-group104=track2],.directions104 .career-row101:nth-child(2),.my66-track-2,.second133,.hxTable tr.track2,.track23-panel[data-slot="2"]){--route-hue:#59c5ae!important;--route-ink:#9de4d3!important;--route-fill:#354b47!important}
+ html[data-hx-theme=dark] body.hx-app #main :is([data-hx-area=general],.tile87:has(small[data-hx-area=general]),[data-group104=general],.hxTable tr.general){--route-hue:#b39af0!important;--route-ink:#d6c8fa!important;--route-fill:#443b54!important}
+ html[data-hx-theme=dark] body.hx-app #main :is([data-hx-area=activity],.tile87:has(small[data-hx-area=activity]),[data-group104=activity],.hxTable tr.activity,.w29-block.activity,.w29-block.outside,.w29-pending.activity,.w29-pending.outside,.w29-key .activity,.w29-key .outside){--route-hue:#d9a366!important;--route-ink:#f2d2a9!important;--route-fill:#4b4035!important}
+ html[data-hx-theme=dark] body.hx-app #main :is([data-hx-area=shared],.tile87:has(small[data-hx-area=shared]),[data-group104=shared],.hxTable tr.shared){--route-hue:#73c9d8!important;--route-ink:#b9edf5!important;--route-fill:#334951!important}
+ html[data-hx-theme=dark] body.hx-app #main :is([data-hx-area=other],.tile87:has(small[data-hx-area=other]),[data-group104=other],.hxTable tr.other){--route-hue:#f4ac68!important;--route-ink:#ffd5ad!important;--route-fill:#514033!important}
  html[data-hx-theme=dark] body.hx-app #main :is(.w29-block.personal,.w29-pending.personal,.w29-key .personal){--route-hue:#bc9aea!important;--route-ink:#e0cffa!important;--route-fill:#493c59!important}
  html[data-hx-theme=dark] body.hx-app #main :is(.w29-block.class,.w29-pending.class,.w29-key .class):not([data-hx-area]){--route-hue:#80aaf5!important;--route-ink:#b7d2ff!important;--route-fill:#3c465c!important}
  html[data-hx-theme=dark] body.hx-app #main :is(.w29-block,.w29-pending,.w29-key .class,.w29-key .activity,.w29-key .outside,.w29-key .personal,.w29-key [data-hx-area]){--accent:var(--route-hue);--surface:var(--route-fill);--ink:var(--route-ink)}
@@ -1551,7 +1551,7 @@ body.hx-app{--side:246px;--blue:#3059aa;--blue2:#e1eaf6;--ink:#192e4c;--muted:#5
 
  /* History, graduation, activity and builder subcomponents have their own light fills. */
  html[data-hx-theme=dark] body.hx-app #main :is(.course-legend-wrap,.filterbar,.impact103,.picks110,.restore63,.ideas20,.tasks128,.sim-ledger[data-slot="0"]){background:var(--hx-dark-panel)!important;color:var(--hx-dark-text)!important;border-color:var(--hx-dark-line)!important;box-shadow:none}
- html[data-hx-theme=dark] body.hx-app :is(#main,.hx-panel,.drawer116) :is(.out17-empty,.history-empty54,.empty87,.restore63-fields,.switch116,.gap110,.my66-data>div,.ext-road17,.checks53 li:not(.note62),.elective53 summary>span,.review-refs51 a,.program-detail61 .program-note61.blocked,.check89 .line87>strong,.sim-credit-detail,.hx-tiles>div,.hx-ribbon,.action-label128,.impact103 .flag103,.impact103 .line87>span){background:var(--hx-dark-raised)!important;color:var(--hx-dark-text)!important;border-color:var(--hx-dark-line)!important;box-shadow:none}
+ html[data-hx-theme=dark] body.hx-app :is(#main,.hx-panel,.drawer116) :is(.out17-empty,.history-empty54,.empty87,.restore63-fields,.switch116,.gap110,.my66-data>div,.ext-road17,.checks53 li:not(.note62),.elective53 summary>span,.review-refs51 a,.program-detail61 .program-note61.blocked,.check89 .line87>strong,.sim-credit-detail,.hx-tiles>div,.hx-ribbon,.action-label128,.impact103 .flag103,.impact103 .line87>span,.other89,.slot98,.liberal118>summary,.taken118 ul,.close116){background:var(--hx-dark-raised)!important;color:var(--hx-dark-text)!important;border-color:var(--hx-dark-line)!important;box-shadow:none}
  html[data-hx-theme=dark] body.hx-app #main #note87{background:var(--hx-dark-raised)!important;color:var(--hx-dark-text)!important;border-color:var(--hx-dark-line)!important}
  html[data-hx-theme=dark] body.hx-app #main .w29-head p{background:transparent!important;color:var(--hx-dark-muted)!important}
  html[data-hx-theme=dark] body.hx-app #main :is(.grad-tracks footer,.grad-tracks li,.out17-row,.out17 details,.out17-guide li,.out17-note,.ext-road17 div,.w29-rail span,.w29-period-day,.action-list128 li,.restore63-fields){border-color:var(--hx-dark-line)}
@@ -1610,6 +1610,50 @@ body.hx-app{--side:246px;--blue:#3059aa;--blue2:#e1eaf6;--ink:#192e4c;--muted:#5
  html[data-hx-theme=dark] body.hx-app #main .steps89 li>span{background:#4b4e56!important;color:#c4cad3!important}
  html[data-hx-theme=dark] body.hx-app #main .steps89 .done89>span{background:#3c465c!important;color:#b7d2ff!important}
  html[data-hx-theme=dark] body.hx-app #main .steps89 [aria-current=step]>span{background:#4b5d9f!important;color:#f0f1f4!important}
+
+ /* The roadmap wizard keeps its nested panels, states and detail drawer dark. */
+ html[data-hx-theme=dark] body.hx-app #main .maker87 button.choice89{background:var(--hx-dark-panel)!important;color:var(--hx-dark-text)!important;border-color:var(--hx-dark-line)!important;box-shadow:none}
+ html[data-hx-theme=dark] body.hx-app #main .maker87 button.choice89:is(:hover,:focus-visible):not(:disabled){background:var(--hx-dark-raised)!important;border-color:#8997b5!important}
+ html[data-hx-theme=dark] body.hx-app #main .maker87 button.choice89[aria-pressed=true]:not(:disabled){background:#454b5b!important;border-color:#9cafdf!important;box-shadow:inset 0 0 0 1px #9cafdf}
+ html[data-hx-theme=dark] body.hx-app #main .maker87 button.choice89[aria-pressed=true]:not(:disabled) .arrow89{color:#c4d0ff!important}
+ html[data-hx-theme=dark] body.hx-app #main .maker87 :is(.switch87,.types87,.strategy93,.switch116) button[aria-pressed=true]:not(:disabled){background:#454b5b!important;color:#c4d0ff!important;border-color:#8b9cc9!important;box-shadow:inset 0 -2px #a3b6fa}
+ html[data-hx-theme=dark] body.hx-app #main .maker87 button:not(.btn,.choice89,[aria-pressed=true],[data-panel116=notice]):not(:disabled):hover{background:#4b4e56!important;color:#d2dcff!important}
+ html[data-hx-theme=dark] body.hx-app #main .maker87 :is(.saved-impact104>summary,.records87 .season114>summary):hover{background:var(--hx-dark-raised)}
+ html[data-hx-theme=dark] body.hx-app #main .maker87 .slot87.active87{background:#454b5b!important;border-color:#9cafdf!important;box-shadow:inset 0 0 0 1px #9cafdf}
+ html[data-hx-theme=dark] body.hx-app #main .maker87 :is(button,input,select):disabled{background:var(--hx-dark-inset)!important;color:var(--hx-dark-muted)!important;border-color:var(--hx-dark-line)!important;opacity:1;box-shadow:none}
+ html[data-hx-theme=dark] body.hx-app #main .maker87 button.choice89:disabled :is(strong,small,.arrow89,.glyph89,.limit91){color:var(--hx-dark-muted)!important}
+ html[data-hx-theme=dark] body.hx-app #main .maker87 button.choice89:disabled .glyph89{background:var(--hx-dark-raised)!important}
+ html[data-hx-theme=dark] body.hx-app #main .maker87 option:disabled{background:var(--hx-dark-inset);color:var(--hx-dark-muted)}
+ html[data-hx-theme=dark] body.hx-app #main .maker87 .strategy93 button::before{background:var(--hx-dark-inset);border-color:var(--hx-dark-muted)}
+ html[data-hx-theme=dark] body.hx-app #main .maker87 .strategy93 button[aria-pressed=true]::before{border-color:#a3b6fa}
+ html[data-hx-theme=dark] body.hx-app #main .maker87 .steps89 li::after,html[data-hx-theme=dark] body.hx-app #main .maker87 .metrics89 .meter102{background:var(--hx-dark-line)}
+ html[data-hx-theme=dark] body.hx-app #main .maker87 .meter102 i,html[data-hx-theme=dark] body.hx-app #main .maker87 .legend87 span:nth-child(2)::before{background:#80aaf5}
+ html[data-hx-theme=dark] body.hx-app #main .maker87 .metrics89>div:last-child .meter102 i,html[data-hx-theme=dark] body.hx-app #main .maker87 .legend87 span:nth-child(3)::before{background:#59c5ae}
+ html[data-hx-theme=dark] body.hx-app #main .maker87 :is(.context87,.result87,.page87,.emptyterm87,.review87,.steps89,.foot89,.more91>summary,.needs102 li,.impact103 li,.pick110,.totals113>div,.preview-row116,.liberal118,.item118,.taken118 li){border-color:var(--hx-dark-line)}
+ html[data-hx-theme=dark] body.hx-app #main .maker87 :is(.pick110,.result87){border-inline-start-color:var(--route-hue)!important}
+ html[data-hx-theme=dark] body.hx-app #main .maker87 :is(.guide91,.limit91,.arrow89,.more91>summary span,.metrics89 em,.need104 h4 span,.numbers87,.review87,.deltas104,.estimates110,.change116>span,.origin110,.emptyterm87){color:var(--hx-dark-muted)!important}
+ html[data-hx-theme=dark] body.hx-app #main .maker87 :is(.result98,.totals113>div,.filter118,.preview-row116){color:var(--hx-dark-text)!important}
+ html[data-hx-theme=dark] body.hx-app #main .maker87 :is(.guide89,.expand104,.taken118 .planned,.focus89 .line89 button,.trial87,.preview-row116 b){color:#b2c5ff!important}
+ html[data-hx-theme=dark] body.hx-app #main .maker87 :is(.preview-row116,.liberal118>summary,.taken118 summary)::after{border-color:var(--hx-dark-muted)}
+ html[data-hx-theme=dark] body.hx-app #main .maker87 :is(.head98>span,.camp-forkicon){background:#3c465c!important;color:#b7d2ff!important}
+ html[data-hx-theme=dark] body.hx-app #main .maker87 .fork91>div+div .camp-forkicon{background:#354b47!important;color:#9de4d3!important}
+ html[data-hx-theme=dark] body.hx-app #main .maker87 .career-row101 h3>span{background:var(--route-fill)!important;color:var(--route-ink)!important}
+ html[data-hx-theme=dark] body.hx-app #main .maker87 :is(.blocked91,.conditional97) [role=tooltip]{background:var(--hx-dark-inset);color:var(--hx-dark-text);border:1px solid var(--hx-dark-line);box-shadow:0 5px 16px #17181c66}
+ html[data-hx-theme=dark] body.hx-app[data-hxpage=builder] .credit-tip110{background:var(--hx-dark-inset);color:var(--hx-dark-text);border:1px solid var(--hx-dark-line);box-shadow:0 5px 16px #17181c66}
+
+ /* Eligibility warnings and credit changes keep distinct, readable accents. */
+ html[data-hx-theme=dark] body.hx-app #main .maker87 .badge108{background:#533d32!important;color:#ffc7a4!important}
+ html[data-hx-theme=dark] body.hx-app #main .maker87 .badge108::before{background:#e9a078}
+ html[data-hx-theme=dark] body.hx-app #main .maker87 .badge108.condition{background:#4c402c!important;color:#f6d497!important}
+ html[data-hx-theme=dark] body.hx-app #main .maker87 .badge108.condition::before{background:#d9b768}
+ html[data-hx-theme=dark] body.hx-app #main .maker87 .badge108 .info97{color:inherit!important}
+ html[data-hx-theme=dark] body.hx-app #main .maker87 :is(.warning108,.preview-row116[data-panel116=notice]){background:#4c402c!important;color:#f6d497!important;border-color:#a88950!important}
+ html[data-hx-theme=dark] body.hx-app #main .maker87 .warning108 :is(strong,b,li,li>span:last-child){color:inherit!important}
+ html[data-hx-theme=dark] body.hx-app #main .maker87 .preview-row116[data-panel116=notice]:hover{background:#584b35!important}
+ html[data-hx-theme=dark] body.hx-app #main .maker87 :is(.was103,.drop103,.pending104,.pick110 em,.remaining104 .line87 b,.needs102 b,.groups104 .over110,.totals113 .missing113,.preview-row116[data-panel116=needs] b,.liberal118>div>p,.taken118 .doing,.impact116 li summary){color:#f6d497!important}
+ html[data-hx-theme=dark] body.hx-app #main .maker87 :is(.gain103,.totals113 small:not(.missing113),.taken118 .done){color:#a9e5c8!important}
+ html[data-hx-theme=dark] body.hx-app #main .maker87 :is(.preview93,.opportunities87 button>span:first-child){background:#354b47!important;color:#9de4d3!important}
+ html[data-hx-theme=dark] body.hx-app #main .maker87 .preview93>b{color:inherit!important}
 }
 
 /* Shared review of the recommendation sources, including during local generation. */
@@ -1815,3 +1859,4 @@ body.hx-app{--side:246px;--blue:#3059aa;--blue2:#e1eaf6;--ink:#192e4c;--muted:#5
    &:is(:hover,:focus-within){outline:2px solid var(--rim);outline-offset:1px}
  }
 }
+

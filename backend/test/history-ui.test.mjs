@@ -63,17 +63,90 @@ test('공통 인정 후보는 실제 두 트랙의 중복 과목만 남기고 �
  assert.equal(f.historyScope130('common',[pool[2]]),'common')
  assert.match(source,/scopes\.filter\(\(\[k\]\)=>k!=='common'\|\|shared\.length\)/)
 })
-test('운영 번들에 기존 공개 로고 및 영역 전환·마법사 페이드 코드가 포함된다',()=>{
+test('운영 번들은 공개 로고를 보존하고 마법사의 실제 패널을 숨김 없이 전환·취소한다',async()=>{
  const {files}=JSON.parse(read('../dist/portal-web.json'))
- const core=files['src/core.js'],home=files['src/home.js'],css=files['src/home.css']
+ const core=files['src/core.js'],home=files['src/home.js'],motion=read('../ui12/motion.js')
  const logo=JSON.parse(core.match(/const hexaBrand130=(.+);/)[1])
  assert.equal(logo,read('../home/logo.svg').trim().replace('<svg ','<svg class="hexa-logo130" aria-hidden="true" focusable="false" '))
  assert.match(core,/\$\('brandicon'\)\.innerHTML=hexaBrand130/)
  assert.match(home,/if\(scope\)play\(main\.querySelector\('\.transcript55'\)/)
- assert.match(home,/play\(layer,\{opacity:\[1,0\]\},120/)
- assert.match(home,/play\(stage,\{opacity:\[0,0,1\]/)
- assert.match(home,/reduce\.matches/)
- assert.match(css,/\.wizard-fade130/)
+ assert.ok(home.includes(motion.trim()),'execute the same motion module included in the production bundle')
+ const listeners=new Map(),frames=[],animations=[]
+ let mediaChange,mutation
+ class Element{
+  constructor(){this.style={opacity:'1',visibility:'visible',display:'block'};this.hidden=false;this.isConnected=true}
+  animate(keyframes,options){
+   let reject
+   const record={element:this,keyframes,options,cancelled:false}
+   const animation={finished:new Promise((resolve,no)=>{record.finish=resolve;reject=no}),cancel(){if(!record.cancelled){record.cancelled=true;reject(Error('cancelled'))}}}
+   record.animation=animation;animations.push(record);return animation
+  }
+  cloneNode(){assert.fail('wizard transitions must not clone a themed panel outside #main')}
+ }
+ const makeRoot=label=>{
+  const root=new Element();root.stage=new Element()
+  root.querySelector=selector=>selector==='#prompt89'?{textContent:label}:selector==='.wizard89,.start91'?root.stage:null
+  return root
+ }
+ let root=makeRoot('관심 분야')
+ const main=new Element()
+ main.querySelector=selector=>selector==='#maker87'?root:null
+ main.querySelectorAll=()=>[]
+ main.contains=()=>true
+ const document={hidden:false,getElementById:id=>id==='main'?main:null,querySelectorAll:()=>[],
+  addEventListener(type,fn){if(!listeners.has(type))listeners.set(type,[]);listeners.get(type).push(fn)},
+  createElement(){assert.fail('wizard transitions must not create a detached overlay')},
+  body:{append(){assert.fail('wizard transitions must not append an overlay to body')}}}
+ const reduce={matches:false,addEventListener(type,fn){if(type==='change')mediaChange=fn}}
+ const ctx={Element,document,page:'builder',matchMedia:()=>reduce,requestAnimationFrame:fn=>frames.push(fn),
+  MutationObserver:class{constructor(fn){mutation=fn}observe(){}},getComputedStyle:el=>el.style}
+ runInNewContext(motion,ctx)
+ const button=action=>({disabled:false,dataset:{make:action},getBoundingClientRect:()=>({left:0,top:0,width:200,height:60}),
+  matches:()=>false,closest(selector){return selector==='button'||selector.includes('#maker87')?this:null}})
+ const emit=(type,target,extra={})=>{for(const fn of listeners.get(type)||[])fn({type,target,detail:1,...extra})}
+ const render=label=>{root=makeRoot(label);mutation();assert.equal(root.stage.style.opacity,'1');assert.equal(root.stage.hidden,false)}
+ const flush=()=>{while(frames.length)frames.shift()()}
+ const choose=label=>{emit('click',button('field'));render(label);flush()}
+ choose('희망 직무')
+ assert.equal(animations.length,1)
+ assert.equal(animations[0].element,root.stage,'animate the new live stage')
+ const first=animations[0]
+ choose('추천 트랙')
+ assert.ok(first.cancelled,'a new transition cancels its predecessor')
+ const second=animations.at(-1)
+ await Promise.resolve()
+ choose('추천 결과')
+ assert.ok(second.cancelled,'settling an old cancellation must not clear the newer transition')
+ emit('click',button('field'));render('빠른 분야 선택')
+ emit('click',button('role'));render('빠른 직무 선택')
+ const latestStage=root.stage
+ flush()
+ assert.equal(animations.at(-1).element,latestStage,'queued rapid choices animate only the final live panel')
+ assert.ok(animations.slice(0,-1).every(record=>record.cancelled),'only the most recent movement remains active')
+ emit('scroll',main)
+ assert.ok(animations.at(-1).cancelled,'scroll cancels the current movement')
+ choose('학기별 설계')
+ reduce.matches=true;mediaChange()
+ assert.ok(animations.at(-1).cancelled,'enabling reduced motion cancels an active movement')
+ const beforeReduced=animations.length
+ choose('다른 직무')
+ assert.equal(animations.length,beforeReduced,'reduced motion still renders content without animation')
+ reduce.matches=false;mediaChange()
+ const input={id:'custom89',closest:()=>null}
+ emit('keydown',input,{key:'Enter',isComposing:true})
+ assert.equal(frames.length,0,'IME confirmation must not enqueue a transition')
+ emit('keydown',input,{key:'Enter',isComposing:false});render('직접 입력한 직무');flush()
+ assert.equal(animations.length,beforeReduced+1,'Enter in the custom field animates the new live stage')
+ emit('click',button('field'));flush()
+ assert.equal(animations.length,beforeReduced+1,'an unchanged wizard step does not animate')
+ for(const record of animations){
+  const styles=Array.isArray(record.keyframes)?record.keyframes:[record.keyframes]
+  for(const style of styles)for(const key of ['opacity','visibility','display'])assert.equal(Object.hasOwn(style,key),false,'animation must not hide or fade the live panel')
+  assert.deepEqual(record.element.style,{opacity:'1',visibility:'visible',display:'block'})
+  assert.equal(record.element.hidden,false)
+ }
+ emit('scroll',main)
+ await Promise.resolve()
 })
 
 test('운영 학생 셸도 공통 로고와 이수내역 제목을 보존한다',()=>{
@@ -97,3 +170,4 @@ test('HEXA 학생 셸은 원래 육각형 6축만 표시하고 차트 전환 UI�
  assert.match(radar,/const labels=\['교양필수','선필교','제1트랙','제2트랙','일선·일교','비교과 포인트'\]/)
  assert.match(radar,/Math\.sin\(i\*Math\.PI\/3\)/)
 })
+
