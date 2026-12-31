@@ -68,6 +68,12 @@ export function mountCampus(app,ui,index,assets){
  const cookie=secure?'__Host-hrdemo':'hrdemo';
  const options={path:'/',httpOnly:true,sameSite:'strict',secure};
  for(const asset of ['campus-login.js','campus-sync.js','campus-ui.js','campus.css'])assets.set('/'+asset,read(asset));
+ for(const name of ['campus-layout.js','campus-layout.css'])assets.set('/'+name,read('ui12/'+name));
+ // The shell uses the same credit totals and saved-plan criteria as the built-in views.
+ const homeScript=assets.get('/src/home.js');
+ if(homeScript)assets.set('/src/home.js',homeScript
+  .replace('function radar(model){','window.campusIndicators=values;\nfunction radar(model){')
+  .replace('function existing91(){','window.campusHasPlans=()=>existing91().length>0;\nfunction existing91(){'));
  const raw=assets.get('/src/core.js');
  let core=raw.replaceAll('localStorage.getItem(storageKey)','campusStore.load()')
   .replace('const r=rows.filter(r=>c.tracks.includes(r.t)).sort(', 'const chosen=state.history.find(h=>h.code===code&&["doing","done"].includes(h.status))?.assignedTrack;const r=rows.find(r=>r.t===chosen&&c.tracks.includes(r.t))||rows.filter(r=>c.tracks.includes(r.t)).sort(')
@@ -85,8 +91,8 @@ export function mountCampus(app,ui,index,assets){
  if(/localStorage/.test(core)||!core.includes('campusStore.load()')||!core.includes('campusStore.save(state)'))throw Error('Review updated storage adapter');
  assets.set('/campus-core.js',core+'\n'+evidenceBrowser());
  const html=index.replace('src="src/core.js"','src="/campus-sync.js"></script><script src="/campus-core.js"')
- .replace('<script type="module" src="/portal-ui.js"></script>','<script src="/campus-ui.js"></script>')
- .replace('</head>','<link rel="stylesheet" href="/campus.css"></head>')
+ .replace('<script type="module" src="/portal-ui.js"></script>','<script src="/campus-layout.js"></script><script src="/campus-ui.js"></script>')
+ .replace('</head>','<link rel="stylesheet" href="/campus.css"><link rel="stylesheet" href="/campus-layout.css"></head>')
  .replace('가상 학사 규칙 · 공식 판정 아님','편람 기반 추정 · 공식 판정 아님');
  const token=req=>(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith(cookie+'='))?.slice(cookie.length+1);
  const run=fn=>async(req,res)=>{
