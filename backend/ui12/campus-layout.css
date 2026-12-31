@@ -1666,10 +1666,10 @@ body.hx-app{--side:246px;--blue:#3059aa;--blue2:#e1eaf6;--ink:#192e4c;--muted:#5
  html[data-hx-theme=dark] body.hx-app #main .readingHelp{border-bottom:1px solid var(--hx-dark-line);color:var(--hx-dark-muted)}
  html[data-hx-theme=dark] body.hx-app #main .readingHelp summary{color:#b9d4ff}
 }
-/* Student pages have a soft neutral canvas behind the information panels. */
+/* Keep the light workspace white and the navigation on its own background. */
 @media screen and (forced-colors:none){
  html:not([data-hx-theme=dark]) body.hx-app[data-hxpage]{
-  --canvas:#edf1f5;--bg:var(--canvas);--paper:#fff;--line:#ccd6e1;--ink:#202f44;--muted:#475a71;--blue:#325b99;
+  --canvas:#fff;--bg:var(--canvas);--paper:#fff;--line:#ccd6e1;--ink:#202f44;--muted:#475a71;--blue:#325b99;
   --r-bg:var(--canvas);--r-line:var(--line);--r-paper:var(--paper);--r-shadow:none;
   background:var(--canvas);
   & :is(.shell,.workspace,#main){background:var(--canvas)}
@@ -1773,10 +1773,10 @@ body.hx-app{--side:246px;--blue:#3059aa;--blue2:#e1eaf6;--ink:#192e4c;--muted:#5
 /* Restrict decorative fills to the student screen. Status labels and print colors remain independent. */
 @media screen and (forced-colors:none){
  body.hx-app[data-hxpage] #main{
-  --panel-wash:linear-gradient(165deg,#eff4f9 0%,#f9fbfd 56%,#f5f8fb 100%);
-  --head-wash:linear-gradient(115deg,#e5edf6,#f0f5fa);
-  --sheet-wash:linear-gradient(180deg,#f8fafd,#f2f6fa);
-  --row-wash:linear-gradient(180deg,#f9fbfd,#f5f8fb);
+  --panel-wash:linear-gradient(165deg,#f3f7fb,#fff 85%);
+  --head-wash:linear-gradient(115deg,#edf3f9,#f7fafc);
+  --sheet-wash:linear-gradient(180deg,#fff,#f6f9fc);
+  --row-wash:linear-gradient(180deg,#fff,#f9fbfd);
   --course-base:#fdfefe;
   --failed-rim:#bd4855;--failed-ink:#8c2c3c;
   --panel-line:#c8d4e1;
@@ -1822,6 +1822,7 @@ body.hx-app{--side:246px;--blue:#3059aa;--blue2:#e1eaf6;--ink:#192e4c;--muted:#5
   & .maker87 .tile87[data-hx-state]{line-height:1.45}
  }
  html:not([data-hx-theme=dark]) body.hx-app[data-hxpage] #main{
+  & :is(.camp-switch,.switch87,.bar91,.filterbar,.course-legend-wrap,.hxKey){--panel-wash:none;--sheet-wash:none}
   & :is(.hxBoard .hxTable .hxNow,.w29-day-head.today){background-color:#ebf3ff}
   & .career68 .jump73 button:not([aria-pressed=true],:hover,:focus-visible),& .career68 .next74,
   & .career68 :is(.phases73 li,.handoff74,.focus68),& .hxGoal{background:transparent}
@@ -1859,4 +1860,3 @@ body.hx-app{--side:246px;--blue:#3059aa;--blue2:#e1eaf6;--ink:#192e4c;--muted:#5
    &:is(:hover,:focus-within){outline:2px solid var(--rim);outline-offset:1px}
  }
 }
-
