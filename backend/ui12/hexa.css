@@ -100,41 +100,116 @@ main :is(.hxTile.failed,.hxTile.held,.hxTile.pending,.road-course:has(.failed,.p
  @container (min-width:1280px){.hxScroll table.hxTable{--visible:6}}
 }
 
-/* Fade tinted surfaces to paper. Keep data marks and their keys opaque. */
+/* Shared, high-legibility surfaces. Keep semantic states and data marks distinct. */
 @media screen and (forced-colors:none){
- main .hub .heading h1{font-size:clamp(32px,2.9vw,46px);line-height:1.22;letter-spacing:-.045em;margin-bottom:8px}
- main .hub .heading .muted{line-height:1.6;word-break:keep-all;overflow-wrap:anywhere}
- main .hub .hub-credit{
-  --earned:#164cba;--ongoing:#00847b;--planned:#7386bc;
-  color:#0a2452;border:1px solid #b5cff5;
-  background:linear-gradient(112deg,#94c0ff 0%,#c7e1ff 42%,#f8fbff 97%);
+ :root{
+  --hx-surface-light:#eef4fc;
+  --hx-surface-paper:#ffffff;
+  --hx-surface:linear-gradient(112deg,var(--hx-surface-light) 0%,var(--hx-surface-paper) 100%);
+  --hx-soft-border:#d0deef;
+  --hx-copy:#203653;
+  --hx-secondary:#465971;
+  --hx-focus:#1b5aae;
  }
- .hub .hub-credit :is(h2,strong,.estimates110 b){color:#091f49}
- .hub .hub-credit :is(span,button,.estimates110 span){color:#183867}
- .hub .hub-credit .hub-key span{font-weight:600}
- .hub .hub-credit button{font-weight:650}
- .hub .hub-credit button:hover{text-decoration:underline;text-underline-offset:4px}
- .hub .hub-credit button:focus-visible{outline-color:#0b3779}
- .hub .hub-credit .hub-bar{background:#dce6f5;box-shadow:0 0 0 1px #254d8830;height:11px}
- .hub-credit :is(.hub-bar i,.hub-key i){background:var(--earned)}
- .hub-credit :is(.hub-bar i:nth-child(2),.hub-key span:nth-child(2) i){background:var(--ongoing)}
- .hub-credit :is(.hub-bar i:nth-child(3),.hub-key span:nth-child(3) i){background:var(--planned)}
- .hub .hub-credit .estimate109,.hub .hub-tasks .warn{
-  color:#73390b;background:linear-gradient(105deg,#ffdfa7,#fffaf2)
+ /* Common heading, card and control language across the signed-in workspace. */
+ #main .heading h1{font-size:clamp(28px,2.7vw,42px);line-height:1.24;letter-spacing:-.04em;color:var(--hx-ink)}
+ #main .heading .muted{color:var(--hx-secondary);line-height:1.65;word-break:keep-all;overflow-wrap:anywhere}
+ #main :is(.card:not(.notice,.danger,.warning,.alert),.work-panel,.box68,.paper68,.prior68,.my66-id,.my66-form,.compare16,.program-card,.ideas20,.road-context,.credit-summary,.hub-tasks){border-radius:12px}
+ #main :is(.work-panel,.box68,.paper68,.prior68,.my66-id,.my66-form,.compare16,.program-card,.ideas20,.road-context,.credit-summary,.hub-tasks){border-color:var(--hx-soft-border)}
+ #main .maker87 .box87,#main .maker87 .start91 .fork91>div{border-radius:12px;border-color:var(--hx-soft-border)}
+ #main .work-panel>.panel-head,#main .hexa-panel>.panel-head{
+  background-image:var(--hx-surface);border-bottom-color:var(--hx-soft-border)
  }
- .hub .hub-tasks small:not(.warn),.hub .hub-switch,.hub .hexa-panel .panel-head{
-  background:linear-gradient(105deg,#e3efff,#fbfdff)
+ #main .work-panel>.panel-head h2,#main .hexa-panel>.panel-head h2{color:var(--hx-ink)}
+ #main .btn,#modalroot .modal .btn{border-radius:8px}
+ #main .btn.primary:not(.danger),#modalroot .modal .btn.primary:not(.danger){background:var(--hx-ink);border-color:var(--hx-ink);color:white}
+ #main .btn.primary:not(.danger):hover:not(:disabled),#modalroot .modal .btn.primary:not(.danger):hover:not(:disabled){background:#204693;border-color:#204693}
+ #main .btn:focus-visible,#modalroot .btn:focus-visible,
+ #main :is(.field,.select12,.plan-choice100,.my66-form,.fork91) :is(input,select,textarea):focus-visible{
+  outline:2px solid var(--hx-focus);outline-offset:2px
  }
- .hub .hexa-panel .panel-head{border-radius:12px 12px 0 0}
- main .hxTable .hxTile.done,main .road-course:has(.state13.done),main .tile87[data-hx=done]{
-  background-image:linear-gradient(105deg,color-mix(in srgb,var(--stroke) 15%,white),#fcfdff)
+ #main :is(.field,.select12,.plan-choice100,.my66-form,.fork91) :is(input:not([type=checkbox],[type=radio],[type=range],[type=hidden],[type=color],[type=file],[readonly],:disabled),select:not(:disabled),textarea:not([readonly],:disabled)){
+  background-color:white;border-color:#bccde1;color:var(--hx-copy);border-radius:8px
  }
- main .hxTable .hxTile:is(.failed,.held,.pending){background-image:linear-gradient(105deg,#ffe4dc,#fffdfc)}
- main .hxTable .hxNow{background-image:linear-gradient(110deg,#e8efff,#f8faff)}
- #sidebar .nav :is(.nav-child,.nav-home).active,main .tabs11 button[aria-pressed=true]{
-  background-image:linear-gradient(105deg,#dae8ff,#f5f8ff)
+
+ /* 종합현황: a near-white background, with stronger opaque progress colours. */
+ #main .hub .hub-credit{
+  --earned:#164cba;--ongoing:#087568;--planned:#566ba5;
+  color:var(--hx-ink);border:1px solid var(--hx-soft-border);
+  background:var(--hx-surface);
+ }
+ #main .hub-credit :is(h2,strong,.estimates110 b){color:var(--hx-ink)}
+ #main .hub-credit :is(span,button,small,.estimates110 span){color:var(--hx-copy)}
+ #main .hub-credit .hub-key span{font-weight:650}
+ #main .hub-credit button{font-weight:650}
+ #main .hub-credit button:hover{text-decoration:underline;text-underline-offset:4px}
+ #main .hub-credit button:focus-visible{outline-color:var(--hx-focus)}
+ #main .hub-credit .hub-bar{background:#e1e9f4;box-shadow:0 0 0 1px #d0dceb;height:11px}
+ #main .hub-credit :is(.hub-bar i,.hub-key i){background:var(--earned)}
+ #main .hub-credit :is(.hub-bar i:nth-child(2),.hub-key span:nth-child(2) i){background:var(--ongoing)}
+ #main .hub-credit :is(.hub-bar i:nth-child(3),.hub-key span:nth-child(3) i){background:var(--planned)}
+ #main .hub-credit :is(.estimate109,.estimate109 span),#main .hub-tasks .warn{
+  color:#73390b;background:linear-gradient(105deg,#fff0d7,#fffaf2)
+ }
+ #main :is(.hub-tasks,.hub-switch),#main .hub-tasks small:not(.warn){
+  background-image:var(--hx-surface)
+ }
+
+ /* 나의 진로로드맵 / 만들기 / 교과목 추천. Preserve the table and course states. */
+ #main :is(.road-context,.ideas20,.focus20,.context-strip,.hxManage>summary,.hxTools button,.find12>p,.note12,.other89,.metrics89>div,.inputs87 .focus89){
+  background-image:var(--hx-surface)
+ }
+ #main .maker87 .start91 .fork91>div,#main .maker87 .box87:not(.start91){
+  background-image:var(--hx-surface)
+ }
+ #main .maker87 button.choice89:not([aria-pressed=true],:hover,:disabled){background-image:var(--hx-surface)}
+ #main .maker87 button.choice89[aria-pressed=true]{border-color:var(--hx-focus)}
+ #main .road31-board .road-semester:not(.leave,.road-drop-ok,.road-drop-no){background-image:var(--hx-surface)}
+ #main .hxBoard .hxTable thead th:not(:first-child,.hxNow){background-image:var(--hx-surface)}
+ #main .hxBoard .hxTable .hxNow{background-image:linear-gradient(112deg,#e8f0ff,#f8fbff)}
+ #main .hxTable .hxTile.done,#main .road-course:has(.state13.done),#main .tile87[data-hx=done]{
+  background-image:linear-gradient(105deg,color-mix(in srgb,var(--stroke) 10%,white),#fcfdff)
+ }
+ #main .hxTable .hxTile:is(.failed,.held,.pending){background-image:linear-gradient(105deg,#fff0eb,#fffdfc)}
+ #main .find12 .tags12 button[aria-pressed=true]{background:#1e4f9d;color:white;border-color:#1e4f9d}
+ #main .find12 article h3,#main .ideas20 strong{color:var(--hx-ink)}
+ #main .find12 small{color:var(--hx-secondary)}
+
+ /* 비교과 / 교외활동 / 진로 카드. Keep badges and eligibility markers intact. */
+ #main :is(.program-summary,.program-card,.out17-records,.out17-guide,.out17-ideas,.out17-list article,.out17-empty,.box68,.prior68){
+  background-image:var(--hx-surface)
+ }
+ #main .program-tabs,#main .nav68{background-image:var(--hx-surface)}
+ #main .program-tabs button.active{border-bottom-color:var(--hx-focus);color:var(--hx-focus)}
+ #main .program-body h3,#main .out17-head h2{color:var(--hx-ink)}
+
+ /* 졸업요건 종합분석. Track headings retain their blue/teal meaning. */
+ #main .grad-credit53>div:first-child,#main .grad18 .head53,#main .checks53,#main .elective53{
+  background-image:var(--hx-surface)
+ }
+ #main .grad-credit53>div:first-child strong{color:var(--hx-ink)}
+ #main .grad-tracks article{border-color:var(--hx-soft-border)}
+ #main .grad-tracks h3{background-image:linear-gradient(112deg,var(--wash,#eef4fc),#fff)}
+ 
+ /* 트랙변경 / 휴학. Keep transfer losses, gains and timeline statuses unchanged. */
+ #main .sim-layout>.card:not(.notice),#main #simpreview>.sim-summary,#main .compare16,
+ #main .stats16>div,#main .compare16 .explain16,#main .leave-dates55>div:first-child,#main .leave-layout55 #leaveinfo{
+  background-image:var(--hx-surface)
+ }
+ #main .stats16 strong{color:var(--hx-ink)}
+ 
+ /* 개인시간표 / 내 정보. Schedule blocks, grid cells and editable fields stay distinct. */
+ #main .week29,#main .w29-setup,#main .w29-unscheduled,#main .w29-day-head:not(.today),
+ #main .my66-id,#main .my66-form,#main .my66 dl,#main .admission83-note{
+  background-image:var(--hx-surface)
+ }
+ #main .w29-board{border-color:var(--hx-soft-border)}
+ #main .w29-head h2,#main .my66-person h2{color:var(--hx-ink)}
+ #main .w29-grid{background:#fff}
+ #sidebar .nav :is(.nav-child,.nav-home).active,#main .tabs11 button[aria-pressed=true]{
+  background-image:linear-gradient(105deg,#e4edff,#f8fbff)
  }
 }
 @media screen and (forced-colors:active){
- main .hub .heading h1{font-size:2rem}
+ #main .heading h1{font-size:2rem}
 }
