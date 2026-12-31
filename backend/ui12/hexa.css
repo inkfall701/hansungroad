@@ -2,12 +2,21 @@
 @media screen {
 :root{--hx-ink:#0b1b3c;--hx-line:#e3e9f2;--hx-blue:#295ed7;--hx-pale:#f0f4ff;--hx-green:#087f72}
 #sidebar.sidebar{background:#f8f9fd;border-right:1px solid var(--hx-line);scrollbar-width:thin}
-#sidebar .brand,#sidebar .brand :is(b,strong,small,div){background:transparent;color:var(--hx-ink)}
-#sidebar .brandmark{color:var(--hx-blue)!important}
-#sidebar .quick32{display:none!important}
-#sidebar .group-title{color:var(--hx-ink);padding-block:13px}
-#sidebar .nav-child{color:#53627a;line-height:1.55}
-#sidebar :is(.nav-child,.group-title):hover,#sidebar .nav-child.active{background:#eaf0ff;color:#184eba;border-radius:6px}
+#sidebar .brand{height:82px;min-height:82px;gap:11px;padding:0 20px;background:transparent;color:var(--hx-ink)}
+#sidebar .brand strong{font-size:22px;letter-spacing:-.8px}
+#sidebar .brand small{color:#596b87;letter-spacing:1px;margin-top:3px}
+#sidebar .brand .brandmark{width:36px;height:40px;background:var(--hx-blue);color:white;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);border-radius:0}
+#sidebar :is(.quick32,.sidefoot){display:none!important}
+#sidebar .nav{padding:12px;scrollbar-gutter:stable}
+#sidebar .nav-group{border:none;margin-top:4px;padding:0}
+#sidebar :is(.group-title,.nav-home){min-height:46px;padding:10px 13px;gap:12px;border-radius:8px;font-size:15px;font-weight:650;color:#3d4f6d}
+#sidebar :is(.group-title,.nav-home) .icon{width:18px;height:18px;color:inherit}
+#sidebar .group-title[aria-expanded=true]{color:var(--hx-ink)}
+#sidebar .nav-child{border-radius:0 7px 7px 0;min-height:38px;color:#53627a;line-height:1.55;font-size:14px;padding:7px 6px 7px 20px;margin-left:21px;width:calc(100% - 21px);border-left:1px solid #d7dfed}
+#sidebar .nav button:hover{background:#edf1fa;color:#173f93}
+#sidebar .nav :is(.nav-child,.nav-home).active{background:#e6edff;color:#164ec1;border-radius:7px;font-weight:700}
+#sidebar .nav-child.active{box-shadow:none;border-left:3px solid var(--hx-blue);padding-left:18px}
+#sidebar .nav button:focus-visible{outline:2px solid var(--hx-blue);outline-offset:-2px}
 body:has(#sidebar) main{background:#fff;color:var(--hx-ink)}
 main .heading h1{font-size:clamp(24px,2.25vw,35px);letter-spacing:-.045em;color:var(--hx-ink);line-height:1.28}
 main .card{border-color:var(--hx-line);border-radius:10px;box-shadow:none}
