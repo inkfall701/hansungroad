@@ -78,6 +78,7 @@ test('운영 학생 셸도 공통 로고와 이수내역 제목을 보존한다'
  const shell=read('../ui12/campus-layout.js')
  assert.match(shell,/const mark=typeof hexaBrand130==='string'\?hexaBrand130:/)
  assert.match(shell,/<h2>\$\{mark\} 영역별 달성률<\/h2>/)
+ assert.match(shell,/const mark=typeof hexaBrand130==='string'\?hexaBrand130:side\.querySelector/)
  assert.match(shell,/\$s\('\.hexa-title130',h\)\|\|h/)
  assert.match(read('../ui12/campus-layout.css'),/\.history-area130\.general\{border-top-color:/)
 })

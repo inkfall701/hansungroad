@@ -155,6 +155,7 @@ render=function(...args){
 const $one=(s,el=document)=>el.querySelector(s)
 const all=(s,el=document)=>[...el.querySelectorAll(s)]
 const head=$one('.topbar'),side=$one('#sidebar'),profile=$one('.profile',head),root=$one('#main')
+const mark=typeof hexaBrand130==='string'?hexaBrand130:side.querySelector('.hx-logo svg')?.outerHTML||''
 const action=$one('.hx-action',head)
 if(action)$one('#hx-tools').prepend(action)
 $one('.hx-pop summary',profile).setAttribute('aria-label','학업 도구')
