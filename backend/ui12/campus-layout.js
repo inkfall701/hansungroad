@@ -313,6 +313,44 @@ function simBaseline133(list,track){
  return '<div class="camp-base camp-base133 '+(track?'camp-base-track133':'camp-base-leave133')+'" role="group" aria-label="'+(track?'현재 로드맵의 트랙별 취득 학점':'현재 로드맵의 학기 범위')+'">'+
   content.join(track?'':'<span class="camp-base-arrow133" aria-hidden="true">'+getIcon('arrow')+'</span>')+'</div>'
 }
+// Keep the original select as the simulation value; render an in-flow picker below it.
+function mountTrackPicker139(select){
+ if(!select||select.hidden||select.closest('.sim-picker139'))return
+ const field=select.closest('.field'),label=field?.querySelector('label[for="simtrack2"]')
+ if(!field||!label)return
+ const picker=document.createElement('details'),summary=document.createElement('summary'),value=document.createElement('span'),list=document.createElement('div')
+ picker.className='sim-picker139';summary.id='simtrack2-trigger';label.id='simtrack2-label';value.id='simtrack2-value';value.textContent=select.selectedOptions[0]?.textContent||'트랙 선택'
+ summary.setAttribute('aria-labelledby',label.id+' '+value.id)
+ list.className='sim-picker-list139';list.id='simtrack2-list';list.setAttribute('role','group');list.setAttribute('aria-labelledby',label.id)
+ summary.setAttribute('aria-controls',list.id);summary.append(value);picker.append(summary,list)
+ for(const option of select.options){
+  const button=document.createElement('button');button.type='button';button.className='sim-picker-option139';button.dataset.simtrackValue=option.value;button.disabled=option.disabled||!!option.closest('optgroup[disabled]');button.textContent=option.textContent;button.setAttribute('aria-pressed',String(option.selected));if(option.title)button.title=option.title
+  button.addEventListener('click',()=>{
+   if(button.disabled)return
+   const changed=select.value!==option.value
+   select.value=option.value;picker.open=false;value.textContent=option.textContent
+   for(const b of list.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.simtrackValue===select.value))
+   if(changed)select.dispatchEvent(new Event('change',{bubbles:true}))
+   document.getElementById('simtrack2-trigger')?.focus({preventScroll:true})
+  });list.append(button)
+ }
+ select.after(picker);select.hidden=true;select.tabIndex=-1
+ label.addEventListener('click',e=>{e.preventDefault();summary.focus({preventScroll:true})})
+ picker.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&picker.open){e.preventDefault();e.stopPropagation();picker.open=false;summary.focus({preventScroll:true})}
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+   if(!picker.open)return
+   const buttons=[...list.querySelectorAll('button:not(:disabled)')],at=buttons.indexOf(document.activeElement)
+   if(!buttons.length)return
+   e.preventDefault();buttons[at<0?(e.key==='ArrowDown'?0:buttons.length-1):Math.max(0,Math.min(buttons.length-1,at+(e.key==='ArrowDown'?1:-1)))].focus()
+  }
+ })
+ picker.addEventListener('toggle',()=>{
+  if(!picker.open)return
+  const bounds=list.getBoundingClientRect()
+  if(bounds.bottom>window.innerHeight||bounds.top<0)list.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'})
+ })
+}
 function prep(){
  if(!state.setupDone)return
  const heading=$one('.heading',root)
@@ -329,6 +367,7 @@ function prep(){
   if(l&&$one('#simpreview',root)){
    const nav=`<div class="camp-switch">${['simtrack','simleave'].map((id,i)=>`<button data-action="nav:${id}" aria-pressed="${page===id}">${getIcon(id)}${i?'휴학':'트랙변경'}</button>`).join('')}</div>`
    l.insertAdjacentHTML('afterbegin',nav)
+   if(page==='simtrack')mountTrackPicker139($one('#simtrack2',l))
    const p=plan(),m=requirementModel()
    const waiting=$one('#simpreview>.card',root)
    if(waiting&&!$one('#sim-summary',root)){
