@@ -28,6 +28,8 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as w:
  if os.getenv('GRID_ONLY'):
   p.evaluate("navigate('road')")
   assert not p.locator('#sidebar .quick32').count()
+  assert p.locator('.hxKey [data-hx-legend]').all_text_contents()[:4]==['✓이수 완료','◐수강 중','◇수강 계획','!미이수']
+  assert '계획·미이수' not in p.locator('.hxKey').inner_text()
   for width in (375,768,1440):
    p.set_viewport_size(dict(width=width,height=970))
    p.click('[data-grid=now]')
