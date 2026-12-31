@@ -5,6 +5,7 @@ import {readFileSync} from 'node:fs'
 import {applyTrackSimulation22} from './track-sim.mjs'
 import {admissions83} from '../admission.mjs'
 import {weeklyBrowser29} from './weekly-model.mjs'
+import {tasksBrowser128} from './tasks-model.mjs'
 import {careerMatcher69} from './career-fit.mjs'
 import {evidence89,degreeGaps89,planDegree89} from './degree-planner.mjs'
 import {builderEngine87} from './builder-engine.mjs'
@@ -302,8 +303,8 @@ tabViews42.home={
   s=s.replaceAll("go('진로 목표 설정','goal'","go('나의 진로 계획','goal'")
   const builder=[';(()=>{','const family69='+family69.toString(),courseMatcher69.toString(),evidence89.toString(),degreeGaps89.toString(),planDegree89.toString(),builderEngine87.toString(),
    'const training87='+JSON.stringify(trained.examples),asset('builder-path.js'),edit(asset('builder.js'),'<div class="tile87"><div><strong>',`<div class="tile87" data-hx="\${h.status==='doing'?'doing':'done'}"><div><strong>`),'})()'].join('\n')
-  return (s+'\n;'+asset('page.js')+'\n;'+asset('plan-tabs.js')+'\n;'+asset('motion.js')+'\n;'+asset('responsive.js')+'\n'+builder+'\n;'+asset('semester-grid.js')+'\n;'+weeklyBrowser29()+'\n;'+asset('weekly.js')+"\n;if(typeof campusStore==='undefined'&&typeof render==='function')render();").replaceAll("go('학생 정보 설정','settings')","go('내 정보 등록','settings')")
- case 'src/home.css':return s+'\n'+asset('style.css')+'\n'+asset('motion.css')+'\n'+asset('weekly.css')+'\n'+asset('road-add.css')+'\n'+asset('responsive.css')+'\n'+asset('mypage.css')+'\n'+asset('career-pages.css')+'\n'+asset('builder.css')+'\n'+asset('eligibility.css')+'\n'+asset('hexa.css')
+  return (s+'\n;'+asset('page.js')+'\n;'+asset('plan-tabs.js')+'\n;'+asset('motion.js')+'\n;'+asset('responsive.js')+'\n'+builder+'\n;'+asset('semester-grid.js')+'\n;'+weeklyBrowser29()+'\n;'+tasksBrowser128()+'\n;'+asset('tasks.js')+'\n;'+asset('weekly.js')+"\n;if(typeof campusStore==='undefined'&&typeof render==='function')render();").replaceAll("go('학생 정보 설정','settings')","go('내 정보 등록','settings')")
+ case 'src/home.css':return s+'\n'+asset('style.css')+'\n'+asset('motion.css')+'\n'+asset('weekly.css')+'\n'+asset('road-add.css')+'\n'+asset('responsive.css')+'\n'+asset('mypage.css')+'\n'+asset('career-pages.css')+'\n'+asset('builder.css')+'\n'+asset('eligibility.css')+'\n'+asset('hexa.css')+'\n'+asset('tasks.css')
  default:return s
  }
 }

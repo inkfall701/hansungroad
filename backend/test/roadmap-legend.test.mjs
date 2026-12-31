@@ -1,0 +1,64 @@
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {runInNewContext} from 'node:vm'
+import {test} from 'node:test'
+
+const js=readFileSync(new URL('../ui12/semester-grid.js',import.meta.url),'utf8')
+const css=readFileSync(new URL('../ui12/hexa.css',import.meta.url),'utf8')
+const marker=' workspaceViews.road=()=>{'
+assert.ok(js.includes(marker))
+function fixture(){
+ const ctx={workspaceViews:{road:()=>''},document:{addEventListener(){}},
+  catalog:{A:{name:'<과목>',cr:3}},roadAttemptState:e=>({key:e.key}),status:e=>e.actual,
+  roadUnit:()=> '3학점',unconfirmedEntry109:()=>false,
+  esc:s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+ runInNewContext(js.replace(marker,'globalThis.stateView129={display129,legend129,tile};\n'+marker),ctx)
+ return ctx.stateView129
+}
+test('로드맵 범례는 계획과 미이수를 독립적으로 표시한다',()=>{
+ const {legend129}=fixture()
+ const html=legend129(new Set())
+ assert.match(html,/data-hx-legend="planned"[^>]*>.*수강 계획/)
+ assert.match(html,/data-hx-legend="failed"[^>]*>.*미이수/)
+ assert.equal((html.match(/data-hx-legend=/g)||[]).length,4)
+ assert.doesNotMatch(html,/계획·미이수|data-hx-legend="review"|data-hx-legend="cancelled"/)
+})
+test('검증 보류·미확정은 미이수가 아니며 수강 취소도 분리한다',()=>{
+ const {display129,legend129,tile}=fixture()
+ const seen=new Set()
+ for(const [key,actual,state,label] of [
+  ['done','done','done','이수 완료'],['doing','doing','doing','수강 중'],
+  ['planned','planned','planned','수강 계획'],['failed','failed','failed','미이수'],
+  ['held','planned','review','검증 보류'],['pending','planned','review','결과 확인 필요'],
+  ['failed','cancelled','cancelled','수강 취소']
+ ]){
+  assert.equal(display129(key,actual),state)
+  const e={code:'A',id:'e',term:1,key,actual},before=JSON.stringify(e)
+  const html=tile(e,{},seen)
+  assert.ok(html.includes('data-hx-state="'+state+'"'))
+  assert.ok(html.includes(label))
+  assert.match(html,/&lt;과목&gt;/)
+  assert.equal(JSON.stringify(e),before)
+ }
+ const legend=legend129(seen)
+ assert.equal((legend.match(/data-hx-legend=/g)||[]).length,6)
+ assert.match(legend,/data-hx-legend="review"/)
+ assert.match(legend,/data-hx-legend="cancelled"/)
+})
+test('범례와 실제 과목 카드가 동일한 상태 스타일을 공유한다',()=>{
+ assert.match(css,/:is\(\.hxKey-mark,\.hxTile\)\[data-hx-state\]\{background:var\(--state-wash\);color:var\(--state-ink\);border:var\(--state-border\)/)
+ for(const state of ['done','doing','planned','failed','review','cancelled']){
+  const rule=css.match(new RegExp('\\[data-hx-state="'+state+'"\\]\\{([^}]+)\\}'))?.[1]
+  assert.ok(rule)
+  assert.match(rule,/--state-wash:/)
+  assert.match(rule,/--state-edge:/)
+ }
+ assert.match(css,/\[data-hx-state="planned"\]\{[^}]*#fff;[^}]*dashed/)
+ assert.match(css,/\[data-hx-state="failed"\]\{[^}]*#fff3f1;[^}]*#b9463b/)
+})
+test('운영 번들에 새 범례와 공통 상태 색상이 포함된다',()=>{
+ const {files}=JSON.parse(readFileSync(new URL('../dist/portal-web.json',import.meta.url),'utf8'))
+ assert.ok(files['src/home.js'].includes('function legend129(seen)'))
+ assert.ok(files['src/home.js'].includes('data-hx-legend='))
+ assert.ok(files['src/home.css'].includes('.hxKey-mark'))
+})

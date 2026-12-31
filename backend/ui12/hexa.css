@@ -42,9 +42,9 @@ main .hxBoard{display:block;max-width:100%;min-width:0}
 .hxTools{justify-content:space-between;margin:10px 0;color:#435473;font-size:13px}
 .hxBoard button{color:inherit;font:inherit;border:none;cursor:pointer;background:transparent;padding:7px;border-radius:5px}
 .hxTools button{min-width:34px;background:#f6f8fc}
-.hxKey i{display:inline-block;width:17px;height:13px;border-radius:3px;background:#e9efff;border:1px solid #7797de}
-.hxKey i:nth-child(2){background:white;border:3px double var(--hx-blue)}
-.hxKey i:last-child{background:white;border:1px dashed var(--hx-blue)}
+.hxKey{gap:7px 13px}
+.hxKey-item{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;line-height:1.5}
+.hxKey-mark{display:inline-grid;place-items:center;box-sizing:border-box;width:23px;height:20px;border-radius:4px;font-style:normal;font-weight:750;font-size:12px;line-height:1;flex:none}
 .hxScroll{position:relative;overflow:auto;scroll-padding-left:128px;scrollbar-width:thin;scrollbar-color:#acbddb #f6f8fb}
 .hxScroll table.hxTable{width:max(100%,calc(128px + var(--terms)*193px));min-width:0;table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:13px}
 .hxTable tr{--tone:#516583;--wash:#eff3f8;background:white}
@@ -71,6 +71,23 @@ main :is(.hxTile.doing,.tile87[data-hx=doing],.road-course:has(.doing),.state13.
 main :is(.hxTile.failed,.hxTile.held,.hxTile.pending,.road-course:has(.failed,.pending,.state-failed),.state13.failed,.state13.pending){background:#fff7f4;color:#932e19;border:1px dashed #bd503a}
 .hxTile:is(.failed,.held,.pending) small{color:#972d18}
 .hxBoard button:hover{background:#e6efff}
+
+/* Status and legend share the exact same solid palette and border pattern.
+   Track identity remains on the row headings, not the status markers. */
+#main .hxBoard [data-hx-state="done"]{--state-wash:#eaf1fc;--state-ink:#244b91;--state-edge:#4068ae;--state-border:1px solid var(--state-edge);--state-start:4px solid var(--state-edge)}
+#main .hxBoard [data-hx-state="doing"]{--state-wash:#edf7f3;--state-ink:#10654f;--state-edge:#227d65;--state-border:3px double var(--state-edge);--state-start:var(--state-border)}
+#main .hxBoard [data-hx-state="planned"]{--state-wash:#fff;--state-ink:#465971;--state-edge:#64748b;--state-border:1px dashed var(--state-edge);--state-start:var(--state-border)}
+#main .hxBoard [data-hx-state="failed"]{--state-wash:#fff3f1;--state-ink:#922e26;--state-edge:#b9463b;--state-border:1px dashed var(--state-edge);--state-start:4px solid var(--state-edge)}
+#main .hxBoard [data-hx-state="review"]{--state-wash:#fff8e9;--state-ink:#824b12;--state-edge:#a96a20;--state-border:1px dotted var(--state-edge);--state-start:var(--state-border)}
+#main .hxBoard [data-hx-state="cancelled"]{--state-wash:#f2f4f7;--state-ink:#48576b;--state-edge:#758397;--state-border:1px solid var(--state-edge);--state-start:var(--state-border)}
+#main .hxBoard :is(.hxKey-mark,.hxTile)[data-hx-state]{background:var(--state-wash);color:var(--state-ink);border:var(--state-border);border-inline-start:var(--state-start)}
+#main .hxBoard .hxTile-status{color:var(--state-ink);font-weight:600}
+#main .hxBoard .hxTile[data-hx-state]:hover{outline:1px solid var(--state-edge);outline-offset:-1px}
+#main .hxBoard .hxTile[data-hx-state]:focus-visible{outline:2px solid var(--hx-blue);outline-offset:2px}
+@media(forced-colors:active){
+ #main .hxBoard :is(.hxKey-mark,.hxTile)[data-hx-state]{background:Canvas;color:CanvasText;border-color:CanvasText}
+ #main .hxBoard .hxTile-status{color:CanvasText}
+}
 .hxBoard :focus-visible{outline:2px solid var(--hx-blue);outline-offset:-2px}
 .hxBoard .hxTable button[data-action=roadbatch]{color:#2457b7}
 .hxTable .ext-road17{padding:5px;margin:0;min-width:0}
