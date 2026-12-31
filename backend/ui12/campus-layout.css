@@ -246,7 +246,7 @@ body.hx-app{--width:1430px;--edge:clamp(20px,4vw,66px);--gutter:max(var(--edge),
 .hx-app #main .fork91>div+div button:hover{background:#cbf4ee}
 .hx-app #main .fork91 .camp-forkicon svg{width:27px;height:27px}
 .hx-app #main .wizard89{padding:26px}
-.hx-app #main .steps89{background:#f3f7fc;border-radius:13px;padding:14px;gap:12px}
+.hx-app #main .steps89{background:var(--paper);border:1px solid var(--line);border-radius:13px;padding:14px;gap:12px}
 .hx-app #main .steps89 [aria-current=step] span{background:#275de5;color:white}
 .hx-app #main .prompt89 h2{font-size:24px;letter-spacing:-.035em}
 .hx-app #main .choice89{border-radius:15px;border-color:#dce5f1;background:#fff;box-shadow:var(--camp-shadow)}
@@ -1250,7 +1250,13 @@ body.hx-app{--side:246px;--blue:#3059aa;--blue2:#e1eaf6;--ink:#192e4c;--muted:#5
    & .sim-switch button[aria-pressed=true],& .camp-switch button[aria-pressed=true]{background:#fff;box-shadow:inset 0 -2px #386abc}
    & select:not(:disabled){background-color:#fff}
    & .maker87 .fork91>div .btn:not(.primary,:hover){color:#196b63;background:white;border-color:#86b6af}
-   & .my66 .import134{order:0}
+   & :is(.leave-form,.paper68 dl,.seg,.hub-switch){background:white;box-shadow:none;border:1px solid var(--line)}
+   & .tabs11:not(.road-sections){border-bottom:1px solid var(--line);border-radius:0}
+   & .tabs11:not(.road-sections) button{background:white;border:0;border-radius:0;color:#4c6078;min-height:40px}
+   & .tabs11:not(.road-sections) button[aria-pressed="true"],& .seg button.active,& .hub-switch button[aria-pressed="true"]{
+    color:#164d99;background:white;box-shadow:inset 0 -3px #3265b8
+   }
+   & :is(.tabs11,.seg,.hub-switch) button:not(:disabled):hover{background:#f1f6fd;color:#164d99}
    & .find12 .matches12 article[data-hx-area]{border-left:3px solid var(--route-hue,#5076b6)}
    & .card .card:not([data-hx-area]){border-radius:10px}
   }
