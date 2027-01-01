@@ -1786,6 +1786,21 @@ body.hx-app{--side:246px;--blue:#3059aa;--blue2:#e1eaf6;--ink:#192e4c;--muted:#5
   --course-base:var(--hx-dark-panel);
   --failed-rim:#f68d9c;--failed-ink:#ffd9df;
   --panel-line:var(--hx-dark-line);
+  /* Copy sits on its parent surface; only controls and state badges own a fill. */
+  & :is(
+   .context-strip>div,.context-strip>div>:is(b,strong,small),
+   .context-strip .plan-choice100,.context-strip .plan-choice100>span,
+   .hx-ribbon,.hx-ribbon>span,.hx-ribbon>a,
+   .heading h1,.heading .hexa-title130,.heading>.muted,
+   .card>.panel-head,.boxhead68,.intro74,.history-note130,
+   .notice.info:not([role=alert]),
+   .program-summary>div,.program-card .program61>.program-reason,
+   .program-card .program-buttons,.program-card .program-meta61,
+   .program-card .program-top61,.program-card .program-note61:not(.blocked),
+   .program-detail61 .program-reason
+  ){
+   background:transparent!important;box-shadow:none!important
+  }
   & .camp-axis-detail .axis-details button:not(:hover,:focus-visible){background:transparent!important}
   & .camp-axis-detail .axis-details button i{background:var(--hx-dark-line)}
  }
@@ -1994,4 +2009,5 @@ html[data-hx-theme=dark] body.hx-app #main :is(.hx-edit-grade,.hx-advice a,.hx-a
  }
  .hx-app #sidebar.open+.hx-backdrop{opacity:1;visibility:visible;pointer-events:auto;transition-delay:0s}
 }
+
 
