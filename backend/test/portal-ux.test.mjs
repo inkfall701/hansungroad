@@ -114,7 +114,7 @@ test('휴학 학기 선택은 허용된 학기만 유지하고 선택지가 없�
  assert.match(core,/<select id="pcalsem" required>/)
 })
 test('분석 요청 중에는 중복 입력을 막고 닫은 창의 응답을 폐기한다',async()=>{
- const src=section(read('campus-ui.js'),'async function analysis(','async function auditPage')
+ const src=section(read('campus-ui.js'),'async function analysis(','function auditDetails(')
  const trigger={},dialog={open:true},box={append(p){p.parentNode=this;this.p=p}}
  const store={flush:async()=>{},request:async()=>({stats:{}})}
  const analyze=runInNewContext(src+'\nanalysis',{box,store,dialog,el:()=>({setAttribute(){},remove(){this.parentNode=null}})})

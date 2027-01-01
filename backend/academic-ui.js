@@ -540,9 +540,11 @@
   if(!b)return
   focusCode=b.dataset.hxcourse;focusTerm=b.dataset.hxsemester;open(7)
  })
- document.querySelector('.topbar .row')?.append(button('학사 기준',()=>open()));
+ const integrated=typeof campusStore!=='undefined'&&document.querySelector('#sidebar .brand');
+ if(!integrated)document.querySelector('.topbar .row')?.append(button('학사 기준',()=>open()));
  document.addEventListener('click',ev=>{const b=ev.target.closest('[data-hxref]');if(b)open(Number(b.dataset.hxref));});
  for(const [id,i,label] of [['grad',0,'학번별 졸업요건'],['track',1,'전공별 심사 기준'],['simtrack',2,'트랙 변경·학점 인정 기준']]){
+  if(integrated&&id==='grad')continue;
   const view=workspaceViews[id];if(!view)continue;
   workspaceViews[id]=()=>'<div class="hx-ribbon"><b>한성대학교 학사 기준</b><button class="hx-action" data-hxref="'+i+'">'+label+' 보기</button><button class="hx-action" data-hxref="5">전공 변경 학점 계산</button></div>'+view();
  }

@@ -309,3 +309,11 @@ export function browserProgress(){
    return {academic121:progress,electiveSource63}
  })();`
 }
+
+// The anonymous demo uses the same scorer without opening an account session.
+export function browserAdvice(){
+ return `const jobs=${JSON.stringify(jobs)},features=${features.toString()},vector=${vector.toString()},recommend=${recommend.toString()};
+ const corpus=jobs.flatMap((j,i)=>j[1].split('|').map(s=>({i,m:features(s)}))),df=new Map();
+ for(const {m} of corpus)for(const k of m.keys())df.set(k,(df.get(k)||0)+1);
+ for(const item of corpus)item.v=vector(item.m);`;
+}
