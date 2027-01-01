@@ -230,7 +230,7 @@ html[data-hx-theme=dark] .hxBoard .hxTable .hxTile .hxCreditMark{opacity:.15}
 .hxMobileTerms{display:none}
 @media screen and (max-width:767px){
  body.hx-app[data-hxpage] #main .hxBoard>:is(.hxTools,.hxScroll){display:none!important}
- body.hx-app[data-hxpage] #main .hxBoard>.hxMobileTerms{display:block!important;width:100%;max-width:100%;min-width:0;padding:14px;box-sizing:border-box;color:var(--ink);word-break:keep-all;overflow-wrap:break-word}
+ body.hx-app[data-hxpage] #main .hxBoard .hxMobileTerms{display:block!important;width:100%;max-width:100%;min-width:0;padding:14px;box-sizing:border-box;color:var(--ink);word-break:keep-all;overflow-wrap:break-word}
  body.hx-app #main .hxMobileTerms *{box-sizing:border-box;min-width:0;max-width:100%}
  body.hx-app #main .hxMobileHeading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
  body.hx-app #main .hxMobileHeading h2{margin:0;font-size:16px;font-weight:700;line-height:1.45}
@@ -290,3 +290,117 @@ html[data-hx-theme=dark] .hxBoard .hxTable .hxTile .hxCreditMark{opacity:.15}
  body.hx-app #main .hxBoard .hxMobileTerms .hxTile{background:Canvas!important;color:CanvasText!important;border-color:CanvasText!important}
 }
 
+/* Edit in the semester matrix. Keep each term as a single column, including seasonal terms. */
+#main .hxBoard.hxEditing{
+ --edit-line:#cdd9e8;--edit-accent:#215ba8;--edit-bg:#f4f8ff;--edit-fill:#fff;--edit-text:#304965;--edit-edge:#4479c5;--edit-warn:#a34236;
+}
+html[data-hx-theme=dark] #main .hxBoard.hxEditing{
+ --edit-line:#455677;--edit-accent:#adcaff;--edit-bg:#253955;--edit-fill:#1c293e;--edit-text:#dbe8fc;--edit-edge:#87b4ef;--edit-warn:#ffb4ad;
+}
+#main .hxHero button[data-grid=switch][aria-pressed=true]{background:#225999!important;color:#fff!important;border-color:#225999!important}
+#main .hxEditing .hxEditBar,#main .hxEditing .hxEditOptions,#main .hxEditing .road-controls,
+#main .hxEditing .hxEditBar label{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0}
+#main .hxEditing .hxEditBar{
+ padding:10px 14px;color:var(--edit-text);border-block:1px solid var(--edit-line);background:var(--edit-bg);
+ font-size:13px;line-height:1.4;font-weight:600
+}
+#main .hxEditing .hxEditOptions{margin-left:auto}
+#main .hxEditing .hxEditBar label{color:var(--edit-accent);margin:0;font-size:13px;font-weight:700}
+#main .hxEditing .hxEditBar :is(button,select){
+ width:auto;max-width:100%;min-width:0;min-height:34px;padding:6px 10px;line-height:1.3;
+ border-radius:7px;border:1px solid var(--edit-line);font-size:12.5px;color:var(--edit-text);
+ background:var(--edit-fill);box-shadow:none;white-space:normal;font-weight:600
+}
+#main .hxEditing .hxEditBar select{font-weight:700;font-size:13px;padding-right:24px}
+#main .hxEditing .hxEditBar .seg{background:none;border:none;padding:0;display:flex;gap:3px}
+#main .hxEditing .hxEditBar :is(.active,[aria-pressed=true],[aria-expanded=true],[data-action=roadbatch],button:hover:not(:disabled)){
+ color:var(--edit-accent);border-color:var(--edit-edge)
+}
+#main .hxEditing .hxEditBar [data-action=roadbatch]{color:#fff!important;background:#225999!important;border-color:#225999!important}
+#main .hxEditing .hxEditBar button:disabled{opacity:.45;cursor:default}
+#main .hxEditBody{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);align-items:start}
+#main .hxTermSheet{min-width:0;max-width:100%}
+#main .hxEditing .hxEditBody .hxAdvice{
+ display:block;margin:0;min-width:0;border-left:1px solid var(--edit-line);
+ padding:0 12px 12px;max-height:calc(100dvh - 44px);overflow:auto;position:sticky;top:16px;
+ color:var(--edit-text);scrollbar-width:thin;scrollbar-color:var(--edit-line) transparent
+}
+#main .hxEditing .hxAdvice .chart20,#main .hxEditing .hxAdvice .ideas20{min-width:0;margin:0;padding:0;border:none!important;background:none!important;box-shadow:none;border-radius:0;color:var(--edit-text)}
+#main .hxEditing .hxAdvice .panel-head,#main .hxEditing .hxAdvice .caption20{display:none}
+#main .hxEditing .hxAdvice .map20{margin:6px auto 2px;max-width:300px}
+#main .hxEditing .hxAdvice .map20 button{font-size:11.5px;line-height:1.3;padding:4px 0;word-break:keep-all}
+#main .hxEditing .hxAdvice .map20 b{font-size:13px;color:var(--edit-accent)}
+#main .hxEditing .hxAdvice .map20 [aria-pressed=true]{border-color:var(--edit-edge);background:var(--edit-bg);color:var(--edit-accent)}
+#main .hxEditing .hxAdvice .hexa-key{margin:8px auto;display:flex;justify-content:center;gap:12px}
+#main .hxEditing .hxAdvice .focus20{padding:10px 12px;gap:4px;margin:8px 0;background:var(--edit-bg);font-size:13px}
+#main .hxEditing .hxAdvice .focus20 strong{color:var(--edit-accent)}
+#main .hxEditing .hxAdvice :is(small,details){font-size:12px;color:var(--edit-text)}
+#main .hxEditing .hxAdvice details{padding:6px 0 10px}
+#main .hxEditing .hxAdvice .ideas20{font-size:12px;padding:12px 2px 4px;border-top:1px solid var(--edit-line)!important;overflow-wrap:anywhere}
+#main .hxEditing .hxAdvice .ideas20 :is(strong,b){color:var(--edit-text);font-size:13px}
+#main .hxEditing .hxAdvice .pick20 button{border:1px solid var(--edit-line);font-size:12px;font-weight:600;color:var(--edit-accent);background:var(--edit-fill)}
+#main .hxEditing .hxAdvice .pick20>div{min-width:0}
+#main .hxBoard.hxEditing .hxTable :is(th,td).hxChosen{
+ box-shadow:inset 2px 0 var(--edit-edge),inset -2px 0 var(--edit-edge)!important;
+ background:var(--edit-bg)!important
+}
+#main .hxEditing .hxTable thead th.hxChosen{border-top:3px solid var(--edit-edge)!important}
+#main .hxEditing .hxTable tbody tr:last-child td.hxChosen{border-bottom:2px solid var(--edit-edge)!important}
+#main .hxEditing .hxTable .hxChosen [data-term20] strong{color:var(--edit-accent)}
+#main .hxEditing .hxTable .hxLoad{font-size:11.5px;line-height:1.5;color:var(--edit-text);margin:3px 0 0}
+#main .hxEditing .hxEditable{margin-bottom:6px}
+#main .hxEditing .hxEditable .hxTile{cursor:grab}
+#main .hxEditing .hxDrop{outline:2px dashed var(--edit-edge);outline-offset:-4px}
+#main .hxEditing .hxTileActions{display:flex;justify-content:flex-end;align-items:center;gap:4px;margin:2px 0 7px}
+#main .hxEditing .hxTileActions button{font-size:12px;padding:4px 9px;line-height:1.5;color:var(--edit-accent);font-weight:600}
+#main .hxEditing .hxTileActions [data-action=delete]{color:var(--edit-warn)}
+#main .hxEditing .hxTileActions button:hover{background:var(--edit-fill);box-shadow:0 0 0 1px var(--edit-line)}
+#main .hxEditing .hxTable button.hxInlineAdd{display:block;width:100%;padding:6px;font-size:12px;color:var(--edit-accent);background:transparent}
+#main .hxEditing .hxTable button.hxInlineAdd:hover{background:var(--edit-bg)}
+#main .hxBoard .hxBrief .hxTable :is(td,th){padding-block:6px}
+#main .hxBoard .hxBrief .hxTable button.hxTile[data-hx-state]{padding:5px 7px;min-height:0}
+#main .hxBrief .hxTable .hxTile :is(.hxCreditMark,.hxTile-status),#main .hxBrief .hxLoad{display:none}
+#main .hxBoard .hxBrief .hxTable button.hxTile[data-hx-state] strong{font-size:12.5px}
+@media(min-width:961px){
+ #main .hxEditBody.hasAdvice{grid-template-columns:minmax(0,1fr) clamp(284px,24vw,340px)}
+}
+@media(max-width:960px){
+ #main .hxEditing .hxEditBar{padding:10px;gap:8px}
+ #main .hxEditing .hxEditOptions{margin:0;gap:6px}
+ #main .hxEditing .hxEditBody .hxAdvice{grid-row:1;position:static;max-height:none;border:0;border-bottom:1px solid var(--edit-line)}
+ #main .hxEditing .hxEditBar :is(button,select){min-height:38px;padding:6px 8px}
+ #main .hxEditing .hxEditBar label{flex:1 1 auto}
+ #main .hxEditing .hxEditBar select{flex:1 1 auto;max-width:220px}
+ #main .hxEditing .hxTileActions button{min-height:34px}
+}
+@media(min-width:600px) and (max-width:960px){
+ #main .hxEditing .hxEditBody .hxAdvice{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+}
+@media(max-width:599px){
+ #main .hxEditing .hxEditOptions{width:100%}
+ #main .hxEditing .hxEditBar :is(button,select){font-size:12px}
+ #main .hxEditing .hxEditBar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px}
+ #main .hxEditing .hxEditBar label{display:grid;grid-template-columns:minmax(0,1fr);font-size:0;gap:0}
+ #main .hxEditing .hxEditBar select{width:100%;max-width:none}
+ #main .hxEditing .hxEditOptions{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr}
+ #main .hxEditing .hxEditOptions .road-controls{grid-column:1/-1;display:grid;grid-template-columns:2fr 1fr}
+ #main .hxEditing .hxEditOptions .seg{display:grid;grid-template-columns:1fr 1fr}
+ #main .hxEditing .hxEditOptions button{width:100%}
+ #main .hxEditing .hxEditBar .road-controls{gap:4px}
+}
+
+/* Keep the phone's semester tabs and course cards while editing. The comparison uses the matrix. */
+@media screen and (max-width:767px){
+ body.hx-app[data-hxpage] #main .hxBoard .hxTermSheet:not(.hxComparing)>.hxScroll{display:none!important}
+ #main .hxEditing .hxEditBar :is(button,select){min-height:44px;font-size:13px}
+ #main .hxEditing .hxMobileTerms .hxEditable{margin-bottom:0}
+ #main .hxEditing .hxMobileTerms .hxTile{cursor:pointer}
+ #main .hxEditing .hxMobileTerms .hxTileActions{gap:8px;margin:4px 0 0}
+ #main .hxEditing .hxMobileTerms .hxTileActions button{min-height:44px;padding:5px 12px;border:1px solid var(--edit-line);border-radius:7px}
+ #main .hxEditing .hxBrief .hxMobileTerms .hxTile{padding-block:6px}
+ #main .hxEditing .hxBrief .hxMobileTerms .hxTile-status{display:none}
+}
+@media screen and (max-width:600px){
+ body.hx-app[data-hxpage] #main .heading.hxHero .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ body.hx-app[data-hxpage] #main .heading.hxHero .row>.btn{width:100%;min-width:0;min-height:44px;height:auto;padding:7px 4px;white-space:normal;word-break:keep-all;font-size:13px}
+}
