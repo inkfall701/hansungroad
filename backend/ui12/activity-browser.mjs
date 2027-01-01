@@ -90,6 +90,171 @@ const panelMeasure=()=>{
   descendants:[...panel.querySelectorAll('button,label,strong,small,p')].filter(el=>el.getClientRects().length).map(el=>({scroll:el.scrollWidth,client:el.clientWidth,text:(el.textContent||'').slice(0,45)})),
   color:getComputedStyle(panel).backgroundColor,role:panel.getAttribute('aria-modal')};
 };
+const headerMeasure=()=>{
+ const bar=document.querySelector('.topbar'),r=bar.getBoundingClientRect();
+ const selectors=['.topbar #menubtn','.topbar #crumb','#hx-header-actions [data-create-roadmap]','#notification170-bell','#hx-header-actions .hx-mode>summary'];
+ const controls=selectors.flatMap(selector=>[...document.querySelectorAll(selector)].filter(el=>el.getClientRects().length).map(el=>{
+  const b=el.getBoundingClientRect();return {selector,left:b.left,right:b.right,top:b.top,bottom:b.bottom,width:b.width,scroll:el.scrollWidth,client:el.clientWidth};
+ }));
+ return {viewport:innerWidth,document:document.documentElement.scrollWidth,body:document.body.scrollWidth,scrollY,
+  position:getComputedStyle(bar).position,left:r.left,right:r.right,top:r.top,bottom:r.bottom,scroll:bar.scrollWidth,client:bar.clientWidth,controls,
+  createCount:document.querySelectorAll('#hx-header-actions [data-create-roadmap]').length,
+  createLabel:document.querySelector('#hx-header-actions [data-create-roadmap]')?.getAttribute('aria-label'),
+  createTitle:document.querySelector('#hx-header-actions [data-create-roadmap]')?.title,
+  sharesSidebarAction:!!document.querySelector('#hx-header-actions [data-new-map]'),
+  bellCount:document.querySelectorAll('#hx-header-actions #notification170-bell').length,
+  profileCount:document.querySelectorAll('#hx-header-actions .hx-mode').length};
+};
+function checkHeaderBounds(prefix,header){
+ const controls=header.controls;
+ const separate=controls.every((a,i)=>controls.slice(i+1).every(b=>
+  Math.min(a.right,b.right)-Math.max(a.left,b.left)<=1||Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)<=1));
+ check(prefix+' header controls fit without overlap',header.document<=header.viewport&&header.body<=header.viewport&&
+  header.left>=-1&&header.right<=header.viewport+1&&header.scroll<=header.client+1&&
+  controls.every(c=>c.width>0&&c.left>=header.left-1&&c.right<=header.right+1&&c.top>=header.top-1&&c.bottom<=header.bottom+1&&
+   (c.selector==='.topbar #crumb'||c.scroll<=c.client+1))&&separate,header);
+}
+async function checkHeaderPlacement(page,prefix){
+ await page.waitForSelector('#hx-header-actions #notification170-bell');
+ const header=await page.evaluate(headerMeasure);
+ const create=header.controls.find(c=>c.selector==='#hx-header-actions [data-create-roadmap]');
+ const bell=header.controls.find(c=>c.selector==='#notification170-bell');
+ const profile=header.controls.find(c=>c.selector==='#hx-header-actions .hx-mode>summary');
+ check(prefix+' top right create bell profile order',header.createCount===1&&header.bellCount===1&&header.profileCount===1&&
+  !!create&&!!bell&&!!profile&&create.right<=bell.left+1&&bell.right<=profile.left+1,header);
+ check(prefix+' top create has its own accessible action',header.createLabel==='진로맵 만들기'&&header.createTitle==='진로맵 만들기'&&!header.sharesSidebarAction);
+ checkHeaderBounds(prefix,header);
+}
+async function checkStickyHeader(page,prefix){
+ await page.evaluate(()=>window.scrollTo({top:Math.min(420,document.documentElement.scrollHeight-innerHeight),behavior:'instant'}));
+ await page.waitForFunction(()=>scrollY>100);
+ const header=await page.evaluate(headerMeasure);
+ check(prefix+' header stays at top after scrolling',header.scrollY>100&&header.position==='sticky'&&Math.abs(header.top)<=1&&
+  header.controls.every(c=>c.top>=-1&&c.bottom<=header.bottom+1),header);
+ checkHeaderBounds(prefix+' scrolled',header);
+ await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+ await page.waitForFunction(()=>scrollY===0);
+}
+async function checkHeadersAcrossPages(page,prefix){
+ for(const route of ['home','road','timetable','settings','outside']){
+  await page.evaluate(route=>navigate(route),route);
+  await page.waitForFunction(route=>document.body.dataset.hxpage===route,route);
+  await checkHeaderPlacement(page,prefix+' '+route);
+  const ancestors=await page.evaluate(()=>{
+   const rows=[];
+   for(let el=document.querySelector('.topbar').parentElement;el;el=el.parentElement){
+    const style=getComputedStyle(el);rows.push({tag:el.tagName,id:el.id,className:el.className,overflowX:style.overflowX,overflowY:style.overflowY});
+   }
+   return rows;
+  });
+  // The document viewport may scroll; an intermediate overflow box must not trap sticky.
+  check(prefix+' '+route+' sticky ancestors do not trap scrolling',ancestors.filter(a=>!['BODY','HTML'].includes(a.tag)).every(a=>['visible','clip'].includes(a.overflowY)),ancestors);
+ }
+}
+async function checkNotificationDismissal(page,prefix,mobile){
+ await page.locator('#notification170-bell').click();
+ await page.waitForSelector('#notification170-panel:not([hidden])');
+ await page.keyboard.press('Escape');
+ check(prefix+' notification Escape closes and restores focus',await page.locator('#notification170-panel').isHidden()&&
+  await page.evaluate(()=>document.activeElement.id==='notification170-bell'));
+ await page.locator('#notification170-bell').click();
+ await page.waitForSelector('#notification170-panel:not([hidden])');
+ if(mobile)await page.locator('.notification170-backdrop').click({position:{x:2,y:2}});
+ else await page.locator('.topbar #crumb').click();
+ check(prefix+' notification outside click closes dropdown',await page.locator('#notification170-panel').isHidden()&&
+  await page.getAttribute('#notification170-bell','aria-expanded')==='false');
+}
+async function checkLargeUnreadBadge(page,prefix){
+ // Persistent notifications are intentionally bounded at 60. Exercise the UI's
+ // defensive 100+ boundary with a temporary adapter only; never save those rows.
+ const result=await page.evaluate(()=>{
+  const original=ActivityCenter170.getHub,saved=original();
+  const sample=saved.notifications[0]||{type:'deadline',targetId:'HS290001',title:'경계 확인',body:'격리 검증',triggerKey:'D-3',createdAt:Date.now()};
+  try{
+   ActivityCenter170.getHub=()=>({...saved,notifications:Array.from({length:100},(_,i)=>({...sample,id:'boundary-'+i,dedupeKey:'boundary-'+i,readAt:null}))});
+   ActivityNotificationUI170.refresh();
+   return {text:document.querySelector('.notification170-count')?.textContent,label:document.querySelector('#notification170-bell').getAttribute('aria-label')};
+  }finally{ActivityCenter170.getHub=original;ActivityNotificationUI170.refresh()}
+ });
+ check(prefix+' 100 unread notifications display 99+',result.text==='99+'&&result.label.includes('100'),result);
+}
+async function checkAcademicDropdownDismissal(page,prefix,mobile){
+ if(mobile){
+  await page.locator('#menubtn').click();
+  await page.waitForFunction(()=>document.querySelector('#sidebar').classList.contains('open'));
+ }
+ const summary=page.locator('#sidebar .profile .hx-pop:not(.hx-mode)>summary');
+ await summary.click();
+ check(prefix+' academic tools remain available',await summary.evaluate(el=>el.parentElement.open));
+ await page.locator('#sidebar').click({position:{x:4,y:4}});
+ check(prefix+' academic tools outside click closes dropdown',!await summary.evaluate(el=>el.parentElement.open));
+ await summary.click();
+ await page.locator('#hx-tools button').first().focus();
+ await page.keyboard.press('Escape');
+ check(prefix+' academic tools Escape closes without hidden focus',!await summary.evaluate(el=>el.parentElement.open)&&await page.evaluate(()=>{
+  const el=document.activeElement;return !!el&&el.getClientRects().length>0&&!el.closest('[inert],[hidden]')&&
+   (el.matches('#menubtn')||el.matches('#sidebar .profile .hx-pop>summary'));
+ }));
+}
+async function checkProfileAndCreateFlows(page,prefix,mobile){
+ const summary=page.locator('#hx-header-actions .hx-mode>summary');
+ await summary.click();
+ await page.waitForSelector('#hx-header-actions .hx-mode[open] #hx-account-tools');
+ const account=await page.locator('#hx-account-tools').evaluate(el=>{
+  const r=el.getBoundingClientRect();
+  return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:innerWidth,height:innerHeight,scroll:el.scrollWidth,client:el.clientWidth,
+   controls:[...el.querySelectorAll('button,a')].filter(b=>b.getClientRects().length).map(b=>({scroll:b.scrollWidth,client:b.clientWidth})),
+   profileCards:document.querySelectorAll('.hx-account').length,firstProfile:el.firstElementChild?.classList.contains('hx-account'),
+   accountPanels:document.querySelectorAll('#hx-account-tools').length};
+ });
+ check(prefix+' profile contains one original information card',account.profileCards===1&&account.accountPanels===1&&account.firstProfile,account);
+ check(prefix+' profile popover fits viewport',account.left>=0&&account.right<=account.width&&account.top>=0&&account.bottom<=account.height&&
+  account.scroll<=account.client+1&&account.controls.every(c=>c.scroll<=c.client+1),account);
+ await page.mouse.click(1,1);
+ check(prefix+' profile outside click closes dropdown',!await page.locator('#hx-header-actions .hx-mode').evaluate(el=>el.open));
+ await summary.click();
+ await page.locator('#hx-account-tools .hx-account').focus();
+ await page.keyboard.press('Escape');
+ check(prefix+' profile Escape returns summary focus',await page.evaluate(()=>!document.querySelector('#hx-header-actions .hx-mode').open&&
+  document.activeElement===document.querySelector('#hx-header-actions .hx-mode>summary')));
+ await summary.click();
+ await page.locator('#hx-account-tools .hx-account').click();
+ await page.waitForFunction(()=>document.body.dataset.hxpage==='settings');
+ check(prefix+' profile information opens settings',await page.getAttribute('body','data-hxpage')==='settings'&&
+  !await page.locator('#hx-header-actions .hx-mode').evaluate(el=>el.open));
+ const before=await page.evaluate(()=>JSON.stringify(state.plans));
+ await page.locator('#hx-header-actions [data-create-roadmap]').click();
+ await page.waitForSelector('#maker87 .wizard89');
+ const topFlow=await page.evaluate(()=>({page:document.body.dataset.hxpage,prompt:document.querySelector('#maker87 #prompt89')?.textContent,
+  chooser:!!document.querySelector('#maker87 .start91'),label:document.querySelector('#maker87 .bar91>b')?.textContent}));
+ check(prefix+' top create enters existing new roadmap wizard',topFlow.page==='builder'&&!!topFlow.prompt&&!topFlow.chooser&&topFlow.label==='새 로드맵',topFlow);
+ await page.evaluate(()=>navigate('outside'));
+ if(mobile){
+  await page.locator('#menubtn').click();
+  await page.waitForFunction(()=>document.querySelector('#sidebar').classList.contains('open'));
+ }
+ const roadGroup=page.locator('#sidebar [data-group4="0"]');
+ if(await roadGroup.getAttribute('aria-expanded')!=='true')await roadGroup.click();
+ await page.locator('#sidebar [data-new-map]').click();
+ await page.waitForSelector('#maker87 .wizard89');
+ const sideFlow=await page.evaluate(()=>({page:document.body.dataset.hxpage,prompt:document.querySelector('#maker87 #prompt89')?.textContent,
+  chooser:!!document.querySelector('#maker87 .start91'),label:document.querySelector('#maker87 .bar91>b')?.textContent}));
+ check(prefix+' sidebar create retains the same new roadmap flow',JSON.stringify(sideFlow)===JSON.stringify(topFlow),{top:topFlow,sidebar:sideFlow});
+ if(mobile)check(prefix+' sidebar create closes mobile drawer',await page.evaluate(()=>!document.querySelector('#sidebar').classList.contains('open')&&!document.querySelector('.workspace').inert));
+ const advance=page.locator('#maker87 .wizard89 [data-make="pathMode"]:not([disabled]),#maker87 .wizard89 [data-make="field"]:not([disabled])').first();
+ await advance.click();
+ await page.waitForFunction(prompt=>document.querySelector('#maker87 #prompt89')?.textContent!==prompt,sideFlow.prompt);
+ const progressSnapshot=()=>({prompt:document.querySelector('#maker87 #prompt89')?.textContent,
+  fields:[...document.querySelectorAll('#maker87 input,#maker87 select,#maker87 textarea')].map(el=>[el.id,el.value,el.checked]),
+  steps:[...document.querySelectorAll('#maker87 [aria-current="step"]')].map(el=>el.textContent),
+  historyLength:history.length,url:location.href,recent:state.recent32,plans:JSON.stringify(state.plans),drafts:JSON.stringify(state.drafts)});
+ const progress=await page.evaluate(progressSnapshot);
+ await page.locator('#hx-header-actions [data-create-roadmap]').click();
+ await page.locator('#hx-header-actions [data-create-roadmap]').click();
+ check(prefix+' repeated top create preserves progress history and state',JSON.stringify(await page.evaluate(progressSnapshot))===JSON.stringify(progress),progress);
+ check(prefix+' opening create leaves saved roadmaps intact',await page.evaluate(()=>JSON.stringify(state.plans))===before);
+ await checkAcademicDropdownDismissal(page,prefix,mobile);
+}
 const app=await createPortal();let browser;
 try{
  await app.listen(0,'127.0.0.1');
@@ -112,9 +277,12 @@ try{
   page.on('pageerror',error=>pageErrors.push({prefix,error:String(error)}));
   await page.goto(origin+'/demo',{waitUntil:'networkidle'});
   await page.waitForSelector('body.hx-app[data-hxpage]');
-  await page.evaluate(()=>navigate('outside'));
+  await checkHeadersAcrossPages(page,prefix);
   await page.waitForSelector('.activity170-card');
   await page.waitForFunction(()=>ActivityCenter170.snapshot().context.classes.length===1);
+  await checkStickyHeader(page,prefix);
+  await checkNotificationDismissal(page,prefix,true);
+  await checkLargeUnreadBadge(page,prefix);
   check(prefix+' theme retained',await page.getAttribute('html','data-hx-theme')===theme);
   check(prefix+' permission not requested on load',await page.evaluate(()=>window.__activityPermissionRequests)===0);
   const ranked=await page.evaluate(()=>ActivityCenter170.snapshot().recommendations.map(r=>({id:r.item.id,score:r.score,minutes:r.conflict?.minutes||0})));
@@ -133,8 +301,9 @@ try{
   check(prefix+' dismissal changes related tags',await page.evaluate(()=>Object.values(state.activityCenter170.tagPreferences).some(v=>v<0)));
   await page.locator('#notification170-bell').click();
   await page.waitForSelector('#notification170-panel:not([hidden])');
-  check(prefix+' mobile bell uses header',await page.locator('#notification170-bell').evaluate(el=>!!el.closest('.topbar>.row')));
-  check(prefix+' unread badge caps at 9+',await page.locator('.notification170-count').textContent()==='9+');
+  check(prefix+' mobile bell uses header actions',await page.locator('#notification170-bell').evaluate(el=>!!el.closest('#hx-header-actions')));
+  const unread=await page.evaluate(()=>ActivityCenter170.getHub().notifications.filter(n=>n.readAt==null).length);
+  check(prefix+' unread badge matches saved unread count',await page.locator('.notification170-count').textContent()===(unread>=100?'99+':String(unread)),{unread});
   const pn=await page.evaluate(panelMeasure);
   check(prefix+' notification sheet fits',pn.left>=0&&pn.right<=width&&pn.bottom<=pn.height&&pn.scroll<=pn.client+1&&pn.descendants.every(x=>x.scroll<=x.client+1),pn);
   check(prefix+' modal sheet traps background',await page.evaluate(()=>document.querySelector('.shell').inert&&document.querySelector('#notification170-panel').getAttribute('aria-modal')==='true'));
@@ -169,6 +338,7 @@ try{
   await page.evaluate(()=>{state.history=[];plan().entries=[];state.weekly29={classes:[],events:[]};navigate('outside')});
   await page.waitForSelector('.activity170-fallback');
   check(prefix+' empty timetable fallback works',await page.locator('.activity170-fallback').isVisible()&&await page.locator('.activity170-card').count()>0&&await page.evaluate(()=>ActivityCenter170.snapshot().recommendations.every(r=>Number.isFinite(r.score))));
+  await checkProfileAndCreateFlows(page,prefix,true);
   await context.close();
  }
  const desktop=await browser.newContext({viewport:{width:1366,height:900},reducedMotion:'reduce',timezoneId:'Asia/Seoul'});
@@ -177,13 +347,21 @@ try{
  const page=await desktop.newPage();page.on('pageerror',error=>pageErrors.push({prefix:'desktop',error:String(error)}));
  await page.goto(origin+'/demo',{waitUntil:'networkidle'});
  await page.waitForSelector('body.hx-app[data-hxpage]');
+ await checkHeadersAcrossPages(page,'desktop');
+ await page.waitForSelector('.activity170-card');
+ await checkStickyHeader(page,'desktop');
+ await checkNotificationDismissal(page,'desktop',false);
+ await checkLargeUnreadBadge(page,'desktop');
  await page.locator('#notification170-bell').click();
  const desktopPanel=await page.evaluate(panelMeasure);
- check('desktop bell in sidebar and dropdown fits',await page.locator('#notification170-bell').evaluate(el=>!!el.closest('#sidebar'))&&desktopPanel.right<=1366&&desktopPanel.left>=0&&desktopPanel.role==='false',desktopPanel);
+ check('desktop bell in top right header and dropdown fits',await page.locator('#notification170-bell').evaluate(el=>!!el.closest('#hx-header-actions'))&&desktopPanel.right<=1366&&desktopPanel.left>=0&&desktopPanel.role==='false',desktopPanel);
  await page.keyboard.press('Escape');
+ await checkProfileAndCreateFlows(page,'desktop',false);
  await page.locator('#sidebar .hx-close').click();
- await page.waitForFunction(()=>document.body.classList.contains('hx-fold')&&document.querySelector('#notification170-bell').closest('.hx-compact'));
- check('folded navigation retains visible bell',await page.locator('#notification170-bell').isVisible());
+ await page.waitForFunction(()=>document.body.classList.contains('hx-fold'));
+ await checkHeaderPlacement(page,'desktop folded');
+ check('folded navigation retains visible header bell',await page.locator('#notification170-bell').isVisible()&&
+  await page.locator('#notification170-bell').evaluate(el=>!!el.closest('#hx-header-actions')));
  await page.locator('#notification170-bell').click();
  check('folded navigation opens dropdown',await page.locator('#notification170-panel').isVisible());
  await desktop.close();
