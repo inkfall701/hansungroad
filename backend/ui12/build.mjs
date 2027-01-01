@@ -6,6 +6,8 @@ import {applyTrackSimulation22} from './track-sim.mjs'
 import {admissions83} from '../admission.mjs'
 import {weeklyBrowser29} from './weekly-model.mjs'
 import {tasksBrowser128} from './tasks-model.mjs'
+import {recommendationBrowser170} from './recommendation-engine.mjs'
+import {activityNotificationsBrowser170} from './activity-notifications.mjs'
 import {careerMatcher69} from './career-fit.mjs'
 import {evidence89,degreeGaps89,planDegree89} from './degree-planner.mjs'
 import {builderEngine87} from './builder-engine.mjs'
@@ -248,6 +250,7 @@ export function apply12(path,s){
   return replaceBlock(s," for(const id of ['track','history','confirm'])"," for(const id of ['recommend','activity']",asset('tabs.js'))
  case 'src/program-ui.css':return s+'\n'+asset('program-plan.css')
  case 'src/program-ui.js':
+  s=edit(s,"(['recommend','catalog','favorite'].includes(programTab)?","(programTab==='recommend'&&typeof ActivityCenter170!=='undefined'?ActivityCenter170.section():['recommend','catalog','favorite'].includes(programTab)?")
   s=edit(s,"basis=basisAvailable(p),pointRow=requirementModel(p,m).rows.find(r=>r.id==='points')","pointRow=requirementModel(p,m).rows.find(r=>r.id==='points'),basis=pointRow?.target>0")
   s=edit(s,"basis?demoRules.points:'—'","pointRow?.target??'—'")
   s=edit(s,'progress(m.points,demoRules.points)','progress(m.points,pointRow.target)')
@@ -321,8 +324,8 @@ tabViews42.home={
   s=s.replaceAll("go('진로 목표 설정','goal'","go('나의 진로 계획','goal'")
   const builder=[';(()=>{','const family69='+family69.toString(),courseMatcher69.toString(),evidence89.toString(),degreeGaps89.toString(),planDegree89.toString(),builderEngine87.toString(),
    'const training87='+JSON.stringify(trained.examples),asset('builder-path.js'),asset('builder.js'),'})()'].join('\n')
-  return (s+'\n;'+asset('page.js')+'\n;'+asset('plan-tabs.js')+'\n;'+asset('motion.js')+'\n;'+asset('responsive.js')+'\n'+builder+'\n;'+asset('semester-grid.js')+'\n;'+weeklyBrowser29()+'\n;'+tasksBrowser128()+'\n;'+asset('tasks.js')+'\n;'+asset('weekly-image.js')+'\n;'+asset('weekly.js')+"\n;if(typeof campusStore==='undefined'&&typeof render==='function')render();").replaceAll("go('학생 정보 설정','settings')","go('내 정보 등록','settings')")
- case 'src/home.css':return s+'\n'+asset('style.css')+'\n'+asset('motion.css')+'\n'+asset('weekly.css')+'\n'+asset('road-add.css')+'\n'+asset('responsive.css')+'\n'+asset('mypage.css')+'\n'+asset('career-pages.css')+'\n'+asset('builder.css')+'\n'+asset('eligibility.css')+'\n'+asset('hexa.css')+'\n'+asset('tasks.css')
+  return (s+'\n;'+asset('page.js')+'\n;'+asset('plan-tabs.js')+'\n;'+asset('motion.js')+'\n;'+asset('responsive.js')+'\n'+builder+'\n;'+asset('semester-grid.js')+'\n;'+weeklyBrowser29()+'\n;'+tasksBrowser128()+'\n;'+asset('tasks.js')+'\n;'+asset('weekly-image.js')+'\n;'+recommendationBrowser170()+'\n;'+activityNotificationsBrowser170()+'\n;'+asset('activity-center.js')+'\n;'+asset('notification-center.js')+'\n;'+asset('weekly.js')+"\n;if(typeof campusStore==='undefined'&&typeof render==='function')render();").replaceAll("go('학생 정보 설정','settings')","go('내 정보 등록','settings')")
+ case 'src/home.css':return s+'\n'+asset('style.css')+'\n'+asset('motion.css')+'\n'+asset('weekly.css')+'\n'+asset('road-add.css')+'\n'+asset('responsive.css')+'\n'+asset('mypage.css')+'\n'+asset('career-pages.css')+'\n'+asset('builder.css')+'\n'+asset('eligibility.css')+'\n'+asset('hexa.css')+'\n'+asset('tasks.css')+'\n'+asset('activity-center.css')
  default:return s
  }
 }

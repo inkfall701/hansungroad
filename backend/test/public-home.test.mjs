@@ -70,7 +70,7 @@ async function checkFirstRender(html,url){
  const quiet=()=>{};
  function boot(view,destination,{type='navigate',account:username='test',storage=new Map()}={}){
   const events=[];
-  const element=()=>({dataset:{},querySelector:()=>null,addEventListener:quiet,append:quiet,setAttribute:quiet,replaceChildren:quiet,
+  const element=()=>({dataset:{},style:{},querySelector:()=>null,addEventListener:quiet,append:quiet,setAttribute:quiet,replaceChildren:quiet,
    classList:{toggle:quiet,remove:quiet,add:quiet},after(){events.push('toolbar')}});
   const data=JSON.parse(raw);
   data.freshmanTrial=view==='freshman';
@@ -79,12 +79,12 @@ async function checkFirstRender(html,url){
   const fields={main:element(),menubtn:element(),sidebar:element(),modalroot:element(),campusData:{textContent:JSON.stringify(data),remove:quiet}};
   const ctx={document:{addEventListener(type,fn){if(type==='click'&&String(fn).includes('[data-filter12]'))this.filterClick=fn},createElement:element,getElementById:id=>fields[id]||null,
    querySelector:q=>q==='.topbar'?element():null,querySelectorAll:()=>[],documentElement:element(),body:element()},
-   window:{performance:{getEntriesByType:()=>[{type}]},matchMedia:()=>({}),addEventListener:quiet,scrollTo:quiet},matchMedia:()=>({matches:true}),
+   window:{performance:{getEntriesByType:()=>[{type}]},matchMedia:()=>({addEventListener:quiet}),addEventListener:quiet,scrollTo:quiet},matchMedia:()=>({matches:true,addEventListener:quiet}),
    location:{protocol:'file:',search:'?view='+view},localStorage:{getItem:()=>null},sessionStorage:{
     getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)
    },
    Element:class{},MutationObserver:class{observe(){}},URLSearchParams,Intl,structuredClone,console,AbortController,
-   setInterval:quiet,setTimeout:quiet,clearTimeout:quiet,requestAnimationFrame:quiet,events};
+   setInterval:quiet,setTimeout:quiet,clearTimeout:quiet,queueMicrotask:quiet,requestAnimationFrame:quiet,events};
   // Fail if any view tries to render while the remaining scripts are loading.
   for(const [src,script] of compiled){
    script.runInNewContext(ctx);

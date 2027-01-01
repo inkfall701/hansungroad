@@ -87,6 +87,7 @@ function ranked17(p,records,feed=feed17(),now=Date.now()){
 }
 let more17=false,owner17=null,lastCheck17=0,lastDisplay17=''
 function recommendations17(p,records){
+ if(typeof ActivityCenter170!=='undefined')return ActivityCenter170.section()
  if(owner17!==p){owner17=p;more17=false}
  const feed=feed17(),list=ranked17(p,records,feed),now=Date.now()
  lastDisplay17=list.map(x=>x.id).join(',')+'|'+Math.floor((now+32400000)/86400000)

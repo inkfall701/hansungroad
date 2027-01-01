@@ -360,6 +360,7 @@ const openCourse58=(()=>{
    evidence=d
   }).catch(()=>{evidenceFailed=true}).finally(()=>{
    evidenceLoad=null
+   if(typeof ActivityCenter170!=='undefined'&&ActivityCenter170)ActivityCenter170.refresh()
    if(!force&&previous&&previous===evidence?.revision&&!evidenceFailed)return
    const form=document.getElementById('week-class29')
    if(form?.elements?.code)sectionSelect29(form)
@@ -483,6 +484,7 @@ const openCourse58=(()=>{
   if(course)showWeek39(course)
   if(!course||fromDialog)closeModal()
   paint29()
+  if(typeof ActivityCenter170!=='undefined'&&ActivityCenter170)ActivityCenter170.refresh()
   try{if(typeof campusStore!=='undefined')await campusStore.flush();toast(message)}catch{toast('저장 실패 · 현재 탭의 일정은 유지돼요. 다시 저장해 주세요.')}
  }
  function export29(){
@@ -627,6 +629,51 @@ const openCourse58=(()=>{
  document.addEventListener('visibilitychange',tick29)
  if(sameOrigin())setInterval(tick29,60000)
  if(page==='timetable')render()
+ // Share the exact resolved registrar sections with activity recommendations.
+ // This includes automatically displayed enrolments, not only saved choices.
+ showCourse58.activityContext170=()=>{
+  const p=plan(),saved=saved29()||blank(),byKey=new Map(saved.classes.map(c=>[classKey29(c),c]))
+  const classes=[]
+  for(const course of courseChoices29(p)){
+   const stored=byKey.get(classKey29(keyFor29(p,course)))
+   if(!stored&&course.term!==state.profile.current)continue
+   const info=courseInfo39(p,course,stored)
+   if(!info.row)continue
+   for(const slot of classSlots29(info.row)){
+    if(!Number.isFinite(slot.start)||!Number.isFinite(slot.end))continue
+    classes.push({id:course.code,title:catalog[course.code].name,kind:'class',day:slot.day,
+     start:slot.start,end:slot.end,from:info.row.from,to:info.row.to,
+     // Keep the same explicit 2026 winter exclusions as weeklyRows29.
+     excludedDates:info.row.source==='school'&&info.row.year===2026&&info.row.term==='WINTER'?['2026-12-25','2027-01-01']:[]})
+   }
+  }
+  const events=saved.events.filter(e=>e.planId===p.id).map(e=>({id:e.id,title:e.title,kind:'activity',
+   activityId:e.programId.replace(/^ext\./,''),date:e.date,start:clock29(e.start),end:clock29(e.end)}))
+  return {classes,events,ready:!!evidence,failed:evidenceFailed}
+ }
+ showCourse58.loadActivityContext170=()=>{
+  if(!evidence&&!evidenceFailed&&(enrollment39(plan()).length||saved29()?.classes.length))return loadEvidence29()
+  return evidenceLoad
+ }
+ showCourse58.addActivity170=item=>{
+  const external=item.source==='external',key=(external?'ext.':'')+item.id
+  eventDialog29('',{},external?key:'')
+  const form=document.getElementById('week-event29')
+  if(!form)return
+  form.elements.kind.value=external?'교외활동':'비교과'
+  if(![...form.elements.programId.options].some(o=>o.value===key)){
+   form.elements.programId.add(new Option(item.name,key))
+  }
+  form.elements.programId.value=key
+  form.elements.title.value=item.name
+  const slot=item.schedule?.find(s=>validDate29(s.date))
+  form.elements.date.value=slot?.date||''
+  if(slot){
+   form.elements.start.value=typeof slot.start==='number'?hm29(slot.start):slot.start||''
+   form.elements.end.value=typeof slot.end==='number'?hm29(slot.end):slot.end||''
+  }
+  form.elements.date.focus()
+ }
  return showCourse58
 })()
 

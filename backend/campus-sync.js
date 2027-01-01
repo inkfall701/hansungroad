@@ -35,6 +35,9 @@ const campusStore=(()=>{
    return v;
  };
  function save(body){
+  // Account notes may grow after notifications were generated. Fit only inbox
+  // cards before serialization; academic records and dedupe keys stay intact.
+  if(body?.activityCenter170&&typeof ActivityCenter170!=='undefined'&&ActivityCenter170)ActivityCenter170.prepareSave(body);
   const raw=JSON.stringify(body);
   if(raw===last&&!pending&&!running)return;
   pending=raw;clearTimeout(timer);label('저장 중…');timer=setTimeout(()=>flush().catch(()=>{}),300);
