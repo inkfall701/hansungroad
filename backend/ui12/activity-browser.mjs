@@ -23,6 +23,7 @@ try{playwright=await import('playwright')}catch(error){
 }
 const {createPortal}=await import('../portal.mjs');
 const {viewProgram}=await import('../programs.mjs');
+const {policies}=await import('../academics.mjs');
 const now=Date.parse('2027-01-01T12:00:00+09:00'),deadline='2027-01-04';
 const external=(id,name,changes={})=>({id:'HS'+id,name,org:'격리 회귀 테스트 기관',type:'공모전',end:deadline,
  url:'https://career.hansung.ac.kr/ko/recruitment/activity/contest/view/'+id,
@@ -74,6 +75,7 @@ async function routeFixture(route,origin){
   'const NOTICE_META={};const NOTICE_ROWS='+JSON.stringify(school)+';const PROGRAMS=NOTICE_ROWS;const PROGRAM_BY_ID=Object.fromEntries(NOTICE_ROWS.map(p=>[p.id,p]));const PROGRAM_SNAPSHOT="2027-01-01";'});
  if(url.pathname==='/api/v1/public/programs')return route.fulfill({json:{programs:school,syncedAt:new Date(now).toISOString(),stale:false}});
  if(url.pathname==='/api/v1/public/external-activities')return route.fulfill({json:feed});
+ if(url.pathname==='/api/v1/public/academics')return route.fulfill({json:policies});
  if(url.pathname==='/api/v1/public/academics/evidence')return route.fulfill({json:evidence});
  return route.continue();
 }
@@ -178,23 +180,47 @@ async function checkLargeUnreadBadge(page,prefix){
  });
  check(prefix+' 100 unread notifications display 99+',result.text==='99+'&&result.label.includes('100'),result);
 }
-async function checkAcademicDropdownDismissal(page,prefix,mobile){
- if(mobile){
-  await page.locator('#menubtn').click();
-  await page.waitForFunction(()=>document.querySelector('#sidebar').classList.contains('open'));
- }
- const summary=page.locator('#sidebar .profile .hx-pop:not(.hx-mode)>summary');
- await summary.click();
- check(prefix+' academic tools remain available',await summary.evaluate(el=>el.parentElement.open));
- await page.locator('#sidebar').click({position:{x:4,y:4}});
- check(prefix+' academic tools outside click closes dropdown',!await summary.evaluate(el=>el.parentElement.open));
- await summary.click();
- await page.locator('#hx-tools button').first().focus();
+async function checkAcademicNavigation(page,prefix,mobile){
+ const showGroup=async number=>{
+  if(mobile&&!await page.locator('#sidebar').evaluate(el=>el.classList.contains('open'))){
+   await page.locator('#menubtn').click();
+   await page.waitForFunction(()=>document.querySelector('#sidebar').classList.contains('open'));
+  }
+  const group=page.locator('#sidebar [data-group4="'+number+'"]');
+  if(await group.getAttribute('aria-expanded')!=='true')await group.click();
+ };
+ check(prefix+' former academic tools dropdown is removed',await page.locator('#hx-tools,#sidebar .profile').count()===0);
+ await showGroup(0);
+ const recommend=page.locator('#hx-group-0 [data-action="nav:recommend"]');
+ check(prefix+' personalized recommendation menu is last in roadmap group',await recommend.textContent()==='맞춤 로드맵 추천'&&
+  await recommend.evaluate(el=>el===el.closest('.hx-nav-items').lastElementChild));
+ await recommend.click();
+ await page.waitForFunction(()=>document.body.dataset.hxpage==='recommend');
+ check(prefix+' recommendation has its own active navigation item',await page.locator('#sidebar [data-action="nav:recommend"]').getAttribute('aria-current')==='page'&&
+  await page.locator('#sidebar [data-action="nav:road"]').getAttribute('aria-current')===null);
+ const fingerprint=()=>JSON.stringify([state.profile,state.plans,state.history,state.weekly29,state.outside17,state.portfolio]);
+ const before=await page.evaluate(fingerprint),route=await page.getAttribute('body','data-hxpage');
+ const openReference=async()=>{
+  await showGroup(1);
+  const item=page.locator('#hx-group-1 [data-hxref="0"]');
+  check(prefix+' academic reference is last and opens a dialog',await item.evaluate(el=>el===el.closest('.hx-nav-items').lastElementChild&&
+   el.classList.contains('nav-child')&&!el.hasAttribute('data-action')&&el.getAttribute('aria-haspopup')==='dialog'));
+  await item.click();
+  await page.waitForSelector('dialog.hx-panel[open] .hx-tiles');
+  check(prefix+' academic reference loads the existing cohort panel',await page.locator('#hxTitle').textContent()==='학사 기준'&&
+   await page.locator('dialog.hx-panel .hx-tabs button[aria-pressed="true"]').textContent()==='학번별 졸업');
+  if(mobile)check(prefix+' reference opens after mobile drawer releases page',await page.evaluate(()=>!document.querySelector('#sidebar').classList.contains('open')&&!document.querySelector('.workspace').inert));
+  const bounds=await page.locator('dialog.hx-panel').evaluate(el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:innerWidth,height:innerHeight,scroll:el.scrollWidth,client:el.clientWidth}});
+  check(prefix+' academic reference fits viewport',bounds.left>=0&&bounds.right<=bounds.width&&bounds.top>=0&&bounds.bottom<=bounds.height&&bounds.scroll<=bounds.client+1,bounds);
+ };
+ await openReference();
  await page.keyboard.press('Escape');
- check(prefix+' academic tools Escape closes without hidden focus',!await summary.evaluate(el=>el.parentElement.open)&&await page.evaluate(()=>{
-  const el=document.activeElement;return !!el&&el.getClientRects().length>0&&!el.closest('[inert],[hidden]')&&
-   (el.matches('#menubtn')||el.matches('#sidebar .profile .hx-pop>summary'));
- }));
+ check(prefix+' academic reference Escape closes and restores visible focus',await page.locator('dialog.hx-panel').isHidden()&&await page.evaluate(mobile=>
+  document.activeElement.matches(mobile?'#menubtn':'#hx-group-1 [data-hxref="0"]')&&!document.activeElement.closest('[inert],[hidden]'),mobile));
+ await openReference();
+ await page.mouse.click(1,1);
+ check(prefix+' academic reference backdrop closes dialog',await page.locator('dialog.hx-panel').isHidden());
+ check(prefix+' academic reference does not navigate or modify personal data',await page.getAttribute('body','data-hxpage')===route&&await page.evaluate(fingerprint)===before);
 }
 async function checkProfileAndCreateFlows(page,prefix,mobile){
  const summary=page.locator('#hx-header-actions .hx-mode>summary');
@@ -253,7 +279,7 @@ async function checkProfileAndCreateFlows(page,prefix,mobile){
  await page.locator('#hx-header-actions [data-create-roadmap]').click();
  check(prefix+' repeated top create preserves progress history and state',JSON.stringify(await page.evaluate(progressSnapshot))===JSON.stringify(progress),progress);
  check(prefix+' opening create leaves saved roadmaps intact',await page.evaluate(()=>JSON.stringify(state.plans))===before);
- await checkAcademicDropdownDismissal(page,prefix,mobile);
+ await checkAcademicNavigation(page,prefix,mobile);
 }
 const app=await createPortal();let browser;
 try{

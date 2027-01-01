@@ -16,13 +16,13 @@ NAV.push(['replay',labels.replay])
 const title=id=>labels[id]||NAV.find(n=>n[0]===id)?.[1]||'종합현황'
 document.body.classList.add('hx-app')
 const groups=[
- ['road','진로로드맵','target',['road','missing','goal']],
- ['grad','학업·졸업 관리','cap',['timetable','track','grad']],
+ ['road','진로로드맵','target',['road','missing','goal','recommend']],
+ ['grad','학업·졸업 관리','cap',['timetable','track','grad','academic']],
  ['activity','활동 관리','activity',['activity','outside','portfolio']],
  ['simtrack','시뮬레이션','change',['simtrack','simleave']]
 ]
-const aliases={builder:'road',export:'road',replay:'portfolio',profileEdit:'settings'}
-const menuNames={track:'이수내역',grad:'졸업요건 분석',simtrack:'트랙 변경',simleave:'휴학'}
+const aliases={builder:'road',export:'road',replay:'portfolio',profileEdit:'settings',recommend:'recommend'}
+const menuNames={track:'이수내역',grad:'졸업요건 분석',simtrack:'트랙 변경',simleave:'휴학',academic:'학사 기준',recommend:'맞춤 로드맵 추천'}
 const parent=id=>aliases[id]||planMenuParent(id)
 const category=id=>groups.find(g=>g[3].includes(parent(id)))
 const active=()=>parent(page)
@@ -33,6 +33,8 @@ const currentAttr=id=>current(id)?'aria-current="page"':''
 const legacyNavigation=sidebarHTML
 function menuItem(id){
  const label=menuNames[id]||title(id)
+ // The reference is an existing dialog, not a new page or route.
+ if(id==='academic')return '<button type="button" class="nav-child" data-hxref="0" aria-haspopup="dialog">학사 기준</button>'
  // Reuse the original graduation warning, including its audit and eligibility checks.
  const shortage=id==='grad'&&state.setupDone&&legacyNavigation().includes('· 부족')
  const choice=`<button type="button" class="nav-child ${current(id)}" data-action="nav:${id}" ${currentAttr(id)}>${esc(label)}${shortage?'<small aria-label="부족한 요건 있음"> · 부족</small>':''}</button>`
@@ -89,8 +91,7 @@ const tb=q('.topbar'),pf=q('.profile',tb)
 q('#menubtn').innerHTML='<svg class="hx-i" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg>'
 // Core still updates these status nodes after every save.
 for(const label of pf.querySelectorAll('#savestate,#profilelabel'))tb.append(label)
-pf.innerHTML=`<details class="hx-pop"><summary>${ico('tools')}<span>학업 도구</span>${ico('expand')}</summary><section id="hx-tools" class="hx-academic-tools"></section></details>
-<details class="hx-pop hx-mode"><summary>${ico('user')}<span>${campusStore.data.trial?'체험 메뉴':'내 계정'}</span>${ico('expand')}</summary><section id="hx-account-tools"></section></details>`
+pf.innerHTML=`<details class="hx-pop hx-mode"><summary>${ico('user')}<span>${campusStore.data.trial?'체험 메뉴':'내 계정'}</span>${ico('expand')}</summary><section id="hx-account-tools"></section></details>`
 // Keep the original account controls and their event handlers in the global header.
 // Header creation is independent of the unchanged sidebar data-new-map action.
 const headerActions=document.createElement('div'),profileMenu=q('.hx-mode',pf)
@@ -111,6 +112,7 @@ profileTrigger.innerHTML='<span class="hx-avatar">'+ico('user')+'</span>'
 q('#hx-account-tools',profileMenu).prepend(q('.hx-account',sidebar))
 headerActions.append(profileMenu)
 q('.row',tb).after(headerActions)
+pf.remove()
 const closePops=(target,restoreFocus=false)=>document.querySelectorAll('.hx-pop[open]').forEach(e=>{
  if(!e.contains(target)||target?.closest('button')){
   const focused=restoreFocus&&e.contains(document.activeElement)
@@ -348,7 +350,7 @@ const strip=$s('.topbar'),brand=$s('#sidebar .brand')
 const menu=$s('#menubtn'),nav=$s('#nav')
 const mobileNav=matchMedia('(max-width:767px)'),desktopNav=matchMedia('(min-width:1081px)')
 const workspace=$s('.workspace',shell),barRow=$s('.row',strip),backdrop=$s('.hx-backdrop')
-const tools=$s('.profile',strip)
+const statusFooter=$s('.sidefoot',side)
 const icon=path=>`<svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`
 const icons={home:'M12 3 22 11v10H2V11ZM9 21v-7h6v7',road:'M4 5l5-2 6 2 5-2v16l-5 2-6-2-5 2zm5-2v16m6-14v16',grad:'M2 9l10-5 10 5-10 5-10-5m4 3v5q6 5 12 0v-5m4-3v8',activity:'m12 3 3 6 6 1-4.5 4.5 1 6-5.5-3-5.5 3 1-6L3 10l6-1z',simtrack:'M4 7h16l-4-4m4 14H4l4 4M4 7l4 4m12 6-4-4',simleave:'M3 5h18v16H3zM7 3v5m10-5v5M3 10h18m-11 4v3m4-3v3',goal:'M4 21V4q4-3 9 0t8 0v11q-3 3-8 0t-9 0',settings:'M4 21c0-5 3.5-8 8-8s8 3 8 8M8 7a4 4 0 1 1 8 0 4 4 0 1 1-8 0Z',toggle:'M3 5h18v14H3zM9 5v14',timetable:'M3 12a9 9 0 1 1 18 0 9 9 0 1 1-18 0zm9-5v5l4 2'}
 const compact=document.createElement('aside')
@@ -374,7 +376,6 @@ menu.addEventListener('click',()=>{
  }
  syncDrawer()
 })
-nav.after(tools)
 strip.removeAttribute('hidden')
 menu.setAttribute('aria-controls','sidebar')
 backdrop.tabIndex=-1
@@ -441,6 +442,8 @@ function syncNavLayout(){
 backdrop.onclick=()=>closeDrawer(true)
 // Release the page before the existing navigation handler focuses its new heading.
 side.addEventListener('click',e=>{
+ // Release the drawer before the native reference dialog captures return focus.
+ if(mobileNav.matches&&e.target.closest('[data-hxref]')){closeDrawer(true);return}
  if(mobileNav.matches&&e.target.closest('[data-action^="nav:"],[data-new-map]'))closeDrawer()
 },true)
 document.addEventListener('keydown',e=>{
@@ -510,8 +513,6 @@ workspaceViews.home=()=>{
  return el.innerHTML
 }
 function mountAccount(){
- const academic=$s('#hx-tools')
- if(academic)window.mountAcademicTools?.(academic)
  const bar=$s('.workspace > .hr-bar')
  if(!bar)return
  const account=$s('#hx-account-tools')
@@ -520,9 +521,9 @@ function mountAccount(){
  if(retry){
   retry.classList.add('hx-sync')
   retry.title='저장 상태 확인'
-  tools.after(retry)
+  statusFooter.append(retry)
   const error=$s('#campus-error',bar)
-  if(error)retry.after(error)
+  if(error)statusFooter.append(error)
  }
  account.append(bar)
 }

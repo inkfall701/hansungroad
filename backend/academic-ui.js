@@ -11,6 +11,12 @@
  const head=element('div','','hx-head'),title=element('h2','학사 기준'),tabs=element('div','','hx-tabs'),body=element('div','','hx-body');
  title.id='hxTitle';panel.setAttribute('aria-labelledby',title.id);
  head.append(title,button('닫기',()=>panel.close()));panel.append(head,tabs,body);document.body.append(panel);
+ // Only the actual backdrop closes the read-only reference; padding clicks stay open.
+ panel.addEventListener('click',event=>{
+  if(event.target!==panel)return;
+  const r=panel.getBoundingClientRect();
+  if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)panel.close();
+ });
  let data,request,seq=0,chosen,unit,origin,destination;
  const labels={graduation:'졸업 및 학위',liberal:'교양 이수',major:'전공 이수',handbook:'수강 편람',department:'종정시 졸업요건',track:'전공트랙제도',transfer:'전부(과) 공지',assign:'트랙 재배정 공지',answer:'학교 답변',recognition:'학점 인정 공지',cse:'컴퓨터공학부 공지',curriculum:'종정시 교육과정'};
  Object.assign(labels,{capstone:'컴퓨터공학부 경과 규정',season:'계절학기 시간표',detail:'교과목 조회',selection:'트랙 선택 안내'});

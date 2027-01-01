@@ -1940,24 +1940,6 @@ body.hx-app{--side:246px;--blue:#3059aa;--blue2:#e1eaf6;--ink:#192e4c;--muted:#5
  }
 }
 
-/* Academic tools stay separate from the four navigation groups. */
-.hx-app #sidebar .profile .hx-academic-tools{box-sizing:border-box;width:min(330px,calc(100vw - 28px));padding:16px}
-.hx-app #sidebar .hx-academic-tools .hx-tool-head{margin:0 0 14px}
-.hx-app #sidebar .hx-academic-tools .hx-tool-head>b{display:block;font-size:15px;line-height:1.5;color:var(--ink)}
-.hx-app #sidebar .hx-academic-tools .hx-tool-head>p{margin:4px 0 0;font-size:12px;line-height:1.5;color:var(--muted)}
-.hx-app #sidebar .hx-academic-tools .hx-tool-group+.hx-tool-group{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
-.hx-app #sidebar .hx-academic-tools .hx-tool-group>h3{margin:0 0 7px;font-size:12px;line-height:1.5;font-weight:700;color:var(--muted)}
-.hx-app #sidebar .hx-academic-tools .hx-tool-action{display:flex;flex-direction:column;align-items:flex-start;gap:3px;margin:5px 0 0;padding:10px 11px;border:1px solid var(--line);border-radius:8px;background:#f4f7fb;color:var(--ink);font:inherit;text-align:left;white-space:normal}
-.hx-app #sidebar .hx-academic-tools .hx-tool-action>b{font-size:13px;line-height:1.4;font-weight:650}
-.hx-app #sidebar .hx-academic-tools .hx-tool-action>small{font-size:12px;line-height:1.5;color:var(--muted)}
-.hx-app #sidebar .hx-academic-tools .hx-tool-action:hover{background:#e8eff9;border-color:#aebfd7}
-.hx-app #sidebar .hx-academic-tools .hx-tool-action:focus-visible{outline:2px solid var(--hx-focus,#537fca);outline-offset:2px}
-@media screen and (forced-colors:none){
- html[data-hx-theme=dark] body.hx-app #sidebar .hx-academic-tools{background:var(--hx-dark-panel)!important;color:var(--hx-dark-text)!important;border-color:var(--hx-dark-line)!important}
- html[data-hx-theme=dark] body.hx-app #sidebar .hx-academic-tools .hx-tool-action{background:var(--hx-dark-raised)!important;color:var(--hx-dark-text)!important;border-color:var(--hx-dark-line)!important}
- html[data-hx-theme=dark] body.hx-app #sidebar .hx-academic-tools .hx-tool-action:hover{background:var(--hx-dark-hover)!important;border-color:var(--hx-dark-hover-line)!important}
- html[data-hx-theme=dark] body.hx-app #sidebar .hx-academic-tools .hx-tool-group+.hx-tool-group{border-color:var(--hx-dark-line)}
-}
 /* Page-level academic actions retain their existing data and entry points. */
 .hx-app #sidebar #nav{min-height:0;overflow-y:auto}
 .hx-app #sidebar #nav .nav-child small{color:#a95618}
@@ -2176,6 +2158,8 @@ body.hx-app #hx-header-actions .hx-account>.hx-i{flex:none;width:17px;margin-lef
 body.hx-app #hx-header-actions .hr-bar{position:static;display:block;margin:0;padding:0;border:none;background:transparent;color:var(--ink);box-shadow:none}
 body.hx-app #hx-header-actions .hr-bar b{display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.6}
 body.hx-app #sidebar .sidefoot:empty{display:none!important}
+body.hx-app #sidebar .sidefoot:has(.hx-sync){display:block!important;flex:none;margin:0;padding:8px 0;border-top:1px solid var(--line);border-radius:0;min-width:0}
+body.hx-app #sidebar .sidefoot #campus-error{max-width:100%;overflow-wrap:anywhere}
 body.hx-app #main :is(.heading,#maker87,#week29,.enroll39,.w29-unscheduled,.w29-period-day,.out17-records,#profileform){scroll-margin-top:calc(var(--hx-header-height) + 16px)}
 body.hx-app #main .sticky{top:calc(var(--hx-header-height) + 15px)}
 body.hx-app .notification170-panel{z-index:var(--hx-layer-dropdown)}

@@ -4,9 +4,13 @@
  const $h=id=>document.getElementById(id);
  const el=(tag,text='',cls='')=>{const e=document.createElement(tag);e.textContent=text;e.className=cls;return e};
  const bar=el('div','','hr-bar'),dialog=el('dialog','','hr-dialog'),head=el('div','','hr-head'),title=el('strong'),box=el('div','','hr-content'),message=el('div','','hr-error');
+ let dialogReturnFocus=null;
  function button(name,action,primary=false){
    const b=el('button',name,primary?'hr-primary':'');b.type='button';
-   b.addEventListener('click',async()=>{b.disabled=true;message.textContent='';try{await action()}catch(e){if(dialog.open)message.textContent=e.message;else if($h('campus-error'))$h('campus-error').textContent=e.message;else toast(e.message)}finally{b.disabled=false}});
+   b.addEventListener('click',async()=>{
+    if(!dialog.open)dialogReturnFocus={element:b,label:b.textContent.trim(),heading:!!b.closest('#main .heading'),profile:!!b.closest('#hx-account-tools')};
+    b.disabled=true;message.textContent='';try{await action()}catch(e){if(dialog.open)message.textContent=e.message;else if($h('campus-error'))$h('campus-error').textContent=e.message;else toast(e.message)}finally{b.disabled=false}
+   });
    return b;
  }
  function select(options,value){
@@ -20,9 +24,23 @@
  function source(url,label='학교 출처'){const a=el('a',label);a.target='_blank';a.rel='noopener noreferrer';a.href=url;return a}
  const record=el('small','계정 연결됨');record.id='campus-status';const err=el('div','','hr-error');err.id='campus-error';err.role='alert';
  head.append(title,button('닫기',()=>dialog.close()));dialog.setAttribute('aria-label','계정 도구');dialog.append(head,message,box);document.body.append(dialog);
- dialog.addEventListener('close',()=>{box.replaceChildren();message.textContent=''});
+ dialog.addEventListener('close',()=>{
+  box.replaceChildren();message.textContent='';
+  const origin=dialogReturnFocus;dialogReturnFocus=null;
+  const visible=el=>el?.isConnected&&!el.disabled&&!el.closest('[inert],[hidden]')&&el.getClientRects().length;
+  let target=origin?.element;
+  if(!visible(target)&&origin?.profile)target=document.querySelector('.hx-profile-trigger');
+  if(!visible(target)&&origin?.heading)target=[...document.querySelectorAll('#main .heading button')].find(b=>b.textContent.trim()===origin.label);
+  if(!visible(target))target=document.querySelector('#main h1');
+  if(visible(target)){if(target.matches('h1'))target.tabIndex=-1;target.focus({preventScroll:true})}
+ });
+ dialog.addEventListener('click',event=>{
+  if(event.target!==dialog)return;
+  const r=dialog.getBoundingClientRect();
+  if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();
+ });
  function start(name){title.textContent=name;message.textContent='';box.replaceChildren();if(!dialog.open)dialog.showModal();dialog.scrollTop=0}
- function needSetup(){if(!state.setupDone){toast('사이드바 아래 내 계정에서 학생 정보를 먼저 등록해 주세요.');return true}return false}
+ function needSetup(){if(!state.setupDone){toast('오른쪽 위 프로필 메뉴에서 학생 정보를 먼저 등록해 주세요.');return true}return false}
  const grades=['A+','A0','B+','B0','C+','C0','D+','D0','P','F'];
  const termLabels={SPRING:'1학기',SUMMER:'여름',FALL:'2학기',WINTER:'겨울'};
  const termKey=n=>Number.isInteger(n)?n%2?'SPRING':'FALL':Math.floor(n)%2?'SUMMER':'WINTER';
@@ -244,35 +262,6 @@
   if(id==='grad')auditDetails(main);
   if(['track','history','confirm'].includes(id))bindRecords(main,actions);
   if(id==='recommend')jobAdvice(main,heading);
- };
- window.mountAcademicTools=container=>{
-  if(!container||container.dataset.academicToolsReady==='true')return;
-  container.dataset.academicToolsReady='true';
-  const heading=el('header','','hx-tool-head');
-  heading.append(el('b','학업 도구'),el('p','기록 관리와 학사 확인에 필요한 도구예요.'));
-  const records=el('section','','hx-tool-group'),planning=el('section','','hx-tool-group');
-  records.append(el('h3','기록 관리'));
-  planning.append(el('h3','학사·진로'));
-  let number=0;
-  const action=(name,description,run)=>{
-   const b=button(name,run),detail=el('small',description);
-   b.className='hx-tool-action';
-   detail.id='hx-academic-tool-'+(++number);
-   b.setAttribute('aria-label',name);b.setAttribute('aria-describedby',detail.id);
-   b.replaceChildren(el('b',name),detail);
-   return b;
-  };
-  records.append(
-   action('과목·활동 추가','학교 목록에서 찾아 이수 기록에 추가해요.',()=>{if(!needSetup())list(false)}),
-   action('성적·활동 기록','입력한 학기별 성적과 활동 기록을 수정해요.',history)
-  );
-  const reference=action('학사 기준','학번별 졸업·전공 기준과 안내를 확인해요.',()=>{});
-  reference.dataset.hxref='0';
-  planning.append(reference,
-   action('졸업요건 확인','현재 로드맵의 부족 학점과 요건을 확인해요.',()=>{if(!needSetup())navigate('grad')}),
-   action('희망 직무 추천','목표 직무에 맞는 과목과 활동을 찾아요.',()=>{if(!needSetup())navigate('recommend')})
-  );
-  container.replaceChildren(heading,records,planning);
  };
  function edit(c){
   start('공통 자료 등록·수정');
