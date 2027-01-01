@@ -506,7 +506,8 @@ body.hx-app{--edge:clamp(24px,3.6vw,65px);--ink:#0d2148;--line:#e3eaf4;--blue:#3
 .hx-app #main .hub .camp-actions button{flex-direction:row;align-items:center;gap:12px;box-shadow:none;border:0;padding:10px clamp(6px,1.2vw,24px);border-radius:12px;background:none}
 .hx-app #main .hub .camp-actions button:hover{background:#f4f7ff}
 .hx-app #main .hub .camp-actions button>svg{display:none}
-.hx-app #main .hub .camp-actions i{width:39px;height:39px}
+.hx-app #main .hub .camp-actions i{width:39px;height:39px;clip-path:polygon(50% 0,93.3% 25%,93.3% 75%,50% 100%,6.7% 75%,6.7% 25%)}
+.hx-app #main .hub .camp-actions i svg{margin-top:0}
 .hx-app #main .hub .camp-actions button b{font-size:14px;color:#142c4e}
 .hx-app #main .hub .camp-actions button small{color:#6e81a0;font-size:12px}
 .hx-app #main .camp-board{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:5%;padding:5px 0}
