@@ -31,7 +31,7 @@ function roadmapCredit129(p,m,code){
   const action=e.historyOnly?(c.cr?'historycourse58':'nav:history'):'detail'
   const [symbol,label]=states129[display]
   let text=display==='review'?(key==='held'?'검증 보류':key==='pending'?'결과 확인 필요':label):label
-  let unit=roadUnit(c),description=''
+  let unit=roadUnit(c),description='',mark=''
   // Use the selected plan's audit, including historical credits and track changes.
   // Held, failed and cancelled attempts must not borrow a successful retake's category.
   if(c.cr&&['done','doing','planned'].includes(display)){
@@ -40,11 +40,14 @@ function roadmapCredit129(p,m,code){
     text=place.kind
     description=' title="'+label+'" aria-description="'+label+'"'
    }
-   if(Number.isFinite(place.credits))unit=place.credits+'학점'
+   if(Number.isFinite(place.credits)){
+    unit=place.credits+'학점'
+    if(place.credits>0)mark='<i class="hxCreditMark" aria-hidden="true">'+place.credits+'</i>'
+   }
   }
   seen.add(display)
   return '<button class="hxTile '+esc(key)+'" data-hx-state="'+display+'" data-action="'+action+'" data-id="'+esc(e.id)+'" data-term="'+esc(e.term)+'" data-code="'+esc(e.code)+'"'+description+'>'+
-   '<strong>'+esc(c.name)+'</strong><small class="hxTile-status"><span aria-hidden="true">'+symbol+'</span> '+esc(text)+' · '+unit+'</small>'+
+   mark+'<strong>'+esc(c.name)+'</strong><small class="hxTile-status"><span aria-hidden="true">'+symbol+'</span> '+esc(text)+' · '+unit+'</small>'+
    (unconfirmedEntry109(m,e)?'<small>개설 미확정</small>':'')+'</button>'
  }
  function pile(c,k){
