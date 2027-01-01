@@ -400,7 +400,21 @@ html[data-hx-theme=dark] #main .hxBoard.hxEditing{
  #main .hxEditing .hxBrief .hxMobileTerms .hxTile{padding-block:6px}
  #main .hxEditing .hxBrief .hxMobileTerms .hxTile-status{display:none}
 }
-@media screen and (max-width:600px){
- body.hx-app[data-hxpage] #main .heading.hxHero .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
- body.hx-app[data-hxpage] #main .heading.hxHero .row>.btn{width:100%;min-width:0;min-height:44px;height:auto;padding:7px 4px;white-space:normal;word-break:keep-all;font-size:13px}
+/* Keep all six roadmap actions grouped even when the career goal takes up a column. */
+@media screen and (max-width:1199px){
+ html body.hx-app[data-hxpage] #main .heading.hxHero .row:has(>[data-action="nav:recommend"]){
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;min-width:0
+ }
+ html body.hx-app[data-hxpage] #main .heading.hxHero .row:has(>[data-action="nav:recommend"])>button.btn{
+  width:100%;min-width:0;min-height:40px;height:auto;padding:7px 4px;
+  white-space:normal;word-break:keep-all;font-size:13px
+ }
+}
+@media screen and (max-width:767px){
+ html body.hx-app[data-hxpage] #main .heading.hxHero .row:has(>[data-action="nav:recommend"])>button.btn{min-height:44px}
+}
+@media screen and (max-width:479px){
+ html body.hx-app[data-hxpage] #main .heading.hxHero .row:has(>[data-action="nav:recommend"]){
+  grid-template-columns:repeat(2,minmax(0,1fr));gap:6px
+ }
 }
