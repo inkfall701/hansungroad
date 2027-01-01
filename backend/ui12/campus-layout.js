@@ -48,14 +48,16 @@ sidebarHTML=function(){
  return `<button type="button" class="nav-home ${current('home')}" data-action="nav:home" ${currentAttr('home')}>${ico('home')} 종합현황</button>`+
  groups.map((g,i)=>`<div class="nav-group">
  <button type="button" class="group-title" data-group4="${i}" aria-controls="hx-group-${i}" aria-expanded="${expanded===i}">${ico(g[2])}<span>${g[1]}</span><span class="chev">${ico('expand')}</span></button>
- <div id="hx-group-${i}" ${expanded===i?'':'hidden'}>${g[3].map(menuItem).join('')}</div></div>`).join('')
+ <div id="hx-group-${i}" class="hx-nav-children" aria-hidden="${expanded!==i}" ${expanded===i?'':'inert'}><div class="hx-nav-items">${g[3].map(menuItem).join('')}</div></div></div>`).join('')
 }
 function revealGroup(i,focus=false){
  expanded=i
  for(const b of document.querySelectorAll('#nav [data-group4]')){
   const shown=+b.dataset.group4===expanded
   b.setAttribute('aria-expanded',String(shown))
-  b.nextElementSibling.hidden=!shown
+  const children=b.nextElementSibling
+  children.inert=!shown
+  children.setAttribute('aria-hidden',String(!shown))
   if(focus&&shown)b.focus({preventScroll:true})
  }
 }
