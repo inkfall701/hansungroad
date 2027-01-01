@@ -225,3 +225,63 @@ main :is(.hxTile.failed,.hxTile.held,.hxTile.pending,.road-course:has(.failed,.p
 }
 html[data-hx-theme=dark] .hxBoard .hxTable .hxTile .hxCreditMark{opacity:.15}
 @media (forced-colors:active),print{.hxBoard .hxCreditMark{display:none}}
+
+/* The same semester data has a compact, one-term presentation on phones. */
+.hxMobileTerms{display:none}
+@media screen and (max-width:767px){
+ body.hx-app[data-hxpage] #main .hxBoard>:is(.hxTools,.hxScroll){display:none!important}
+ body.hx-app[data-hxpage] #main .hxBoard>.hxMobileTerms{display:block!important;width:100%;max-width:100%;min-width:0;padding:14px;box-sizing:border-box;color:var(--ink);word-break:keep-all;overflow-wrap:break-word}
+ body.hx-app #main .hxMobileTerms *{box-sizing:border-box;min-width:0;max-width:100%}
+ body.hx-app #main .hxMobileHeading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+ body.hx-app #main .hxMobileHeading h2{margin:0;font-size:16px;line-height:1.4}
+ body.hx-app #main .hxMobileHeading button{flex:0 0 auto;padding:6px 9px;border:1px solid var(--line);background:var(--paper)!important;color:var(--ink)!important;white-space:nowrap;font-size:12px}
+ body.hx-app #main .hxMobileTabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,62px),1fr));gap:6px;margin:12px 0}
+ body.hx-app #main .hxBoard .hxMobileTerms .hxMobileTabs button{display:block;width:100%;min-height:36px;padding:7px 5px;border:1px solid var(--line);border-radius:8px;background:var(--paper)!important;color:var(--muted)!important;font-size:12px;font-weight:600;line-height:1.4;text-align:center;white-space:normal;word-break:keep-all;overflow-wrap:break-word}
+ body.hx-app #main .hxBoard .hxMobileTerms .hxMobileTabs button[aria-selected=true]{background:var(--blue)!important;border-color:var(--blue)!important;color:#fff!important}
+ body.hx-app #main .hxMobilePanel{outline-offset:3px}
+ body.hx-app #main .hxMobileSummary{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 12px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
+ body.hx-app #main .hxMobileSummary>div:first-child{flex:1 1 130px}
+ body.hx-app #main .hxMobileSummary h3{margin:3px 0;font-size:16px;line-height:1.4}
+ body.hx-app #main .hxMobileSummary p,body.hx-app #main .hxMobileTermState{margin:0;font-size:12px;color:var(--muted)!important;line-height:1.5}
+ body.hx-app #main .hxMobileEarned{flex:0 1 auto;text-align:right}
+ body.hx-app #main .hxMobileEarned>span{display:block;font-size:12px;color:var(--muted)}
+ body.hx-app #main .hxMobileEarned>strong{display:block;font-size:24px;line-height:1.25;font-variant-numeric:tabular-nums}
+ body.hx-app #main .hxMobileEarned>strong>small{margin-left:4px;font-size:12px;font-weight:400;color:var(--muted)!important}
+ body.hx-app #main .hxMobilePending{display:flex;flex:1 0 100%;flex-wrap:wrap;gap:5px 12px;padding-top:9px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+ body.hx-app #main .hxMobilePending b{font-weight:600}
+ body.hx-app #main .hxMobileGroups{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-top:12px}
+ body.hx-app #main .hxMobileGroup{padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
+ body.hx-app #main .hxMobileGroup>header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-left:9px;border-inline-start:3px solid var(--route-hue);margin-bottom:10px}
+ body.hx-app #main .hxMobileGroup>header>div{flex:1 1 auto}
+ body.hx-app #main .hxMobileGroup>header h3{margin:0;font-size:15px;line-height:1.4}
+ body.hx-app #main .hxMobileGroup>header small{display:block;margin-top:2px;font-size:12px;line-height:1.4;color:var(--muted)!important}
+ body.hx-app #main .hxMobileGroup>header>span{flex:0 0 auto;font-size:12px;color:var(--muted);white-space:nowrap}
+ body.hx-app #main .hxMobileCourses{display:grid;grid-template-columns:minmax(0,1fr);gap:7px}
+ body.hx-app #main .hxMobileEmpty{margin:0;padding:3px 0;font-size:12px;color:var(--muted)!important}
+ body.hx-app #main .hxBoard .hxMobileTerms .hxTile{display:block;position:relative;width:100%;margin:0;padding:10px 11px;border-radius:8px;text-align:left;white-space:normal;word-break:keep-all;overflow-wrap:break-word;line-height:1.45;box-shadow:none!important;color:var(--route-ink)!important}
+ body.hx-app #main .hxMobileTerms .hxTile strong{display:block;font-size:14px;font-weight:650;line-height:1.45}
+ body.hx-app #main .hxMobileTerms .hxTile small{display:block;margin-top:3px;font-size:12px;line-height:1.45;color:inherit}
+ body.hx-app #main .hxMobileTerms .hxCreditMark{display:none}
+ body.hx-app #main .hxBoard .hxMobileTerms .hxTile:is([data-hx-state=done],[data-hx-state=planned]){background:color-mix(in srgb,var(--route-hue) 16%,var(--course-base,var(--paper)))!important;border:1px solid var(--route-hue);border-inline-start-width:3px}
+ body.hx-app #main .hxBoard .hxMobileTerms .hxTile[data-hx-state=planned]{border-style:dashed}
+ body.hx-app #main .hxBoard .hxMobileTerms .hxTile[data-hx-state=doing]{background:color-mix(in srgb,var(--route-hue) 25%,var(--course-base,var(--paper)))!important;border:2px solid var(--route-hue)}
+ body.hx-app #main .hxBoard .hxMobileTerms .hxTile[data-hx-state=failed]{background:color-mix(in srgb,var(--failed-rim) 17%,var(--course-base,var(--paper)))!important;border:1px dashed var(--failed-rim)!important;border-inline-start-width:3px!important;color:var(--failed-ink)!important}
+ body.hx-app #main .hxBoard .hxMobileTerms .hxTile[data-hx-state=failed] :is(strong,small,span){color:inherit!important}
+ body.hx-app #main .hxMobileTerms .hxTile[data-hx-state=review]{border-style:dotted}
+ body.hx-app #main .hxMobileTerms .hxTile[data-hx-state=cancelled]{border-style:solid;opacity:.75}
+ body.hx-app #main .hxMobileTerms .ext-road17{margin:0;padding:0;border:0;background:transparent!important}
+ body.hx-app #main .hxMobileTerms .ext-road17>h3{display:none}
+ body.hx-app #main .hxMobileTerms .ext-road17>div{display:flex;flex-wrap:wrap;gap:6px;padding:9px 0}
+ body.hx-app #main .hxMobileTerms .ext-road17>div>a{flex:1 1 100%;overflow-wrap:break-word}
+ body.hx-app #main .hxMobileTerms .ext-road17>div>small{flex:1 1 160px}
+ body.hx-app #main .hxMobileActions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+ body.hx-app #main .hxMobileActions button{flex:1 1 110px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper)!important;color:var(--ink)!important;font-size:13px;line-height:1.5}
+ body.hx-app #main .hxMobileLegend{margin-top:12px;color:var(--muted);font-size:12px}
+ body.hx-app #main .hxMobileLegend summary{cursor:pointer;line-height:1.5}
+ body.hx-app #main .hxMobileLegend .hxKey{margin-top:9px;gap:6px 10px;font-size:12px}
+}
+@media screen and (max-width:767px) and (forced-colors:active){
+ body.hx-app #main .hxBoard .hxMobileTerms .hxMobileTabs button[aria-selected=true]{background:Highlight!important;color:HighlightText!important;border-color:Highlight!important}
+ body.hx-app #main .hxBoard .hxMobileTerms .hxTile{background:Canvas!important;color:CanvasText!important;border-color:CanvasText!important}
+}
+

@@ -10,7 +10,7 @@ const glyphs={
  home:'M3 10 12 3l9 7v10H3ZM9 20v-7h6v7',plan:'M4 4h16v16H4zM4 9h16M9 9v11',cap:'M2 9l10-5 10 5-10 5zM6 12v5q6 5 12 0v-5M22 9v7',activity:'M12 3 2 8l10 5 10-5zM2 12l10 5 10-5M2 16l10 5 10-5',change:'M4 7h15m-4-4 4 4-4 4M20 17H5l4-4m-4 4 4 4',user:'M8 8a4 4 0 1 1 8 0 4 4 0 0 1-8 0ZM4 21v-2a8 5 0 0 1 16 0v2',time:'M4 5h16v16H4ZM8 3v5m8-5v5M4 10h16m-11 4v3m6-3v3',target:'M3 12a9 9 0 1 1 18 0 9 9 0 1 1-18 0Zm5 4 3-6 5-2-2 6z',replay:'M4 9a8.5 8.5 0 1 1 .5 7M4 4v5h5m1-.5 5.5 3.5-5.5 3.5z',star:'m12 3 3 6 6.5.8-4.7 4.8 1.1 6.2-5.9-3-5.9 3 1.1-6.2-4.7-4.8L9 9z',arrow:'M5 12h14m-5-5 5 5-5 5',expand:'m6 9 6 6 6-6',book:'M12 6Q8 3 2 5v14q5-2 10 1 5-3 10-1V5q-6-2-10 1v14',close:'M6 6l12 12M6 18 18 6',tools:'M5 3h5v7H3V3ZM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'
 }
 const ico=k=>`<svg class="hx-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${glyphs[k]}"/></svg>`
-const mark=typeof hexaBrand130==='string'?hexaBrand130:'<svg viewBox="0 0 44 44" width="36" height="36" aria-hidden="true"><path d="M22 1 43 16 35 41H9L1 16Z" fill="#2559e5"/><path d="M22 1 43 16 29 20 22 15 15 20 1 16Z" fill="#53bbff"/><path d="m10 15 7 3v6h10v-6l7-3-3 19h-6v-5h-6v5h-6Z" fill="#fff"/></svg>'
+const mark=typeof hexaBrand130==='string'?hexaBrand130:'<svg width="36" height="36" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 48" fill="none"><path fill="#1964f6" d="M20 1.7a4 4 0 0 1 4 0L40 11a4 4 0 0 1 2 3.5v19a4 4 0 0 1-2 3.5L24 46.3a4 4 0 0 1-4 0L4 37a4 4 0 0 1-2-3.5v-19A4 4 0 0 1 4 11z"/><path fill="#68c6ff" d="M20 1.7a4 4 0 0 1 4 0L40 11c.6.4 1 .8 1.4 1.3L22 23.5 2.6 12.3C3 11.8 3.4 11.4 4 11z"/><path fill="#1147c9" d="M22 23.5 41.4 12.3c.4.6.6 1.4.6 2.2v19a4 4 0 0 1-2 3.5L24 46.3c-.6.4-1.3.5-2 .5z"/><path fill="white" d="m10 12.5 6.8 4v6l5.2 3 5.2-3v-6l6.8-4v20l-6.8 4v-7L22 32.4l-5.2-2.9v7l-6.8-4z"/></svg>'
 const labels={outside:'교외활동·공모전',simtrack:'트랙변경 시뮬레이션',simleave:'휴학 시뮬레이션',goal:'나의 진로 계획',replay:'대학생활 리플레이'}
 NAV.push(['replay',labels.replay])
 const title=id=>labels[id]||NAV.find(n=>n[0]===id)?.[1]||'종합현황'
@@ -317,6 +317,8 @@ const $s=(s,r=document)=>r.querySelector(s)
 const side=$s('#sidebar'),shell=$s('.shell'),main=$s('#main')
 const strip=$s('.topbar'),brand=$s('#sidebar .brand')
 const menu=$s('#menubtn'),nav=$s('#nav')
+const mobileNav=matchMedia('(max-width:767px)'),desktopNav=matchMedia('(min-width:1081px)')
+const workspace=$s('.workspace',shell),barRow=$s('.row',strip),backdrop=$s('.hx-backdrop')
 const tools=$s('.profile',strip)
 const icon=path=>`<svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`
 const icons={home:'M12 3 22 11v10H2V11ZM9 21v-7h6v7',road:'M4 5l5-2 6 2 5-2v16l-5 2-6-2-5 2zm5-2v16m6-14v16',grad:'M2 9l10-5 10 5-10 5-10-5m4 3v5q6 5 12 0v-5m4-3v8',activity:'m12 3 3 6 6 1-4.5 4.5 1 6-5.5-3-5.5 3 1-6L3 10l6-1z',simtrack:'M4 7h16l-4-4m4 14H4l4 4M4 7l4 4m12 6-4-4',simleave:'M3 5h18v16H3zM7 3v5m10-5v5M3 10h18m-11 4v3m4-3v3',goal:'M4 21V4q4-3 9 0t8 0v11q-3 3-8 0t-9 0',settings:'M4 21c0-5 3.5-8 8-8s8 3 8 8M8 7a4 4 0 1 1 8 0 4 4 0 1 1-8 0Z',toggle:'M3 5h18v14H3zM9 5v14',timetable:'M3 12a9 9 0 1 1 18 0 9 9 0 1 1-18 0zm9-5v5l4 2'}
@@ -333,17 +335,110 @@ collapse.innerHTML=icon(icons.toggle)
 collapse.title='왼쪽 메뉴 접기'
 collapse.setAttribute('aria-label','왼쪽 메뉴 접기')
 collapse.onclick=()=>{
- if(matchMedia('(min-width:1081px)').matches)document.body.classList.add('hx-fold')
- side.classList.remove('open')
+ if(desktopNav.matches)document.body.classList.add('hx-fold')
+ closeDrawer(true)
 }
 menu.addEventListener('click',()=>{
- if(document.body.classList.contains('hx-fold')&&matchMedia('(min-width:1081px)').matches){
+ if(document.body.classList.contains('hx-fold')&&desktopNav.matches){
   document.body.classList.remove('hx-fold')
   side.classList.remove('open')
  }
+ syncDrawer()
 })
 nav.after(tools)
 strip.setAttribute('hidden','')
+menu.setAttribute('aria-controls','sidebar')
+backdrop.tabIndex=-1
+backdrop.setAttribute('aria-hidden','true')
+let navMode='',mobileDrawerOpen=false,drawerScroll=0,workspaceWasInert=false
+function syncDrawer(restoreFocus=true){
+ const open=mobileNav.matches&&side.classList.contains('open')
+ const changed=open!==mobileDrawerOpen
+ if(changed&&open){
+  drawerScroll=window.scrollY
+  workspaceWasInert=workspace.inert
+  document.body.style.setProperty('--hx-drawer-scroll-top',`${-drawerScroll}px`)
+  document.body.classList.add('hx-mobile-drawer-open')
+  workspace.inert=true
+ }
+ if(changed&&!open){
+  workspace.inert=workspaceWasInert
+  document.body.classList.remove('hx-mobile-drawer-open')
+  document.body.style.removeProperty('--hx-drawer-scroll-top')
+  window.scrollTo({top:drawerScroll,left:0,behavior:'instant'})
+ }
+ mobileDrawerOpen=open
+ side.inert=mobileNav.matches&&!open
+ menu.setAttribute('aria-expanded',String(desktopNav.matches?!document.body.classList.contains('hx-fold'):side.classList.contains('open')))
+ if(mobileNav.matches){
+  side.setAttribute('role','dialog')
+  side.setAttribute('aria-label','학생 메뉴')
+  side.setAttribute('aria-hidden',String(!open))
+  menu.setAttribute('aria-haspopup','dialog')
+  if(open)side.setAttribute('aria-modal','true');else side.removeAttribute('aria-modal')
+ }else{
+  side.removeAttribute('role')
+  side.removeAttribute('aria-hidden')
+  side.removeAttribute('aria-modal')
+  menu.removeAttribute('aria-haspopup')
+ }
+ if(changed&&open)collapse.focus({preventScroll:true})
+ else if(changed&&restoreFocus&&side.contains(document.activeElement))menu.focus({preventScroll:true})
+}
+function closeDrawer(restoreFocus=false){
+ side.classList.remove('open')
+ syncDrawer(false)
+ if(restoreFocus)menu.focus({preventScroll:true})
+}
+function syncNavLayout(){
+ const mode=mobileNav.matches?'mobile':desktopNav.matches?'desktop':'tablet'
+ if(mode===navMode)return
+ navMode=mode
+ side.classList.remove('open')
+ if(mobileNav.matches){
+  barRow.prepend(menu)
+  strip.removeAttribute('hidden')
+  collapse.innerHTML=icon('M6 6l12 12M6 18 18 6')
+  collapse.title='메뉴 닫기'
+  collapse.setAttribute('aria-label','메뉴 닫기')
+ }else{
+  compact.firstElementChild.after(menu)
+  strip.setAttribute('hidden','')
+  collapse.innerHTML=icon(icons.toggle)
+  collapse.title=desktopNav.matches?'왼쪽 메뉴 접기':'메뉴 닫기'
+  collapse.setAttribute('aria-label',collapse.title)
+ }
+ syncDrawer()
+}
+backdrop.onclick=()=>closeDrawer(true)
+// Release the page before the existing navigation handler focuses its new heading.
+side.addEventListener('click',e=>{
+ if(mobileNav.matches&&e.target.closest('[data-action^="nav:"],[data-new-map]'))closeDrawer()
+},true)
+document.addEventListener('keydown',e=>{
+ if(!mobileDrawerOpen)return
+ if(e.key==='Escape'){
+  e.preventDefault()
+  closeDrawer(true)
+  return
+ }
+ if(e.key!=='Tab')return
+ const items=[...side.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"])')]
+  .filter(el=>!el.closest('[inert],[hidden]')&&el.getClientRects().length)
+ const first=items[0],last=items[items.length-1]
+ if(!first)return
+ if(!side.contains(document.activeElement)||(e.shiftKey&&document.activeElement===first)||(!e.shiftKey&&document.activeElement===last)){
+  e.preventDefault()
+  ;(e.shiftKey?last:first).focus({preventScroll:true})
+ }
+})
+document.addEventListener('click',e=>{
+ if(mobileDrawerOpen&&side.contains(e.target)&&$s('#modalroot .modalback'))closeDrawer()
+})
+new MutationObserver(()=>syncDrawer()).observe(side,{attributes:true,attributeFilter:['class']})
+mobileNav.addEventListener('change',syncNavLayout)
+desktopNav.addEventListener('change',syncNavLayout)
+syncNavLayout()
 const home=workspaceViews.home
 workspaceViews.home=()=>{
  const el=document.createElement('div')
@@ -439,6 +534,7 @@ const draw=render
 render=function(...args){
  // Older bookmarks and restored sessions may still point at the retired map.
  if(page==='all')page='road'
+ syncDrawer(false)
  const res=draw(...args)
  integrate()
  const group=$s('.nav-child.active',nav)?.closest('.nav-group')
@@ -452,7 +548,6 @@ render=function(...args){
  else if(['home','road','builder','all'].includes(page))nav.scrollTop=0
  return res
 }
-const sync=()=>{if(!matchMedia('(min-width:1081px)').matches)side.classList.remove('open')}
-window.addEventListener('resize',sync)
 })();
 }
+
