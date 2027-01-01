@@ -239,6 +239,35 @@
   if(['track','history','confirm'].includes(id))bindRecords(main,actions);
   if(id==='recommend')jobAdvice(main,heading);
  };
+ window.mountAcademicTools=container=>{
+  if(!container||container.dataset.academicToolsReady==='true')return;
+  container.dataset.academicToolsReady='true';
+  const heading=el('header','','hx-tool-head');
+  heading.append(el('b','학업 도구'),el('p','기록 관리와 학사 확인에 필요한 도구예요.'));
+  const records=el('section','','hx-tool-group'),planning=el('section','','hx-tool-group');
+  records.append(el('h3','기록 관리'));
+  planning.append(el('h3','학사·진로'));
+  let number=0;
+  const action=(name,description,run)=>{
+   const b=button(name,run),detail=el('small',description);
+   b.className='hx-tool-action';
+   detail.id='hx-academic-tool-'+(++number);
+   b.setAttribute('aria-label',name);b.setAttribute('aria-describedby',detail.id);
+   b.replaceChildren(el('b',name),detail);
+   return b;
+  };
+  records.append(
+   action('과목·활동 추가','학교 목록에서 찾아 이수 기록에 추가해요.',()=>{if(!needSetup())list(false)}),
+   action('성적·활동 기록','입력한 학기별 성적과 활동 기록을 수정해요.',history)
+  );
+  const reference=action('학사 기준','학번별 졸업·전공 기준과 안내를 확인해요.',()=>{});
+  reference.dataset.hxref='0';
+  planning.append(reference,
+   action('졸업요건 확인','현재 로드맵의 부족 학점과 요건을 확인해요.',()=>{if(!needSetup())navigate('grad')}),
+   action('희망 직무 추천','목표 직무에 맞는 과목과 활동을 찾아요.',()=>{if(!needSetup())navigate('recommend')})
+  );
+  container.replaceChildren(heading,records,planning);
+ };
  function edit(c){
   start('공통 자료 등록·수정');
   const code=input(c?.code||''),name=input(c?.name||''),cat=select(categories,c?.baseCategory),value=input(c?.credits||c?.points||3,'number'),url=input(c?.sourceUrl||'','url',450),ts=select(tracks),terms=select([['SPRING','1학기'],['SUMMER','여름'],['FALL','2학기'],['WINTER','겨울']]);
