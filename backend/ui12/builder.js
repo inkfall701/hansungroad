@@ -447,6 +447,25 @@ function impactCourse103(v,index){
  const draft=v.step===2?{...v.engine.blank,tracks:[...v.path.tracks],roadmap98:true}:v.engine.planOf(v.rows,v.s)
  openCourse58(h,{track:h.assignedTrack,actions:'',draft})
 }
+function designLevel87(r,year){
+ return levelText93(r.level,year,r.code,r.term,r.registration)
+}
+function designMeta87(r,year){
+ if(!r.cr){
+  const why=r.auto&&r.why&&r.why!==r.category?'<small>'+esc(r.why)+'</small>':''
+  return '<small>'+(r.auto?'AI 추천':'직접')+' · '+esc(label87(r.kind))+'</small>'+why
+ }
+ const level=designLevel87(r,year)
+ const caution=r.registration?.blocked?'수강 제한':r.registration?.condition||level.includes('확인')?'조건 확인':''
+ const summary=[r.category,r.cr+'학점'].filter(Boolean).join(' · ')
+ return `<small class="designMeta87"><span>${esc(summary)}</span>${r.auto?'<span class="rec87">AI 추천</span>':''}${caution?'<span class="caution87" title="'+esc(level)+'">'+caution+'</span>':''}</small>`
+}
+function designFacts87(v,r){
+ const year=yearOf(studyAt(v.engine.blank,r.term))
+ const facts=[['배치 방식',r.auto?'AI 추천':'직접'],['배치 전공',r.track],['수강 조건',designLevel87(r,year)],['개설 근거',r.offeringLabel]]
+ if(r.auto&&r.why&&r.why!==r.category)facts.push(['추천 이유',r.why])
+ return '<h3>학기별 설계</h3>'+facts.filter(([,value])=>value).map(([label,value])=>courseField58(label,value)).join('')
+}
 function board87(v,m){
  const {engine,rows,term}=v
  const past=new Map(),years=new Set(),slots=[]
@@ -494,10 +513,8 @@ function board87(v,m){
   const prior=hs.length?`<small>이수·수강 중 ${hs.length}건 포함</small>`:''
   const pending=added.some(x=>unconfirmedEntry109(m,x))
   const items=added.map(r=>{
-   const info=r.cr?[r.track,r.category,r.cr+'학점',levelText93(r.level,y,r.code,r.term,r.registration),r.offeringLabel].filter(Boolean):[label87(r.kind)]
-   const why=r.auto&&r.why!==r.category?'<small>'+esc(r.why)+'</small>':''
    return `<div class="tile87 ${r.auto?'auto87':''}" data-hx-area="${hexaArea(r.code,engine.blank,!r.cr)}" data-hx-state="planned">
-    <div><strong>${title93(r,'courseRow',rows.indexOf(r))}</strong><small>${r.auto?'AI 추천':'직접'} · ${esc(info.join(' · '))}</small>${why}</div>
+    <div><strong>${title93(r,'courseRow',rows.indexOf(r))}</strong>${designMeta87(r,y)}</div>
     <button type="button" data-make="remove" data-value="${rows.indexOf(r)}" aria-label="${esc(r.name)} 빼기">×</button>
    </div>`
   }).join('')
@@ -1274,7 +1291,10 @@ document.addEventListener('click',e=>{
   case 'term':select87(v,Number(value));break
   case 'gridDetail110':case 'courseRow':case 'courseResult':{
    const x=(make==='courseRow'?v.rows:make==='gridDetail110'?v.gridItems110:v.list)[Number(value)]
-   if(x?.kind==='course')openCourse58(x,{track:x.track,actions:'',draft:v.engine.planOf(v.rows,v.s),candidate:make!=='courseRow'})
+   if(x?.kind==='course'){
+    const actions=make==='courseRow'?designFacts87(v,x):''
+    openCourse58(x,{track:x.track,actions,draft:v.engine.planOf(v.rows,v.s),candidate:make!=='courseRow'})
+   }
    break
   }
   case 'strategy':selectStrategy93(v,value);break
