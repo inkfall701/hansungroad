@@ -1950,3 +1950,38 @@ body.hx-app{--side:246px;--blue:#3059aa;--blue2:#e1eaf6;--ink:#192e4c;--muted:#5
 html[data-hx-theme=dark] body.hx-app #main :is(.hx-advice button:not(.primary),.heading .row>button:not(.btn,.hr-primary),.hx-advice input){color:#e1e9fa;background:#383e4a;border-color:#586375}
 html[data-hx-theme=dark] body.hx-app #main :is(.hx-advice,.hx-audit) :is(p,small,label,h3,summary){color:#ccd7ea}
 html[data-hx-theme=dark] body.hx-app #main :is(.hx-edit-grade,.hx-advice a,.hx-audit a){color:#a6c9ff}
+
+/* Keep sidebar surfaces mounted so opening and closing share the same easing. */
+@media screen{
+ body.hx-app{--hx-sidebar-duration:280ms;--hx-menu-duration:220ms;--hx-sidebar-easing:ease-in-out}
+ .hx-app .shell{transition:grid-template-columns var(--hx-sidebar-duration) var(--hx-sidebar-easing)}
+ .hx-app #sidebar{transition:transform var(--hx-sidebar-duration) var(--hx-sidebar-easing),visibility 0s linear var(--hx-sidebar-duration)}
+ .hx-app #sidebar.open{transition-delay:0s}
+ .hx-app #sidebar #nav .group-title .chev{transition:transform var(--hx-menu-duration) var(--hx-sidebar-easing)}
+ .hx-app #sidebar #nav .hx-nav-children{
+  display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;
+  transition:grid-template-rows var(--hx-menu-duration) var(--hx-sidebar-easing),opacity var(--hx-menu-duration) var(--hx-sidebar-easing),visibility 0s linear var(--hx-menu-duration)
+ }
+ .hx-app #sidebar #nav .hx-nav-items{min-height:0;overflow:hidden}
+ .hx-app #sidebar #nav .group-title[aria-expanded=true]+.hx-nav-children{grid-template-rows:1fr;opacity:1;visibility:visible;transition-delay:0s}
+}
+@media screen and (min-width:1081px){
+ .hx-app .workspace{grid-column:2;grid-row:1}
+ .hx-app #sidebar,.hx-app.hx-fold #sidebar{position:fixed;top:0;left:0;bottom:0}
+ .hx-app:not(.hx-fold) #sidebar{transform:none;visibility:visible;transition-delay:0s}
+ .hx-app.hx-fold #sidebar{pointer-events:none}
+ .hx-app .hx-compact{
+  display:flex!important;position:fixed;top:0;left:0;width:var(--smallrail);opacity:0;visibility:hidden;pointer-events:none;
+  transition:opacity var(--hx-sidebar-duration) var(--hx-sidebar-easing),visibility 0s linear var(--hx-sidebar-duration)
+ }
+ .hx-app.hx-fold .hx-compact{opacity:1;visibility:visible;pointer-events:auto;transition-delay:0s}
+}
+@media screen and (max-width:1080px){
+ .hx-app #sidebar.open,.hx-app.hx-fold #sidebar.open{transition-delay:0s}
+ .hx-app .hx-backdrop{
+  display:block;position:fixed;inset:0;z-index:9988;border:0;background:#10203b55;backdrop-filter:blur(3px);
+  opacity:0;visibility:hidden;pointer-events:none;
+  transition:opacity var(--hx-sidebar-duration) var(--hx-sidebar-easing),visibility 0s linear var(--hx-sidebar-duration)
+ }
+ .hx-app #sidebar.open+.hx-backdrop{opacity:1;visibility:visible;pointer-events:auto;transition-delay:0s}
+}
