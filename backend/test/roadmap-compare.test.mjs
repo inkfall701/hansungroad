@@ -80,3 +80,46 @@ test('추천 화면은 원본을 수정하지 않고 세 안에 같은 학기 �
  assert.ok(!next.includes('추천 과목'))
  assert.equal(JSON.stringify(plan),snapshot)
 })
+
+test('학기별 상세는 카드 클릭 뒤에만 열리고 비교로 돌아가면 원래 버튼과 위치를 복원한다',async()=>{
+ const script=readFileSync(new URL('../ui12/roadmap-compare.js',import.meta.url),'utf8')
+ const p={name:'원본',tracks:['웹공학','기업경영']},handlers={},events=[]
+ let html='',focus='',calls=0
+ const win={scrollY:620,scrollTo:({top})=>{win.scrollY=top},addEventListener:(type,fn)=>{handlers[type]=fn}}
+ win.history={state:null,pushState(value){this.state=value},back(){this.state=null;handlers.popstate({state:null})}}
+ const target=(key,index)=>({dataset:{compareRoad:key,index},isConnected:true,
+  closest:sel=>sel==='[data-compare-road]'?true:null,getBoundingClientRect:()=>({top:900-win.scrollY}),focus:()=>{focus=key+index}})
+ const trigger=target('detail',1)
+ const section={set outerHTML(value){html=value},querySelector:()=>({focus(){}})}
+ const ctx={window:win,page:'recommend',workspaceViews:{},state:{setupDone:true,profile:{}},
+  document:{addEventListener:(type,fn)=>{if(type==='click')events.push(fn)}},
+  $:id=>id==='cmpDetail'?section:id==='cmp-card-1'?{querySelector:()=>trigger}:null,
+  plan:()=>p,stamp91:()=>1,uid:()=>'test-visit',esc:String,planError91:()=>'',careerIssue92:()=>'',
+  heading:()=>'',go:()=>'',currentLine:()=>'',rules12:()=>({minTotalCredits:130}),
+  requestAnimationFrame:fn=>fn(),recommendationGrid:()=>{calls++;return '학기별 표'},
+  render:()=>{html=ctx.workspaceViews.recommend()}}
+ const seed=`session={p:plan(),stamp:stamp(plan()),phase:'ready',suggestions:[],detail:0,
+  results:modes.map(mode=>({mode,previewPlan:plan(),draft:{engine:{blank:{}},rows:[]},total:130,
+   courses:[],unconfirmed:[],jobs:[],axes:[],terms:[],gaps:{specific:[],lines:[]},stats:{}}))}`
+ runInNewContext(script.replace(' workspaceViews.recommend=()=>{',seed+'\n workspaceViews.recommend=()=>{'),ctx)
+ async function click(b){
+  const event={target:{closest:sel=>b.closest(sel)?b:null}}
+  for(const fn of events)await fn(event)
+ }
+ ctx.render()
+ assert.match(html,/세 가지 AI 추천안/)
+ assert.doesNotMatch(html,/id="cmpDetail"/)
+ assert.equal(calls,0)
+ await click(trigger)
+ assert.equal(win.scrollY,0)
+ assert.doesNotMatch(html,/cmpCards|cmpComparison/)
+ assert.match(html,/학기별 표/)
+ assert.match(html,/aria-pressed="true">취업 집중형/)
+ await click(target('detail',2))
+ assert.match(html,/aria-pressed="true">균형형/)
+ await click(target('compare'))
+ assert.match(html,/cmpCards/)
+ assert.equal(win.scrollY,620)
+ assert.equal(focus,'detail1')
+ assert.equal(calls,2)
+})
