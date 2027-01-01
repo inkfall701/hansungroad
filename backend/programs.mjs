@@ -55,7 +55,7 @@ export function viewProgram(p,at,now=Date.now()){
  return {...p,source:'official',verifiedAt:kst(at),applyStart:p.start.slice(0,10),applyEnd:p.end.slice(0,10),
    operationStart:p.first.slice(0,10),operationEnd:p.last.slice(0,10),state:statusOf(p,now),
    year:m<3?y-1:y,semester:m>=3&&m<=8?1:2,season:[1,2,7,8,12].includes(m),category,
-   tags:p.name.match(/[a-zA-Z가-힣]{2,}/g)||[],tracks:[],eligibleTracks:[],target:'공고 원문에서 확인',
+   tags:Array.isArray(p.tags)?p.tags:p.name.match(/[a-zA-Z가-힣]{2,}/g)||[],tracks:Array.isArray(p.tracks)?p.tracks:[],eligibleTracks:Array.isArray(p.eligibleTracks)?p.eligibleTracks:[],target:p.target||'공고 원문에서 확인',
    description:'신청 '+p.start.slice(0,16).replace('T',' ')+' ~ '+p.end.slice(0,16).replace('T',' ')+' (한국 시간). 운영이 이어지는 활동은 현재 학기에 계획할 수 있어요. 신청과 포인트 인정은 학교에서 확인하세요.',
    theme:/AI|데이터|디지털/.test(p.name)?'ai':/창업|기업/.test(p.name)?'business':'learn'};
 }

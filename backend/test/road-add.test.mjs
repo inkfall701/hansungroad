@@ -124,7 +124,7 @@ test('로드맵은 교과목 검색과 페이지 계산 전에 네 학기를 구
 test('계획 선택은 현재 계획 이름을 표시하고 탭과 대표 계획을 유지한다',()=>{
  const w=files['src/workspace.js']
  const state={active:'one',representative:'one',plans:[{id:'one',name:'첫 로드맵'},{id:'two',name:'비교 <설계>'}]}
- const ctx={state,plan:()=>state.plans.find(p=>p.id===state.active),esc:s=>s.replaceAll('<','&lt;'),save(){},render(){},navigate:id=>ctx.target=id}
+ const ctx={state,page:'activity',plan:()=>state.plans.find(p=>p.id===state.active),esc:s=>s.replaceAll('<','&lt;'),save(){},render(){},navigate:id=>ctx.target=id}
  runInNewContext(w.slice(w.indexOf('function planChoice100()'),w.indexOf('const currentLine=')),ctx)
  assert.match(ctx.planChoice100(),/value="one" selected>첫 로드맵 · 대표/)
  assert.match(road,/class="road-context-plan">\$\{planChoice100\(\)\}/)

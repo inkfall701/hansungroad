@@ -17,11 +17,13 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
  const html=await (await fetch(url+'/demo?view=builder')).text()
  const textContent=html.match(/id="campusData">([^<]+)<\/script>/)[1]
  const quiet=()=>{},fields={menubtn:{addEventListener:quiet},campusData:{textContent,remove:quiet}}
- const ctx={document:{addEventListener:quiet,getElementById:id=>fields[id]||null,
-  querySelector:()=>null,querySelectorAll:()=>[],documentElement:{classList:{toggle:quiet}},body:{classList:{toggle:quiet}}},
-  window:{matchMedia:()=>({}),addEventListener:quiet},matchMedia:()=>({matches:true}),location:{protocol:'file:',search:'?view=builder'},
+ const element=()=>({setAttribute:quiet,append:quiet,addEventListener:quiet})
+ const ctx={document:{readyState:'loading',createElement:element,addEventListener:quiet,getElementById:id=>fields[id]||null,
+  querySelector:()=>null,querySelectorAll:()=>[],documentElement:{dataset:{},style:{},classList:{toggle:quiet}},body:{append:quiet,classList:{toggle:quiet}}},
+  window:{matchMedia:()=>({addEventListener:quiet}),addEventListener:quiet},matchMedia:()=>({matches:true,addEventListener:quiet}),location:{protocol:'file:',search:'?view=builder'},
+  MutationObserver:class{observe(){}},
   localStorage:{getItem:()=>null},sessionStorage:{getItem:()=>null},URLSearchParams,Intl,structuredClone,console,
-  setInterval:quiet,AbortController,setTimeout:f=>{f()},clearTimeout:quiet,requestAnimationFrame:f=>f()}
+  setInterval:quiet,AbortController,setTimeout:f=>{f()},clearTimeout:quiet,queueMicrotask:quiet,requestAnimationFrame:f=>f()}
  const run=source=>runInNewContext(source,ctx)
  for(const [,src] of html.matchAll(/<script src="([^"]+\.js)"/g)){
   if(src.includes('demo.js')||src.includes('academic-ui.js'))break
