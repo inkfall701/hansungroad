@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
+import {readFileSync} from 'node:fs'
+import {runInNewContext} from 'node:vm'
 import {builderEngine87} from '../ui12/builder-engine.mjs'
 
 function fixture(mandatory=false){
@@ -43,4 +45,38 @@ test('모든 유형에서 지정과목과 학기당 한도를 지킨다',async()
   assert.ok([7,8].every(t=>engine.load(t,rows).credits<=3))
   assert.equal(engine.inspect(rows,s).open,false)
  }
+})
+
+test('추천 화면은 원본을 수정하지 않고 세 안에 같은 학기 축과 조회 전용 카드를 사용한다',()=>{
+ const script=readFileSync(new URL('../ui12/semester-grid.js',import.meta.url),'utf8')
+ const catalog={a:{name:'이수 과목',cr:3},b:{name:'추천 과목',cr:3},c:{name:'교내 활동',cr:0}}
+ const noop=()=>{}, listeners=[]
+ const ctx={catalog,document:{addEventListener:(k,f)=>{if(k==='click')listeners.push(f)}},workspaceViews:{road:noop},
+  requestAnimationFrame:noop,esc:String,state:{profile:{current:2},history:[]},ALL_TERMS:[1,2,3,4,9],
+  trackOwners:()=>new Map(),semesterModel:()=>[{term:1,earned:3},{term:3,future:3}],
+  year12:t=>2025+Math.floor((t-1)/2),actualBlocked:()=>false,planBlocked:()=>false,
+  calendarLabel:t=>'학기'+t,studyAt:(_,t)=>t,termName:t=>'학기'+t,
+  roadEntries:(p,t)=>p.entries.filter(e=>e.term===t),roadGroup:c=>c.cr?'track1':'activity',
+  roadAttemptState:e=>({key:e.key}),status:e=>e.key,roadUnit:c=>c.cr?'3학점':'50P',
+  creditPlacement12:()=>({kind:'전필',credits:3}),unconfirmedEntry109:()=>false}
+ const grid=runInNewContext(script+'\n;recommendationGrid',ctx)
+ const plan={id:'base',tracks:['웹공학',''],entries:[
+  {id:'a',code:'a',term:1,key:'done'},{id:'b',code:'b',term:3,key:'planned'},
+  {id:'c',code:'c',term:3,key:'planned'}],external17:[{id:'d',name:'공모전',term:3}]}
+ const snapshot=JSON.stringify(plan)
+ const context={start:3,terms:[2,3,4,9]}
+ const html=grid(plan,{m:{}},context)
+ for(const value of ['hxMobileTerms','hxScroll','hxTable','data-preview-item','data-hx-state="planned"','전필 · 3학점','교내 활동','data-preview-outside','공모전','data-hx-term="9"'])assert.ok(html.includes(value),value)
+ assert.doesNotMatch(html,/data-action=|data-hx-drop|data-out17|draggable|학기 상세·편집|과목 추가|계획 편집/)
+ assert.match(html,/data-mobile-term165="3" aria-selected="true"/)
+ const panel={setAttribute:noop}
+ ctx.document.getElementById=()=>panel
+ ctx.document.querySelectorAll=()=>[]
+ const target={closest:selector=>selector==='.cmpPreview'||selector.includes('mobile-term')?target:null,
+  hasAttribute:()=>false,dataset:{mobileTerm165:'4'}}
+ for(const listener of listeners)listener({target})
+ const next=grid({...plan,entries:plan.entries.slice(0,1),external17:[]},{m:{}},context)
+ assert.match(next,/data-mobile-term165="4" aria-selected="true"/)
+ assert.ok(!next.includes('추천 과목'))
+ assert.equal(JSON.stringify(plan),snapshot)
 })
