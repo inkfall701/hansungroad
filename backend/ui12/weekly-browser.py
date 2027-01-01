@@ -67,15 +67,33 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as w:
  assert p.locator('.w29-block.class').count()==1 and p.locator('.w29-block.activity').count()==0
  p.click('[data-w29="today"]')
  assert p.locator('.w29-block').count()==2
+ toggle=p.locator('#w29-save summary')
+ options=p.locator('#w29-save button')
+ assert options.count()==2 and not options.first.is_visible()
+ toggle.press('Enter')
+ options.first.press('Escape')
+ assert not options.first.is_visible() and toggle.evaluate('e=>document.activeElement===e')
+ toggle.click()
  with p.expect_download() as dl:p.click('[data-w29="export"]')
  path=Path(folder)/'sample.xlsx';dl.value.save_as(path)
  with zipfile.ZipFile(path) as z:
   assert z.testzip() is None
   assert 'xl/worksheets/sheet1.xml' in z.namelist()
   assert '테스트 비교과' in z.read('xl/worksheets/sheet2.xml').decode('utf8')
+ assert not options.first.is_visible()
+ toggle.click()
+ with p.expect_download() as image:options.last.click()
+ jpg=Path(folder)/'sample.jpg';image.value.save_as(jpg)
+ assert image.value.suggested_filename.endswith('.jpg') and jpg.read_bytes().startswith(bytes.fromhex('FFD8FF'))
+ assert not options.first.is_visible()
  for width in (1440,768,375):
   p.set_viewport_size(dict(width=width,height=940))
+  toggle.click()
+  box=p.locator('.w29-options').bounding_box()
+  assert box['x']>=0 and box['x']+box['width']<=width
+  p.locator('.w29-head h2').click()
+  assert not options.first.is_visible()
   assert p.evaluate('document.documentElement.scrollWidth')<=width
  assert not errors,errors
  browser.close()
- print('PASS weekly schedule, manual events, conflicts, week switching, xlsx and viewport widths')
+ print('PASS weekly schedule, manual events, conflicts, week switching, save menu, xlsx, jpg and viewport widths')

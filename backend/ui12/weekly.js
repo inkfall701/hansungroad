@@ -269,6 +269,14 @@ const openCourse58=(()=>{
   return '<div class="w29-scroll w29-board" tabindex="0" role="region" aria-label="요일별 일정"><div class="w29-grid'+(band?' with-periods':'')+'" style="--hours:'+((max-min)/60)+'"><div class="w29-day-head w29-corner">시간</div>'+head+band+
    '<div class="w29-rail">'+hours+'</div>'+cols+'</div></div>'
  }
+ function saveOptions29(){
+  const icon=(kind,paths)=>'<svg class="w29-icon-'+kind+'" aria-hidden="true" viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="white" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+paths+'</svg>'
+  const excel=icon('xlsx','<path d="M10 7V3h11v18H10v-4M15 3v18M15 9h6m-6 6h6"/><rect x="2" y="6" width="12" height="12" rx="1.5"/><path d="m6 9 4 6m0-6-4 6"/>')
+  const image=icon('jpg','<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8" cy="9" r="1.6"/><path d="m3 17 5-4 3 3 5-6 5 6"/>')
+  return '<details id="w29-save"><summary class="btn sm">시간표 저장</summary>'+
+   '<div class="w29-options"><button type="button" data-w29="export">'+excel+'엑셀로 저장</button>'+
+   '<button type="button" data-w29="export-jpg" '+(imageExporting144?'disabled aria-busy="true"':'')+'>'+image+'JPG로 저장</button></div></details>'
+ }
  function weekCard29(expanded=false){
   const current=monday29(today29()),week=week29(),v=view29()
   shownWeek=week
@@ -277,7 +285,7 @@ const openCourse58=(()=>{
   const courseKeys=[['track1','1트랙'],['track2','2트랙'],['shared','공통 전공'],['general','교양'],['other','일반선택']].filter(([k])=>classAreas.has(k))
    .map(([k,label])=>'<span class="class" data-hx-area="'+k+'">'+label+'</span>').join('')
   const legend='<div class="w29-key">'+(courseKeys||'<span class="class">수업</span>')+'<span class="activity">비교과</span><span class="personal">개인 일정</span><span class="outside">교외활동</span>'+(collision?'<span class="w29-alert">시간 겹침</span>':'')+'</div>'
-  return '<section class="card week29" id="week29" tabindex="-1" aria-label="주간 시간표"><div class="w29-head"><div><h2>'+(current===week?'이번 주 시간표':'선택한 주의 시간표')+'</h2><p>'+week.replaceAll('-','.')+' ~ '+v.dates[6].replaceAll('-','.')+' · '+h(plan().name)+' 기준</p></div><div class="w29-actions">'+btn29('엑셀 다운로드','export')+btn29('PNG 다운로드','export-png','btn sm',imageExporting144?'disabled aria-busy="true"':'')+btn29('JPG 다운로드','export-jpg','btn sm',imageExporting144?'disabled aria-busy="true"':'')+btn29('＋ 일정 추가','event','btn primary sm')+'</div></div>'+
+  return '<section class="card week29" id="week29" tabindex="-1" aria-label="주간 시간표"><div class="w29-head"><div><h2>'+(current===week?'이번 주 시간표':'선택한 주의 시간표')+'</h2><p>'+week.replaceAll('-','.')+' ~ '+v.dates[6].replaceAll('-','.')+' · '+h(plan().name)+' 기준</p></div><div class="w29-actions">'+saveOptions29()+btn29('＋ 일정 추가','event','btn primary sm')+'</div></div>'+
    '<div class="w29-nav">'+btn29('‹ 이전 주','prev')+btn29('이번 주','today')+btn29('다음 주 ›','next')+'<label>날짜 선택 <input type="date" id="w29-date" min="1901-01-01" max="2199-12-31" value="'+week+'"></label></div>'+
    '<div class="w29-tools">'+legend+'<span>빈칸을 누르면 해당 시간에 일정을 추가할 수 있어요.</span></div>'+
    enrollmentPanel39(v,expanded)+pending29(v)+grid29(v)+
@@ -489,7 +497,7 @@ const openCourse58=(()=>{
  async function exportImage144(format){
   if(imageExporting144)return
   imageExporting144=true
-  const buttons=()=>document.querySelectorAll('#week29 [data-w29="export-png"],#week29 [data-w29="export-jpg"]')
+  const buttons=()=>document.querySelectorAll('#week29 [data-w29="export-jpg"]')
   try{
    // Capture data and colors before awaiting fonts; changing weeks or plans
    // while the image is generated must not change its content or filename.
@@ -515,7 +523,25 @@ const openCourse58=(()=>{
   }catch(error){toast(error?.message||'시간표 이미지를 생성하지 못했어요. 다시 시도해 주세요.')}
   finally{imageExporting144=false;for(const b of buttons()){b.disabled=false;b.removeAttribute('aria-busy')}}
  }
+ function closeSave29(menu){
+  menu.open=false
+  menu.querySelector('summary').focus({preventScroll:true})
+ }
+ document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape')return
+  const menu=document.getElementById('w29-save')
+  if(menu?.open){e.preventDefault();closeSave29(menu)}
+ })
+ document.addEventListener('focusin',e=>{
+  const menu=document.getElementById('w29-save')
+  if(menu?.open&&!menu.contains(e.target))menu.open=false
+ })
  document.addEventListener('click',e=>{
+  const menu=document.getElementById('w29-save')
+  if(menu?.open){
+   if(!menu.contains(e.target))menu.open=false
+   else if(e.target.closest('button'))closeSave29(menu)
+  }
   const b=e.target.closest('[data-w29]');if(!b||!state.setupDone)return
   const a=b.dataset.w29
   if(a==='prev'||a==='next'){const n=shiftDay29(week29(),a==='prev'?-7:7);if(validDate29(n)&&n>='1901-01-01'&&n<='2199-12-31'){chosenWeek=n;paint29()}}
@@ -549,7 +575,7 @@ const openCourse58=(()=>{
   }
   else if(a==='edit-event')eventDialog29(b.dataset.event29)
   else if(a==='export'){try{export29()}catch{toast('엑셀 파일을 생성하지 못했어요.')}}
-  else if(a==='export-png'||a==='export-jpg')void exportImage144(a==='export-png'?'png':'jpg')
+  else if(a==='export-jpg')void exportImage144('jpg')
   else if(a==='delete-class'){
    const form=document.getElementById('week-class29'),ctx=classContext29(form),v=saved29()
    if(ctx?.stored&&!ctx.enrolled&&v&&confirm('이 과목을 시간표에서만 제외할까요?'))void store29({...v,classes:v.classes.filter(c=>classKey29(c)!==classKey29(ctx.key))},'시간표에서 제외했어요.')
