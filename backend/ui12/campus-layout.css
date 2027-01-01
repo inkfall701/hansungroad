@@ -1770,59 +1770,26 @@ body.hx-app{--side:246px;--blue:#3059aa;--blue2:#e1eaf6;--ink:#192e4c;--muted:#5
  }
 }
 
-/* Restrict decorative fills to the student screen. Status labels and print colors remain independent. */
+/* Keep student page backgrounds plain in both themes. */
 @media screen and (forced-colors:none){
  body.hx-app[data-hxpage] #main{
-  --panel-wash:linear-gradient(165deg,#f3f7fb,#fff 85%);
-  --head-wash:linear-gradient(115deg,#edf3f9,#f7fafc);
-  --sheet-wash:linear-gradient(180deg,#fff,#f6f9fc);
-  --row-wash:linear-gradient(180deg,#fff,#f9fbfd);
-  --course-base:#fdfefe;
+  --course-base:#fff;
   --failed-rim:#bd4855;--failed-ink:#8c2c3c;
   --panel-line:#c8d4e1;
  }
  html[data-hx-theme=dark] body.hx-app[data-hxpage] #main{
-  --panel-wash:linear-gradient(180deg,#3c3e45,#383a40);
-  --head-wash:none;
-  --sheet-wash:none;
-  --row-wash:none;
   --course-base:var(--hx-dark-panel);
   --failed-rim:#f68d9c;--failed-ink:#ffd9df;
   --panel-line:var(--hx-dark-line);
  }
- /* Change only the image layer so that sticky cells keep their opaque backgrounds.
-    Both themes use high-priority background shorthands on these surfaces. */
  html body.hx-app[data-hxpage] #main{
-  & :is(.card,#simpreview>.card,.work-panel,.context-strip,.box68,.steps68>li,.road-semester,.chart20,.road-context,.hexa-panel,
-        .camp-summary,.camp-journal,.camp-axis-detail,.hub-tasks,.track23-panel,.grad-tracks article,.credit-summary,
-        .program-card,.program-summary,.out17-list article,.my66-id,.my66-form,.my66-appearance,.sim-summary,.camp-switch,.find12,.w29-grid,.review-state51,
-        .enroll39,.matches12 article,.box87:not(.start91),.board87,.inputs87,.check89,.records87,.focus89,
-        .hxBoard,.import134,.leave-form,.form66,.hr-card,.hxManage,.prior68,.restore-history65,.restore-list65>li,
-        .fork91>div,.camp-base-item133,.camp-meter>div,.my66-academic>div,.my66-track,.stats16>div,
-        .leave-dates55>div,.metrics89>div,.career-row101,.w29-unscheduled,.checks53,.elective53,.tasks128,.ideas20,.projects73>div,.exam73,.market71){
-    background-image:var(--panel-wash)!important
-  }
   & .context-strip>div{background:transparent!important}
-  & .hxGoal::before{background-image:var(--panel-wash)!important}
-  & :is(.panel-head,.boxhead68,.track-type-title,.w29-day-head:not(.today),.line18.head53,.need104 h4,
-        thead th:not(.hxNow),thead td:not(.hxNow),.hxTable tbody th[scope=row]){
-    background-image:var(--head-wash)!important
-  }
-  & :is(.my66-data,.enroll-item39,.slot87:not(.active87,.active,.selected),.points102,.paper68 dl,
-         .bar91,.compare16,.program-reason,.out17-empty,.history-note130,.course-legend-wrap,.filterbar,.w29-day.weekend,.enroll-grid39,.field62,
-         .picks110,.line87,.pick110,.switch87,.result87,.history-area130,.notice.info,.hxManage summary,.hxKey){
-    background-image:var(--sheet-wash)!important
-  }
-  & table tbody tr:not(:hover,.active,[aria-selected=true])>td:not(.hxNow,.selected,.active,[aria-selected=true]){
-    background-image:var(--row-wash)!important
-  }
   & :is(.boxhead68,.panel-head,.context-strip,.my66-appearance,.import134,.leave-form){border-color:var(--panel-line)}
   & .hxTable .hxTile[data-hx-state] strong{font-size:14px;line-height:1.45}
   & .hxTable .hxTile[data-hx-state] .hxTile-status{font-size:13px}
   & .maker87 .tile87[data-hx-state]{line-height:1.45}
  }
  html:not([data-hx-theme=dark]) body.hx-app[data-hxpage] #main{
-  & :is(.camp-switch,.switch87,.bar91,.filterbar,.course-legend-wrap,.hxKey){--panel-wash:none;--sheet-wash:none}
   & :is(.hxBoard .hxTable .hxNow,.w29-day-head.today){background-color:#ebf3ff}
   & .career68 .jump73 button:not([aria-pressed=true],:hover,:focus-visible),& .career68 .next74,
   & .career68 :is(.phases73 li,.handoff74,.focus68),& .hxGoal{background:transparent}
@@ -1842,17 +1809,11 @@ body.hx-app{--side:246px;--blue:#3059aa;--blue2:#e1eaf6;--ink:#192e4c;--muted:#5
   & .hxForecast{border-color:var(--hx-dark-line)}
   & .hxBoard .hxTable .hxNow{background-color:#374354!important}
   & .career68 .jump73 button:not([aria-pressed=true],:hover,:focus-visible){background:transparent!important}
-  /* Inset surfaces inherit no decorative wash; sticky cells keep their opaque fill. */
-  & :is(.steps68>li,.camp-switch,.w29-grid,.review-state51,.fork91>div,.camp-base-item133,.camp-meter>div,
-        .my66-academic>div,.my66-track,.stats16>div,.leave-dates55>div,.metrics89>div,.career-row101,
-        .w29-unscheduled,.checks53,.elective53,.tasks128,.ideas20,.projects73>div,.exam73,.market71,
-        .history-area130,.hxGoal,.card .card,.box68 .box68){--panel-wash:none}
  }
  /* State controls intensity. Each row supplies its category hue. */
  body.hx-app[data-hxpage] #main :is(.hxBoard .hxTable tr:is(.track1,.track2,.general,.shared,.other) button.hxTile,
      .maker87 .tile87[data-hx-area]:not([data-hx-area=activity])):is([data-hx-state=done],[data-hx-state=doing],[data-hx-state=planned],[data-hx-state=failed]){
    --wash-amount:16%;--rim:var(--route-hue);
-   background-image:linear-gradient(102deg,color-mix(in srgb,var(--rim) var(--wash-amount),var(--course-base)),var(--course-base) 98%)!important;
    border:1px solid color-mix(in srgb,var(--rim) 55%,var(--course-base));
    border-inline-start:3px solid var(--rim);box-shadow:none;
    &[data-hx-state=doing]{--wash-amount:25%;border:2px solid var(--rim)}
@@ -1863,6 +1824,31 @@ body.hx-app{--side:246px;--blue:#3059aa;--blue2:#e1eaf6;--ink:#192e4c;--muted:#5
    }
    &[data-hx-state=failed] :is(small,strong,span,button){color:var(--failed-ink)!important}
    &:is(:hover,:focus-within){outline:2px solid var(--rim);outline-offset:1px}
+ }
+
+ html:not([data-hx-theme=dark]) body.hx-app[data-hxpage] #main{
+  /* Limit fills to data marks. Keep their category color at the end of the bar. */
+  & .hub .camp-summary .hub-bar i:first-child{
+   background-image:linear-gradient(90deg,#5784ed,#285dec)
+  }
+  & .hxGoal progress::-webkit-progress-value{background:linear-gradient(90deg,#7098eb,#376ccc)}
+  & .hxGoal progress::-moz-progress-bar{background:linear-gradient(90deg,#7098eb,#376ccc)}
+  & :is(.dual-progress,.progress53) .confirmed{
+   background-image:linear-gradient(90deg,#ffffff32,transparent)
+  }
+  & .hxBoard .hxKey .hxKey-mark[data-hx-state=planned]{background:#fff;border-style:solid}
+  & :is(.hxBoard .hxTable tr:is(.track1,.track2,.general,.shared,.other) button.hxTile,
+        .maker87 .tile87[data-hx-area]:not([data-hx-area=activity])){
+   &[data-hx-state=done]{
+    background-color:var(--route-fill);
+    background-image:linear-gradient(98deg,var(--route-fill) 66%,color-mix(in srgb,var(--route-hue) 18%,var(--route-fill)));
+    border:1px solid transparent
+   }
+   &[data-hx-state=doing]{background:var(--route-fill);border:1px solid var(--rim);border-inline-start-width:3px}
+   &[data-hx-state=planned]{background:#fff;border-style:solid}
+   &[data-hx-state=planned].auto87{border-style:dashed}
+   &[data-hx-state=failed]{background:#fff3f3}
+  }
  }
 
  /* Dark course fills remain uniform while the category and state borders stay distinct. */
