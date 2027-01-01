@@ -2185,3 +2185,16 @@ body.hx-app .toast{z-index:calc(var(--hx-layer-modal) + 1)}
  body.hx-app #hx-header-actions .hx-create-label{display:none}
 }
 @media print{body.hx-app .workspace>.topbar:not([hidden]){display:none!important}}
+
+/* Keep academic guidance beside the graduation title, within normal page flow. */
+body.hx-app[data-hxpage="grad"] #main .heading.hx-grad-heading{align-items:flex-start}
+body.hx-app[data-hxpage="grad"] #main .hx-grad-heading>div:first-child{flex:1;min-width:0}
+body.hx-app[data-hxpage="grad"] #main .hx-grad-title-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px;min-width:0}
+body.hx-app[data-hxpage="grad"] #main .hx-grad-title-row h1{min-width:0;margin:0}
+body.hx-app[data-hxpage="grad"] #main .hx-academic-reference{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:0 0 auto;max-width:100%;min-height:40px;line-height:1.4;white-space:normal}
+body.hx-app[data-hxpage="grad"] #main .hx-academic-reference svg{width:18px;height:18px;flex-shrink:0}
+@media screen and (max-width:767px){
+ body.hx-app[data-hxpage="grad"] #main .hx-grad-heading>div:first-child{width:100%}
+ body.hx-app[data-hxpage="grad"] #main .hx-grad-title-row{flex-direction:column;align-items:flex-start;gap:8px;margin-bottom:10px}
+ body.hx-app[data-hxpage="grad"] #main .hx-academic-reference{min-height:44px;padding:9px 11px;font-size:13px;font-weight:650}
+}
