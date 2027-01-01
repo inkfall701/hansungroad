@@ -118,7 +118,8 @@ function semesterGridView(readOnly){
   mobileBoard={p,allTerms,subtitle,makeColumn}
   const id=t=>'hx-mobile-term-'+String(t).replace('.','-')
   const tabs=allTerms.map(t=>'<button type="button" role="tab" id="'+id(t)+'" data-mobile-term165="'+t+'" aria-selected="'+(t===mobileTerm)+'" aria-controls="hx-mobile-panel165" tabindex="'+(t===mobileTerm?'0':'-1')+'" aria-label="'+esc(termName(studyAt(p,t))+' · '+calendarLabel(t))+'">'+esc(compactTerm165(p,t))+'</button>').join('')
-  return '<section class="hxMobileTerms" aria-label="학기별 이수 내역"><div class="hxMobileHeading"><h2>학기별 이수 내역</h2><button type="button" data-mobile-now165>이번 학기</button></div>'+
+  const label=readOnly?'학기별 추천 계획':'학기별 이수 내역'
+  return '<section class="hxMobileTerms" aria-label="'+label+'"><div class="hxMobileHeading"><h2>'+label+'</h2><button type="button" data-mobile-now165>이번 학기</button></div>'+
    '<div class="hxMobileTabs" role="tablist" aria-label="조회할 학기 선택">'+tabs+'</div>'+
    '<div id="hx-mobile-panel165" class="hxMobilePanel" role="tabpanel" aria-labelledby="'+id(mobileTerm)+'" tabindex="0">'+mobilePanel165(makeColumn(mobileTerm,new Set()),p,subtitle)+'</div></section>'
  }
