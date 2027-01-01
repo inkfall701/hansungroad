@@ -121,11 +121,14 @@
     const terms=[...new Set([...engine.windowTerms(config),...rows.map(x=>x.term)])].sort((a,b)=>a-b)
      .map(t=>({t,credits:engine.load(t,rows).credits,items:rows.filter(x=>x.term===t)}))
     const unconfirmed=courses.filter(x=>!x.confirmed)
-    prepared.push({mode,draft,gaps,jobs,courses,terms,stats,unconfirmed,axes:creditRows20(model),total:m.expected,
+    prepared.push({mode,draft,previewPlan:q,previewModel:model,gaps,jobs,courses,terms,stats,unconfirmed,axes:creditRows20(model),total:m.expected,
      pending:!!(model.gap||model.retake||stats.unknown||stats.unassigned||stats.checkHistory?.length||v.impact?.pending)})
    }
    check()
    s.results=prepared
+   // Align all three boards, including terms only one strategy uses.
+   const terms=[...new Set(prepared.flatMap(r=>r.terms.map(a=>a.t)))].sort((a,b)=>a-b)
+   s.grid={terms,start:terms.find(t=>prepared.some(r=>r.courses.some(x=>x.term===t)))??state.profile.current}
    s.phase='ready'
    s.message=''
   }catch(e){
@@ -190,7 +193,7 @@
    const unique=r.courses.filter(x=>counts.get(x.code)===1)
    return '<div data-kind="'+r.mode.id+'"><b>'+r.mode.title+'</b><span>'+esc(unique.length?unique.slice(0,3).map(x=>x.name).join(' · ')+(unique.length>3?' 외 '+(unique.length-3)+'개':''):'다른 안에도 포함된 과목이에요.')+'</span></div>'
   }).join('')
-  return `<section class="cmpBox"><h2>학기별 학점 비교</h2>
+  return `<section id="cmpComparison" tabindex="-1" class="cmpBox"><h2>학기별 학점 비교</h2>
    <p>수강 중인 과목을 포함한 학점이에요. 모든 유형에 같은 신청 한도를 적용했어요.</p>
    <div class="cmpMatrix" role="table" aria-label="세 가지 로드맵의 학기별 학점 비교">
    <div role="row"><b role="columnheader">학기</b>${modes.map(m=>'<b role="columnheader">'+m.title+'</b>').join('')}</div>
@@ -204,15 +207,42 @@
  function detail(s){
   const r=s.results[s.detail],d=r.gaps,stats=r.stats
   const list=[...d.specific.map(x=>x.name),...d.lines.map(x=>x.name+' '+x.count+x.unit),...(d.points?['비교과 '+d.points+'P']:[])]
-  const item=x=>`<li><div><b>${esc(x.name)}</b><small>${esc([x.track,x.kind==='course'?x.category+' · '+x.cr+'학점':label87(x.kind),x.kind==='course'&&!x.confirmed?'개설 미확정':''].filter(Boolean).join(' · '))}</small></div><span>${esc(x.why||x.category||'')}</span></li>`
-  return `<section id="cmpDetail" tabindex="-1" class="cmpBox" data-kind="${r.mode.id}">
-   <h2>학기별 상세</h2><div class="cmpTabs" role="group" aria-label="상세 계획 선택">${modes.map((m,i)=>`<button type="button" data-compare-road="detail" data-index="${i}" aria-pressed="${s.detail===i}">${m.title}</button>`).join('')}</div>
+  const grid=recommendationGrid(r.previewPlan,r.previewModel,s.grid)
+  return `<section id="cmpDetail" tabindex="-1" class="cmpBox" data-kind="${r.mode.id}" aria-labelledby="cmpDetailTitle">
+   <div class="cmpDetailHeader"><h2 id="cmpDetailTitle">학기별 상세</h2><span>미리보기</span></div>
+   <div class="cmpTabs" role="group" aria-label="상세 계획 선택">${modes.map((m,i)=>`<button type="button" data-kind="${m.id}" data-compare-road="detail" data-index="${i}" aria-pressed="${s.detail===i}">${m.title}</button>`).join('')}</div>
+   <p class="cmpReadOnly">과목과 활동을 눌러 상세 정보를 확인하세요. 가져온 뒤 새 로드맵에서 편집할 수 있어요.</p>
+   ${grid}
+   ${r.draft.rows.length?'':'<p>추가로 배치할 수 있는 과목이나 활동이 없어요. 이수내역과 학기 설정을 확인해 주세요.</p>'}
    <div class="cmpNotice"><b>${r.mode.title} · 계획대로 이수하면</b>
    <p>${list.length?'남은 요건은 '+esc(list.join(' · '))+'입니다.':'확인 가능한 교과 학점과 비교과 포인트를 채울 수 있어요.'}</p>
    <small>${stats.month?'정규 이수 기간 기준 '+esc(stats.month.replace('-','년 '))+'월 · ':''}평점, 졸업 인증, 트랙별 심사와 실제 개설 여부는 별도 확인이 필요해요.</small></div>
-   ${r.terms.filter(g=>g.items.length).map(g=>`<section class="cmpTerm"><h3>${esc(calendarLabel(g.t))}<span>${g.credits}학점</span></h3><ul>${g.items.map(item).join('')}</ul></section>`).join('')||'<p>배치 가능한 과목이나 활동이 없어요. 이수내역과 학기 설정을 확인해 주세요.</p>'}
-   <div class="cmpFoot">${action('take','이 안을 내 로드맵으로 가져오기',s.detail,true,!r.draft.rows.length)}</div>
+   <div class="cmpFoot">${action('compare','추천안 비교하기')}${action('take','이 안을 내 로드맵으로 가져오기',s.detail,true,!r.draft.rows.length)}</div>
    </section>`
+ }
+ function viewItem(s,button){
+  const r=s.results[s.detail],p=r.previewPlan
+  const {code,term,previewOutside}=button.dataset,t=Number(term)
+  if(previewOutside){
+   const x=r.draft.rows.find(a=>a.kind==='outside'&&a.id===previewOutside&&a.term===t)
+   if(!x)return
+   const source=/^https?:\/\//i.test(x.url||'')?'<a href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer">공고 원문 보기 ↗</a>':''
+   showModal(x.name,courseField58('지원 검토 학기',calendarLabel(t))+courseField58('주최 기관',x.org||'미확인')+
+    courseField58('추천 이유',x.why||'희망 직무 관련 교외활동')+source)
+   return
+  }
+  const entry=roadEntries(p,t).find(x=>x.code===code&&x.id===button.dataset.id)
+  if(!entry||!catalog[code])return
+  const row=r.draft.rows.find(x=>x.code===code&&x.term===t)
+  if(catalog[code].cr){
+   const actions=row?designFacts87(r.draft,{...row,why:[...new Set([row.why,row.careerWhy].filter(Boolean))].join(' · ')}):''
+   openCourse58(row||entry,{track:row?.track||entry.assignedTrack,actions,draft:p})
+   return
+  }
+  const info=PROGRAM_BY_ID[code],points=row?.points??info?.points??catalog[code].pt
+  const facts=[['학기',calendarLabel(t)],['비교과 포인트',points==null?'미정':points+'P'],['추천 이유',row?.why],['일정',!row&&info?programClock61(info):'']]
+  const source=/^https?:\/\//i.test(info?.url||'')?'<a href="'+esc(info.url)+'" target="_blank" rel="noopener noreferrer">공고 원문 보기 ↗</a>':''
+  showModal(catalog[code].name,facts.filter(([,v])=>v).map(([k,v])=>courseField58(k,v)).join('')+source)
  }
  // The device model chooses an actual course, an action and a check. It
  // cannot add courses, change credits, or write to the student's record.
@@ -289,6 +319,7 @@
   if(!state.setupDone)return heading('맞춤 로드맵 추천','학번과 소속을 등록한 뒤 추천을 받을 수 있어요.',go('내 정보 등록','settings'))
   if(showLibrary){
    const box=part(library())
+   box.querySelector('.road-sections, .tabs11')?.remove()
    box.querySelector('.heading .row')?.insertAdjacentHTML('afterbegin',action('back','AI 추천안 보기'))
    return box.innerHTML
   }
@@ -296,15 +327,19 @@
   const problem=assess(s)
   if(!problem&&s.phase==='idle')void compute(s)
   const nav=heading('맞춤 로드맵 추천','선택한 로드맵의 트랙과 희망 직무를 기준으로 남은 학기를 설계해요.',go('나의 진로로드맵','road','sm'))
-  const tabs=part(library()).querySelector('.road-sections, .tabs11')?.outerHTML||''
   const choices=s.suggestions.length?'<p class="cmpHint">희망 직무가 비어 있어 '+esc(s.suggestions.join(' · '))+' 기준으로 제안해요. 진로 설정에서 변경할 수 있어요.</p>':''
   const body=problem?'<div class="cmpBox"><h2>진로 설정을 확인해 주세요</h2><p>'+esc(problem)+'</p>'+go('진로 설정 열기','builder','primary')+'</div>':
    s.phase==='ready'?results(s):`<div class="cmpBox cmpWait"><h2>${s.phase==='busy'?'학기별 계획을 만들고 있어요':'추천 기준 확인'}</h2>
     ${s.phase==='busy'?'<progress aria-label="추천안 생성 중"></progress>':''}<p role="status" id="compare-progress">${esc(s.message||'학번별 졸업요건과 이수내역 확인 중…')}</p>
     ${s.phase==='error'?action('retry','다시 시도'):''}</div>`
-  return nav+tabs+currentLine()+`<div class="cmpRoad">${choices}${body}<div class="cmpFoot">${action('library','기존 로드맵 사례 보기')}</div></div>`
+  return nav+currentLine()+`<div class="cmpRoad">${choices}${body}<div class="cmpFoot">${action('library','기존 로드맵 사례 보기')}</div></div>`
  }
  document.addEventListener('click',async event=>{
+  const item=event.target.closest('.cmpPreview [data-preview-item],.cmpPreview [data-preview-outside]')
+  if(item&&page==='recommend'){
+   if(session?.phase==='ready'&&valid(session))viewItem(session,item)
+   return
+  }
   const b=event.target.closest('[data-compare-road]')
   if(!b||page!=='recommend'){
    if(event.target.closest('[data-action="nav:recommend"]'))showLibrary=false
@@ -324,11 +359,20 @@
    const card=$('cmp-card-'+i)
    card.focus({preventScroll:true});card.scrollIntoView({block:'start'});return
   }
+  if(a==='compare'){
+   $('cmpComparison').focus({preventScroll:true})
+   $('cmpComparison').scrollIntoView({block:'start'});return
+  }
   if(a==='detail'){
-   s.detail=i
-   $('cmpDetail').outerHTML=detail(s)
-   $('cmpDetail').focus({preventScroll:true})
-   $('cmpDetail').scrollIntoView({block:'start'})
+   const fromTabs=!!b.closest('.cmpTabs')
+   if(i!==s.detail){
+    s.detail=i
+    $('cmpDetail').outerHTML=detail(s)
+   }
+   const section=$('cmpDetail')
+   if(fromTabs)section.querySelector('.cmpTabs [aria-pressed=true]').focus({preventScroll:true})
+   else{section.focus({preventScroll:true});section.scrollIntoView({block:'start'})}
+   return
   }
   if(a==='take'&&r.draft.rows.length&&!s.saving){
    // Issue a new ID even if the user opens the source plan again.

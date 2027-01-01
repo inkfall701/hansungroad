@@ -1,7 +1,7 @@
 // Keep secondary tools inside the page where the student needs them.
 (()=>{
  const tab=(id,title)=>'<button data-action="nav:'+id+'" aria-pressed="'+(page===id)+'">'+title+'</button>'
- const roadmapTools=()=>tab('recommend','맞춤 추천')+tab('saved','보관함')+tab('recover','경로 재설계')+tab('versions','계획 복원')
+ const roadmapTools=()=>tab('saved','보관함')+tab('recover','경로 재설계')+tab('versions','계획 복원')
  for(const id of ['road','all','recover','versions','changes','settings','leave','saved','recommend']){
   const view=workspaceViews[id]
   workspaceViews[id]=()=>{

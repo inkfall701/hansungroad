@@ -21,8 +21,8 @@ html[data-hx-theme=dark] .cmpRoad [data-kind=even]{--cmp-accent:#cfadff}
 #main .cmpRoad button:hover:not(:disabled){filter:brightness(.94)}
 #main .cmpRoad button:disabled{opacity:.58;cursor:not-allowed}
 #main .cmpRoad button:focus-visible{outline:3px solid var(--cmp-accent);outline-offset:3px}
-.cmpHeading,.cmpHeading>div,.cmpTitle,.cmpTotal,.cmpFoot,.cmpLocal,.cmpTerm h3,.cmpCard dl>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.cmpHeading,.cmpLocal,.cmpTerm h3,.cmpCard dl>div{justify-content:space-between}
+.cmpHeading,.cmpHeading>div,.cmpTitle,.cmpTotal,.cmpFoot,.cmpLocal,.cmpCard dl>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cmpHeading,.cmpLocal,.cmpCard dl>div{justify-content:space-between}
 #main .cmpRoad .cmpHeading{margin:24px 0 6px}
 .cmpHeading>div{color:var(--cmp-muted);font-size:12.5px}
 .cmpLine{width:19px;border-top:2px solid var(--cmp-text)}
@@ -45,7 +45,7 @@ html[data-hx-theme=dark] .cmpRoad [data-kind=even]{--cmp-accent:#cfadff}
 .cmpCard dd{font-weight:650;text-align:right}
 .cmpWhy,.cmpNotice{padding:13px;font-size:13px}
 .cmpWhy b,.cmpNotice b,.cmpDiff b,.cmpStrategy b{display:block;color:var(--cmp-accent);margin-bottom:4px}
-.cmpWhy small,.cmpTerm small{display:block;margin-top:3px}
+.cmpWhy small{display:block;margin-top:3px}
 .cmpActions{display:flex;flex-wrap:wrap;gap:7px;margin-top:auto}
 .cmpActions>button{flex:1 1 auto}
 .cmpActions button.primary{flex-grow:2}
@@ -62,16 +62,33 @@ html[data-hx-theme=dark] .cmpRoad [data-kind=even]{--cmp-accent:#cfadff}
 .cmpMatrix [role=cell] span{display:block;flex:1 0 40px;height:7px;background:var(--cmp-tint);border-radius:4px}
 .cmpMatrix i{display:block;background:var(--cmp-accent);height:100%;border-radius:inherit}
 .cmpDiff>div{padding:11px 13px;font-size:13px;background:var(--cmp-tint);border-radius:9px}
-#cmpDetail{scroll-margin-top:88px}
+#cmpDetail,#cmpComparison{scroll-margin-top:88px}
+.cmpDetailHeader{display:flex;align-items:center;gap:10px}
+.cmpDetailHeader span{color:var(--cmp-muted);font-size:12px;background:var(--cmp-tint);padding:3px 8px;border-radius:5px}
+.cmpPreview{border-radius:14px;border:1px solid var(--cmp-edge);overflow:clip}
+.cmpPreview~.cmpNotice{margin-top:16px}
+#main .cmpRoad .cmpPreview .hxTable .cmpTermHead{display:grid;grid-template-columns:1fr auto;align-items:center;font-weight:500;gap:3px}
+#main .cmpRoad .cmpPreview .cmpTermHead small{grid-column:1/-1}
+#main .cmpRoad .cmpPreview .hxTable .hxTile small:not(.hxTile-status){font-size:11px}
+#main .cmpRoad .cmpPreview button.hxTile[data-hx-state=planned],
+html body.hx-app #main .hxBoard.cmpPreview .hxMobileTerms button.hxTile[data-hx-state=planned]{
+ background:var(--course-base,var(--cmp-paper))!important;border:1px dashed var(--route-hue,var(--cmp-accent))
+}
+#main .cmpRoad .cmpPreview .hxTable tbody tr:last-child:not(.hxCredits)>th:before{content:"";display:inline-block;background:var(--route-hue);width:4px;height:15px;vertical-align:middle;margin-right:8px;border-radius:4px}
+#main .cmpRoad .cmpPreview .hxTable tbody tr:last-child:not(.hxCredits)>th{color:var(--route-ink,var(--cmp-text))}
+#cmpDetail .cmpTabs button[aria-pressed=true]{background:color-mix(in srgb,var(--cmp-accent) 9%,var(--cmp-paper))!important}
+#cmpDetail .cmpPreview .hxMobileTerms{padding:10px}
+@media(max-width:767px){
+ #main .cmpRoad #cmpDetail .hxMobileGroup{padding:10px}
+ #main .cmpRoad #cmpDetail .hxMobileHeading h2{font-size:16px}
+ #main .cmpRoad #cmpDetail .hxMobileTabs{grid-template-columns:repeat(auto-fit,minmax(min(100%,61px),1fr))}
+ #main .cmpRoad #cmpDetail .hxMobilePanel .hxTile{min-width:0;overflow-wrap:anywhere}
+}
+
 #cmpDetail:focus{outline:none}
 .cmpTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:15px 0}
 #main .cmpRoad .cmpTabs button{min-height:40px;font-size:14px;border-radius:8px;border:1px solid var(--cmp-edge);background:var(--cmp-paper);color:var(--cmp-muted);padding:8px}
 #main .cmpRoad .cmpTabs button[aria-pressed=true]{background:var(--cmp-tint)!important;color:var(--cmp-accent)!important;border-color:var(--cmp-accent)!important;font-weight:720}
-#main .cmpRoad .cmpTerm h3{margin:20px 0 6px}
-.cmpTerm h3 span{color:var(--cmp-accent);font-size:14px}
-.cmpTerm ul{list-style:none;padding:0}
-.cmpTerm li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:12px;border-top:1px solid var(--cmp-edge);padding:11px 0;align-items:center}
-.cmpTerm li>span{color:var(--cmp-muted);font-size:13px}
 .cmpHelp summary{cursor:pointer;font-weight:650}
 #main .cmpHelp p{margin-top:10px}
 @media(max-width:1180px){
@@ -96,7 +113,6 @@ html[data-hx-theme=dark] .cmpRoad [data-kind=even]{--cmp-accent:#cfadff}
  .cmpMatrix [role=row]{gap:6px;grid-template-columns:1.2fr repeat(3,minmax(0,1fr));font-size:12px}
  #main .cmpRoad .cmpMatrix [role=columnheader]{font-size:12px}
  .cmpMatrix [role=cell] strong{min-width:0}
- .cmpTerm li{grid-template-columns:minmax(0,1fr);gap:4px}
  #main .cmpRoad .cmpTabs button{font-size:13px;padding:8px 4px}
  #main .cmpRoad :is(.btn,.cmpTabs button){min-height:44px}
  .cmpLocal .btn,.cmpFoot .btn{width:100%}
