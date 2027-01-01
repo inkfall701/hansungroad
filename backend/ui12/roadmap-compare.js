@@ -235,7 +235,9 @@
   if(!entry||!catalog[code])return
   const row=r.draft.rows.find(x=>x.code===code&&x.term===t)
   if(catalog[code].cr){
-   const actions=row?designFacts87(r.draft,{...row,why:[...new Set([row.why,row.careerWhy].filter(Boolean))].join(' · ')}):''
+   // The job match can already be part of the placement rationale.
+   const reasons=[row?.why,row?.careerWhy].flatMap(text=>(text||'').split(' · ')).filter(Boolean)
+   const actions=row?designFacts87(r.draft,{...row,why:[...new Set(reasons)].join(' · ')}):''
    openCourse58(row||entry,{track:row?.track||entry.assignedTrack,actions,draft:p})
    return
   }

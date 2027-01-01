@@ -63,7 +63,7 @@ main .hxBoard{display:block;max-width:100%;min-width:0}
 .hxTable thead button{width:100%;text-align:left;font-weight:500}
 .hxTable thead strong{font-size:15px}
 .hxTable thead span{float:right;font-size:11px;padding:3px 5px;color:#55647c}
-.hxTable .hxNow span{background:#2d61d9;color:white;border-radius:4px}
+.hxTable thead .hxNow span{background:#2d61d9;color:white;border-radius:4px}
 .hxTable small{display:block;clear:both;color:#52617a;margin-top:5px;font-size:12px;font-weight:400}
 .hxTable .hxCredits td{color:#465873;vertical-align:middle}
 .hxTable button.hxTile{display:block;width:100%;text-align:left;padding:10px 9px;line-height:1.4}
@@ -406,17 +406,18 @@ html[data-hx-theme=dark] #main .hxBoard.hxEditing{
   display:flex;flex-wrap:wrap;gap:8px;width:100%;min-width:0
  }
  html body.hx-app[data-hxpage] #main .heading.hxHero .row:has(>[data-action="nav:builder"])>button.btn{
-  flex:1 1 110px;min-width:0;min-height:40px;height:auto;padding:7px 4px;
+  flex:1 1 calc(33.33% - 8px);min-width:0;min-height:40px;height:auto;padding:7px 4px;
   white-space:normal;word-break:keep-all;font-size:13px
  }
 }
+@media screen and (min-width:1000px) and (max-width:1199px){
+ html body.hx-app[data-hxpage] #main .heading.hxHero .row:has(>[data-action="nav:builder"])>button.btn{flex-basis:0}
+}
 @media screen and (max-width:767px){
- html body.hx-app[data-hxpage] #main .heading.hxHero .row:has(>[data-action="nav:builder"])>button.btn{
-  flex-basis:calc(33.33% - 8px);min-height:44px
- }
+ html body.hx-app[data-hxpage] #main .heading.hxHero .row:has(>[data-action="nav:builder"])>button.btn{min-height:44px}
 }
 @media screen and (max-width:479px){
- html body.hx-app[data-hxpage] #main .heading.hxHero .row:has(>[data-action="nav:builder"])>button.btn{
+ html body.hx-app[data-hxpage] #main .heading.hxHero .row:has(>[data-action="nav:builder"])>button.btn:nth-child(-n+2){
   flex-basis:calc(50% - 5px)
  }
 }
