@@ -1,4 +1,4 @@
-(()=>{
+const semesterPanel20=(()=>{
 
 // A single viewport-level tooltip also works inside clipped charts and tables.
 let anchor110,tip110
@@ -456,36 +456,13 @@ function editor20(m){
   ${axis20===5?'<small>계획에 담아도 실제 신청은 별도로 해야 해요.</small>':''}</div>`}
 }
 // Preserve explicit semester links from the overview and current-term shortcut.
-document.addEventListener('click',e=>{
- const action=e.target.closest('[data-action]')?.dataset
- if(action?.action!=='openyear'&&action?.action!=='roadcurrent')return
+// Share the selection between the semester table, phone cards and recommendations.
+function selectTerm20(t,compare=false){
  if(owner20!==plan()){axis20=null;pickContext27=''}
  owner20=plan()
- term20=Number(action.action==='roadcurrent'?state.profile.current:action.term)
- both20=false
-},true)
-const baseRoad20=workspaceViews.road
-workspaceViews.road=()=>{
- const d=part(baseRoad20()),board=d.querySelector('.road31-board')
- if(!state.setupDone||!board)return d.innerHTML
- // Keep the existing add action with its own semester, before the course groups.
- for(const semester of board.querySelectorAll('.road-semester[data-editable="true"]')){
-  const summary=semester.querySelector(':scope > .road-sem-summary'),add=semester.querySelector(':scope > .road-add-bottom')
-  if(summary&&add)summary.after(add)
- }
- const p=plan(),terms=[...board.querySelectorAll('.road-semester')].map(el=>Number(el.dataset.term))
- if(!terms.length)return d.innerHTML
- if(owner20!==p){owner20=p;term20=axis20=null;both20=false;pickContext27=''}
- if(!terms.includes(term20))term20=terms.find(t=>slots13(p).includes(t))??terms[0]
- const tabs=terms.map(t=>`<button data-term20="${t}" aria-pressed="${t===term20}">${calendarLabel(t).replace(/^.*년 /,'')}${planBlocked(p,t)?' · 휴학':''}</button>`).join('')
- const {chart,suggestions}=editor20(requirementModel())
- const wrapper=document.createElement('div')
- wrapper.className='layout20'+(both20?' both20':'')
- wrapper.innerHTML=`<div class="left28"><aside class="card chart20">${chart}</aside>${suggestions}</div><div class="right20"><div class="terms20">${tabs}<button data-both20 aria-pressed="${both20}">학기 비교</button></div></div>`
- board.before(wrapper)
- if(!both20)board.querySelectorAll('.road-semester').forEach(el=>{if(Number(el.dataset.term)!==term20)el.remove()})
- wrapper.querySelector('.right20').append(board)
- return d.innerHTML
+ term20=t
+ year=yearOf(t)
+ both20=compare
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-axis20],[data-term20],[data-both20],[data-pick20],[data-more-picks27],[data-collapse-picks]')
@@ -509,10 +486,20 @@ document.addEventListener('click',e=>{
   next?.focus({preventScroll:true})
   return
  }else if(k.axis20!=null)axis20=Number(k.axis20)
- else if(k.term20!=null){term20=Number(k.term20);both20=false}
+ else if(k.term20!=null)selectTerm20(Number(k.term20),both20)
  else both20=!both20
  render()
  const selector=k.both20!=null?'[data-both20]':k.term20!=null?'[data-term20][aria-pressed=true]':'[data-axis20][aria-pressed=true]'
  document.querySelector(selector)?.focus({preventScroll:true})
 })
+
+return {
+ select:selectTerm20,
+ get term(){return term20},
+ get comparing(){return both20},
+ sync(p,terms){
+  if(owner20!==p||!terms.includes(term20))selectTerm20(terms.includes(state.profile.current)?state.profile.current:terms[0])
+ },
+ render:editor20
+}
 })()

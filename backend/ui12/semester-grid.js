@@ -7,12 +7,20 @@ function roadmapCredit129(p,m,code){
 }
 ;(()=>{
  const original=workspaceViews.road
- let editor=false, hidePast=false
+ let editor=false, hidePast=false, panelOpen=null
+ const smallScreen=typeof window!=='undefined'&&window.matchMedia?.('(max-width: 960px)')
+ const narrow=()=>!!smallScreen?.matches
+ if(smallScreen)smallScreen.addEventListener?.('change',()=>{
+  panelOpen=null
+  if(editor&&page==='road')render()
+ })
+ const panelVisible=()=>panelOpen??!narrow()
  const groups={track1:'제1트랙',track2:'제2트랙',shared:'공통 인정',general:'교양',other:'일반선택',activity:'비교과',external:'교외활동'}
  // Presentation only: never change the audit keys or credit calculation.
  const expanded=new Set()
  let visiblePlan
  let mobilePlanId, mobileTerm, mobileBoard
+ const phone=()=>typeof window!=='undefined'&&window.matchMedia?.('(max-width: 767px)').matches
  const states129={
   done:['✓','이수 완료'],doing:['◐','수강 중'],planned:['◇','수강 계획'],
   failed:['!','미이수'],review:['?','확인 필요'],cancelled:['×','수강 취소']
@@ -47,9 +55,16 @@ function roadmapCredit129(p,m,code){
    }
   }
   seen.add(display)
-  return '<button class="hxTile '+esc(key)+'" data-hx-state="'+display+'" data-action="'+action+'" data-id="'+esc(e.id)+'" data-term="'+esc(e.term)+'" data-code="'+esc(e.code)+'"'+description+'>'+
+  const card='<button class="hxTile '+esc(key)+'" data-hx-state="'+display+'" data-action="'+action+'" data-id="'+esc(e.id)+'" data-term="'+esc(e.term)+'" data-code="'+esc(e.code)+'"'+description+'>'+
    mark+'<strong>'+esc(c.name)+'</strong><small class="hxTile-status"><span aria-hidden="true">'+symbol+'</span> '+esc(text)+' · '+unit+'</small>'+
    (unconfirmedEntry109(m,e)?'<small>개설 미확정</small>':'')+'</button>'
+  if(!editor||!roadEditable(e,p)||state.unverifiedGap?.includes(Math.floor(e.term)))return card
+  const id=esc(e.id),name=esc(c.name)
+  return `<div class="hxEditable" draggable="true" data-drag="${id}">${card}
+   <div class="hxTileActions">
+    <button type="button" data-action="detail" data-id="${id}" aria-label="${name} 학기 이동">이동</button>
+    <button type="button" data-action="delete" data-id="${id}" aria-label="${name} 계획에서 삭제">삭제</button>
+   </div></div>`
  }
  function pile(c,k){
   const entries=c.cells[k]
@@ -59,10 +74,12 @@ function roadmapCredit129(p,m,code){
    if(!c.add||k==='activity'||k==='shared'||k==='other'||(scope!=='all'&&!visiblePlan.tracks[k==='track1'?0:1]))return '<span class="hxBlank">—</span>'
    return '<button class="hxAddSlot" data-action="roadbatch" data-scope="'+scope+'" data-term="'+c.t+'" aria-label="'+esc(calendarLabel(c.t)+' '+groups[k]+' 행에서 과목 추가')+'">＋ 과목 추가</button>'
   }
-  if(entries.length<=2)return entries.join('')
+  const add=editor&&c.add&&['track1','track2','general'].includes(k)
+   ?'<button class="hxInlineAdd" data-action="roadbatch" data-scope="'+(k==='general'?'all':k)+'" data-term="'+c.t+'" aria-label="'+esc(calendarLabel(c.t)+' '+groups[k]+' 과목 더 담기')+'">＋ 더 담기</button>':''
+  if(entries.length<=2)return entries.join('')+add
   const id=k+'-'+c.t,more=entries.length-2,open=expanded.has(id)
   return entries.slice(0,2).join('')+'<div class="hxExtra" id="extra-'+id+'"'+(open?'':' hidden')+'>'+entries.slice(2).join('')+'</div>'+
-   '<button type="button" class="hxMore" data-grid="more" aria-controls="extra-'+id+'" data-count="'+more+'" aria-expanded="'+open+'">'+(open?'접기':more+'개 더 보기')+'</button>'
+   '<button type="button" class="hxMore" data-grid="more" aria-controls="extra-'+id+'" data-count="'+more+'" aria-expanded="'+open+'">'+(open?'접기':more+'개 더 보기')+'</button>'+add
  }
  function compactTerm165(p,t){
   if(planBlocked(p,t)||state.unverifiedGap?.includes(Math.floor(t)))return year12(t)+'-'+(Math.floor(t)%2?1:2)+(t%1?' 계절':'')
@@ -86,12 +103,13 @@ function roadmapCredit129(p,m,code){
      (subtitle[k]?'<small>'+esc(subtitle[k])+'</small>':'')+'</div>'+
      (Array.isArray(entries)&&entries.length?'<span>'+entries.length+'과목</span>':'')+'</header>'+
      '<div class="hxMobileCourses">'+(items||'<p class="hxMobileEmpty">등록된 과목이 없어요.</p>')+'</div></section>'
-   }).join('')+'</div><div class="hxMobileActions"><button type="button" data-action="openyear" data-term="'+c.t+'">학기 상세·편집</button>'+c.add+'</div>'+
+   }).join('')+'</div>'+(editor?'':'<div class="hxMobileActions"><button type="button" data-action="openyear" data-term="'+c.t+'">학기 상세·편집</button>'+c.add+'</div>')+
    '<details class="hxMobileLegend"><summary>이수 상태 안내</summary>'+legend129(new Set(['review','cancelled']))+'</details>'
  }
  function mobileView165(p,allTerms,subtitle,makeColumn){
   if(!allTerms.length){mobileBoard=null;return ''}
   if(mobilePlanId!==p.id){mobilePlanId=p.id;mobileTerm=state.profile.current}
+  if(editor)mobileTerm=semesterPanel20.term
   if(!allTerms.includes(mobileTerm))mobileTerm=allTerms.includes(state.profile.current)?state.profile.current:allTerms[0]
   mobileBoard={p,allTerms,subtitle,makeColumn}
   const id=t=>'hx-mobile-term-'+String(t).replace('.','-')
@@ -102,6 +120,12 @@ function roadmapCredit129(p,m,code){
  }
  function selectMobile165(term,focus=true){
   if(!mobileBoard?.allTerms.includes(term))return
+  if(editor){
+   semesterPanel20.select(term)
+   render()
+   if(focus)document.querySelector('[data-mobile-term165][aria-selected=true]')?.focus({preventScroll:true})
+   return
+  }
   const panel=document.getElementById('hx-mobile-panel165')
   if(!panel)return
   mobileTerm=term
@@ -113,20 +137,44 @@ function roadmapCredit129(p,m,code){
    if(selected){panel.setAttribute('aria-labelledby',tab.id);if(focus)tab.focus({preventScroll:true})}
   }
  }
- function board(p,m){
+ function editBar(terms,selected,controls){
+  const options=terms.map(t=>`<option value="${t}"${t===selected.t?' selected':''}>${esc(calendarLabel(t))}${planBlocked(plan(),t)?' · 휴학':''}</option>`).join('')
+  const compare=semesterPanel20.comparing
+  return `<div class="hxEditBar">
+   <label>편집 학기<select data-edit-term>${options}</select></label>
+   ${selected.add||'<small>조회 전용</small>'}
+   <div class="hxEditOptions">
+    ${controls}
+    <button type="button" data-both20 aria-pressed="${compare}" title="선택한 연도의 학기만 나란히 보기">${compare?'비교 종료':'학기 비교'}</button>
+    <button type="button" data-grid="panel" aria-controls="hx-advice" aria-expanded="${panelVisible()}">육각맵·추천 ${panelVisible()?'접기':'열기'}</button>
+   </div>
+  </div>`
+ }
+ function advice(model){
+  if(!panelVisible())return '<aside id="hx-advice" hidden></aside>'
+  const {chart,suggestions}=semesterPanel20.render(model)
+  return `<aside class="layout20 hxAdvice" id="hx-advice" aria-label="선택 학기 육각맵과 추천">
+   <section class="card chart20">${chart}</section>${suggestions}</aside>`
+ }
+ function board(p,model,controls){
+  const m=model.m
   if(visiblePlan!==p){expanded.clear();visiblePlan=p}
   const subtitle={track1:p.tracks[0],track2:p.tracks[1],general:'교필 · 선필교 · 일교',other:'일선 · 기타',shared:'두 트랙 공통',activity:'교내 활동',external:'교외 활동'}
   const now=state.profile.current, owners=trackOwners(p,m)
   const stats=new Map(semesterModel(p,m).map(x=>[x.term,x]))
   const occupied=new Set([now,...stats.keys(),...(state.unverifiedGap||[]),...(p.leave||[]),
    ...p.entries.map(x=>x.term),...state.history.map(x=>x.term),...(p.external17||[]).map(x=>x.term)])
-  const allTerms=ALL_TERMS.filter(t=>Number.isInteger(t)&&(t<=8||actualBlocked(t))||occupied.has(t))
-  const terms=allTerms.filter(t=>!hidePast||t>=now)
-  const years=[...new Set(terms.map(year12))]
+  const allTerms=ALL_TERMS.filter(t=>(Number.isInteger(t)&&(t<=8||actualBlocked(t)))||occupied.has(t))
+  const available=allTerms.filter(t=>!hidePast||t>=now)
+  const years=[...new Set(available.map(year12))]
+  if(editor)semesterPanel20.sync(p,available)
+  const chosen=editor?semesterPanel20.term:null,compare=editor&&semesterPanel20.comparing
+  const terms=compare?available.filter(t=>year12(t)===year12(chosen)):available
   const seen=new Set()
   const makeColumn=(t,states=seen)=>{
    const cells={external:workspaceViews.roadActivities17(p,t)}
-   for(const e of roadEntries(p,t)){
+   const allEntries=roadEntries(p,t)
+   for(const e of allEntries){
     const c=catalog[e.code]
     if(!c)continue
     let k=roadGroup(c,p,owners)
@@ -136,26 +184,43 @@ function roadmapCredit129(p,m,code){
    const r=stats.get(t)||{},blocked=planBlocked(p,t),gap=state.unverifiedGap?.includes(Math.floor(t))
    const tag=blocked?'휴학':gap?'확인 필요':t===now?'이번 학기':t<now?'지난 학기':'계획'
    const name=blocked||gap?calendarLabel(t):termName(studyAt(p,t))
-   const head=`<button data-action="openyear" data-term="${t}"><strong>${esc(name)}</strong><span>${tag}</span><small>${name===calendarLabel(t)?'학기 상세 보기':esc(calendarLabel(t))}</small></button>`
+   const select=editor?`data-term20="${t}" aria-pressed="${t===chosen}"`:'data-action="openyear"'
+   const head=`<button ${select} data-term="${t}"><strong>${esc(name)}</strong><span>${tag}</span><small>${name===calendarLabel(t)?'학기 상세 보기':esc(calendarLabel(t))}</small></button>`
    const credits=[['earned','취득'],['ongoing','수강'],['future','계획'],['held','보류']].filter(([k])=>r[k]).map(([k,l])=>l+' '+r[k]+'학점').join(' · ')
    const add=t>=now&&!blocked&&!gap?`<button data-action="roadbatch" data-scope="all" data-term="${t}" aria-label="${esc(calendarLabel(t))} 과목 추가">＋ 과목 추가</button>`:''
-   return {t,cells,head,credits,add,stats:r,name,tag}
+   const column={t,cells,head,credits,add,stats:r,name,tag}
+   if(!editor)return column
+   const entries=allEntries.filter(e=>status(e)!=='cancelled')
+   const done=entries.filter(e=>roadAttemptState(e,m).key==='done').length
+   const count=entries.length?` · 완료 ${done}/${entries.length}`:''
+   const load=(r.earned||0)+(r.ongoing||0)+(r.future||0)+(r.held||0)
+   const summary=`<small class="hxLoad">${blocked?'휴학':gap?'이력 확인 필요':`${load} / ${termLimitHEXA(t)}학점${count}`}</small>`
+   return {...column,credits:(credits||'—')+summary}
   }
   const columns=terms.map(t=>makeColumn(t))
-  const row=(label,get,key='',el='td')=>`<tr class="${key}"><th scope="row">${label}</th>${columns.map(c=>`<${el} class="${c.t===now?'hxNow':''}"${el==='th'?' data-term-year="'+year12(c.t)+'"':''}>${get(c)||''}</${el}>`).join('')}</tr>`
+  const row=(label,get,key='',el='td')=>`<tr class="${key}"><th scope="row">${label}</th>${columns.map(c=>`<${el} class="${c.t===now?'hxNow':''}${c.t===chosen?' hxChosen':''}" data-hx-term="${c.t}"${editor&&c.add?' data-hx-drop':''}${el==='th'?' data-term-year="'+year12(c.t)+'"':''}>${get(c)||''}</${el}>`).join('')}</tr>`
   const body=Object.keys(groups).filter(k=>k==='general'||k==='track1'&&p.tracks[0]||k==='track2'&&p.tracks[1]||columns.some(c=>c.cells[k]))
   const nav=years.map(y=>'<button type="button" data-jump-year="'+y+'" aria-pressed="'+(y===year12(now))+'">'+y+'년</button>').join('')
-  return `<div class="hxTools">${legend129(seen)}
+  const tools=`<div class="hxTools">${legend129(seen)}
    <div class="hxYearBar" role="group" aria-label="연도별 이동">${nav}</div>
    <div class="hxShift">${now>1?`<button data-grid="past" aria-pressed="${hidePast}">이전 학기 ${hidePast?'펼치기':'접기'}</button>`:''}
    <button data-grid="prev" aria-label="이전 열">‹</button><button data-grid="now">이번 학기</button><button data-grid="next" aria-label="다음 열">›</button></div></div>
-   <div class="hxScroll" tabindex="0" role="region" aria-label="학기별 진로로드맵"><table class="hxTable" style="--terms:${terms.length}">
+   `
+  const table=`<div class="hxScroll" tabindex="0" role="region" aria-label="학기별 진로로드맵"><table class="hxTable" style="--terms:${terms.length}">
    <thead>${row('학기 선택',c=>c.head,'','th').replace('scope="row"','scope="col"')}</thead>
    <tbody>${row('학기 학점',c=>c.credits||'—','hxCredits')}${body.map(k=>row(groups[k]+(subtitle[k]?'<small>'+esc(subtitle[k])+'</small>':''),c=>pile(c,k),k)).join('')}
-   ${row('계획 편집',c=>c.add)}</tbody></table></div>`+mobileView165(p,allTerms,subtitle,makeColumn)
+   ${row('계획 편집',c=>c.add)}</tbody></table></div>`
+  if(!editor)return tools+table+mobileView165(p,allTerms,subtitle,makeColumn)
+  const mobile=compare?'':mobileView165(p,available,subtitle,makeColumn)
+  if(compare){mobileTerm=chosen;mobileBoard=null}
+  const selected=columns.find(c=>c.t===chosen)
+  return tools+editBar(available,selected,controls)+
+   `<div class="hxEditBody${panelVisible()?' hasAdvice':''}${roadViewMode==='compact'?' hxBrief':''}">
+    <div class="hxTermSheet${compare?' hxComparing':''}">${table}${mobile}</div>${advice(model)}
+   </div>`
  }
  function center(){
-  const box=document.querySelector('.hxScroll'),cell=box?.querySelector('thead .hxNow')
+  const box=document.querySelector('.hxScroll'),cell=box?.querySelector(editor?'thead .hxChosen':'thead .hxNow')
   if(!cell||!box.clientWidth)return
   const label=box.querySelector('th').offsetWidth
   const width=cell.getBoundingClientRect().width
@@ -184,6 +249,11 @@ function roadmapCredit129(p,m,code){
    for(const h of headers)h.classList.toggle('hxSelectedYear',h.dataset.termYear===year)
   }
   function jump(year){
+   if(editor){
+    const t=[...board.querySelector('[data-edit-term]').options].find(o=>String(year12(Number(o.value)))===year)
+    if(t){semesterPanel20.select(Number(t.value),semesterPanel20.comparing);render();document.querySelector('[data-jump-year="'+year+'"]')?.focus({preventScroll:true})}
+    return
+   }
    const target=headers.find(h=>h.dataset.termYear===year)
    if(!target)return
    selected=year
@@ -191,7 +261,7 @@ function roadmapCredit129(p,m,code){
    update()
   }
   const today=()=>{
-   selected=box.querySelector('thead .hxNow')?.dataset.termYear
+   selected=box.querySelector(editor?'thead .hxChosen':'thead .hxNow')?.dataset.termYear
    center()
    update()
   }
@@ -203,7 +273,11 @@ function roadmapCredit129(p,m,code){
   for(const b of buttons)b.onclick=()=>jump(b.dataset.jumpYear)
   prev.onclick=()=>step(-1)
   next.onclick=()=>step(1)
-  board.querySelector('[data-grid="now"]').onclick=today
+  board.querySelector('[data-grid="now"]').onclick=()=>{
+   if(!editor)return today()
+   semesterPanel20.select(state.profile.current);render()
+   document.querySelector('[data-grid="now"]')?.focus({preventScroll:true})
+  }
   box.addEventListener('scroll',update,{passive:true})
   box.addEventListener('keydown',e=>{
    if(e.altKey||e.metaKey||e.ctrlKey||e.shiftKey)return
@@ -211,6 +285,7 @@ function roadmapCredit129(p,m,code){
    if(e.key==='Home'||e.key==='End'){e.preventDefault();jump((e.key==='Home'?buttons[0]:buttons.at(-1)).dataset.jumpYear)}
   })
   box.addEventListener('pointerdown',e=>{
+   if(e.target.closest('[data-drag]'))return
    if(e.pointerType!=='mouse'||e.button!==0||e.clientY>=box.getBoundingClientRect().top+box.clientHeight)return
    suppress=false
    drag={px:e.clientX,x:box.scrollLeft}
@@ -226,6 +301,24 @@ function roadmapCredit129(p,m,code){
   const finish=()=>{drag=null;box.classList.remove('hxDragging');setTimeout(()=>suppress=false,0)}
   for(const name of ['pointerup','pointercancel','lostpointercapture'])box.addEventListener(name,finish)
   box.addEventListener('click',e=>{if(suppress){e.preventDefault();e.stopImmediatePropagation()}},true)
+  if(editor){
+   // Reuse moveItem's actual-history, eligibility, load and undo checks.
+   let moving=null
+   box.addEventListener('dragstart',e=>{moving=e.target.closest('[data-drag]')?.dataset.drag})
+   box.addEventListener('dragover',e=>{
+    if(!moving)return
+    const cell=e.target.closest('[data-hx-drop]')
+    if(cell){e.preventDefault();cell.classList.add('hxDrop')}
+   })
+   box.addEventListener('dragleave',e=>e.target.closest('.hxDrop')?.classList.remove('hxDrop'))
+   const endDrag=()=>{moving=null;box.querySelectorAll('.hxDrop').forEach(cell=>cell.classList.remove('hxDrop'))}
+   box.addEventListener('dragend',endDrag)
+   box.addEventListener('drop',e=>{
+    const cell=e.target.closest('[data-hx-drop]')
+    if(moving&&cell){e.preventDefault();moveItem(moving,Number(cell.dataset.hxTerm))}
+    endDrag()
+   })
+  }
   today()
   if(typeof ResizeObserver==='function'){
    lastWidth=box.clientWidth
@@ -241,6 +334,12 @@ function roadmapCredit129(p,m,code){
  function decorate(title,p,model){
   const target=model.rows.find(x=>x.id==='total')?.target,actual=model.m.earned
   const actions=title.querySelector('.row')
+  const builder=actions.querySelector('[data-action="nav:builder"]')
+  if(!actions.querySelector('[data-action="nav:recommend"]')){
+   const link=go('맞춤 로드맵 추천','recommend','sm')
+   if(builder)builder.insertAdjacentHTML('afterend',link)
+   else actions.insertAdjacentHTML('beforeend',link)
+  }
   title.classList.add('hxHero')
   title.querySelector('.muted').textContent='학기를 선택해 계획을 편집하거나 과목을 눌러 상세 정보를 확인하세요.'
   title.querySelector('h1').parentElement.append(actions)
@@ -278,11 +377,9 @@ function roadmapCredit129(p,m,code){
   const root=d.querySelector('.road31'),title=d.querySelector('.heading'),context=root?.querySelector('.road-context')
   if(!root||!title||!context)return html
   const actions=title.querySelector('.row')
-  actions.insertAdjacentHTML('afterbegin',`<button class="btn" data-grid="switch">${editor?'로드맵 보기':'학기 편집'}</button>`)
-  if(editor){
-   if(!root.querySelector('[data-action=roadcurrent]'))actions.insertAdjacentHTML('afterbegin','<button class="btn" data-action="roadcurrent">이번 학기</button>')
-   return d.innerHTML
-  }
+  actions.insertAdjacentHTML('afterbegin',`<button class="btn" data-grid="switch">${editor?'편집 완료':'학기 편집'}</button>`)
+  const controls=root.querySelector('.road-controls')?.outerHTML||''
+  const legend=root.querySelector('.road-legend31')?.outerHTML||''
   const p=plan(),model=requirementModel(p),m=model.m
   decorate(title,p,model)
   // Show the existing credit projection once, outside the folded plan controls.
@@ -292,8 +389,10 @@ function roadmapCredit129(p,m,code){
   totals?.querySelectorAll('.estimates110,.estimate109,:scope > span:nth-child(2)')?.forEach(el=>el.remove())
   const summary=`<div class="hxForecast"><div>예상 누적 <b>${m.expected}학점</b></div>${estimates}${note}</div>`
   const changes=root.querySelector('.road-changes')?.outerHTML||''
-  root.innerHTML=`<details class="hxManage"><summary>계획 선택 및 관리 · ${esc(p.name||'내 계획')}</summary>${context.outerHTML}</details>`+summary+changes+board(p,m)
+  root.innerHTML=`<details class="hxManage"><summary>계획 선택 및 관리 · ${esc(p.name||'내 계획')}</summary>${context.outerHTML}</details>`+summary+changes+board(p,model,controls)+(editor?legend:'')
   root.classList.add('hxBoard')
+  root.classList.toggle('hxEditing',editor)
+  if(editor)actions.querySelector('[data-grid="switch"]').setAttribute('aria-pressed','true')
   requestAnimationFrame(mountBoard)
   return d.innerHTML
  }
@@ -310,14 +409,26 @@ function roadmapCredit129(p,m,code){
    return fragment.innerHTML
   }
  }
+ document.addEventListener('change',e=>{
+  if(!e.target.matches('[data-edit-term]'))return
+  semesterPanel20.select(Number(e.target.value),semesterPanel20.comparing)
+  render()
+  document.querySelector('[data-edit-term]')?.focus({preventScroll:true})
+ })
  document.addEventListener('click',e=>{
   const mobile=e.target.closest('[data-mobile-term165],[data-mobile-now165]')
   if(mobile){selectMobile165(mobile.hasAttribute('data-mobile-now165')?state.profile.current:Number(mobile.dataset.mobileTerm165));return}
   const b=e.target.closest('[data-grid],[data-action]')
   if(!b)return
   const {action,grid}=b.dataset
-  if(action==='openyear'||action==='roadcurrent')editor=true
+  if(action==='openyear'||action==='roadcurrent'){
+   editor=true
+   const t=action==='openyear'?Number(b.dataset.term):state.profile.current
+   if(t<state.profile.current)hidePast=false
+   semesterPanel20.select(t)
+  }
   if(action==='nav:road'){editor=false;hidePast=false}
+  if(editor&&action==='roadbatch'&&b.dataset.term)semesterPanel20.select(Number(b.dataset.term),semesterPanel20.comparing)
   if(!grid||['prev','next','now'].includes(grid))return
   if(grid==='edit-road'){editor=true;navigate('road');return}
   if(grid==='more'){
@@ -328,7 +439,15 @@ function roadmapCredit129(p,m,code){
    b.textContent=open?'접기':b.dataset.count+'개 더 보기'
    return
   }
-  if(grid==='switch')editor=!editor
+  if(grid==='switch'){
+   editor=!editor
+   if(editor){
+    const selected=phone()&&mobilePlanId===plan().id?mobileTerm:visiblePlan===plan()?semesterPanel20.term:null
+    if(phone())hidePast=false
+    semesterPanel20.select(selected??state.profile.current)
+   }
+  }
+  if(grid==='panel')panelOpen=b.getAttribute('aria-expanded')!=='true'
   if(grid==='past')hidePast=!hidePast
   render()
   document.querySelector('[data-grid="'+grid+'"]')?.focus({preventScroll:true})
@@ -343,4 +462,3 @@ function roadmapCredit129(p,m,code){
   e.preventDefault();selectMobile165(Number(tabs[next].dataset.mobileTerm165))
  })
 })()
-
