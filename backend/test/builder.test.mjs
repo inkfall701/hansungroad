@@ -136,25 +136,43 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
  assert.equal((tracksMarkup.match(/class="lookup111"/g)||[]).length,2)
  assert.match(tracksMarkup,/aria-label="1트랙 전공·트랙 검색"/)
  assert.match(tracksMarkup,/aria-label="2트랙 전공·트랙 검색"/)
- for(const section of tracksMarkup.split('<details class="more91"').slice(1)){
-  const expanded=section.split('</details>')[0]
-  const count=Number(expanded.match(/data-count111[^>]*>(\d+)개/)?.[1])
+ const slots=tracksMarkup.split('<div class="more91"').slice(1)
+ assert.equal(slots.length,2)
+ for(const section of slots){
+  const expanded=section.split('</section>')[0]
+  const count=Number(expanded.match(/data-count111[^>]*>(\d+)개 남음/)?.[1])
   const names=[...expanded.matchAll(/<div data-track111="([^"]+)">/g)].map(m=>m[1])
-  assert.ok(count>4)
+  assert.ok(count>6)
   assert.equal(names.length,count)
+  assert.match(expanded,/data-options111 [^>]*hidden>/)
+  assert.ok(expanded.indexOf('data-more111')>expanded.lastIndexOf('data-track111'))
   assert.doesNotMatch(expanded,/data-turn111|pager111|data-range111/)
   const rows=names.map(track111=>({dataset:{track111}}))
-  const input={value:'없는트랙검색'},empty={},counter={}
-  const box={querySelectorAll:()=>rows,querySelector:s=>s==='input'?input:s==='[data-count111]'?counter:empty}
+  const input={value:''},empty={},counter={},options={},more={},fold={}
+  const parts={input,'[data-empty111]':empty,'[data-count111]':counter,'[data-options111]':options,'[data-more111]':more,'[data-fold111]':fold}
+  const box={dataset:{},querySelectorAll:()=>rows,querySelector:s=>parts[s]}
+  const visible=()=>rows.filter(x=>!x.hidden).map(x=>x.dataset.track111)
+  for(let limit=3;limit<count+3;limit+=3){
+   actions.filterTracks111(box,limit)
+   assert.deepEqual(visible(),names.slice(0,limit))
+   assert.equal(more.hidden,limit>=count)
+   assert.equal(box.dataset.limit111,String(limit))
+   assert.equal(counter.textContent,Math.max(0,count-limit)+'개 남음')
+   assert.ok(!fold.hidden&&!options.hidden)
+  }
+  input.value='없는트랙검색'
   actions.filterTracks111(box)
-  assert.ok(rows.every(x=>x.hidden)&&!empty.hidden)
+  assert.ok(rows.every(x=>x.hidden)&&!empty.hidden&&more.hidden)
   input.value=names.at(-1)
   actions.filterTracks111(box)
-  assert.ok(!rows.at(-1).hidden&&empty.hidden)
+  assert.ok(visible().includes(names.at(-1))&&empty.hidden)
   input.value=''
   actions.filterTracks111(box)
-  assert.equal(counter.textContent,count+'개')
-  assert.ok(rows.every(x=>!x.hidden))
+  assert.equal(counter.textContent,(count-3)+'개 남음')
+  assert.deepEqual(visible(),names.slice(0,3))
+  actions.filterTracks111(box,0)
+  assert.ok(options.hidden&&fold.hidden&&!more.hidden)
+  assert.deepEqual(visible(),[])
   assert.match(expanded,/class="tracks89"[^]*class="choice89"[^]*class="words89"[^]*관련 과목 · [^]*class="arrow89"/)
  }
  assert.match(tracksMarkup,/aria-label="사이버보안 선택 제한"[^]*?disabled[^]*?모집 중지/)
@@ -537,6 +555,10 @@ test('학업 관리에서 새 계획을 직접 만들고 AI 추천을 편집해�
  const board=fields.maker87.outerHTML.split('<section class="box87 board87">')[1]
  const headerEnd=board.indexOf('</div></div>')+'</div></div>'.length
  assert.match(board.slice(0,headerEnd),/^<div class="line87"><h2>학기별 설계/)
+ const legend=board.slice(0,headerEnd)
+ for(const area of ['track1','track2','shared','general','other','activity'])assert.ok(legend.includes('data-hx-area="'+area+'"'))
+ assert.match(legend,/class="planned87">수강 계획/)
+ assert.doesNotMatch(legend,/>직접<|>AI 추천</)
  assert.match(board.slice(headerEnd).trimStart().slice(0,90),/^<details class="records87"\s*>\s*<summary>이수·수강 내역/)
  assert.ok(board.indexOf('이수·수강 내역')<board.indexOf('data-design110='))
  const records=board.slice(headerEnd,board.indexOf('<section data-design110='))

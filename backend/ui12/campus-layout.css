@@ -1627,11 +1627,11 @@ body.hx-app{--side:246px;--blue:#3059aa;--blue2:#e1eaf6;--ink:#192e4c;--muted:#5
  html[data-hx-theme=dark] body.hx-app #main .maker87 .strategy93 button::before{background:var(--hx-dark-inset);border-color:var(--hx-dark-muted)}
  html[data-hx-theme=dark] body.hx-app #main .maker87 .strategy93 button[aria-pressed=true]::before{border-color:#a3b6fa}
  html[data-hx-theme=dark] body.hx-app #main .maker87 .steps89 li::after,html[data-hx-theme=dark] body.hx-app #main .maker87 .metrics89 .meter102{background:var(--hx-dark-line)}
- html[data-hx-theme=dark] body.hx-app #main .maker87 .meter102 i,html[data-hx-theme=dark] body.hx-app #main .maker87 .legend87 span:nth-child(2)::before{background:#80aaf5}
- html[data-hx-theme=dark] body.hx-app #main .maker87 .metrics89>div:last-child .meter102 i,html[data-hx-theme=dark] body.hx-app #main .maker87 .legend87 span:nth-child(3)::before{background:#59c5ae}
- html[data-hx-theme=dark] body.hx-app #main .maker87 :is(.context87,.result87,.page87,.emptyterm87,.review87,.steps89,.foot89,.more91>summary,.needs102 li,.impact103 li,.pick110,.totals113>div,.preview-row116,.liberal118,.item118,.taken118 li){border-color:var(--hx-dark-line)}
+ html[data-hx-theme=dark] body.hx-app #main .maker87 .meter102 i{background:#80aaf5}
+ html[data-hx-theme=dark] body.hx-app #main .maker87 .metrics89>div:last-child .meter102 i{background:#59c5ae}
+ html[data-hx-theme=dark] body.hx-app #main .maker87 :is(.context87,.result87,.page87,.emptyterm87,.review87,.steps89,.foot89,.more91 .actions111,.needs102 li,.impact103 li,.pick110,.totals113>div,.preview-row116,.liberal118,.item118,.taken118 li){border-color:var(--hx-dark-line)}
  html[data-hx-theme=dark] body.hx-app #main .maker87 :is(.pick110,.result87){border-inline-start-color:var(--route-hue)!important}
- html[data-hx-theme=dark] body.hx-app #main .maker87 :is(.guide91,.limit91,.arrow89,.more91>summary span,.metrics89 em,.need104 h4 span,.numbers87,.review87,.deltas104,.estimates110,.change116>span,.origin110,.emptyterm87){color:var(--hx-dark-muted)!important}
+ html[data-hx-theme=dark] body.hx-app #main .maker87 :is(.guide91,.limit91,.arrow89,.more91 [data-count111],.metrics89 em,.need104 h4 span,.numbers87,.review87,.deltas104,.estimates110,.change116>span,.origin110,.emptyterm87){color:var(--hx-dark-muted)!important}
  html[data-hx-theme=dark] body.hx-app #main .maker87 :is(.result98,.totals113>div,.filter118,.preview-row116){color:var(--hx-dark-text)!important}
  html[data-hx-theme=dark] body.hx-app #main .maker87 :is(.guide89,.expand104,.taken118 .planned,.focus89 .line89 button,.trial87,.preview-row116 b){color:#b2c5ff!important}
  html[data-hx-theme=dark] body.hx-app #main .maker87 :is(.preview-row116,.liberal118>summary,.taken118 summary)::after{border-color:var(--hx-dark-muted)}
@@ -1836,7 +1836,7 @@ body.hx-app{--side:246px;--blue:#3059aa;--blue2:#e1eaf6;--ink:#192e4c;--muted:#5
   & :is(.dual-progress,.progress53) .confirmed{
    background-image:linear-gradient(90deg,#ffffff32,transparent)
   }
-  & .hxBoard .hxKey .hxKey-mark[data-hx-state=planned]{background:#fff;border-style:solid}
+  & .hxBoard .hxKey .hxKey-mark[data-hx-state=planned]{background:#fff}
   & :is(.hxBoard .hxTable tr:is(.track1,.track2,.general,.shared,.other) button.hxTile,
         .maker87 .tile87[data-hx-area]:not([data-hx-area=activity])){
    &[data-hx-state=done]{
@@ -1845,8 +1845,7 @@ body.hx-app{--side:246px;--blue:#3059aa;--blue2:#e1eaf6;--ink:#192e4c;--muted:#5
     border:1px solid transparent
    }
    &[data-hx-state=doing]{background:var(--route-fill);border:1px solid var(--rim);border-inline-start-width:3px}
-   &[data-hx-state=planned]{background:#fff;border-style:solid}
-   &[data-hx-state=planned].auto87{border-style:dashed}
+   &[data-hx-state=planned]{background:color-mix(in srgb,var(--route-fill) 60%,white);border-style:dashed}
    &[data-hx-state=failed]{background:#fff3f3}
   }
  }
@@ -1857,6 +1856,18 @@ body.hx-app{--side:246px;--blue:#3059aa;--blue2:#e1eaf6;--ink:#192e4c;--muted:#5
   background-color:color-mix(in srgb,var(--rim) var(--wash-amount),var(--course-base))!important;
   background-image:none!important;
  }
+
+ /* Course colors describe the category. The outline describes the study state. */
+ html body.hx-app[data-hxpage] #main{
+  & .hxBoard .hxKey .hxKey-mark[data-hx-state=planned]{border-style:dashed}
+  & .maker87 .board87 .tile87[data-hx-area]:not([data-hx-state=failed]),
+  & .maker87 .legend87 [data-hx-area]{color:var(--route-ink)}
+  & .maker87 .board87 .tile87[data-hx-state=planned]{
+   position:relative;padding-inline-start:15px;
+   &::before{content:"";position:absolute;inset:10px auto 10px 5px;width:3px;border-radius:4px;background:var(--route-hue);opacity:.7}
+  }
+ }
+ html[data-hx-theme=dark] body.hx-app #main .hxBoard .hxKey .hxKey-mark[data-hx-state=planned]{border-color:var(--hx-dark-muted)!important}
 
  /* Use the same category for the light timetable legend, event fill and edge. */
  html:not([data-hx-theme=dark]) body.hx-app[data-hxpage] #main .week29{
