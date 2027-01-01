@@ -2,6 +2,8 @@ import {readFileSync} from 'node:fs';
 import {gzip} from 'node:zlib';
 import {promisify} from 'node:util';
 import {material,describe,makeRules,sources,tracks,years,categories,convertedRules110} from '../school.mjs';
+import {browserAdvice} from '../guide.mjs';
+import {selectAdvice13,offering13,enrollmentKey13} from '../ui12/eligibility.mjs';
 import {trialStudent} from '../showcase.mjs';
 
 const read=file=>readFileSync(new URL(file,import.meta.url));
@@ -20,7 +22,18 @@ export function mountHome(api,{html,careerModel,notices,external,safe,version=''
   ['main.css','css'],['main.js','js'],['demo.js','js'],['logo.svg','svg'],
   ['grounding.js','js','../career-grounding.mjs'],['campus-2539663.png','png']
  ]){
-  const body=read(file||path);
+  const body=path==='demo.js'?`(()=>{
+   ${browserAdvice()}
+   ${offering13} ${enrollmentKey13} ${selectAdvice13}
+   window.trialAdvice=goal=>{
+    const p=plan(),passed=new Set(requirementModel().m.doneCodes);
+    const skip=new Set([...state.history.filter(h=>['done','doing'].includes(h.status)),...p.entries.filter(e=>!['cancelled','failed'].includes(status(e)))].map(e=>e.code));
+    const pool=campusStore.data.items.filter(c=>!c.prerequisites?.some(id=>!passed.has(id)));
+    return recommend(goal,p.tracks,skip,selectAdvice13(pool,state.profile,state.timelineBase,p.tracks,skip),state.profile.studyTerm);
+   };
+  })();
+  ${read('../campus-ui.js')}
+  ${read(path)}`:read(file||path);
   api.get('/home/'+path,(_req,res)=>res.set('Cache-Control',type==='png'?'public, max-age=31536000, immutable':'no-cache').type(type).send(body));
  }
  // This route is independent of sign-in, even if opened alongside a real workspace.

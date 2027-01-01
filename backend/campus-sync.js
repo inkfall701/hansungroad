@@ -8,7 +8,7 @@ const campusStore=(()=>{
  const names=new Set(Object.keys(dataset.trackNames));
  for(const t of data.tracks){
   dataset.trackNames[t]=t;
-  dataset.trackRules[t]={credits:39,required:[],note:'학년별 개설 이력 · 학점 기준은 학사 점검 참고'};
+  dataset.trackRules[t]={credits:39,required:[],note:'학년별 개설 이력 · 학점 기준은 졸업요건 종합분석 참고'};
  }
  const real=new Map(data.items.map(c=>[c.code,c]));
  for(const name of names)dataset.trackNames[name]+=' (예시)';

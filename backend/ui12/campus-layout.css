@@ -42,9 +42,8 @@ body.hx-app{background:var(--bg);color:var(--ink);font-family:var(--hx-font);let
 .hx-pop>section{color:var(--ink);padding:15px;box-shadow:0 16px 55px #172f6230;border-radius:16px;border:1px solid var(--line);background:white;font-size:13px}
 .hx-pop>section{position:absolute;right:0;top:calc(100% + 10px);width:min(270px,86vw);z-index:2}
 .hx-pop>section p{color:#607390;font-size:13px}
-#hx-tools .hr-bar{border:none;background:white;display:grid;grid-template-columns:1fr;padding:0;gap:4px}
-#hx-tools .hr-bar button,.hx-pop section button{padding:9px 12px;background:#f4f8fe;display:block;width:100%;border:none;margin:3px 0;color:var(--ink);text-align:left;border-radius:8px}
-#hx-tools .hr-bar button:hover,.hx-pop section button:hover,.hx-pop>summary:hover,.hx-app .topbar .hx-action:hover{color:var(--blue);background:var(--blue2)}
+.hx-pop section button{padding:9px 12px;background:#f4f8fe;display:block;width:100%;border:none;margin:3px 0;color:var(--ink);text-align:left;border-radius:8px}
+.hx-pop section button:hover,.hx-pop>summary:hover,.hx-app .topbar .hx-action:hover{color:var(--blue);background:var(--blue2)}
 .hx-app #main{width:100%;max-width:1590px;padding:30px clamp(18px,2.7vw,46px) 58px;margin:0 auto;box-sizing:border-box}
 .hx-app #main .heading{align-items:center;gap:14px;margin:0 0 23px}
 .hx-app #main .heading .eyebrow{display:none}
@@ -143,8 +142,6 @@ body.hx-app{--width:1430px;--edge:clamp(20px,4vw,66px);--gutter:max(var(--edge),
 .hx-app .profile .hx-pop:not(.hx-mode) summary span,.hx-app .profile .hx-pop:not(.hx-mode) summary svg:last-child{display:none}
 .hx-app .profile .hx-i{width:19px;height:19px}
 .hx-app .profile .hx-mode summary{border-radius:20px;padding:6px 12px;font-size:12px;min-height:34px}
-.hx-app #hx-tools>.hx-action{display:block;font-size:13px;color:var(--ink);background:#f0f5ff;margin:0 0 4px;border:0;padding:10px 12px;border-radius:9px}
-.hx-app #hx-tools .hr-bar button{margin:0;font-size:13px}
 .hx-app #main{margin:auto;padding:30px var(--edge) 80px;max-width:var(--width)}
 .hx-app[data-hxpage=builder] #main,.hx-app[data-hxpage=all] #main,.hx-app[data-hxpage=road] #main{max-width:1660px}
 .hx-app #main .heading{margin:0 0 22px}
@@ -1522,7 +1519,6 @@ body.hx-app{--side:246px;--blue:#3059aa;--blue2:#e1eaf6;--ink:#192e4c;--muted:#5
  html[data-hx-theme=dark] body.hx-app #main .maker87{--nav87:var(--hx-dark-text);--blue87:#b2c5ff;--grey87:var(--hx-dark-muted);--line87:var(--hx-dark-line);color:var(--hx-dark-text)}
  html[data-hx-theme=dark] body.hx-app #main :is(.my66,.my66-form){--my66-ink:var(--hx-dark-text);--my66-muted:var(--hx-dark-muted);--my66-rule:var(--hx-dark-line);--my66-blue:#b2c5ff;color:var(--hx-dark-text)}
  html[data-hx-theme=dark] body.hx-app #main .hxGoal::before,html[data-hx-theme=dark] body.hx-app #main :is(.tabs11.road-sections,.hxManage summary,.estimate109,.hxTable .hxNow span){background:var(--hx-dark-raised)!important;color:var(--hx-dark-text)!important;border-color:var(--hx-dark-line)!important;box-shadow:none}
- html[data-hx-theme=dark] body.hx-app #sidebar #hx-tools .hr-bar{background:var(--hx-dark-panel);color:var(--hx-dark-text)}
  html[data-hx-theme=dark] body.hx-app #main .hxGoal progress::-webkit-progress-bar{background:#4b4e56}
  html[data-hx-theme=dark] body.hx-app #main .w29-slot:is(:hover,:focus-visible){background:#4b4e56;color:var(--hx-dark-text)}
  html[data-hx-theme=dark] body.hx-app #main :is(.head68,.desk68){--ink68:var(--hx-dark-text);--blue68:#b2c5ff;--muted68:var(--hx-dark-muted);--line68:var(--hx-dark-line);color:var(--hx-dark-text)}
@@ -1917,3 +1913,28 @@ body.hx-app{--side:246px;--blue:#3059aa;--blue2:#e1eaf6;--ink:#192e4c;--muted:#5
   & .w29-key .w29-alert{color:#ffb5c1}
  }
 }
+
+/* Student navigation and page-level academic actions */
+.hx-app #sidebar .hx-user-controls{display:flex;align-items:center;gap:6px;padding:4px 6px}
+.hx-app #sidebar .hx-user-controls button,.hx-app #sidebar [data-manage]{display:flex;align-items:center;justify-content:center;gap:5px;min-height:35px;padding:6px 8px;border:1px solid #d5e0ef;border-radius:8px;background:transparent;color:#344f73;font:inherit;font-size:12px;cursor:pointer}
+.hx-app #sidebar .hx-user-controls .hx-theme-toggle{width:auto;flex:1}
+.hx-user-controls .hx-theme-toggle::after{content:"다크모드"}
+.hx-user-controls .hx-theme-toggle[aria-pressed=true]::after{content:"라이트모드"}
+.hx-app #sidebar .hx-user-controls button:hover{background:#edf4ff}
+.hx-app #sidebar .brand .hx-close{margin-left:auto}
+.hx-app #sidebar #nav{min-height:0;overflow-y:auto}
+.hx-app #sidebar #nav .nav-child small{color:#a95618}
+.hx-app #main .hx-edit-grade{display:block;font:inherit;font-size:12px;line-height:1.6;background:transparent;border:0;color:#285bb5;cursor:pointer;padding:3px 0}
+.hx-app #main .heading .row>button:not(.btn),.hx-advice .hr-row button{font:inherit;font-size:13px;font-weight:600;border-radius:8px;border:1px solid #cddbed;padding:8px 12px;background:#fff;color:#17447c;cursor:pointer}
+.hx-app #main .heading .row>button.hr-primary,.hx-advice .hr-row button.hr-primary{background:#2157b4;color:white;border-color:#2157b4}
+.hx-app #main :is(.hx-advice,.hx-audit){padding:16px 20px;margin:14px 0}
+.hx-audit summary{font-size:14px;font-weight:650;cursor:pointer}
+.hx-advice form{display:flex;align-items:end;flex-wrap:wrap;gap:10px}
+.hx-advice label{flex:1 1 200px;min-width:0}
+.hx-advice form button{min-height:39px}
+.hx-advice .hr-row>div{flex:1 1 260px;min-width:0}
+.hx-advice .hr-row details{margin-top:5px}
+html[data-hx-theme=dark] body.hx-app #sidebar :is(.hx-user-controls button,[data-manage]),
+html[data-hx-theme=dark] body.hx-app #main :is(.hx-advice button:not(.primary),.heading .row>button:not(.btn,.hr-primary),.hx-advice input){color:#e1e9fa;background:#383e4a;border-color:#586375}
+html[data-hx-theme=dark] body.hx-app #main :is(.hx-advice,.hx-audit) :is(p,small,label,h3,summary){color:#ccd7ea}
+html[data-hx-theme=dark] body.hx-app #main :is(.hx-edit-grade,.hx-advice a,.hx-audit a){color:#a6c9ff}
