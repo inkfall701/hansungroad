@@ -16,13 +16,14 @@ NAV.push(['replay',labels.replay])
 const title=id=>labels[id]||NAV.find(n=>n[0]===id)?.[1]||'종합현황'
 document.body.classList.add('hx-app')
 const groups=[
- ['road','학업·로드맵','target',['builder','road','recommend','saved','timetable','activity','outside']],
- ['grad','졸업 관리','cap',['grad','track','missing','goal','portfolio','export']],
+ ['road','진로로드맵','target',['road','missing','goal']],
+ ['grad','학업·졸업 관리','cap',['timetable','track','grad']],
+ ['activity','활동 관리','activity',['activity','outside','portfolio']],
  ['simtrack','시뮬레이션','change',['simtrack','simleave']]
 ]
-const aliases={replay:'portfolio',profileEdit:'settings'}
-const menuNames={builder:'진로로드맵 만들기',road:'나의 진로로드맵',recommend:'맞춤 로드맵 추천',saved:'로드맵 보관함',timetable:'개인시간표',activity:'비교과 활동',outside:'교외활동',grad:'졸업요건 종합분석',track:'이수내역 · 트랙별 현황',missing:'내게 맞는 과목 찾기',goal:'나의 진로계획',portfolio:'나의 포트폴리오',export:'로드맵 출력',simtrack:'트랙변경 시뮬레이션',simleave:'휴학 시뮬레이션'}
-const parent=id=>Object.hasOwn(menuNames,id)?id:aliases[id]||planMenuParent(id)
+const aliases={builder:'road',export:'road',replay:'portfolio',profileEdit:'settings'}
+const menuNames={track:'이수내역',grad:'졸업요건 분석',simtrack:'트랙 변경',simleave:'휴학'}
+const parent=id=>aliases[id]||planMenuParent(id)
 const category=id=>groups.find(g=>g[3].includes(parent(id)))
 const active=()=>parent(page)
 const selectedGroup=()=>category(page)
@@ -34,7 +35,9 @@ function menuItem(id){
  const label=menuNames[id]||title(id)
  // Reuse the original graduation warning, including its audit and eligibility checks.
  const shortage=id==='grad'&&state.setupDone&&legacyNavigation().includes('· 부족')
- return `<button type="button" class="nav-child ${current(id)}" data-action="nav:${id}" ${currentAttr(id)}>${esc(label)}${shortage?'<small aria-label="부족한 요건 있음"> · 부족</small>':''}</button>`
+ const choice=`<button type="button" class="nav-child ${current(id)}" data-action="nav:${id}" ${currentAttr(id)}>${esc(label)}${shortage?'<small aria-label="부족한 요건 있음"> · 부족</small>':''}</button>`
+ if(id!=='road')return choice
+ return '<div class="hx-create-row">'+choice+'<button type="button" class="hx-create-plan" title="새 로드맵 만들기" aria-label="새 로드맵 만들기" data-new-map><span class="create-plus" aria-hidden="true">+</span>만들기</button></div>'
 }
 sidebarHTML=function(){
  if(lastPage!==page){
@@ -69,6 +72,10 @@ document.addEventListener('click',e=>{
   if(mini)q('#menubtn').click()
   revealGroup(!mini&&i===expanded?-1:i,!!mini)
  }
+ if(e.target.closest('[data-new-map]')){
+  navigate('builder')
+  q('#maker87 [data-start91="new"]')?.click()
+ }
 })
 const sidebar=q('#sidebar')
 q('.brand',sidebar).innerHTML=`<button class="hx-logo" data-action="nav:home" aria-label="HSU HEXA 종합현황">${mark}<b>HSU <em>HEXA</em></b></button><span id="brandicon" hidden></span><button class="hx-close" aria-label="메뉴 닫기">${ico('close')}</button>`
@@ -80,7 +87,8 @@ const tb=q('.topbar'),pf=q('.profile',tb)
 q('#menubtn').innerHTML='<svg class="hx-i" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg>'
 // Core still updates these status nodes after every save.
 for(const label of pf.querySelectorAll('#savestate,#profilelabel'))tb.append(label)
-pf.innerHTML=campusStore.data.trial?`<details class="hx-pop hx-mode"><summary>${ico('user')}체험 메뉴</summary><section id="hx-account-tools"></section></details>`:'<div id="hx-account-tools"></div>'
+pf.innerHTML=`<details class="hx-pop"><summary>${ico('tools')}<span>학업 도구</span>${ico('expand')}</summary><section id="hx-tools" class="hx-academic-tools"></section></details>
+<details class="hx-pop hx-mode"><summary>${ico('user')}<span>${campusStore.data.trial?'체험 메뉴':'내 계정'}</span>${ico('expand')}</summary><section id="hx-account-tools"></section></details>`
 const closePops=target=>document.querySelectorAll('.hx-pop[open]').forEach(e=>{if(!e.contains(target)||target?.closest('button'))e.open=false})
 document.addEventListener('click',e=>closePops(e.target),false)
 document.addEventListener('keydown',e=>{
@@ -107,8 +115,8 @@ render=function(...args){
  document.body.dataset.hxpage=page
  const result=paint(...args)
  q('#crumb').innerHTML=`<span>${selectedGroup()?.[1]||'나의 캠퍼스'}</span>${ico('arrow')}<b>${esc(title(page))}</b>`
- q('#hx-name').textContent='내 계정'
- q('#hx-year').textContent=state.setupDone?(state.profile.name||campusStore.data.account)+' · '+state.profile.entry+'학번':'학생 정보 등록'
+ q('#hx-name').textContent=state.profile?.name||'내 정보'
+ q('#hx-year').textContent=state.setupDone?state.profile.entry+'학번 · '+termName(state.profile.studyTerm):'학생 정보 등록'
  document.title=title(page)+' · HSU HEXA'
  return result
 }
@@ -313,7 +321,7 @@ const icons={home:'M12 3 22 11v10H2V11ZM9 21v-7h6v7',road:'M4 5l5-2 6 2 5-2v16l-
 const compact=document.createElement('aside')
 compact.className='hx-compact'
 compact.setAttribute('aria-label','바로가기')
-const mini=[['home','종합현황'],['road','학업·로드맵'],['grad','졸업 관리'],['simtrack','시뮬레이션'],['settings','내 계정']]
+const mini=[['home','종합현황'],['road','진로로드맵'],['grad','학업·졸업 관리'],['activity','활동 관리'],['simtrack','시뮬레이션'],['settings','내 정보']]
 compact.innerHTML=`<button data-action="nav:home" aria-label="HSU HEXA">${$s('.hx-logo svg',side).outerHTML}</button>`+mini.map(([k,n],i)=>`<button type="button" title="${n}" aria-label="${n}" ${i&&i<mini.length-1?'data-group4="'+(i-1)+'"':'data-action="nav:'+k+'"'}>${icon(icons[k])}</button>`).join('')
 compact.firstElementChild.after(menu)
 menu.setAttribute('title','전체 메뉴 열기')
@@ -377,6 +385,8 @@ workspaceViews.home=()=>{
  return el.innerHTML
 }
 function mountAccount(){
+ const academic=$s('#hx-tools')
+ if(academic)window.mountAcademicTools?.(academic)
  const bar=$s('.workspace > .hr-bar')
  if(!bar)return
  const account=$s('#hx-account-tools')
@@ -389,24 +399,7 @@ function mountAccount(){
   const error=$s('#campus-error',bar)
   if(error)retry.after(error)
  }
- if(campusStore.data.trial){
-  account.append(bar)
-  const theme=$s('.hx-theme-toggle',brand)
-  if(theme)tools.append(theme)
-  return
- }
- const footer=$s('.sidefoot',side)
- const controls=document.createElement('div')
- controls.className='hx-user-controls'
- const theme=$s('.hx-theme-toggle',brand)
- if(theme)controls.append(theme)
- const logout=$s('[data-sign-out]',bar)
- if(logout)controls.append(logout)
- const manage=$s('[data-manage]',bar)
- if(manage)footer.append(manage)
- footer.append(controls)
- tools.remove()
- bar.remove()
+ account.append(bar)
 }
 function integrate(){
  mountAccount()

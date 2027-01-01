@@ -1916,14 +1916,25 @@ body.hx-app{--side:246px;--blue:#3059aa;--blue2:#e1eaf6;--ink:#192e4c;--muted:#5
  }
 }
 
-/* Student navigation and page-level academic actions */
-.hx-app #sidebar .hx-user-controls{display:flex;align-items:center;gap:6px;padding:4px 6px}
-.hx-app #sidebar .hx-user-controls button,.hx-app #sidebar [data-manage]{display:flex;align-items:center;justify-content:center;gap:5px;min-height:35px;padding:6px 8px;border:1px solid #d5e0ef;border-radius:8px;background:transparent;color:#344f73;font:inherit;font-size:12px;cursor:pointer}
-.hx-app #sidebar .hx-user-controls .hx-theme-toggle{width:auto;flex:1}
-.hx-user-controls .hx-theme-toggle::after{content:"다크모드"}
-.hx-user-controls .hx-theme-toggle[aria-pressed=true]::after{content:"라이트모드"}
-.hx-app #sidebar .hx-user-controls button:hover{background:#edf4ff}
-.hx-app #sidebar .brand .hx-close{margin-left:auto}
+/* Academic tools stay separate from the four navigation groups. */
+.hx-app #sidebar .profile .hx-academic-tools{box-sizing:border-box;width:min(330px,calc(100vw - 28px));padding:16px}
+.hx-app #sidebar .hx-academic-tools .hx-tool-head{margin:0 0 14px}
+.hx-app #sidebar .hx-academic-tools .hx-tool-head>b{display:block;font-size:15px;line-height:1.5;color:var(--ink)}
+.hx-app #sidebar .hx-academic-tools .hx-tool-head>p{margin:4px 0 0;font-size:12px;line-height:1.5;color:var(--muted)}
+.hx-app #sidebar .hx-academic-tools .hx-tool-group+.hx-tool-group{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.hx-app #sidebar .hx-academic-tools .hx-tool-group>h3{margin:0 0 7px;font-size:12px;line-height:1.5;font-weight:700;color:var(--muted)}
+.hx-app #sidebar .hx-academic-tools .hx-tool-action{display:flex;flex-direction:column;align-items:flex-start;gap:3px;margin:5px 0 0;padding:10px 11px;border:1px solid var(--line);border-radius:8px;background:#f4f7fb;color:var(--ink);font:inherit;text-align:left;white-space:normal}
+.hx-app #sidebar .hx-academic-tools .hx-tool-action>b{font-size:13px;line-height:1.4;font-weight:650}
+.hx-app #sidebar .hx-academic-tools .hx-tool-action>small{font-size:12px;line-height:1.5;color:var(--muted)}
+.hx-app #sidebar .hx-academic-tools .hx-tool-action:hover{background:#e8eff9;border-color:#aebfd7}
+.hx-app #sidebar .hx-academic-tools .hx-tool-action:focus-visible{outline:2px solid var(--hx-focus,#537fca);outline-offset:2px}
+@media screen and (forced-colors:none){
+ html[data-hx-theme=dark] body.hx-app #sidebar .hx-academic-tools{background:var(--hx-dark-panel)!important;color:var(--hx-dark-text)!important;border-color:var(--hx-dark-line)!important}
+ html[data-hx-theme=dark] body.hx-app #sidebar .hx-academic-tools .hx-tool-action{background:var(--hx-dark-raised)!important;color:var(--hx-dark-text)!important;border-color:var(--hx-dark-line)!important}
+ html[data-hx-theme=dark] body.hx-app #sidebar .hx-academic-tools .hx-tool-action:hover{background:#4b4e56!important;border-color:#858d9b!important}
+ html[data-hx-theme=dark] body.hx-app #sidebar .hx-academic-tools .hx-tool-group+.hx-tool-group{border-color:var(--hx-dark-line)}
+}
+/* Page-level academic actions retain their existing data and entry points. */
 .hx-app #sidebar #nav{min-height:0;overflow-y:auto}
 .hx-app #sidebar #nav .nav-child small{color:#a95618}
 .hx-app #main .hx-edit-grade{display:block;font:inherit;font-size:12px;line-height:1.6;background:transparent;border:0;color:#285bb5;cursor:pointer;padding:3px 0}
@@ -1936,7 +1947,6 @@ body.hx-app{--side:246px;--blue:#3059aa;--blue2:#e1eaf6;--ink:#192e4c;--muted:#5
 .hx-advice form button{min-height:39px}
 .hx-advice .hr-row>div{flex:1 1 260px;min-width:0}
 .hx-advice .hr-row details{margin-top:5px}
-html[data-hx-theme=dark] body.hx-app #sidebar :is(.hx-user-controls button,[data-manage]),
 html[data-hx-theme=dark] body.hx-app #main :is(.hx-advice button:not(.primary),.heading .row>button:not(.btn,.hr-primary),.hx-advice input){color:#e1e9fa;background:#383e4a;border-color:#586375}
 html[data-hx-theme=dark] body.hx-app #main :is(.hx-advice,.hx-audit) :is(p,small,label,h3,summary){color:#ccd7ea}
 html[data-hx-theme=dark] body.hx-app #main :is(.hx-edit-grade,.hx-advice a,.hx-audit a){color:#a6c9ff}
