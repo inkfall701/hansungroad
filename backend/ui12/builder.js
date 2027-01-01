@@ -485,10 +485,13 @@ function board87(v,m){
    }
    const credits=hs.reduce((sum,h)=>sum+(earned(h)?.credits??catalog[h.code].cr??0),0)
    const cards=hs.map(h=>{
-    const c=catalog[h.code],track=h.assignedTrack,d=earned(h)
+    const c=catalog[h.code],d=earned(h)
+    const attempt=(h.status==='doing'?m.audit?.accepted:m.audit?.done)?.get(h.code)
+    const place=c.cr&&!d&&h.grade!=='F'&&attempt?.term===h.term?roadmapCredit129(engine.blank,m,h.code):null
+    const track=place?place.owner:h.assignedTrack
     const change=d&&(d.changed||d.review)?shortChange105(d):''
     const info=d?['이수 완료',change?'':impactLabel103(d),d.credits+'학점'].filter(Boolean):
-     [h.grade==='F'?'미취득':h.status==='doing'?'수강 중':'이수 완료',track,h.category||c.byTrack?.[track]||c.base,c.cr?c.cr+'학점':''].filter(Boolean)
+     [h.grade==='F'?'미취득':h.status==='doing'?'수강 중':'이수 완료',track,place?.kind||h.category||c.byTrack?.[track]||c.base,c.cr?(place?.credits??c.cr)+'학점':''].filter(Boolean)
     const name=c.cr?title93({kind:'course',name:d?.name||c.name},'courseHistory',state.history.indexOf(h)):esc(c.name)
     const label=change?'<span class="was103">'+esc(change)+'</span>':''
     const area=hexaArea(h.code,engine.blank,!c.cr)

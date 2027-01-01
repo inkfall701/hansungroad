@@ -1,4 +1,11 @@
-(()=>{
+// The semester grid and builder history use the same selected-plan credit labels.
+function roadmapCredit129(p,m,code){
+ const place=creditPlacement12(p,m,code)
+ const outside=place.outside||m.outsideElectives?.some(x=>x.code===code)
+ const kind=outside?'일선':place.kind||place.base
+ return {owner:outside?null:place.owner,kind:({일반선택:'일선',일반교양:'일교',교양필수:'교필',선택필수교양:'선필교',전공필수:'전필',전공기초:'전기',전공선택:'전선'})[kind]||kind,credits:place.credits}
+}
+;(()=>{
  const original=workspaceViews.road
  let editor=false, hidePast=false
  const groups={track1:'제1트랙',track2:'제2트랙',shared:'공통 인정',general:'교양',other:'일반선택',activity:'비교과',external:'교외활동'}
@@ -19,14 +26,25 @@
    '<span class="hxKey-item" data-hx-legend="'+k+'"><i class="hxKey-mark" data-hx-state="'+k+'" aria-hidden="true">'+states129[k][0]+'</i>'+states129[k][1]+'</span>'
   ).join('')+'</div>'
  }
- function tile(e,m,seen){
+ function tile(e,m,seen,p){
   const c=catalog[e.code],key=roadAttemptState(e,m).key,display=display129(key,status(e))
   const action=e.historyOnly?(c.cr?'historycourse58':'nav:history'):'detail'
   const [symbol,label]=states129[display]
-  const text=display==='review'?(key==='held'?'검증 보류':key==='pending'?'결과 확인 필요':label):label
+  let text=display==='review'?(key==='held'?'검증 보류':key==='pending'?'결과 확인 필요':label):label
+  let unit=roadUnit(c),description=''
+  // Use the selected plan's audit, including historical credits and track changes.
+  // Held, failed and cancelled attempts must not borrow a successful retake's category.
+  if(c.cr&&['done','doing','planned'].includes(display)){
+   const place=roadmapCredit129(p,m,e.code)
+   if(place.kind){
+    text=place.kind
+    description=' title="'+label+'" aria-description="'+label+'"'
+   }
+   if(Number.isFinite(place.credits))unit=place.credits+'학점'
+  }
   seen.add(display)
-  return '<button class="hxTile '+esc(key)+'" data-hx-state="'+display+'" data-action="'+action+'" data-id="'+esc(e.id)+'" data-term="'+esc(e.term)+'" data-code="'+esc(e.code)+'">'+
-   '<strong>'+esc(c.name)+'</strong><small class="hxTile-status"><span aria-hidden="true">'+symbol+'</span> '+text+' · '+roadUnit(c)+'</small>'+
+  return '<button class="hxTile '+esc(key)+'" data-hx-state="'+display+'" data-action="'+action+'" data-id="'+esc(e.id)+'" data-term="'+esc(e.term)+'" data-code="'+esc(e.code)+'"'+description+'>'+
+   '<strong>'+esc(c.name)+'</strong><small class="hxTile-status"><span aria-hidden="true">'+symbol+'</span> '+esc(text)+' · '+unit+'</small>'+
    (unconfirmedEntry109(m,e)?'<small>개설 미확정</small>':'')+'</button>'
  }
  function pile(c,k){
@@ -60,7 +78,7 @@
     if(!c)continue
     let k=roadGroup(c,p,owners)
     if(!Object.hasOwn(groups,k))k='other'
-    ;(cells[k]??=[]).push(tile(e,m,seen))
+    ;(cells[k]??=[]).push(tile(e,m,seen,p))
    }
    const r=stats.get(t)||{},blocked=planBlocked(p,t),gap=state.unverifiedGap?.includes(Math.floor(t))
    const tag=blocked?'휴학':gap?'확인 필요':t===now?'이번 학기':t<now?'지난 학기':'계획'

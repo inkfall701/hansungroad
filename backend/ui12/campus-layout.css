@@ -1781,9 +1781,11 @@ body.hx-app{--side:246px;--blue:#3059aa;--blue2:#e1eaf6;--ink:#192e4c;--muted:#5
   --course-base:var(--hx-dark-panel);
   --failed-rim:#f68d9c;--failed-ink:#ffd9df;
   --panel-line:var(--hx-dark-line);
+  & .camp-axis-detail .axis-details button:not(:hover,:focus-visible){background:transparent!important}
+  & .camp-axis-detail .axis-details button i{background:var(--hx-dark-line)}
  }
  html body.hx-app[data-hxpage] #main{
-  & .context-strip>div{background:transparent!important}
+  & .context-strip>div,& .camp-axis-detail>.panel-head{background:transparent!important}
   & :is(.boxhead68,.panel-head,.context-strip,.my66-appearance,.import134,.leave-form){border-color:var(--panel-line)}
   & .hxTable .hxTile[data-hx-state] strong{font-size:14px;line-height:1.45}
   & .hxTable .hxTile[data-hx-state] .hxTile-status{font-size:13px}
