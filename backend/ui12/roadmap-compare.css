@@ -1,0 +1,112 @@
+.cmpRoad{
+ --cmp-text:#1b344e;--cmp-muted:#52687f;--cmp-edge:#d5dfeb;--cmp-paper:#fff;--cmp-tint:#f4f7fb;
+ --cmp-accent:#285ea7;color:var(--cmp-text);font-size:14px;line-height:1.6;min-width:0;word-break:keep-all;overflow-wrap:anywhere
+}
+html[data-hx-theme=dark] .cmpRoad{
+ --cmp-text:#e1eafa;--cmp-muted:#b7c5d7;--cmp-edge:#405064;--cmp-paper:var(--hx-dark-raised,#1f2732);--cmp-tint:#253346;--cmp-accent:#96beff
+}
+.cmpRoad [data-kind=degree]{--cmp-accent:#285fb2}
+.cmpRoad [data-kind=work]{--cmp-accent:#087662}
+.cmpRoad [data-kind=even]{--cmp-accent:#7550ac}
+html[data-hx-theme=dark] .cmpRoad [data-kind=degree]{--cmp-accent:#93baff}
+html[data-hx-theme=dark] .cmpRoad [data-kind=work]{--cmp-accent:#73d9c4}
+html[data-hx-theme=dark] .cmpRoad [data-kind=even]{--cmp-accent:#cfadff}
+#main .cmpRoad *{min-width:0;box-sizing:border-box}
+#main .cmpRoad :is(h2,h3,p,ul,dl,dd){margin:0}
+#main .cmpRoad h2{font-size:19px;line-height:1.45;font-weight:740;letter-spacing:-.025em}
+#main .cmpRoad h3{font-size:16px;line-height:1.45}
+#main .cmpRoad :is(p,small,dt,.cmpHint,.cmpMatrix [role=columnheader]){color:var(--cmp-muted);font-size:13px;line-height:1.6}
+#main .cmpRoad .btn{display:inline-flex;align-items:center;justify-content:center;min-height:40px;white-space:normal;line-height:1.4;font-size:13px;border-radius:8px;padding:8px 12px;color:var(--cmp-text);border:1px solid var(--cmp-edge);background:var(--cmp-paper)}
+#main .cmpRoad button.btn.primary:not(:disabled){background:var(--cmp-accent)!important;color:var(--cmp-paper)!important;border-color:var(--cmp-accent)!important;font-weight:680}
+#main .cmpRoad button:hover:not(:disabled){filter:brightness(.94)}
+#main .cmpRoad button:disabled{opacity:.58;cursor:not-allowed}
+#main .cmpRoad button:focus-visible{outline:3px solid var(--cmp-accent);outline-offset:3px}
+.cmpHeading,.cmpHeading>div,.cmpTitle,.cmpTotal,.cmpFoot,.cmpLocal,.cmpTerm h3,.cmpCard dl>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cmpHeading,.cmpLocal,.cmpTerm h3,.cmpCard dl>div{justify-content:space-between}
+#main .cmpRoad .cmpHeading{margin:24px 0 6px}
+.cmpHeading>div{color:var(--cmp-muted);font-size:12.5px}
+.cmpLine{width:19px;border-top:2px solid var(--cmp-text)}
+.cmpLine.dashed{border-top:2px dashed var(--cmp-accent);margin-left:6px}
+.cmpCards,.cmpDiff{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:16px}
+.cmpCard,.cmpBox,.cmpLocal,.cmpHelp{border:1px solid var(--cmp-edge);border-radius:14px;background:var(--cmp-paper);padding:20px;margin:16px 0}
+.cmpCard{margin:0;display:flex;flex-direction:column;gap:12px;border-top:3px solid var(--cmp-accent);padding:17px}
+.cmpTitle span,.cmpWhy,.cmpNotice{border-radius:9px;background:color-mix(in srgb,var(--cmp-accent) 7%,var(--cmp-paper))}
+.cmpTitle span{color:var(--cmp-accent);padding:3px 9px;font-size:13px;font-weight:730;letter-spacing:.04em}
+#main .cmpRoad .cmpTitle h3{font-size:19px;color:var(--cmp-text)}
+.cmpTotal{align-items:baseline;margin-top:2px;gap:5px}
+.cmpTotal strong{font-size:30px;line-height:1.15;letter-spacing:-.04em;color:var(--cmp-accent);font-variant-numeric:tabular-nums}
+.cmpTotal span,.cmpTotal b{font-size:12px;color:var(--cmp-muted)}
+.cmpTotal b{margin-left:auto}
+#main .cmpRoad .cmpRadar{display:block;width:100%;max-width:255px;margin:0 auto;height:auto;color:var(--cmp-accent);overflow:visible}
+.cmpRadar text{font:600 11.8px var(--hx-font,sans-serif);text-anchor:middle;fill:var(--cmp-muted)}
+.cmpRadar text.cmpPct{fill:currentColor;font-weight:750}
+#main .cmpRoad .cmpCard dl{font-size:13px;font-variant-numeric:tabular-nums}
+.cmpCard dl>div{border-top:1px solid var(--cmp-edge);padding:7px 0;gap:4px}
+.cmpCard dd{font-weight:650;text-align:right}
+.cmpWhy,.cmpNotice{padding:13px;font-size:13px}
+.cmpWhy b,.cmpNotice b,.cmpDiff b,.cmpStrategy b{display:block;color:var(--cmp-accent);margin-bottom:4px}
+.cmpWhy small,.cmpTerm small{display:block;margin-top:3px}
+.cmpActions{display:flex;flex-wrap:wrap;gap:7px;margin-top:auto}
+.cmpActions>button{flex:1 1 auto}
+.cmpActions button.primary{flex-grow:2}
+.cmpActions .btn:only-child,.cmpLocal>.btn{flex-shrink:0}
+.cmpFoot{justify-content:flex-end;margin-top:14px}
+.cmpWait{text-align:center;padding-block:38px}
+.cmpWait progress{width:min(260px,100%);margin:18px 0;accent-color:var(--cmp-accent)}
+#main .cmpRoad .cmpBox>p{margin:6px 0 14px}
+#main .cmpRoad .cmpBox>h3{margin-top:20px}
+.cmpMatrix{font-size:13px;font-variant-numeric:tabular-nums}
+.cmpMatrix [role=row]{display:grid;align-items:center;grid-template-columns:1.15fr repeat(3,minmax(0,1fr));gap:15px;border-bottom:1px solid var(--cmp-edge);padding:11px 0}
+.cmpMatrix [role=cell]{display:flex;flex-wrap:wrap;gap:6px;align-items:center;color:var(--cmp-accent)}
+.cmpMatrix [role=cell] strong{min-width:50px}
+.cmpMatrix [role=cell] span{display:block;flex:1 0 40px;height:7px;background:var(--cmp-tint);border-radius:4px}
+.cmpMatrix i{display:block;background:var(--cmp-accent);height:100%;border-radius:inherit}
+.cmpDiff>div{padding:11px 13px;font-size:13px;background:var(--cmp-tint);border-radius:9px}
+#cmpDetail{scroll-margin-top:88px}
+#cmpDetail:focus{outline:none}
+.cmpTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:15px 0}
+#main .cmpRoad .cmpTabs button{min-height:40px;font-size:14px;border-radius:8px;border:1px solid var(--cmp-edge);background:var(--cmp-paper);color:var(--cmp-muted);padding:8px}
+#main .cmpRoad .cmpTabs button[aria-pressed=true]{background:var(--cmp-tint)!important;color:var(--cmp-accent)!important;border-color:var(--cmp-accent)!important;font-weight:720}
+#main .cmpRoad .cmpTerm h3{margin:20px 0 6px}
+.cmpTerm h3 span{color:var(--cmp-accent);font-size:14px}
+.cmpTerm ul{list-style:none;padding:0}
+.cmpTerm li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:12px;border-top:1px solid var(--cmp-edge);padding:11px 0;align-items:center}
+.cmpTerm li>span{color:var(--cmp-muted);font-size:13px}
+.cmpHelp summary{cursor:pointer;font-weight:650}
+#main .cmpHelp p{margin-top:10px}
+@media(max-width:1180px){
+ .cmpCards{gap:9px}.cmpCard{padding:13px;gap:10px}
+ .cmpActions .btn{width:100%}
+ .cmpCard dl>div{min-height:39px}
+}
+@media(max-width:900px){
+ .cmpCards,.cmpDiff{grid-template-columns:minmax(0,1fr)}
+ .cmpCard{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:10px 20px;padding:17px}
+ .cmpCard>*{grid-column:1/-1}
+ .cmpCard .cmpRadar{grid-column:1;align-self:center}
+ .cmpCard dl{grid-column:2;align-self:center}
+ .cmpActions .btn{width:auto}
+}
+@media(max-width:575px){
+ .cmpBox,.cmpCard,.cmpLocal,.cmpHelp{padding:13px}
+ .cmpCard{gap:9px}
+ #main .cmpRoad .cmpCard .cmpRadar,#main .cmpRoad .cmpCard dl{grid-column:1/-1}
+ #main .cmpRoad .cmpCard .cmpRadar{max-width:226px}
+ .cmpCard dl>div{min-height:0}
+ .cmpMatrix [role=row]{gap:6px;grid-template-columns:1.2fr repeat(3,minmax(0,1fr));font-size:12px}
+ #main .cmpRoad .cmpMatrix [role=columnheader]{font-size:12px}
+ .cmpMatrix [role=cell] strong{min-width:0}
+ .cmpTerm li{grid-template-columns:minmax(0,1fr);gap:4px}
+ #main .cmpRoad .cmpTabs button{font-size:13px;padding:8px 4px}
+ #main .cmpRoad :is(.btn,.cmpTabs button){min-height:44px}
+ .cmpLocal .btn,.cmpFoot .btn{width:100%}
+}
+.cmpQuick{display:none}
+.cmpCard{scroll-margin-top:88px}
+.cmpCard:focus{outline:2px solid var(--cmp-accent);outline-offset:2px}
+@media(max-width:900px){
+ .cmpQuick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:14px}
+ #main .cmpQuick button{display:grid;gap:3px;padding:12px 4px;border:1px solid var(--cmp-edge);border-radius:10px;line-height:1.5;font-size:12px;color:var(--cmp-muted);background:var(--cmp-paper)}
+ #main .cmpQuick button b{color:var(--cmp-accent);font-size:13px}
+ #main .cmpQuick button strong{color:var(--cmp-text);font-size:16px}
+}

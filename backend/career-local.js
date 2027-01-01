@@ -27,6 +27,10 @@ self.onmessage=async({data})=>{
    postMessage({ready:true})
    return
   }
+  // Roadmap comparisons pick three grounded actions per plan. The existing
+  // five-year generator uses the separate 15-token grammar below.
+  const limits=data.roadmapLimits
+  if(limits&&(!Array.isArray(limits)||limits.length!==9||!limits.every(n=>Number.isInteger(n)&&n>0&&n<=7)))throw Error('limits')
   // Constrained decoding. Generate exactly five (project, method, check)
   // triples. The vocabulary is fixed, not the sequence or the year's brief.
   const prompt='<|im_start|>user\n'+data.prompt+' /no_think<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n'
@@ -40,6 +44,13 @@ self.onmessage=async({data})=>{
    const prefix=Array.from(ids[0].slice(start),decode)
    const step=prefix.length,year=Math.floor(step/3),column=step%3
    const limit=[2,7,7][column]
+   if(limits){
+    const allowed=digits.slice(0,limits[step]).map(id=>[id,scores.data[id]]).filter(([,v])=>Number.isFinite(v))
+    if(!allowed.length)throw Error('vocabulary')
+    scores.data.fill(-Infinity)
+    for(const [id,value] of allowed)scores.data[id]=value
+    return scores
+   }
    const changed=data.previous.slice(0,year).filter((row,k)=>row&&row[0]!==prefix[k*3]).length
    const previous=data.previous[year]
    const keep=[]
@@ -56,7 +67,7 @@ self.onmessage=async({data})=>{
    if(column===0)postMessage({year:year+1})
    return scores
   })
-  const output=await model.generate({...inputs,logits_processor:processors,max_new_tokens:15,
+  const output=await model.generate({...inputs,logits_processor:processors,max_new_tokens:limits?limits.length:15,
    do_sample:true,temperature:1.05,top_p:1,top_k:7,repetition_penalty:1})
   postMessage({answer:output.tolist()[0].slice(start).map(decode)})
  }catch{postMessage({error:phase})}
