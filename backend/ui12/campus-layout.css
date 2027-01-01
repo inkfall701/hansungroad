@@ -178,7 +178,7 @@ body.hx-app{--width:1430px;--edge:clamp(20px,4vw,66px);--gutter:max(var(--edge),
 .camp-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px}
 .camp-actions button,.camp-journal{display:flex;gap:13px;align-items:center;text-align:left;padding:19px;background:white;border:1px solid var(--line);border-radius:17px;color:var(--ink);box-shadow:var(--camp-shadow)}
 .camp-actions button:hover,.camp-journal:hover{border-color:#86a5fb;box-shadow:0 5px 12px #1744a80e}
-.camp-actions i,.camp-journal i,.camp-forkicon{background:#eaf2ff;width:45px;height:45px;display:grid;place-items:center;flex:none;color:#245de5;clip-path:polygon(50% 0%,100% 37%,81% 98%,19% 98%,0% 37%)}
+.camp-actions i,.camp-journal i,.camp-forkicon{background:#eaf2ff;width:45px;height:45px;display:grid;place-items:center;flex:none;color:#245de5;clip-path:polygon(50% 0,93.3% 25%,93.3% 75%,50% 100%,6.7% 75%,6.7% 25%)}
 .camp-actions button:nth-child(2) i{color:#6c4acf;background:#f0ebff}
 .camp-actions button:nth-child(3) i{color:#008c7d;background:#ddf8f1}
 .camp-actions button:nth-child(4) i{color:#e68032;background:#fff1d9}
@@ -2010,4 +2010,76 @@ html[data-hx-theme=dark] body.hx-app #main :is(.hx-edit-grade,.hx-advice a,.hx-a
  .hx-app #sidebar.open+.hx-backdrop{opacity:1;visibility:visible;pointer-events:auto;transition-delay:0s}
 }
 
-
+/* Phones use their full canvas; navigation moves into a modal drawer. */
+@media screen and (max-width:767px){
+ html:has(body.hx-app){max-width:100%;overflow-x:visible}
+ body.hx-app{--edge:16px;width:100%;max-width:100%;min-width:0;overflow-x:visible;word-break:keep-all;overflow-wrap:break-word}
+ body.hx-app .shell,body.hx-app.hx-fold .shell{display:block;grid-template-columns:none;width:100%;max-width:100%;min-width:0;overflow:visible}
+ body.hx-app .workspace{grid-column:auto;grid-row:auto;width:100%;max-width:100%;min-width:0;overflow:visible}
+ body.hx-app .hx-compact,body.hx-app.hx-fold .hx-compact{display:none!important}
+ body.hx-app .topbar:not([hidden]){
+  display:flex!important;position:sticky;top:0;z-index:35;width:100%;max-width:100%;min-width:0;
+  height:auto;min-height:60px;padding:calc(8px + env(safe-area-inset-top,0px)) 16px 8px;
+  gap:0;flex-wrap:nowrap;background:var(--paper,#fff);border-bottom:1px solid var(--line)
+ }
+ body.hx-app .topbar>.row{width:100%;min-width:0;gap:12px;flex-wrap:nowrap}
+ body.hx-app .topbar #menubtn{
+  display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;min-height:44px;
+  padding:10px;margin:0;border:1px solid var(--line);border-radius:10px;background:var(--paper,#fff);color:var(--ink)
+ }
+ body.hx-app .topbar #crumb{min-width:0;flex:1;gap:0;color:var(--ink)}
+ body.hx-app .topbar #crumb>span,body.hx-app .topbar #crumb>.hx-i{display:none}
+ body.hx-app .topbar #crumb b{max-width:none;min-width:0;font-size:14px;line-height:1.4;white-space:normal;overflow:visible;text-overflow:clip}
+ body.hx-app #sidebar,body.hx-app.hx-fold #sidebar{
+  position:fixed;inset:0 auto 0 0;width:min(296px,calc(100vw - 32px));max-width:none;min-width:0;
+  height:100vh;height:100dvh;padding:env(safe-area-inset-top,0px) 16px env(safe-area-inset-bottom,0px);
+  box-sizing:border-box;overscroll-behavior:contain;pointer-events:none
+ }
+ body.hx-app #sidebar.open,body.hx-app.hx-fold #sidebar.open{pointer-events:auto}
+ body.hx-app #sidebar .brand{height:68px;min-height:68px;flex:none;padding-inline:0;gap:8px}
+ body.hx-app #sidebar .hx-close{width:40px;height:40px;min-width:40px;padding:8px;flex:none}
+ body.hx-app #sidebar #nav{min-height:0;overscroll-behavior:contain;scroll-padding-block:8px;padding-bottom:8px}
+ body.hx-app #sidebar .profile .hx-pop>section{
+  left:16px;right:auto;bottom:calc(132px + env(safe-area-inset-bottom,0px));
+  width:min(264px,calc(100vw - 64px));max-width:none;max-height:calc(100dvh - 164px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));box-sizing:border-box;
+  overscroll-behavior:contain
+ }
+ body.hx-app #sidebar .sidefoot{flex:none}
+ body.hx-app .hx-backdrop{touch-action:none}
+ body.hx-app.hx-mobile-drawer-open{position:fixed;inset-inline:0;top:var(--hx-drawer-scroll-top,0px);width:100%}
+ html body.hx-app[data-hxpage] .workspace #main{
+  width:100%;max-width:100%;min-width:0;margin:0;padding:20px 16px calc(40px + env(safe-area-inset-bottom,0px));
+  overflow:visible;word-break:keep-all;overflow-wrap:break-word
+ }
+ html body.hx-app[data-hxpage] .workspace #main>*{min-width:0;max-width:100%}
+ html body.hx-app[data-hxpage] .workspace #main :is(.row,.heading,.panel-head,.toolbar,.filterbar,.context-strip,.road-context,.planbar,.work-panel,.card){min-width:0;max-width:100%;box-sizing:border-box}
+ html body.hx-app[data-hxpage] .workspace #main :is(.heading,.panel-head,.toolbar,.filterbar){flex-wrap:wrap;gap:10px}
+ html body.hx-app[data-hxpage] .workspace #main :is(.heading,.panel-head,.toolbar,.context-strip,.road-context)>*{min-width:0;max-width:100%}
+ html body.hx-app[data-hxpage] .workspace #main .heading{flex-direction:column;align-items:stretch;margin-bottom:18px;gap:12px}
+ html body.hx-app[data-hxpage] .workspace #main .heading h1{font-size:clamp(24px,6vw,28px);line-height:1.35;margin-bottom:6px;max-width:100%;overflow-wrap:break-word}
+ html body.hx-app[data-hxpage] .workspace #main .heading h1>:is(svg,.hexa-logo130){flex-shrink:0;width:28px;height:30px}
+ html body.hx-app[data-hxpage] .workspace #main .heading :is(p,.muted){font-size:14px;line-height:1.55;word-break:keep-all;overflow-wrap:break-word}
+ html body.hx-app[data-hxpage] .workspace #main .heading>.row{width:100%;flex-direction:row;justify-content:flex-start;gap:8px}
+ html body.hx-app[data-hxpage] .workspace #main .heading>.row>button{max-width:100%;white-space:normal;min-height:40px}
+ html body.hx-app[data-hxpage] .workspace #main .heading select{width:100%;max-width:none;min-width:0;min-height:40px;font-size:14px}
+ html body.hx-app[data-hxpage] .workspace #main :is(input,select,textarea){min-width:0;max-width:100%;box-sizing:border-box}
+ html body.hx-app[data-hxpage] .workspace #main :is(.g2,.g3,.comparegrid,.sim-layout,.camp-board,.career68){grid-template-columns:minmax(0,1fr);gap:14px}
+ html body.hx-app[data-hxpage] .workspace #main :is(.g2,.g3,.comparegrid,.sim-layout,.camp-board,.career68)>*{min-width:0;max-width:100%}
+ html body.hx-app[data-hxpage] .workspace #main>.card:not(.hxBoard,.hexa-panel,.camp-summary),
+ html body.hx-app[data-hxpage] .workspace #main :is(.work-panel,.hx-advice,.hx-audit){padding:14px}
+ html body.hx-app[data-hxpage] .workspace #main .maker87 :is(.wizard89,.inputs87,.check89,.board87,.find87,.fork91>div){padding:14px}
+ html body.hx-app[data-hxpage] .workspace #main :is(.context-strip,.road-context,.planbar){display:flex;flex-direction:column;align-items:stretch;gap:12px;padding:14px!important}
+ html body.hx-app[data-hxpage] .workspace #main :is(.context-strip,.road-context,.planbar)>div{width:100%;min-width:0}
+ html body.hx-app[data-hxpage] .workspace #main .plan-choice100{display:flex;flex-direction:column;align-items:stretch;gap:6px;width:100%;max-width:none;min-width:0}
+ html body.hx-app[data-hxpage] .workspace #main .plan-choice100>span{white-space:normal}
+ html body.hx-app[data-hxpage] .workspace #main .plan-choice100>select{display:block;width:100%;max-width:none;min-width:0;min-height:42px;font-size:14px}
+ html body.hx-app[data-hxpage] .workspace #main :is(.tablewrap,.w29-scroll,.camp-mapscroll){width:100%;max-width:100%;min-width:0}
+ html body.hx-app[data-hxpage] .workspace #main .hub{gap:16px}
+ html body.hx-app[data-hxpage] .workspace #main .hub .camp-summary{grid-template-columns:minmax(0,1fr);gap:16px;padding:16px}
+ html body.hx-app[data-hxpage] .workspace #main .hub .camp-summary :is(.hub-credit,.camp-chart){width:100%;min-width:0;max-width:100%;padding:0}
+ html body.hx-app[data-hxpage] .workspace #main .hub .camp-summary .hx-balance{width:100%;min-width:0;max-width:100%}
+ html body.hx-app[data-hxpage] .workspace #main .hub .camp-summary .radar11>svg{max-width:100%}
+ html body.hx-app[data-hxpage] .workspace #main .hub .camp-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ html body.hx-app[data-hxpage] .workspace #main .hub .camp-actions button{min-width:0;padding:10px 8px}
+ html body.hx-app[data-hxpage] .workspace #main .hub .camp-actions button b{font-size:13px;white-space:normal}
+}
