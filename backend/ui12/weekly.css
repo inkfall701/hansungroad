@@ -102,4 +102,17 @@
    var(--surface) 46%,
    color-mix(in srgb,var(--surface) 36%,white))!important;
  }
+ html[data-hx-theme=dark] body.hx-app #main .week29 .w29-block:not(.collision)>span{
+  background-image:linear-gradient(160deg,
+   color-mix(in srgb,var(--surface) 85%,#232832),
+   color-mix(in srgb,var(--surface) 40%,#232832))!important;
+  border-color:color-mix(in srgb,var(--accent) 42%,var(--surface))!important;
+  border-inline-start-color:var(--accent)!important;
+ }
+ html[data-hx-theme=dark] body.hx-app #main .week29 .w29-block:not(.collision)>span b{
+  color:color-mix(in srgb,var(--ink) 55%,#edf1f7)!important;
+ }
+ html[data-hx-theme=dark] body.hx-app #main .week29 .w29-block:not(.collision)>span small{
+  color:#cbd5e1!important;
+ }
 }
