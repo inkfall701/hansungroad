@@ -23,7 +23,7 @@ try{playwright=await import('playwright')}catch(error){
 }
 const {createPortal}=await import('../portal.mjs');
 const {viewProgram}=await import('../programs.mjs');
-const {policies}=await import('../academics.mjs');
+const {policies,reviewFor}=await import('../academics.mjs');
 const now=Date.parse('2027-01-01T12:00:00+09:00'),deadline='2027-01-04';
 const external=(id,name,changes={})=>({id:'HS'+id,name,org:'격리 회귀 테스트 기관',type:'공모전',end:deadline,
  url:'https://career.hansung.ac.kr/ko/recruitment/activity/contest/view/'+id,
@@ -76,6 +76,10 @@ async function routeFixture(route,origin){
  if(url.pathname==='/api/v1/public/programs')return route.fulfill({json:{programs:school,syncedAt:new Date(now).toISOString(),stale:false}});
  if(url.pathname==='/api/v1/public/external-activities')return route.fulfill({json:feed});
  if(url.pathname==='/api/v1/public/academics')return route.fulfill({json:policies});
+ if(url.pathname==='/api/v1/public/academics/review'){
+  const q=url.searchParams,review=reviewFor(Number(q.get('entry')),q.get('unit'),q.get('month'),Number(q.get('order')||1));
+  return route.fulfill({status:review?200:400,json:review||{error:'격리 검증 전공 기준 없음'}});
+ }
  if(url.pathname==='/api/v1/public/academics/evidence')return route.fulfill({json:evidence});
  return route.continue();
 }
@@ -180,6 +184,37 @@ async function checkLargeUnreadBadge(page,prefix){
  });
  check(prefix+' 100 unread notifications display 99+',result.text==='99+'&&result.label.includes('100'),result);
 }
+async function closeAcademicReference(page,method){
+ // Native close is queued after [open] disappears. Wait for its handlers before
+ // checking return focus; do not replace this event boundary with a timeout.
+ await page.evaluate(()=>{window.__activityReferenceClosed=new Promise(resolve=>document.querySelector('dialog.hx-panel')
+  .addEventListener('close',()=>queueMicrotask(resolve),{once:true}))});
+ if(method==='escape')await page.keyboard.press('Escape');
+ else await page.mouse.click(1,1);
+ await page.waitForSelector('dialog.hx-panel[open]',{state:'detached'});
+ await page.evaluate(()=>window.__activityReferenceClosed);
+}
+async function checkGraduationReferenceHeading(page,prefix,mobile){
+ const reference=page.locator('#main .heading [data-hxref="0"]');
+ check(prefix+' graduation heading has one accessible reference action',await reference.count()===1&&
+  await page.locator('#main [data-hxref="0"]').count()===1&&await reference.evaluate(el=>
+   el.classList.contains('hx-academic-reference')&&el.closest('.heading').classList.contains('hx-grad-heading')&&
+   el.getAttribute('aria-haspopup')==='dialog'&&el.getAttribute('aria-label')==='학사 기준 보기'&&el.title==='학사 기준 보기'&&
+   el.textContent.trim()==='학사 기준 보기'&&el.querySelectorAll('svg[aria-hidden="true"]').length===1));
+ const layout=await page.locator('#main .heading').evaluate(el=>{
+  const box=node=>{const r=node.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,scroll:node.scrollWidth,client:node.clientWidth}};
+  const reference=el.querySelector('[data-hxref="0"]'),description=el.querySelector('.muted');
+  return {width:innerWidth,document:document.documentElement.scrollWidth,body:document.body.scrollWidth,heading:box(el),title:box(el.querySelector('h1')),
+   reference:box(reference),description:description?box(description):null,
+   otherControls:[...el.querySelectorAll('button,a')].filter(node=>node!==reference&&node.getClientRects().length).map(box)};
+ });
+ const {title,reference:button,description,otherControls}=layout;
+ check(prefix+' graduation reference heading fits viewport',layout.document<=layout.width&&layout.body<=layout.width&&
+  [layout.heading,title,button,...(description?[description]:[]),...otherControls].every(r=>r.left>=-1&&r.right<=layout.width+1&&r.scroll<=r.client+1),layout);
+ check(prefix+(mobile?' reference follows title before description and actions':' reference sits to the right of title'),mobile?
+  button.top>=title.bottom-1&&!!description&&description.top>=button.bottom-1&&otherControls.every(r=>r.top>=button.bottom-1):
+  button.left>=title.right-1&&Math.min(button.bottom,title.bottom)>Math.max(button.top,title.top),layout);
+}
 async function checkAcademicNavigation(page,prefix,mobile){
  const showGroup=async number=>{
   if(mobile&&!await page.locator('#sidebar').evaluate(el=>el.classList.contains('open'))){
@@ -189,6 +224,12 @@ async function checkAcademicNavigation(page,prefix,mobile){
   const group=page.locator('#sidebar [data-group4="'+number+'"]');
   if(await group.getAttribute('aria-expanded')!=='true')await group.click();
  };
+ const visitAcademicPage=async id=>{
+  await showGroup(1);
+  await page.locator('#hx-group-1 [data-action="nav:'+id+'"]').click();
+  await page.waitForFunction(id=>document.body.dataset.hxpage===id,id);
+ };
+ const file=prefix.replaceAll(' ','-');
  check(prefix+' former academic tools dropdown is removed',await page.locator('#hx-tools,#sidebar .profile').count()===0);
  await showGroup(0);
  const recommend=page.locator('#hx-group-0 [data-action="nav:recommend"]');
@@ -198,29 +239,57 @@ async function checkAcademicNavigation(page,prefix,mobile){
  await page.waitForFunction(()=>document.body.dataset.hxpage==='recommend');
  check(prefix+' recommendation has its own active navigation item',await page.locator('#sidebar [data-action="nav:recommend"]').getAttribute('aria-current')==='page'&&
   await page.locator('#sidebar [data-action="nav:road"]').getAttribute('aria-current')===null);
- const fingerprint=()=>JSON.stringify([state.profile,state.plans,state.history,state.weekly29,state.outside17,state.portfolio]);
- const before=await page.evaluate(fingerprint),route=await page.getAttribute('body','data-hxpage');
+ const fingerprint=()=>JSON.stringify([state.profile,state.plans,state.active,state.history,state.weekly29,state.outside17,state.portfolio]);
+ const before=await page.evaluate(fingerprint);
+ await showGroup(1);
+ const sequence=await page.locator('#hx-group-1 .hx-nav-items>.nav-child').allTextContents();
+ check(prefix+' academic sidebar retains three existing pages',sequence.length===3&&sequence[0]==='개인시간표'&&sequence[1]==='이수내역'&&sequence[2].includes('졸업요건 분석'),sequence);
+ check(prefix+' academic reference removed only from sidebar',await page.locator('#sidebar [data-hxref]').count()===0);
+ await page.screenshot({path:join(output,file+'-academic-sidebar.png')});
+ await visitAcademicPage('grad');
+ await page.waitForSelector('#main .heading.hx-grad-heading [data-hxref="0"]');
+ check(prefix+' graduation page uses its existing active navigation item',await page.locator('#sidebar [data-action="nav:grad"]').getAttribute('aria-current')==='page');
+ if(mobile)check(prefix+' graduation navigation releases mobile drawer',await page.evaluate(()=>!document.querySelector('#sidebar').classList.contains('open')&&!document.querySelector('.workspace').inert));
+ for(let i=0;i<3;i++)await page.evaluate(()=>render());
+ await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+ await checkGraduationReferenceHeading(page,prefix,mobile);
+ await page.screenshot({path:join(output,file+'-grad-heading.png')});
+ const reference=page.locator('#main .heading [data-hxref="0"]');
  const openReference=async()=>{
-  await showGroup(1);
-  const item=page.locator('#hx-group-1 [data-hxref="0"]');
-  check(prefix+' academic reference is last and opens a dialog',await item.evaluate(el=>el===el.closest('.hx-nav-items').lastElementChild&&
-   el.classList.contains('nav-child')&&!el.hasAttribute('data-action')&&el.getAttribute('aria-haspopup')==='dialog'));
-  await item.click();
+  await reference.click();
   await page.waitForSelector('dialog.hx-panel[open] .hx-tiles');
   check(prefix+' academic reference loads the existing cohort panel',await page.locator('#hxTitle').textContent()==='학사 기준'&&
    await page.locator('dialog.hx-panel .hx-tabs button[aria-pressed="true"]').textContent()==='학번별 졸업');
-  if(mobile)check(prefix+' reference opens after mobile drawer releases page',await page.evaluate(()=>!document.querySelector('#sidebar').classList.contains('open')&&!document.querySelector('.workspace').inert));
   const bounds=await page.locator('dialog.hx-panel').evaluate(el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:innerWidth,height:innerHeight,scroll:el.scrollWidth,client:el.clientWidth}});
   check(prefix+' academic reference fits viewport',bounds.left>=0&&bounds.right<=bounds.width&&bounds.top>=0&&bounds.bottom<=bounds.height&&bounds.scroll<=bounds.client+1,bounds);
  };
  await openReference();
- await page.keyboard.press('Escape');
- check(prefix+' academic reference Escape closes and restores visible focus',await page.locator('dialog.hx-panel').isHidden()&&await page.evaluate(mobile=>
-  document.activeElement.matches(mobile?'#menubtn':'#hx-group-1 [data-hxref="0"]')&&!document.activeElement.closest('[inert],[hidden]'),mobile));
+ await page.screenshot({path:join(output,file+'-academic-reference.png')});
+ await closeAcademicReference(page,'escape');
+ check(prefix+' academic reference Escape restores heading action focus',await reference.evaluate(el=>document.activeElement===el&&el.getClientRects().length>0&&!el.closest('[inert],[hidden]')));
  await openReference();
- await page.mouse.click(1,1);
- check(prefix+' academic reference backdrop closes dialog',await page.locator('dialog.hx-panel').isHidden());
- check(prefix+' academic reference does not navigate or modify personal data',await page.getAttribute('body','data-hxpage')===route&&await page.evaluate(fingerprint)===before);
+ await closeAcademicReference(page,'backdrop');
+ check(prefix+' academic reference backdrop restores heading action focus',await reference.evaluate(el=>document.activeElement===el));
+ check(prefix+' academic reference does not navigate or modify personal data',await page.getAttribute('body','data-hxpage')==='grad'&&await page.evaluate(fingerprint)===before);
+ await visitAcademicPage('track');
+ for(const [tab,label] of [[1,'전공별 심사'],[5,'변경 학점 계산']]){
+  const link=page.locator('#main .hx-ribbon [data-hxref="'+tab+'"]');
+  check(prefix+' existing track reference '+tab+' is retained',await link.count()===1&&await link.isVisible());
+  await link.click();
+  await page.waitForFunction(label=>document.querySelector('dialog.hx-panel[open] .hx-tabs button[aria-pressed="true"]')?.textContent===label,label);
+  await page.waitForFunction(tab=>{
+   const body=document.querySelector('dialog.hx-panel[open] .hx-body');
+   return tab===1?body?.querySelector('article h3')?.textContent.includes('학번'):
+    !!body?.querySelector('.hx-tiles')||body?.textContent.includes('학번과 현재 트랙을 등록한');
+  },tab);
+  check(prefix+' existing track reference '+tab+' loads without navigating',await page.getAttribute('body','data-hxpage')==='track');
+  await closeAcademicReference(page,'escape');
+  check(prefix+' existing track reference '+tab+' restores its own focus',await link.evaluate(el=>document.activeElement===el));
+ }
+ await visitAcademicPage('grad');
+ await checkGraduationReferenceHeading(page,prefix+' after page roundtrip',mobile);
+ await openReference();await closeAcademicReference(page,'escape');
+ check(prefix+' reference survives page roundtrip without data changes',await reference.evaluate(el=>document.activeElement===el)&&await page.evaluate(fingerprint)===before);
 }
 async function checkProfileAndCreateFlows(page,prefix,mobile){
  const summary=page.locator('#hx-header-actions .hx-mode>summary');

@@ -17,12 +17,12 @@ const title=id=>labels[id]||NAV.find(n=>n[0]===id)?.[1]||'종합현황'
 document.body.classList.add('hx-app')
 const groups=[
  ['road','진로로드맵','target',['road','missing','goal','recommend']],
- ['grad','학업·졸업 관리','cap',['timetable','track','grad','academic']],
+ ['grad','학업·졸업 관리','cap',['timetable','track','grad']],
  ['activity','활동 관리','activity',['activity','outside','portfolio']],
  ['simtrack','시뮬레이션','change',['simtrack','simleave']]
 ]
 const aliases={builder:'road',export:'road',replay:'portfolio',profileEdit:'settings',recommend:'recommend'}
-const menuNames={track:'이수내역',grad:'졸업요건 분석',simtrack:'트랙 변경',simleave:'휴학',academic:'학사 기준',recommend:'맞춤 로드맵 추천'}
+const menuNames={track:'이수내역',grad:'졸업요건 분석',simtrack:'트랙 변경',simleave:'휴학',recommend:'맞춤 로드맵 추천'}
 const parent=id=>aliases[id]||planMenuParent(id)
 const category=id=>groups.find(g=>g[3].includes(parent(id)))
 const active=()=>parent(page)
@@ -33,8 +33,6 @@ const currentAttr=id=>current(id)?'aria-current="page"':''
 const legacyNavigation=sidebarHTML
 function menuItem(id){
  const label=menuNames[id]||title(id)
- // The reference is an existing dialog, not a new page or route.
- if(id==='academic')return '<button type="button" class="nav-child" data-hxref="0" aria-haspopup="dialog">학사 기준</button>'
  // Reuse the original graduation warning, including its audit and eligibility checks.
  const shortage=id==='grad'&&state.setupDone&&legacyNavigation().includes('· 부족')
  const choice=`<button type="button" class="nav-child ${current(id)}" data-action="nav:${id}" ${currentAttr(id)}>${esc(label)}${shortage?'<small aria-label="부족한 요건 있음"> · 부족</small>':''}</button>`
@@ -352,6 +350,7 @@ const mobileNav=matchMedia('(max-width:767px)'),desktopNav=matchMedia('(min-widt
 const workspace=$s('.workspace',shell),barRow=$s('.row',strip),backdrop=$s('.hx-backdrop')
 const statusFooter=$s('.sidefoot',side)
 const icon=path=>`<svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`
+const referenceBook='M12 6Q8 3 2 5v14q5-2 10 1 5-3 10-1V5q-6-2-10 1v14'
 const icons={home:'M12 3 22 11v10H2V11ZM9 21v-7h6v7',road:'M4 5l5-2 6 2 5-2v16l-5 2-6-2-5 2zm5-2v16m6-14v16',grad:'M2 9l10-5 10 5-10 5-10-5m4 3v5q6 5 12 0v-5m4-3v8',activity:'m12 3 3 6 6 1-4.5 4.5 1 6-5.5-3-5.5 3 1-6L3 10l6-1z',simtrack:'M4 7h16l-4-4m4 14H4l4 4M4 7l4 4m12 6-4-4',simleave:'M3 5h18v16H3zM7 3v5m10-5v5M3 10h18m-11 4v3m4-3v3',goal:'M4 21V4q4-3 9 0t8 0v11q-3 3-8 0t-9 0',settings:'M4 21c0-5 3.5-8 8-8s8 3 8 8M8 7a4 4 0 1 1 8 0 4 4 0 1 1-8 0Z',toggle:'M3 5h18v14H3zM9 5v14',timetable:'M3 12a9 9 0 1 1 18 0 9 9 0 1 1-18 0zm9-5v5l4 2'}
 const compact=document.createElement('aside')
 compact.className='hx-compact'
@@ -442,8 +441,6 @@ function syncNavLayout(){
 backdrop.onclick=()=>closeDrawer(true)
 // Release the page before the existing navigation handler focuses its new heading.
 side.addEventListener('click',e=>{
- // Release the drawer before the native reference dialog captures return focus.
- if(mobileNav.matches&&e.target.closest('[data-hxref]')){closeDrawer(true);return}
  if(mobileNav.matches&&e.target.closest('[data-action^="nav:"],[data-new-map]'))closeDrawer()
 },true)
 document.addEventListener('keydown',e=>{
@@ -530,10 +527,21 @@ function mountAccount(){
 function integrate(){
  mountAccount()
  const heading=$s('.heading',main),actions=heading&&$s('.row',heading)
- if(!state.setupDone||!actions)return
+ if(!actions)return
  if(page==='grad'){
-  actions.insertAdjacentHTML('afterbegin','<button type="button" data-hxref="0" class="btn sm">학사 기준 보기</button>')
+  // Keep the public reference available before student setup as well.
+  heading.classList.add('hx-grad-heading')
+  if(!$s('[data-hxref="0"]',heading))actions.insertAdjacentHTML('afterbegin',
+   '<button type="button" data-hxref="0" class="btn sm hx-academic-reference" aria-label="학사 기준 보기" title="학사 기준 보기" aria-haspopup="dialog">'+icon(referenceBook)+'<span>학사 기준 보기</span></button>')
+  const h=$s('h1',heading),reference=$s('[data-hxref="0"]',heading)
+  let titleRow=$s('.hx-grad-title-row',heading)
+  if(h&&!titleRow){
+   titleRow=document.createElement('div');titleRow.className='hx-grad-title-row'
+   h.before(titleRow);titleRow.append(h)
+  }
+  if(titleRow)titleRow.append(reference)
  }
+ if(!state.setupDone)return
  window.mountAcademicActions?.(page,main,heading,actions)
  if(heading.classList.contains('hxHero')){
   const description=$s('.muted',heading)
