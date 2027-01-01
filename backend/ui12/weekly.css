@@ -93,3 +93,26 @@
 .w58-choices>div .listrow:last-child{border:0}
 @media(max-width:560px){.modal:has(> .course-detail55){padding:15px}.course-detail55 .listrow{font-size:13px;gap:8px;line-height:1.5}}
 @media(max-width:560px){.enroll-item39{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}.enroll-item39 b{grid-column:1/-1}.enroll-item39{flex-basis:100%}}
+
+/* Reuse the event palette without changing the legend, edges or conflict warnings. */
+@media screen and (forced-colors:none){
+ html:not([data-hx-theme=dark]) .week29 .w29-block:not(.collision)>span{
+  background-image:linear-gradient(160deg,
+   color-mix(in srgb,var(--accent) 11%,var(--surface)),
+   var(--surface) 46%,
+   color-mix(in srgb,var(--surface) 36%,white))!important;
+ }
+ html[data-hx-theme=dark] body.hx-app #main .week29 .w29-block:not(.collision)>span{
+  background-image:linear-gradient(160deg,
+   color-mix(in srgb,var(--surface) 85%,#232832),
+   color-mix(in srgb,var(--surface) 40%,#232832))!important;
+  border-color:color-mix(in srgb,var(--accent) 42%,var(--surface))!important;
+  border-inline-start-color:var(--accent)!important;
+ }
+ html[data-hx-theme=dark] body.hx-app #main .week29 .w29-block:not(.collision)>span b{
+  color:color-mix(in srgb,var(--ink) 55%,#edf1f7)!important;
+ }
+ html[data-hx-theme=dark] body.hx-app #main .week29 .w29-block:not(.collision)>span small{
+  color:#cbd5e1!important;
+ }
+}
