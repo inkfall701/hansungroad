@@ -191,11 +191,17 @@
   const p=plan(),key=JSON.stringify([p.id,p.tracks,p.aim,state.profile.goal]);
   if(key!==planKey){lastGoal=p.aim||state.profile.goal||'';planKey=key}
   const section=el('section','','card hr-content hx-advice'),form=el('form'),out=el('div');
-  const q=input(lastGoal,'text',140),submit=el('button','AI 추천 받기','btn primary sm');
+  const comparison=main.querySelector('.cmpRoad');
+  const q=input(lastGoal,'text',140),submit=el('button',comparison?'과목·활동 추천 받기':'AI 추천 받기','btn primary sm');
   q.placeholder='예: 데이터 분석가';q.required=true;submit.type='submit';
   form.append(field('희망 직무',q),submit);
-  section.append(form,el('p','직무와 트랙, 이수 기록을 바탕으로 과목과 활동을 골라요. 이미 담은 항목과 아래 로드맵의 추천 과목은 제외해요.'),out);
-  (main.querySelector('.road-sections')||heading).after(section);
+  const hint=comparison?'선택한 계획에 아직 담지 않은 과목과 활동을 찾아요. 여기서 입력한 직무는 위의 세 추천안에 영향을 주지 않아요.':'직무와 트랙, 이수 기록을 바탕으로 과목과 활동을 골라요. 이미 담은 항목과 아래 로드맵의 추천 과목은 제외해요.';
+  section.append(form,el('p',hint),out);
+  if(comparison){
+   const more=el('details','','cmpHelp');
+   more.append(el('summary','희망 직무로 과목·활동 더 찾기'),section);
+   comparison.insertBefore(more,comparison.querySelector(':scope > .cmpFoot'));
+  }else (main.querySelector('.road-sections')||heading).after(section);
   out.setAttribute('aria-live','polite');
   form.onsubmit=async e=>{
    e.preventDefault();
