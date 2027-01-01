@@ -20,6 +20,9 @@ for(const step of steps)step.addEventListener('click',()=>{
  const button=()=>{const b=document.createElement('button');b.type='button';b.className='hx-theme-toggle';b.addEventListener('click',()=>apply(root.dataset.hxTheme==='dark'?'light':'dark',true));return b}
  const apply=(mode,persist=false)=>{
   mode=mode==='dark'?'dark':'light';root.dataset.hxTheme=mode
+  root.style.colorScheme=mode
+  const meta=document.querySelector('meta[name="theme-color"]')
+  if(meta)meta.content=mode==='dark'?'#111214':'#ffffff'
   if(persist)try{localStorage.setItem(key,mode)}catch{}
   const dark=mode==='dark',label=dark?'다크 모드 · 라이트 모드로 전환':'라이트 모드 · 다크 모드로 전환'
   for(const b of document.querySelectorAll('.hx-theme-toggle')){b.innerHTML=svg(dark?moon:sun);b.title=label;b.setAttribute('aria-label',label);b.setAttribute('aria-pressed',String(dark))}
@@ -36,4 +39,5 @@ for(const step of steps)step.addEventListener('click',()=>{
  })
  window.addEventListener('storage',e=>{if(e.key===key)apply(e.newValue)})
 })()
+
 

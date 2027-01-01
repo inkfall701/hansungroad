@@ -25,9 +25,21 @@ function replaceBlock(s,start,end,replacement){
 // A single selector drives the current plan in the header and semester editor.
 function planChoice100(){
  const current=plan().id
- const choices=state.plans.map(p=>
-  `<option value="${esc(p.id)}"${p.id===current?' selected':''}>${esc(p.name)}${p.id===state.representative?' · 대표':''}</option>`).join('')
+ const choices=state.plans.map(p=>{
+  const goal=page==='outside'?planGoal120(p):''
+  return `<option value="${esc(p.id)}"${p.id===current?' selected':''}>${esc(p.name)}${goal?' • '+esc(goal):''}${p.id===state.representative?' · 대표':''}</option>`
+ }).join('')
  return `<label class="plan-choice100"><span>계획 선택</span><select id="planselect" aria-label="계획 선택" title="${esc(plan().name)}">${choices}<option value="">로드맵 보관함 열기</option></select></label>`
+}
+function planContextMeta163(p){
+ if(page!=='outside')return '<small>'+esc(planSubtitle120(p))+'</small>'
+ const tracks=(p.tracks||[]).filter(Boolean)
+ const goals=[planGoal120(p),p.career68?.kind98==='split'?p.career68.goal2:''].filter(Boolean)
+ const tags=[...new Set([
+  ...(tracks.length?tracks:[tracksLabel119(p.tracks||[])]),
+  ...goals.flatMap(goal=>String(goal).split(/\s*[·/,]\s*|(?:과|와)\s+|\s+(?:및|&)\s+/u))
+ ].map(text=>text.trim()).filter(Boolean))]
+ return '<div class="plan-tags163" role="list" aria-label="선택한 트랙과 희망 직무">'+tags.map(tag=>'<span role="listitem">'+esc(tag)+'</span>').join('')+'</div>'
 }
 export function apply12(path,s){
  switch(path){
@@ -209,8 +221,9 @@ export function apply12(path,s){
   s=edit(s,'대표 계획과 복사본을 선택하고 관리합니다.','저장한 로드맵을 열거나 대표 계획을 선택하세요.')
   s=edit(s,"p.leaveScenario?'휴학 비교':'일반 계획'","p.leaveScenario?'휴학 비교':p.origin87==='ai'?'AI 추천':p.origin87==='manual'?'직접 설계':'일반 계획'")
   s=edit(s,"go('계획 선택','saved','sm')","planChoice100()")
-  s=edit(s,"const currentLine=()=>",planChoice100.toString()+'\n'+"const currentLine=()=>")
-  s=edit(s,"${esc(plan().tracks.join(' · '))} · ${esc(plan().aim||state.profile.goal)}","${esc(planSubtitle120(plan()))}")
+  s=edit(s,"const currentLine=()=>",planChoice100.toString()+'\n'+planContextMeta163.toString()+'\n'+"const currentLine=()=>")
+  s=edit(s,'<div class="context-strip"><div><b>${esc(plan().name)}</b>',"<div class=\"context-strip\"${page==='outside'?' id=\"outside-context17\"':''}><div><b class=\"plan-title163\">${esc(plan().name)}</b>")
+  s=edit(s,"<small>${esc(plan().tracks.join(' · '))} · ${esc(plan().aim||state.profile.goal)}</small>","${planContextMeta163(plan())}")
   s=edit(s,'${esc(state.profile.track1)} · ${esc(state.profile.track2)}','${esc(tracksLabel119([state.profile.track1,state.profile.track2]))}')
   s=s.replaceAll("esc(p.tracks.join(' · '))","esc(tracksLabel119(p.tracks))")
   s=s.replace('입학 연도와 두 트랙을 설정하면','입학 연도와 소속을 등록하면')
@@ -313,3 +326,4 @@ tabViews42.home={
  default:return s
  }
 }
+

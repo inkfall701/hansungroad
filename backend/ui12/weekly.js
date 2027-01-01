@@ -504,7 +504,8 @@ const openCourse58=(()=>{
    const v=view29(),p=plan(),dark=document.documentElement.dataset.hxTheme==='dark'
    const body=getComputedStyle(document.body),root=getComputedStyle(document.documentElement)
    const token=(key,fallback)=>root.getPropertyValue(key).trim()||body.getPropertyValue(key).trim()||fallback
-   const palette=dark?{background:token('--hx-dark-bg','#313338'),paper:token('--hx-dark-panel','#383a40'),raised:token('--hx-dark-raised','#404249'),inset:token('--hx-dark-inset','#2b2d31'),line:token('--hx-dark-line','#545861'),text:token('--hx-dark-text','#e0e2e5'),muted:token('--hx-dark-muted','#b5bac1'),accent:'#b4c7ff',conflict:'#f08b9b'}:
+   const gridStyle=getComputedStyle(document.querySelector('#week29')||document.body)
+   const palette=dark?{background:token('--hx-dark-bg','#111214'),paper:token('--hx-dark-panel','#1a1b1e'),raised:token('--hx-dark-raised','#222327'),inset:token('--hx-dark-inset','#111214'),line:gridStyle.getPropertyValue('--w29-gridline').trim()||'#858d9b',text:token('--hx-dark-text','#f2f3f5'),muted:token('--hx-dark-muted','#a6a9b2'),accent:'#8ab4ff',conflict:'#f08b9b'}:
     {background:'#f2f5fa',paper:'#ffffff',raised:'#eaf0f8',inset:'#f7f9fc',line:'#d5deea',text:'#24354e',muted:'#53657b',accent:'#365e9d',conflict:'#ce3548'}
    const color=r=>{
     const area=r.kind==='수업'&&typeof hexaArea==='function'?hexaArea(r.code,p):null
@@ -628,4 +629,5 @@ const openCourse58=(()=>{
  if(page==='timetable')render()
  return showCourse58
 })()
+
 

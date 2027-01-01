@@ -91,6 +91,7 @@ export function mountCampus(app,ui,index,assets){
  if(/localStorage/.test(core)||!core.includes('campusStore.load()')||!core.includes('campusStore.save(state)'))throw Error('Review updated storage adapter');
  assets.set('/campus-core.js',core+'\n'+evidenceBrowser());
  const html=index.replace('src="src/core.js"','src="/campus-sync.js"></script><script src="/campus-core.js"')
+ .replace('<head>','<head><script src="/home/theme-init.js"></script>')
  .replace('<script type="module" src="/portal-ui.js"></script>','<script src="/campus-layout.js"></script><script src="/home/main.js"></script><script src="/campus-ui.js"></script>')
  .replace('</head>','<link rel="stylesheet" href="/campus.css"><link rel="stylesheet" href="/campus-layout.css"></head>')
  .replace('가상 학사 규칙 · 공식 판정 아님','편람 기반 추정 · 공식 판정 아님');
@@ -184,3 +185,4 @@ export function mountCampus(app,ui,index,assets){
  });
  return notices;
 }
+

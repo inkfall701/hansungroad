@@ -1,5 +1,5 @@
 
-:root{--nav:#101f3b;--blue:#285bef;--blue2:#edf3ff;--ink:#152848;--muted:#687b97;--line:#e2e8f1;--bg:#f5f7fb;--green:#007d72;--purple:#6950b8;--hx-font:Pretendard,"SUIT Variable","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;--hx-shadow:0 3px 9px #172c5504,0 1px 2px #172c5503}
+:root{--nav:#101f3b;--blue:#285bef;--blue2:#edf3ff;--ink:#152848;--muted:#687b97;--line:#e2e8f1;--bg:#f5f7fb;--green:#007d72;--purple:#6950b8;--hx-font:"Pretendard Variable",Pretendard,"Noto Sans KR","SUIT Variable","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;--hx-shadow:0 3px 9px #172c5504,0 1px 2px #172c5503}
 #hx-loading{position:fixed;inset:0;background:#f4f7ff;color:#285bef;display:grid;place-items:center;z-index:999999;font:700 16px var(--hx-font);text-align:center}
 body.hx-app{background:var(--bg);color:var(--ink);font-family:var(--hx-font);letter-spacing:-.027em;word-break:keep-all}
 .hx-app button,.hx-app input,.hx-app select,.hx-app textarea{font-family:inherit;letter-spacing:inherit}
@@ -1462,28 +1462,35 @@ body.hx-app{--side:246px;--blue:#3059aa;--blue2:#e1eaf6;--ink:#192e4c;--muted:#5
  body.hx-app[data-hxpage] #sidebar #nav :is(.nav-home,.nav-child).active{background:#d9e8fa;color:#234b8d}
  body.hx-app[data-hxpage] #sidebar .sidefoot{border-top-color:#d2dfed}
  body.hx-app[data-hxpage] #sidebar .profile .hx-pop:not([open])>summary:not(:hover){background:#f8fbff;border-color:#d0ddec}
- html[data-hx-theme=dark]{--hx-dark-bg:#313338;--hx-dark-panel:#383a40;--hx-dark-raised:#404249;--hx-dark-inset:#2b2d31;--hx-dark-line:#545861;--hx-dark-text:#e0e2e5;--hx-dark-muted:#b5bac1;color-scheme:dark;--hx-ink:var(--hx-dark-text);--hx-line:var(--hx-dark-line);--hx-pale:var(--hx-dark-raised);--hx-blue:#a9baff}
- html[data-hx-theme=dark] body.hx-app{--bg:var(--hx-dark-bg);--paper:var(--hx-dark-panel);--ink:var(--hx-dark-text);--muted:var(--hx-dark-muted);--line:var(--hx-dark-line);--blue:#a9baff;--blue2:var(--hx-dark-raised);--nav:var(--hx-dark-inset);--r-bg:var(--hx-dark-bg);--r-paper:var(--hx-dark-panel);--r-line:var(--hx-dark-line);--hx-ink:var(--hx-dark-text);--hx-line:var(--hx-dark-line);--hx-pale:var(--hx-dark-raised);--hx-blue:#a9baff;--hx-surface:none;--hx-surface-edge:var(--hx-dark-panel);--hx-surface-light:var(--hx-dark-raised);--hx-soft-border:var(--hx-dark-line);--route-hue:#9da3af;--route-ink:#d3d6dd;--route-fill:#42454d;background:var(--hx-dark-bg);color:var(--hx-dark-text)}
+ html[data-hx-theme=dark]{--hx-dark-bg:#111214;--hx-dark-panel:#1a1b1e;--hx-dark-raised:#222327;--hx-dark-inset:#111214;--hx-dark-line:#303238;--hx-dark-text:#f2f3f5;--hx-dark-muted:#a6a9b2;--hx-dark-hover:#2a2c31;--hx-dark-hover-line:#454852;--hx-dark-selected:#202b3f;--hx-dark-primary:#3478f6;--hx-dark-primary-hover:#4384ff;--hx-dark-link:#8ab4ff;--hx-dark-radius:12px;color-scheme:dark;background:var(--hx-dark-bg);color:var(--hx-dark-text);--hx-ink:var(--hx-dark-text);--hx-line:var(--hx-dark-line);--hx-pale:var(--hx-dark-raised);--hx-blue:var(--hx-dark-link)}
+ html[data-hx-theme=dark] body{background:var(--hx-dark-bg);color:var(--hx-dark-text)}
+ html[data-hx-theme=dark] body.hx-app{--bg:var(--hx-dark-bg);--paper:var(--hx-dark-panel);--ink:var(--hx-dark-text);--muted:var(--hx-dark-muted);--line:var(--hx-dark-line);--blue:var(--hx-dark-primary);--blue2:var(--hx-dark-raised);--nav:var(--hx-dark-inset);--r-bg:var(--hx-dark-bg);--r-paper:var(--hx-dark-panel);--r-line:var(--hx-dark-line);--r-shadow:none;--hx-ink:var(--hx-dark-text);--hx-line:var(--hx-dark-line);--hx-pale:var(--hx-dark-raised);--hx-blue:var(--hx-dark-link);--hx-shadow:none;--camp-shadow:none;--hx-surface:none;--hx-surface-edge:var(--hx-dark-panel);--hx-surface-light:var(--hx-dark-raised);--hx-soft-border:var(--hx-dark-line);--route-hue:#9da3af;--route-ink:#d3d6dd;--route-fill:#42454d;background:var(--hx-dark-bg);color:var(--hx-dark-text)}
+ html[data-hx-theme=dark] #hx-loading{background:var(--hx-dark-bg);color:var(--hx-dark-link)}
  html[data-hx-theme=dark] .hx-theme-toggle{background:var(--hx-dark-raised);color:#f4cf83;border-color:var(--hx-dark-line)}
  html[data-hx-theme=dark] body.hx-app :is(.shell,.workspace,#main){background:var(--hx-dark-bg)!important;color:var(--hx-dark-text)}
  html[data-hx-theme=dark] body.hx-app :is(#sidebar,.hx-compact){background:var(--hx-dark-inset)!important;border-right-color:var(--hx-dark-line)!important;color:var(--hx-dark-text)}
- html[data-hx-theme=dark] body.hx-app #sidebar :is(.hx-logo b,.hx-logo em,.hx-close,.hx-account b,.hx-account small,.hx-sync),html[data-hx-theme=dark] body.hx-app #sidebar #nav :is(.nav-home,.group-title,.nav-child),html[data-hx-theme=dark] body.hx-app #sidebar #nav :is(.nav-home,.group-title) svg,html[data-hx-theme=dark] body.hx-app .hx-compact button{color:var(--hx-dark-text)!important}
- html[data-hx-theme=dark] body.hx-app #sidebar #nav :is(.nav-home,.nav-child).active,html[data-hx-theme=dark] body.hx-app #sidebar #nav button:hover,html[data-hx-theme=dark] body.hx-app .hx-compact button[aria-current]{background:#454b5b!important;color:#c4d0ff!important}
+ html[data-hx-theme=dark] body.hx-app #sidebar :is(.hx-logo b,.hx-logo em,.hx-close,.hx-account b),html[data-hx-theme=dark] body.hx-app #sidebar #nav :is(.nav-home,.group-title,.nav-child),html[data-hx-theme=dark] body.hx-app #sidebar #nav :is(.nav-home,.group-title) svg,html[data-hx-theme=dark] body.hx-app .hx-compact button{color:var(--hx-dark-text)!important}
+ html[data-hx-theme=dark] body.hx-app #sidebar :is(.hx-account small,.hx-sync){color:var(--hx-dark-muted)!important}
+ html[data-hx-theme=dark] body.hx-app #sidebar #nav :is(.nav-home,.nav-child).active,html[data-hx-theme=dark] body.hx-app #sidebar #nav button:hover,html[data-hx-theme=dark] body.hx-app .hx-compact button[aria-current]{background:var(--hx-dark-selected)!important;color:var(--hx-dark-link)!important}
  html[data-hx-theme=dark] body.hx-app #sidebar .sidefoot{border-color:var(--hx-dark-line)}
- html[data-hx-theme=dark] body.hx-app #sidebar :is(.hx-account:hover,.hx-avatar,.hx-create-plan){background:var(--hx-dark-raised)!important;color:#c4d0ff!important}
+ html[data-hx-theme=dark] body.hx-app #sidebar :is(.hx-account:hover,.hx-avatar,.hx-create-plan){background:var(--hx-dark-raised)!important;color:var(--hx-dark-link)!important}
  html[data-hx-theme=dark] body.hx-app #sidebar .profile .hx-pop>summary,html[data-hx-theme=dark] body.hx-app #sidebar :is(.hx-pop>section,.hx-pop section button){background:var(--hx-dark-panel)!important;color:var(--hx-dark-text)!important;border-color:var(--hx-dark-line)!important}
  html[data-hx-theme=dark] body.hx-app #sidebar #campus-error{color:#ffb4b4}
  html[data-hx-theme=dark] body.hx-app #main :is(.card,.work-panel,.context-strip,.restore-history65,.restore-list65>li,.box68,.steps68>li,.road-semester,.chart20,.road-context,.hexa-panel,.camp-summary,.camp-journal,.camp-axis-detail,.hub-tasks,.hub-credit,.track23-panel,.grad-tracks article,.credit-summary,.program-card,.program-summary,.out17-list article,.my66-id,.my66-form,.sim-layout>.card,#simpreview>.card,.sim-summary,.camp-switch,.enroll39,.w29-grid,.find12,.matches12 article,.box87,.board87,.inputs87,.check89,.records87,.focus89,.hxBoard,.camp-map,.import134,.paper68,.leave-form,.review-state51,.form66,.hr-card,.hxManage,.prior68,.nav68,.camp-hex,.camp-meter,.out17-card,.camp-maprow,.hx-actions button,.hx-recap-grid button,.action128,.camp-actions button){background:var(--hx-dark-panel)!important;border-color:var(--hx-dark-line)!important;color:var(--hx-dark-text);box-shadow:none}
+ html[data-hx-theme=dark] body.hx-app #main :is(.card,.work-panel,.context-strip,.restore-history65,.restore-list65>li,.box68,.steps68>li,.road-semester,.chart20,.road-context,.hexa-panel,.camp-summary,.camp-journal,.camp-axis-detail,.hub-tasks,.hub-credit,.track23-panel,.grad-tracks article,.credit-summary,.program-card,.program-summary,.out17-list article,.my66-id,.my66-form,.my66-appearance,.sim-summary,.enroll39,.matches12 article,.box87,.board87,.inputs87,.check89,.records87,.focus89,.hxBoard,.camp-map,.import134,.paper68,.leave-form,.form66,.hr-card,.hxManage,.prior68,.out17-card,.action128,.tasks128,.ideas20,.restore63,.impact103,.slot87,.slot98){border-radius:var(--hx-dark-radius)!important}
+ html[data-hx-theme=dark] body.hx-app #main :is(.panel-head,.boxhead68):first-child{border-radius:11px 11px 0 0}
  html[data-hx-theme=dark] body.hx-app #main :is(.panel-head,.boxhead68,.intro74,.track-type-title,.my66-academic>div,.my66-track,.w29-day-head,.w29-day,.w29-rail,.w29-tools,.w29-key,.w29-unscheduled,.history-area130,.line18.head53,.checks53,.elective53,.stats16>div,.leave-dates55>div,.compare16,.my66-data,.admission83-note,.program-buttons,.program-reason,.history-note130,.enroll-item39,.notice,.context-strip>div,.camp-base-item133,.camp-meter>div,.fork91>div,.points102,.need104 h4,.strategy93,.career-row101,.metrics89>div,.slot87,.result87,.switch87,.line87,.pick110,.batch-row,.seg,.hub-switch,.camp-maprow>h3,.hxGoal,.phases73 li,.projects73>div,.sample,.sim-picker-list139,.bar91,.generate87,.focus68,.pill68,.count68,.context68,.market71,.note71,.now69,.market71 summary,.exam73,.paper68 dl,.handoff74,.next74,.w29-setup,.w29-preview,.w58-source,.w29-period-label,.enroll-grid39,.camp-base-top133>i,.camp-journal i){background:var(--hx-dark-raised)!important;border-color:var(--hx-dark-line)!important;color:var(--hx-dark-text)}
  html[data-hx-theme=dark] body.hx-app #main :is(h1,h2,h3,h4,h5,dt,dd,label,strong,b,p,li,summary){color:var(--hx-dark-text)!important}
- html[data-hx-theme=dark] body.hx-app #main :is(.muted,.tiny,.small,small,.caption74,.reason12,.sim-evidence,.hxTile-status,.plan-choice100>span,.w29-key,.axis-details span,.camp-key,.hxGoal,.basis69,.intro74 span,.focus68 span,.ai-msg69,.w29-rail span,.camp-base-top133>span,.camp-base-credit133>span){color:var(--hx-dark-muted)!important}
- html[data-hx-theme=dark] body.hx-app :is(#main,.hr-dialog,.modal) :is(a,.link){color:#b2c5ff!important}
+ html[data-hx-theme=dark] body.hx-app #main :is(.muted,.tiny,.small,small,label,legend,.caption74,.reason12,.sim-evidence,.hxTile-status,.plan-choice100>span,.w29-key,.axis-details span,.camp-key,.hxGoal,.basis69,.intro74 span,.focus68 span,.ai-msg69,.w29-rail span,.camp-base-top133>span,.camp-base-credit133>span){color:var(--hx-dark-muted)!important}
+ html[data-hx-theme=dark] body.hx-app :is(#main,.hr-dialog,.modal) :is(a,.link){color:var(--hx-dark-link)!important}
  html[data-hx-theme=dark] body.hx-app :is(#main,.hr-dialog,.modal) :is(input,select,textarea){background:var(--hx-dark-inset)!important;color:var(--hx-dark-text)!important;border-color:var(--hx-dark-line)!important;color-scheme:dark}
  html[data-hx-theme=dark] body.hx-app :is(#main,.hr-dialog,.modal) :is(input,textarea)::placeholder{color:var(--hx-dark-muted)}
  html[data-hx-theme=dark] body.hx-app :is(#main,.hr-dialog,.modal) :is(.btn,button:not([class]),.sim-picker139>summary,.sim-picker-option139,.hxTools button,.tabs11 button,.seg button,.hub-switch button,.camp-switch button,.nav68 button,.modes134 button){background:var(--hx-dark-raised)!important;color:var(--hx-dark-text)!important;border-color:var(--hx-dark-line)!important}
- html[data-hx-theme=dark] body.hx-app :is(#main,.hr-dialog,.modal) :is(.btn.primary,.hr-primary,button[data-action=runsim]){background:#4b5d9f!important;color:#f0f1f4!important;border-color:#7b8ac0!important}
- html[data-hx-theme=dark] body.hx-app #main :is(.tabs11,.seg,.hub-switch,.camp-switch,.nav68,.modes134) button:is([aria-pressed=true],[aria-current=page],.active),html[data-hx-theme=dark] body.hx-app #main .sim-picker-option139[aria-pressed=true]{background:#454b5b!important;color:#c4d0ff!important;box-shadow:inset 0 -2px #a3b6fa}
- html[data-hx-theme=dark] body.hx-app #main .sim-picker-option139:disabled{color:#9b9fa7!important;opacity:.75}
+ html[data-hx-theme=dark] body.hx-app :is(#main,.hr-dialog,.modal) :is(.btn,button:not([class]),.sim-picker139>summary,.sim-picker-option139,.hxTools button,.tabs11 button,.seg button,.hub-switch button,.camp-switch button,.nav68 button,.modes134 button):not(:disabled,[aria-pressed=true]):hover{background:var(--hx-dark-hover)!important;border-color:var(--hx-dark-hover-line)!important}
+ html[data-hx-theme=dark] body.hx-app :is(#main,.hr-dialog,.modal) :is(.btn.primary,.hr-primary,button[data-action=runsim]){background:var(--hx-dark-primary)!important;color:var(--hx-dark-text)!important;border-color:var(--hx-dark-primary)!important;box-shadow:none}
+ html[data-hx-theme=dark] body.hx-app :is(#main,.hr-dialog,.modal) :is(.btn.primary,.hr-primary,button[data-action=runsim]):not(:disabled):hover{background:var(--hx-dark-primary-hover)!important;border-color:var(--hx-dark-primary-hover)!important}
+ html[data-hx-theme=dark] body.hx-app #main :is(.tabs11,.seg,.hub-switch,.camp-switch,.nav68,.modes134) button:is([aria-pressed=true],[aria-current=page],.active),html[data-hx-theme=dark] body.hx-app #main .sim-picker-option139[aria-pressed=true]{background:var(--hx-dark-selected)!important;color:var(--hx-dark-link)!important;box-shadow:inset 0 -2px var(--hx-dark-primary)}
+ html[data-hx-theme=dark] body.hx-app #main .sim-picker-option139:disabled{color:var(--hx-dark-muted)!important;opacity:.75}
  html[data-hx-theme=dark] body.hx-app #main :is(table,thead,tbody,tr,th,td){background:var(--hx-dark-panel)!important;color:var(--hx-dark-text)!important;border-color:var(--hx-dark-line)!important}
  html[data-hx-theme=dark] body.hx-app #main :is(thead th,.hxTable .hxNow,.w29-day.today,.w29-day.weekend){background:var(--hx-dark-raised)!important}
  html[data-hx-theme=dark] body.hx-app #main :is([data-hx-area=track1],.tile87:has(small[data-hx-area=track1]),[data-group104=track1],.directions104 .career-row101:first-child,.my66-track-1,.first133,.hxTable tr.track1,.track23-panel[data-slot="1"]){--route-hue:#80aaf5!important;--route-ink:#b7d2ff!important;--route-fill:#3c465c!important}
@@ -1505,26 +1512,28 @@ body.hx-app{--side:246px;--blue:#3059aa;--blue2:#e1eaf6;--ink:#192e4c;--muted:#5
  html[data-hx-theme=dark] body.hx-app #main :is(.state13.doing,.hxKey-mark[data-hx-state=doing]){background:#204a50!important;color:#a4e4e9!important;border-color:#53a8b2!important}
  html[data-hx-theme=dark] body.hx-app #main :is(.state13.failed,.state13.cancelled,.hxKey-mark[data-hx-state=failed],.hxKey-mark[data-hx-state=cancelled]){background:#53313e!important;color:#ffc4d0!important;border-color:#a35c71!important}
  html[data-hx-theme=dark] body.hx-app #main :is(.state13.pending,.state13.review,.hxKey-mark[data-hx-state=review]){background:#4c402c!important;color:#f6d497!important;border-color:#a88950!important}
- html[data-hx-theme=dark] body.hx-app #main :is(.dual-progress,.progress53,.hub-bar,.hxGoal progress){background:#4b4e56!important}
+ html[data-hx-theme=dark] body.hx-app #main :is(.dual-progress,.progress53,.hub-bar,.hxGoal progress){background:var(--hx-dark-line)!important}
  html[data-hx-theme=dark] body.hx-app #main :is(.radar11,.camp-hex,.plot16) text{fill:var(--hx-dark-text)!important}
- html[data-hx-theme=dark] body.hx-app #main :is(.radar11,.camp-hex,.plot16) tspan{fill:#b2c5ff!important}
+ html[data-hx-theme=dark] body.hx-app #main :is(.radar11,.camp-hex,.plot16) tspan{fill:var(--hx-dark-link)!important}
  html[data-hx-theme=dark] body.hx-app #main :is(.radar-boundary132,.radar-ring132,.radar-axis132){stroke:#8b93a3!important}
  html[data-hx-theme=dark] body.hx-app :is(dialog,.hr-dialog,.modal,.modalbody,.modalhead,.hr-head,.hr-content,.hr-row,.hr-grid article){background:var(--hx-dark-panel)!important;color:var(--hx-dark-text)!important;border-color:var(--hx-dark-line)!important}
  html[data-hx-theme=dark] body.hx-app :is(dialog,.hr-dialog,.modal) :is(h1,h2,h3,h4,b,strong,p,label,small,summary,span){color:var(--hx-dark-text)!important}
- html[data-hx-theme=dark] body.hx-app :is(dialog,.hr-dialog,.modal)::backdrop{background:#15161ab5}
- html[data-hx-theme=dark] body.hx-app :is(#main,#sidebar) :focus-visible{outline-color:#b2c5ff}
+ html[data-hx-theme=dark] body.hx-app :is(.hr-dialog,.modal){border-radius:var(--hx-dark-radius)}
+ html[data-hx-theme=dark] body.hx-app :is(dialog,.hr-dialog,.modal)::backdrop{background:#000000b3}
+ html[data-hx-theme=dark] body.hx-app .hx-backdrop{background:#00000080}
+ html[data-hx-theme=dark] body.hx-app :is(#main,#sidebar) :focus-visible{outline-color:var(--hx-dark-link)}
 
  /* Shared inset surfaces and controls that previously kept a light background. */
- html[data-hx-theme=dark] body.hx-app{--hx-copy:var(--hx-dark-text);--hx-secondary:var(--hx-dark-muted);--hx-focus:#b2c5ff}
- html[data-hx-theme=dark] body.hx-app #main .maker87{--nav87:var(--hx-dark-text);--blue87:#b2c5ff;--grey87:var(--hx-dark-muted);--line87:var(--hx-dark-line);color:var(--hx-dark-text)}
- html[data-hx-theme=dark] body.hx-app #main :is(.my66,.my66-form){--my66-ink:var(--hx-dark-text);--my66-muted:var(--hx-dark-muted);--my66-rule:var(--hx-dark-line);--my66-blue:#b2c5ff;color:var(--hx-dark-text)}
+ html[data-hx-theme=dark] body.hx-app{--hx-copy:var(--hx-dark-text);--hx-secondary:var(--hx-dark-muted);--hx-focus:var(--hx-dark-link)}
+ html[data-hx-theme=dark] body.hx-app #main .maker87{--nav87:var(--hx-dark-text);--blue87:var(--hx-dark-link);--grey87:var(--hx-dark-muted);--line87:var(--hx-dark-line);color:var(--hx-dark-text)}
+ html[data-hx-theme=dark] body.hx-app #main :is(.my66,.my66-form){--my66-ink:var(--hx-dark-text);--my66-muted:var(--hx-dark-muted);--my66-rule:var(--hx-dark-line);--my66-blue:var(--hx-dark-link);color:var(--hx-dark-text)}
  html[data-hx-theme=dark] body.hx-app #main .hxGoal::before,html[data-hx-theme=dark] body.hx-app #main :is(.tabs11.road-sections,.hxManage summary,.estimate109,.hxTable .hxNow span){background:var(--hx-dark-raised)!important;color:var(--hx-dark-text)!important;border-color:var(--hx-dark-line)!important;box-shadow:none}
- html[data-hx-theme=dark] body.hx-app #main .hxGoal progress::-webkit-progress-bar{background:#4b4e56}
- html[data-hx-theme=dark] body.hx-app #main .w29-slot:is(:hover,:focus-visible){background:#4b4e56;color:var(--hx-dark-text)}
- html[data-hx-theme=dark] body.hx-app #main :is(.head68,.desk68){--ink68:var(--hx-dark-text);--blue68:#b2c5ff;--muted68:var(--hx-dark-muted);--line68:var(--hx-dark-line);color:var(--hx-dark-text)}
+ html[data-hx-theme=dark] body.hx-app #main .hxGoal progress::-webkit-progress-bar{background:var(--hx-dark-line)}
+ html[data-hx-theme=dark] body.hx-app #main .w29-slot:is(:hover,:focus-visible){background:var(--hx-dark-hover);color:var(--hx-dark-text)}
+ html[data-hx-theme=dark] body.hx-app #main :is(.head68,.desk68){--ink68:var(--hx-dark-text);--blue68:var(--hx-dark-link);--muted68:var(--hx-dark-muted);--line68:var(--hx-dark-line);color:var(--hx-dark-text)}
  html[data-hx-theme=dark] body.hx-app #main :is(.choices68 span,.skills71 span,.phases73 h4 span){background:var(--hx-dark-raised);color:var(--hx-dark-text);border-color:var(--hx-dark-line)}
- html[data-hx-theme=dark] body.hx-app #main .choices68 input:is(:hover,:checked)+span{background:#454b5b;color:#d2dcff;border-color:#8b9cc9}
- html[data-hx-theme=dark] body.hx-app #main :is(.proof74,.next74 button,.sheet68 span){color:#b2c5ff}
+ html[data-hx-theme=dark] body.hx-app #main .choices68 input:is(:hover,:checked)+span{background:var(--hx-dark-selected);color:var(--hx-dark-text);border-color:var(--hx-dark-primary)}
+ html[data-hx-theme=dark] body.hx-app #main :is(.proof74,.next74 button,.sheet68 span){color:var(--hx-dark-link)}
  html[data-hx-theme=dark] body.hx-app #main :is(.result74,.handoff74,.check73){color:#a7d5c9!important}
  html[data-hx-theme=dark] body.hx-app #main .result74::before{color:var(--hx-dark-muted)}
  html[data-hx-theme=dark] body.hx-app #main .offers69 a:hover{background:var(--hx-dark-raised)}
@@ -1534,14 +1543,14 @@ body.hx-app{--side:246px;--blue:#3059aa;--blue2:#e1eaf6;--ink:#192e4c;--muted:#5
  html[data-hx-theme=dark] body.hx-app #main .career68 .jump73 button:nth-child(3){--way:#c6a8e8}
  html[data-hx-theme=dark] body.hx-app #main .career68 .jump73 button:nth-child(4){--way:#81cbd0}
  html[data-hx-theme=dark] body.hx-app #main .career68 .jump73 button:nth-child(5){--way:#8fd5bf}
- html[data-hx-theme=dark] body.hx-app #main .career68 .jump73 button::before{border-color:#727985}
+ html[data-hx-theme=dark] body.hx-app #main .career68 .jump73 button::before{border-color:var(--hx-dark-hover-line)}
  html[data-hx-theme=dark] body.hx-app #main .career68 .jump73 button i{background:var(--hx-dark-raised);color:var(--way);border-color:var(--way);box-shadow:0 0 0 5px var(--hx-dark-panel)}
- html[data-hx-theme=dark] body.hx-app #main .career68 .jump73 button:is(:hover,:focus-visible,[aria-pressed=true]) i{background:#4b5263;color:var(--way);box-shadow:0 0 0 5px var(--hx-dark-panel),inset 0 0 0 2px var(--way)}
+ html[data-hx-theme=dark] body.hx-app #main .career68 .jump73 button:is(:hover,:focus-visible,[aria-pressed=true]) i{background:var(--hx-dark-selected);color:var(--way);box-shadow:0 0 0 5px var(--hx-dark-panel),inset 0 0 0 2px var(--way)}
  html[data-hx-theme=dark] body.hx-app #main .career68 :is([data-slice73],[data-phase73]){--way:#a3baff}
  html[data-hx-theme=dark] body.hx-app #main .career68 :is([data-slice73="1"],[data-phase73="1"]){--way:#8fd5bf}
  html[data-hx-theme=dark] body.hx-app #main .career68 :is([data-slice73="2"],[data-phase73="2"]){--way:#c6a8e8}
  html[data-hx-theme=dark] body.hx-app #main .career68 [data-phase73]{border-top-color:var(--way)!important}
- html[data-hx-theme=dark] body.hx-app #main .career68 [data-phase73][aria-pressed=true]{background:#4b5263!important;color:#e0e2e5!important;border-color:var(--way)!important;box-shadow:inset 0 -2px var(--way)}
+ html[data-hx-theme=dark] body.hx-app #main .career68 [data-phase73][aria-pressed=true]{background:var(--hx-dark-selected)!important;color:var(--hx-dark-text)!important;border-color:var(--way)!important;box-shadow:inset 0 -2px var(--way)}
  html[data-hx-theme=dark] body.hx-app #main .career68 .clock73 text{fill:var(--hx-dark-text)}
  html[data-hx-theme=dark] body.hx-app #main .career68 .clock73 text:last-child{fill:var(--hx-dark-muted)}
 
@@ -1553,20 +1562,20 @@ body.hx-app{--side:246px;--blue:#3059aa;--blue2:#e1eaf6;--ink:#192e4c;--muted:#5
  html[data-hx-theme=dark] body.hx-app #main :is(.grad-tracks footer,.grad-tracks li,.out17-row,.out17 details,.out17-guide li,.out17-note,.ext-road17 div,.w29-rail span,.w29-period-day,.action-list128 li,.restore63-fields){border-color:var(--hx-dark-line)}
  html[data-hx-theme=dark] body.hx-app #main .w29-rail{box-shadow:1px 0 var(--hx-dark-line)}
  html[data-hx-theme=dark] body.hx-app #main .w29-slot{box-shadow:inset 0 -1px var(--hx-dark-line)}
- html[data-hx-theme=dark] body.hx-app #main .w29-slot:is(:hover,:focus-visible)::after{color:#b2c5ff}
+ html[data-hx-theme=dark] body.hx-app #main .w29-slot:is(:hover,:focus-visible)::after{color:var(--hx-dark-link)}
  html[data-hx-theme=dark] body.hx-app #main .enroll-item39{box-shadow:0 1px var(--hx-dark-line),1px 0 var(--hx-dark-line)}
  html[data-hx-theme=dark] body.hx-app :is(#main,.hx-panel,.drawer116) :is(.hx-action,.hxAddSlot,.switch116 button,.terms20 button,.plus110,.hx-tabs button){background:var(--hx-dark-raised)!important;color:var(--hx-dark-text)!important;border-color:var(--hx-dark-line)!important}
- html[data-hx-theme=dark] body.hx-app :is(#main,.hx-panel,.drawer116) :is(.hx-action,.hxAddSlot,.terms20 button,.plus110):hover{background:#4b4e56!important;color:#d2dcff!important}
- html[data-hx-theme=dark] body.hx-app :is(#main,.hx-panel,.drawer116) :is(.switch116,.hx-tabs) button[aria-pressed=true]{background:#454b5b!important;color:#c4d0ff!important;box-shadow:inset 0 -2px #a3b6fa}
- html[data-hx-theme=dark] body.hx-app #main :is(.course-link55,.course93,.w29-link,.review-jump51,.enroll39 summary span,.out17 h3 span,.out17 summary span,.action-cta128,.actions-more128 summary){color:#b2c5ff!important}
+ html[data-hx-theme=dark] body.hx-app :is(#main,.hx-panel,.drawer116) :is(.hx-action,.hxAddSlot,.terms20 button,.plus110):hover{background:var(--hx-dark-hover)!important;color:var(--hx-dark-text)!important}
+ html[data-hx-theme=dark] body.hx-app :is(#main,.hx-panel,.drawer116) :is(.switch116,.hx-tabs) button[aria-pressed=true]{background:var(--hx-dark-selected)!important;color:var(--hx-dark-link)!important;box-shadow:inset 0 -2px var(--hx-dark-primary)}
+ html[data-hx-theme=dark] body.hx-app #main :is(.course-link55,.course93,.w29-link,.review-jump51,.enroll39 summary span,.out17 h3 span,.out17 summary span,.action-cta128,.actions-more128 summary){color:var(--hx-dark-link)!important}
  html[data-hx-theme=dark] body.hx-app #main .course-link55::after{color:var(--hx-dark-muted)}
  html[data-hx-theme=dark] body.hx-app #main :is(.enroll-caption39,.enroll-note39,.track23-stats span,.track23-stats em,.restore63-fields span,.restore63>footer span,.action-reason128,.actions-count128,.actions-context128,.actions-note128,.ext-cond17){color:var(--hx-dark-muted)!important}
  html[data-hx-theme=dark] body.hx-app #main .history-switch54{color:var(--hx-dark-text)}
  html[data-hx-theme=dark] body.hx-app #main .history-switch54:hover{background:var(--hx-dark-raised)}
- html[data-hx-theme=dark] body.hx-app #main .history-switch54>span{background:#6b717b}
- html[data-hx-theme=dark] body.hx-app #main .history-switch54>span::after{background:#d0d4db}
- html[data-hx-theme=dark] body.hx-app #main .history-switch54[aria-checked=true]{color:#c4d0ff}
- html[data-hx-theme=dark] body.hx-app #main .history-switch54[aria-checked=true]>span{background:#5d70ab}
+ html[data-hx-theme=dark] body.hx-app #main .history-switch54>span{background:var(--hx-dark-line)}
+ html[data-hx-theme=dark] body.hx-app #main .history-switch54>span::after{background:var(--hx-dark-text)}
+ html[data-hx-theme=dark] body.hx-app #main .history-switch54[aria-checked=true]{color:var(--hx-dark-link)}
+ html[data-hx-theme=dark] body.hx-app #main .history-switch54[aria-checked=true]>span{background:var(--hx-dark-primary)}
 
  /* Course-type legend colors remain distinct without pastel surfaces. */
  html[data-hx-theme=dark] body.hx-app :is(.ct-major-required){--ct-bg:#3c465c;--ct-edge:#80aaf5;--ct-text:#b7d2ff}
@@ -1601,27 +1610,27 @@ body.hx-app{--side:246px;--blue:#3059aa;--blue2:#e1eaf6;--ink:#192e4c;--muted:#5
  html[data-hx-theme=dark] body.hx-app #main :is(.camp-actions button:nth-child(2) i,.fields89 button:nth-child(3n) .glyph89){background:#443b54!important;color:#d6c8fa!important}
  html[data-hx-theme=dark] body.hx-app #main :is(.camp-actions button:nth-child(3) i,.fields89 button:nth-child(3n+2) .glyph89){background:#354b47!important;color:#9de4d3!important}
  html[data-hx-theme=dark] body.hx-app #main .camp-actions button:nth-child(4) i{background:#4b4035!important;color:#f2d2a9!important}
- html[data-hx-theme=dark] body.hx-app #main .semester-chart .chart-row.is-current{background:#454b5b;color:var(--hx-dark-text)}
+ html[data-hx-theme=dark] body.hx-app #main .semester-chart .chart-row.is-current{background:var(--hx-dark-selected);color:var(--hx-dark-text)}
  html[data-hx-theme=dark] body.hx-app #main .semester-chart .chart-row:is(:hover,:focus-visible){background:var(--hx-dark-raised);color:var(--hx-dark-text)}
- html[data-hx-theme=dark] body.hx-app #main .steps89 li>span{background:#4b4e56!important;color:#c4cad3!important}
+ html[data-hx-theme=dark] body.hx-app #main .steps89 li>span{background:var(--hx-dark-raised)!important;color:var(--hx-dark-muted)!important}
  html[data-hx-theme=dark] body.hx-app #main .steps89 .done89>span{background:#3c465c!important;color:#b7d2ff!important}
- html[data-hx-theme=dark] body.hx-app #main .steps89 [aria-current=step]>span{background:#4b5d9f!important;color:#f0f1f4!important}
+ html[data-hx-theme=dark] body.hx-app #main .steps89 [aria-current=step]>span{background:var(--hx-dark-primary)!important;color:var(--hx-dark-text)!important}
 
  /* The roadmap wizard keeps its nested panels, states and detail drawer dark. */
- html[data-hx-theme=dark] body.hx-app #main .maker87 button.choice89{background:var(--hx-dark-panel)!important;color:var(--hx-dark-text)!important;border-color:var(--hx-dark-line)!important;box-shadow:none}
- html[data-hx-theme=dark] body.hx-app #main .maker87 button.choice89:is(:hover,:focus-visible):not(:disabled){background:var(--hx-dark-raised)!important;border-color:#8997b5!important}
- html[data-hx-theme=dark] body.hx-app #main .maker87 button.choice89[aria-pressed=true]:not(:disabled){background:#454b5b!important;border-color:#9cafdf!important;box-shadow:inset 0 0 0 1px #9cafdf}
- html[data-hx-theme=dark] body.hx-app #main .maker87 button.choice89[aria-pressed=true]:not(:disabled) .arrow89{color:#c4d0ff!important}
- html[data-hx-theme=dark] body.hx-app #main .maker87 :is(.switch87,.types87,.strategy93,.switch116) button[aria-pressed=true]:not(:disabled){background:#454b5b!important;color:#c4d0ff!important;border-color:#8b9cc9!important;box-shadow:inset 0 -2px #a3b6fa}
- html[data-hx-theme=dark] body.hx-app #main .maker87 button:not(.btn,.choice89,[aria-pressed=true],[data-panel116=notice]):not(:disabled):hover{background:#4b4e56!important;color:#d2dcff!important}
+ html[data-hx-theme=dark] body.hx-app #main .maker87 button.choice89{background:var(--hx-dark-panel)!important;color:var(--hx-dark-text)!important;border-color:var(--hx-dark-line)!important;border-radius:var(--hx-dark-radius);box-shadow:none}
+ html[data-hx-theme=dark] body.hx-app #main .maker87 button.choice89:is(:hover,:focus-visible):not(:disabled){background:var(--hx-dark-raised)!important;border-color:var(--hx-dark-hover-line)!important}
+ html[data-hx-theme=dark] body.hx-app #main .maker87 button.choice89[aria-pressed=true]:not(:disabled){background:var(--hx-dark-selected)!important;border-color:var(--hx-dark-primary)!important;box-shadow:inset 0 0 0 1px var(--hx-dark-primary)}
+ html[data-hx-theme=dark] body.hx-app #main .maker87 button.choice89[aria-pressed=true]:not(:disabled) .arrow89{color:var(--hx-dark-link)!important}
+ html[data-hx-theme=dark] body.hx-app #main .maker87 :is(.switch87,.types87,.strategy93,.switch116) button[aria-pressed=true]:not(:disabled){background:var(--hx-dark-selected)!important;color:var(--hx-dark-link)!important;border-color:var(--hx-dark-primary)!important;box-shadow:inset 0 -2px var(--hx-dark-primary)}
+ html[data-hx-theme=dark] body.hx-app #main .maker87 button:not(.btn,.choice89,[aria-pressed=true],[data-panel116=notice]):not(:disabled):hover{background:var(--hx-dark-hover)!important;color:var(--hx-dark-text)!important}
  html[data-hx-theme=dark] body.hx-app #main .maker87 :is(.saved-impact104>summary,.records87 .season114>summary):hover{background:var(--hx-dark-raised)}
- html[data-hx-theme=dark] body.hx-app #main .maker87 .slot87.active87{background:#454b5b!important;border-color:#9cafdf!important;box-shadow:inset 0 0 0 1px #9cafdf}
+ html[data-hx-theme=dark] body.hx-app #main .maker87 .slot87.active87{background:var(--hx-dark-selected)!important;border-color:var(--hx-dark-primary)!important;box-shadow:inset 0 0 0 1px var(--hx-dark-primary)}
  html[data-hx-theme=dark] body.hx-app #main .maker87 :is(button,input,select):disabled{background:var(--hx-dark-inset)!important;color:var(--hx-dark-muted)!important;border-color:var(--hx-dark-line)!important;opacity:1;box-shadow:none}
  html[data-hx-theme=dark] body.hx-app #main .maker87 button.choice89:disabled :is(strong,small,.arrow89,.glyph89,.limit91){color:var(--hx-dark-muted)!important}
  html[data-hx-theme=dark] body.hx-app #main .maker87 button.choice89:disabled .glyph89{background:var(--hx-dark-raised)!important}
  html[data-hx-theme=dark] body.hx-app #main .maker87 option:disabled{background:var(--hx-dark-inset);color:var(--hx-dark-muted)}
  html[data-hx-theme=dark] body.hx-app #main .maker87 .strategy93 button::before{background:var(--hx-dark-inset);border-color:var(--hx-dark-muted)}
- html[data-hx-theme=dark] body.hx-app #main .maker87 .strategy93 button[aria-pressed=true]::before{border-color:#a3b6fa}
+ html[data-hx-theme=dark] body.hx-app #main .maker87 .strategy93 button[aria-pressed=true]::before{border-color:var(--hx-dark-primary)}
  html[data-hx-theme=dark] body.hx-app #main .maker87 .steps89 li::after,html[data-hx-theme=dark] body.hx-app #main .maker87 .metrics89 .meter102{background:var(--hx-dark-line)}
  html[data-hx-theme=dark] body.hx-app #main .maker87 .meter102 i{background:#80aaf5}
  html[data-hx-theme=dark] body.hx-app #main .maker87 .metrics89>div:last-child .meter102 i{background:#59c5ae}
@@ -1629,7 +1638,7 @@ body.hx-app{--side:246px;--blue:#3059aa;--blue2:#e1eaf6;--ink:#192e4c;--muted:#5
  html[data-hx-theme=dark] body.hx-app #main .maker87 :is(.pick110,.result87){border-inline-start-color:var(--route-hue)!important}
  html[data-hx-theme=dark] body.hx-app #main .maker87 :is(.guide91,.limit91,.arrow89,.more91 [data-count111],.metrics89 em,.need104 h4 span,.numbers87,.review87,.deltas104,.estimates110,.change116>span,.origin110,.emptyterm87){color:var(--hx-dark-muted)!important}
  html[data-hx-theme=dark] body.hx-app #main .maker87 :is(.result98,.totals113>div,.filter118,.preview-row116){color:var(--hx-dark-text)!important}
- html[data-hx-theme=dark] body.hx-app #main .maker87 :is(.guide89,.expand104,.taken118 .planned,.focus89 .line89 button,.trial87,.preview-row116 b){color:#b2c5ff!important}
+ html[data-hx-theme=dark] body.hx-app #main .maker87 :is(.guide89,.expand104,.taken118 .planned,.focus89 .line89 button,.trial87,.preview-row116 b){color:var(--hx-dark-link)!important}
  html[data-hx-theme=dark] body.hx-app #main .maker87 :is(.preview-row116,.liberal118>summary,.taken118 summary)::after{border-color:var(--hx-dark-muted)}
  html[data-hx-theme=dark] body.hx-app #main .maker87 :is(.head98>span,.camp-forkicon){background:#3c465c!important;color:#b7d2ff!important}
  html[data-hx-theme=dark] body.hx-app #main .maker87 .fork91>div+div .camp-forkicon{background:#354b47!important;color:#9de4d3!important}
@@ -1660,7 +1669,7 @@ body.hx-app{--side:246px;--blue:#3059aa;--blue2:#e1eaf6;--ink:#192e4c;--muted:#5
 .career68 .readingHelp .basis69{margin:0;font-size:13px}
 @media screen and (forced-colors:none){
  html[data-hx-theme=dark] body.hx-app #main .readingHelp{border-bottom:1px solid var(--hx-dark-line);color:var(--hx-dark-muted)}
- html[data-hx-theme=dark] body.hx-app #main .readingHelp summary{color:#b9d4ff}
+ html[data-hx-theme=dark] body.hx-app #main .readingHelp summary{color:var(--hx-dark-link)}
 }
 /* Keep the light workspace white and the navigation on its own background. */
 @media screen and (forced-colors:none){
@@ -1801,11 +1810,11 @@ body.hx-app{--side:246px;--blue:#3059aa;--blue2:#e1eaf6;--ink:#192e4c;--muted:#5
  }
  html[data-hx-theme=dark] body.hx-app[data-hxpage] #main{
   & :is(.hxGoal>div,.road-sections>span,.road-totals>span,.hxForecast>div:first-child,.hxKey-item,.hxTable thead button span){
-   color:#c6d0df!important
+   color:var(--hx-dark-muted)!important
   }
-  & .hxBoard .hxTable thead .hxNow span{color:#e2ecff!important;background:#425272!important}
+  & .hxBoard .hxTable thead .hxNow span{color:var(--hx-dark-link)!important;background:var(--hx-dark-selected)!important}
   & .hxForecast{border-color:var(--hx-dark-line)}
-  & .hxBoard .hxTable .hxNow{background-color:#374354!important}
+  & .hxBoard .hxTable .hxNow{background-color:var(--hx-dark-selected)!important}
   & .career68 .jump73 button:not([aria-pressed=true],:hover,:focus-visible){background:transparent!important}
  }
  /* State controls intensity. Each row supplies its category hue. */
@@ -1931,7 +1940,7 @@ body.hx-app{--side:246px;--blue:#3059aa;--blue2:#e1eaf6;--ink:#192e4c;--muted:#5
 @media screen and (forced-colors:none){
  html[data-hx-theme=dark] body.hx-app #sidebar .hx-academic-tools{background:var(--hx-dark-panel)!important;color:var(--hx-dark-text)!important;border-color:var(--hx-dark-line)!important}
  html[data-hx-theme=dark] body.hx-app #sidebar .hx-academic-tools .hx-tool-action{background:var(--hx-dark-raised)!important;color:var(--hx-dark-text)!important;border-color:var(--hx-dark-line)!important}
- html[data-hx-theme=dark] body.hx-app #sidebar .hx-academic-tools .hx-tool-action:hover{background:#4b4e56!important;border-color:#858d9b!important}
+ html[data-hx-theme=dark] body.hx-app #sidebar .hx-academic-tools .hx-tool-action:hover{background:var(--hx-dark-hover)!important;border-color:var(--hx-dark-hover-line)!important}
  html[data-hx-theme=dark] body.hx-app #sidebar .hx-academic-tools .hx-tool-group+.hx-tool-group{border-color:var(--hx-dark-line)}
 }
 /* Page-level academic actions retain their existing data and entry points. */
@@ -1947,9 +1956,9 @@ body.hx-app{--side:246px;--blue:#3059aa;--blue2:#e1eaf6;--ink:#192e4c;--muted:#5
 .hx-advice form button{min-height:39px}
 .hx-advice .hr-row>div{flex:1 1 260px;min-width:0}
 .hx-advice .hr-row details{margin-top:5px}
-html[data-hx-theme=dark] body.hx-app #main :is(.hx-advice button:not(.primary),.heading .row>button:not(.btn,.hr-primary),.hx-advice input){color:#e1e9fa;background:#383e4a;border-color:#586375}
-html[data-hx-theme=dark] body.hx-app #main :is(.hx-advice,.hx-audit) :is(p,small,label,h3,summary){color:#ccd7ea}
-html[data-hx-theme=dark] body.hx-app #main :is(.hx-edit-grade,.hx-advice a,.hx-audit a){color:#a6c9ff}
+html[data-hx-theme=dark] body.hx-app #main :is(.hx-advice button:not(.primary),.heading .row>button:not(.btn,.hr-primary),.hx-advice input){color:var(--hx-dark-text);background:var(--hx-dark-raised);border-color:var(--hx-dark-line)}
+html[data-hx-theme=dark] body.hx-app #main :is(.hx-advice,.hx-audit) :is(p,small,label,h3,summary){color:var(--hx-dark-muted)}
+html[data-hx-theme=dark] body.hx-app #main :is(.hx-edit-grade,.hx-advice a,.hx-audit a){color:var(--hx-dark-link)}
 
 /* Keep sidebar surfaces mounted so opening and closing share the same easing. */
 @media screen{
@@ -1985,3 +1994,4 @@ html[data-hx-theme=dark] body.hx-app #main :is(.hx-edit-grade,.hx-advice a,.hx-a
  }
  .hx-app #sidebar.open+.hx-backdrop{opacity:1;visibility:visible;pointer-events:auto;transition-delay:0s}
 }
+
