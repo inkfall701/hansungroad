@@ -35,7 +35,7 @@
  }
  function init(p){
   session?.worker?.terminate()
-  const s={p,stamp:stamp(p),...career(p),results:[],message:'',phase:'idle',detail:0}
+  const s={p,stamp:stamp(p),...career(p),results:[],message:'',phase:'idle',detail:0,inDetail:false,visit:null}
   session=s
   return s
  }
@@ -182,7 +182,7 @@
    <dl>${rows.map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+esc(v)+'</dd></div>').join('')}</dl>
    <div class="cmpWhy"><b>${esc(diff)}</b><div>${esc(primary)}</div>${course?.why?'<small>'+esc(course.why)+'</small>':''}</div>
    ${r.strategy?'<p class="cmpStrategy"><b>기기 AI 실행 전략</b>'+esc(r.strategy)+'</p>':''}
-   <div class="cmpActions">${action('detail','학기별 상세',i)}${action('take','내 로드맵으로 가져오기',i,true,!draft.rows.length)}</div></article>`
+   <div class="cmpActions">${action('detail','학기별 상세',i,true)}${action('take','내 로드맵으로 가져오기',i,false,!draft.rows.length)}</div></article>`
  }
  function comparison(s){
   const terms=[...new Set(s.results.flatMap(x=>x.terms.map(z=>z.t)))].sort((a,b)=>a-b)
@@ -209,7 +209,8 @@
   const list=[...d.specific.map(x=>x.name),...d.lines.map(x=>x.name+' '+x.count+x.unit),...(d.points?['비교과 '+d.points+'P']:[])]
   const grid=recommendationGrid(r.previewPlan,r.previewModel,s.grid)
   return `<section id="cmpDetail" tabindex="-1" class="cmpBox" data-kind="${r.mode.id}" aria-labelledby="cmpDetailTitle">
-   <div class="cmpDetailHeader"><h2 id="cmpDetailTitle">학기별 상세</h2><span>미리보기</span></div>
+   <div class="cmpDetailHeader"><h1 id="cmpDetailTitle" tabindex="-1">학기별 상세</h1><span>미리보기</span></div>
+   <p class="cmpDetailSource">${esc([s.p.name||'내 로드맵',...r.previewPlan.tracks].filter(Boolean).join(' · '))}</p>
    <div class="cmpTabs" role="group" aria-label="상세 계획 선택">${modes.map((m,i)=>`<button type="button" data-kind="${m.id}" data-compare-road="detail" data-index="${i}" aria-pressed="${s.detail===i}">${m.title}</button>`).join('')}</div>
    <p class="cmpReadOnly">과목과 활동을 눌러 상세 정보를 확인하세요. 가져온 뒤 새 로드맵에서 편집할 수 있어요.</p>
    ${grid}
@@ -217,7 +218,7 @@
    <div class="cmpNotice"><b>${r.mode.title} · 계획대로 이수하면</b>
    <p>${list.length?'남은 요건은 '+esc(list.join(' · '))+'입니다.':'확인 가능한 교과 학점과 비교과 포인트를 채울 수 있어요.'}</p>
    <small>${stats.month?'정규 이수 기간 기준 '+esc(stats.month.replace('-','년 '))+'월 · ':''}평점, 졸업 인증, 트랙별 심사와 실제 개설 여부는 별도 확인이 필요해요.</small></div>
-   <div class="cmpFoot">${action('compare','추천안 비교하기')}${action('take','이 안을 내 로드맵으로 가져오기',s.detail,true,!r.draft.rows.length)}</div>
+   <div class="cmpFoot">${action('compare','추천안 비교로 돌아가기')}${action('take','이 안을 내 로드맵으로 가져오기',s.detail,true,!r.draft.rows.length)}</div>
    </section>`
  }
  function viewItem(s,button){
@@ -301,7 +302,7 @@
   }finally{
    worker?.terminate()
    if(s.worker===worker)s.worker=null
-   if(valid(s)&&page==='recommend'&&!showLibrary)render()
+   if(valid(s)&&page==='recommend'&&!showLibrary&&!s.inDetail)render()
   }
  }
  function results(s){
@@ -314,9 +315,56 @@
    <div class="cmpLocal"><div><b>기기 생성형 AI로 실행 전략 구체화</b><p>첫 실행 시 모델 약 618MB를 내려받아요. 계획 분석은 이 기기에서 진행돼요.</p></div>
     ${action(s.worker?'stop':'explain',s.worker?'중단':s.results[0].strategy?'전략 다시 만들기':'실행 전략 만들기')}</div>
    <div role="status" id="compare-progress">${esc(s.message)}</div>
-   ${comparison(s)}${detail(s)}
+   ${comparison(s)}
    <details class="cmpHelp"><summary>추천 기준과 학점 계산</summary><p>과목명과 진로 분야의 관계를 학습한 모델을 사용해요. 졸업요건과 수강 조건을 먼저 확인한 뒤 과목의 직무 연관성, 개설 이력, 학기별 부담을 유형마다 다르게 반영해요. 직무 연관 과목 수는 추천 근거가 있는 과목 수예요.</p><p>정규학기를 기본으로 하며 수강 중인 과목은 유지해요. 비교과는 신청 가능한 활동, 교외활동은 모집 중인 공고에서 추천해요. 실제 신청과 포인트 인정은 별도로 확인하세요. 육각맵의 ‘—’는 적용할 기준이나 확인된 기록이 없다는 뜻이에요.</p></details>`
  }
+ // Keep the originating card, rather than the last tab, as the return target.
+ // Only the opaque visit key is stored in browser history.
+ function enterDetail(s,index,button){
+  const visit={index,top:button.getBoundingClientRect().top,key:null}
+  s.visit=visit
+  s.detail=index
+  try{
+   const key=uid()
+   window.history.pushState({...window.history.state,hexaPreview:key},'')
+   visit.key=key
+  }catch{/* Embedded previews may not have history access. */}
+  showDetail(s)
+ }
+ function showDetail(s){
+  s.inDetail=true
+  render()
+  window.scrollTo({top:0,behavior:'instant'})
+  $('cmpDetailTitle')?.focus({preventScroll:true})
+ }
+ function restoreOverview(s){
+  const visit=s.visit
+  s.inDetail=false
+  render()
+  const button=$('cmp-card-'+visit.index)?.querySelector('[data-compare-road="detail"]')
+  button?.focus({preventScroll:true})
+  const restore=()=>{
+   if(!valid(s)||s.inDetail||page!=='recommend'||s.visit!==visit||!button?.isConnected)return
+   // Anchor to the original button after reflow or a change in screen width.
+   const top=window.scrollY+button.getBoundingClientRect().top-visit.top
+   window.scrollTo({top:Math.max(0,Math.round(top)),behavior:'instant'})
+  }
+  restore()
+  requestAnimationFrame(restore)
+ }
+ window.addEventListener('popstate',event=>{
+  const s=session
+  if(!s?.visit?.key||page!=='recommend'||!valid(s)||showLibrary||s.saving)return
+  if(event.state?.hexaPreview===s.visit.key){
+   if(!s.inDetail)showDetail(s)
+  }else if(s.inDetail)restoreOverview(s)
+ })
+ // Navigating through the sidebar always enters the comparison screen.
+ document.addEventListener('click',event=>{
+  if(!event.target.closest('[data-action^="nav:"],[data-new-map]'))return
+  if(session){session.inDetail=false;session.visit=null}
+  showLibrary=false
+ },true)
  workspaceViews.recommend=()=>{
   if(!state.setupDone)return heading('맞춤 로드맵 추천','학번과 소속을 등록한 뒤 추천을 받을 수 있어요.',go('내 정보 등록','settings'))
   if(showLibrary){
@@ -326,6 +374,11 @@
    return box.innerHTML
   }
   const s=session&&valid(session)?session:init(plan())
+  if(s.phase==='ready'&&s.inDetail){
+   return `<div class="cmpRoad cmpDetailPage">
+    <button type="button" class="cmpReturn" data-compare-road="compare"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>추천안 비교로 돌아가기</button>
+    ${detail(s)}</div>`
+  }
   const problem=assess(s)
   if(!problem&&s.phase==='idle')void compute(s)
   const nav=heading('맞춤 로드맵 추천','선택한 로드맵의 트랙과 희망 직무를 기준으로 남은 학기를 설계해요.',go('나의 진로로드맵','road','sm'))
@@ -343,10 +396,7 @@
    return
   }
   const b=event.target.closest('[data-compare-road]')
-  if(!b||page!=='recommend'){
-   if(event.target.closest('[data-action="nav:recommend"]'))showLibrary=false
-   return
-  }
+  if(!b||page!=='recommend')return
   const a=b.dataset.compareRoad,i=Number(b.dataset.index),s=session
   if(a==='library'||a==='back'){
    showLibrary=a==='library'
@@ -355,25 +405,24 @@
   if(!s||!valid(s)||a==='retry'){init(plan());render();return}
   if(a==='explain'){void explain(s);return}
   if(a==='stop'){s.worker?.terminate();s.worker=null;s.message='';render();return}
+  if(a==='compare'&&s.inDetail){
+   if(s.visit.key&&window.history.state?.hexaPreview===s.visit.key)window.history.back()
+   else restoreOverview(s)
+   return
+  }
   const r=s.results[i]
   if(!r)return
   if(a==='jump'){
    const card=$('cmp-card-'+i)
    card.focus({preventScroll:true});card.scrollIntoView({block:'start'});return
   }
-  if(a==='compare'){
-   $('cmpComparison').focus({preventScroll:true})
-   $('cmpComparison').scrollIntoView({block:'start'});return
-  }
   if(a==='detail'){
-   const fromTabs=!!b.closest('.cmpTabs')
-   if(i!==s.detail){
+   if(!s.inDetail){enterDetail(s,i,b);return}
+   if(s.detail!==i){
     s.detail=i
     $('cmpDetail').outerHTML=detail(s)
+    $('cmpDetail').querySelector('.cmpTabs [aria-pressed=true]').focus({preventScroll:true})
    }
-   const section=$('cmpDetail')
-   if(fromTabs)section.querySelector('.cmpTabs [aria-pressed=true]').focus({preventScroll:true})
-   else{section.focus({preventScroll:true});section.scrollIntoView({block:'start'})}
    return
   }
   if(a==='take'&&r.draft.rows.length&&!s.saving){

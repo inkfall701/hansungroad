@@ -48,7 +48,7 @@ html[data-hx-theme=dark] .cmpRoad [data-kind=even]{--cmp-accent:#cfadff}
 .cmpWhy small{display:block;margin-top:3px}
 .cmpActions{display:flex;flex-wrap:wrap;gap:7px;margin-top:auto}
 .cmpActions>button{flex:1 1 auto}
-.cmpActions button.primary{flex-grow:2}
+.cmpActions button.primary{flex-grow:1}
 .cmpActions .btn:only-child,.cmpLocal>.btn{flex-shrink:0}
 .cmpFoot{justify-content:flex-end;margin-top:14px}
 .cmpWait{text-align:center;padding-block:38px}
@@ -63,7 +63,24 @@ html[data-hx-theme=dark] .cmpRoad [data-kind=even]{--cmp-accent:#cfadff}
 .cmpMatrix i{display:block;background:var(--cmp-accent);height:100%;border-radius:inherit}
 .cmpDiff>div{padding:11px 13px;font-size:13px;background:var(--cmp-tint);border-radius:9px}
 #cmpDetail,#cmpComparison{scroll-margin-top:88px}
-.cmpDetailHeader{display:flex;align-items:center;gap:10px}
+.cmpDetailHeader{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+#main .cmpDetailPage .cmpReturn{display:inline-flex;align-items:center;gap:7px;min-height:42px;padding:7px 3px;cursor:pointer;font:inherit;font-weight:650;color:var(--cmp-accent);border:0;background:transparent;border-radius:6px}
+#main .cmpDetailPage .cmpReturn:hover{text-decoration:underline;text-underline-offset:4px}
+#main .cmpDetailPage #cmpDetail{padding:0;border:0;margin:10px 0 0;background:transparent}
+#main .cmpDetailPage #cmpDetailTitle{font-size:clamp(22px,2.2vw,28px);line-height:1.4;color:var(--cmp-text);letter-spacing:-.035em;font-weight:750;margin:0;outline:none}
+#main .cmpDetailPage #cmpDetail .cmpDetailSource{margin:4px 0 16px;font-size:14px;font-weight:550}
+#main .cmpDetailPage #cmpDetail .cmpTabs{margin:14px 0 10px;gap:8px}
+#main .cmpDetailPage #cmpDetail .cmpTabs button{min-height:44px;cursor:pointer}
+#main .cmpDetailPage #cmpDetail .cmpReadOnly{margin-bottom:12px}
+#main .cmpDetailPage .cmpNotice{padding:16px;border-radius:12px}
+#main .cmpDetailPage .cmpNotice b{font-size:15px}
+#main .cmpDetailPage .cmpNotice small{display:block;margin-top:4px}
+#main .cmpDetailPage .cmpFoot{gap:10px;margin:18px 0}
+@media(max-width:575px){
+ #main .cmpDetailPage #cmpDetail .cmpTabs{gap:5px}
+ #main .cmpDetailPage #cmpDetail .cmpDetailSource{font-size:13px}
+ #main .cmpDetailPage .cmpFoot{flex-direction:column-reverse}
+}
 .cmpDetailHeader span{color:var(--cmp-muted);font-size:12px;background:var(--cmp-tint);padding:3px 8px;border-radius:5px}
 .cmpPreview{border-radius:14px;border:1px solid var(--cmp-edge);overflow:clip}
 .cmpPreview~.cmpNotice{margin-top:16px}
