@@ -78,3 +78,14 @@ test('운영 번들에 새 범례와 공통 상태 색상이 포함된다',()=>{
  assert.ok(files['src/home.js'].includes('data-hx-legend='))
  assert.ok(files['src/home.css'].includes('.hxKey-mark'))
 })
+
+test('큰 숫자는 인정 학점과 일치하고 활동·미이수·보류·취소에는 표시하지 않는다',()=>{
+ const {tile}=fixture()
+ const render=(key,credits,code='A',actual=key)=>tile({code,key,actual,term:1,id:'x'},{},new Set(),{kind:'전필',credits})
+ for(const key of ['done','doing','planned']){
+  assert.match(render(key,2),/class="hxCreditMark" aria-hidden="true">2<\/i>.*전필 · 2학점/)
+ }
+ for(const html of [render('done',0),render('planned',null),render('done',3,'B'),render('failed',3),render('held',3),render('pending',3),render('failed',3,'A','cancelled')]){
+  assert.doesNotMatch(html,/hxCreditMark/)
+ }
+})

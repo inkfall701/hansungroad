@@ -216,3 +216,12 @@ main :is(.hxTile.failed,.hxTile.held,.hxTile.pending,.road-course:has(.failed,.p
 @media screen and (forced-colors:active){
  #main .heading h1{font-size:2rem}
 }
+
+/* Repeated credit value sits behind the readable status and never captures clicks. */
+.hxBoard .hxTable button.hxTile:has(.hxCreditMark){position:relative;isolation:isolate;overflow:hidden}
+.hxBoard .hxTable .hxTile .hxCreditMark{
+ position:absolute;inset:auto 5px -5px auto;z-index:-1;pointer-events:none;user-select:none;
+ font:900 46px/1 Arial,sans-serif;letter-spacing:-.045em;color:var(--route-ink,currentColor);opacity:.12
+}
+html[data-hx-theme=dark] .hxBoard .hxTable .hxTile .hxCreditMark{opacity:.15}
+@media (forced-colors:active),print{.hxBoard .hxCreditMark{display:none}}
