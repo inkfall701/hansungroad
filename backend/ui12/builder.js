@@ -512,7 +512,12 @@ function board87(v,m){
   ${past.size?'<div class="years87">'+[...past.values()].map(content=>'<section class="slot87">'+content+'</section>').join('')+'</div>':
    '<p>아직 등록한 이수·수강 내역이 없어요. 과목을 등록하면 학기별로 여기에 표시돼요.</p>'}</details>`
  return `<section class="box87 board87"><div class="line87"><h2>학기별 설계 <span>${rows.length}건 추가</span></h2>
- <div class="legend87"><span>이수·수강</span><span>직접</span><span>AI 추천</span></div></div>
+ <div class="legend87" role="group" aria-label="과목 분류와 수강 계획">
+  <span data-hx-area="track1">${engine.blank.tracks[1]?'1트랙':'전공'}</span>
+  ${engine.blank.tracks[1]?'<span data-hx-area="track2">2트랙</span><span data-hx-area="shared">공통 인정</span>':''}
+  <span data-hx-area="general">교양</span><span data-hx-area="other">일반선택</span><span data-hx-area="activity">활동</span>
+  <span class="planned87">수강 계획</span>
+ </div></div>
   ${records}
   <div class="years87${v.page110?' terms110':''}"${v.page110?' style="--columns110:'+v.page110.terms.length+'"':''}>${slots.join('')}</div>${others}</section>`
 }
