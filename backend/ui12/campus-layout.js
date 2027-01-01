@@ -91,10 +91,39 @@ q('#menubtn').innerHTML='<svg class="hx-i" stroke="currentColor" stroke-width="2
 for(const label of pf.querySelectorAll('#savestate,#profilelabel'))tb.append(label)
 pf.innerHTML=`<details class="hx-pop"><summary>${ico('tools')}<span>학업 도구</span>${ico('expand')}</summary><section id="hx-tools" class="hx-academic-tools"></section></details>
 <details class="hx-pop hx-mode"><summary>${ico('user')}<span>${campusStore.data.trial?'체험 메뉴':'내 계정'}</span>${ico('expand')}</summary><section id="hx-account-tools"></section></details>`
-const closePops=target=>document.querySelectorAll('.hx-pop[open]').forEach(e=>{if(!e.contains(target)||target?.closest('button'))e.open=false})
+// Keep the original account controls and their event handlers in the global header.
+// Header creation is independent of the unchanged sidebar data-new-map action.
+const headerActions=document.createElement('div'),profileMenu=q('.hx-mode',pf)
+headerActions.id='hx-header-actions'
+headerActions.setAttribute('role','group')
+headerActions.setAttribute('aria-label','빠른 메뉴')
+headerActions.innerHTML='<button type="button" class="hx-header-create" data-create-roadmap aria-label="진로맵 만들기" title="진로맵 만들기"><span class="hx-create-icon" aria-hidden="true">+</span><span class="hx-create-label">만들기</span></button>'
+q('[data-create-roadmap]',headerActions).addEventListener('click',()=>{
+ // navigate(builder) resets its view. Keep an open wizard and its draft intact.
+ if(page!=='builder')navigate('builder')
+ q('#maker87 [data-start91="new"]')?.click()
+})
+const profileTrigger=q('summary',profileMenu)
+profileTrigger.className='hx-profile-trigger'
+profileTrigger.setAttribute('aria-label','프로필 메뉴')
+profileTrigger.setAttribute('title','프로필 메뉴')
+profileTrigger.innerHTML='<span class="hx-avatar">'+ico('user')+'</span>'
+q('#hx-account-tools',profileMenu).prepend(q('.hx-account',sidebar))
+headerActions.append(profileMenu)
+q('.row',tb).after(headerActions)
+const closePops=(target,restoreFocus=false)=>document.querySelectorAll('.hx-pop[open]').forEach(e=>{
+ if(!e.contains(target)||target?.closest('button')){
+  const focused=restoreFocus&&e.contains(document.activeElement)
+  e.open=false
+  if(focused)q('summary',e)?.focus({preventScroll:true})
+ }
+})
 document.addEventListener('click',e=>closePops(e.target),false)
+document.addEventListener('focusin',e=>{
+ if(profileMenu.open&&!profileMenu.contains(e.target))profileMenu.open=false
+})
 document.addEventListener('keydown',e=>{
- if(e.key==='Escape'){closeNav();closePops(null)}
+ if(e.key==='Escape'){closeNav();closePops(null,true)}
 })
 let replayTerm
 const reached=h=>h.status==='done'&&catalog[h.code]
@@ -346,7 +375,7 @@ menu.addEventListener('click',()=>{
  syncDrawer()
 })
 nav.after(tools)
-strip.setAttribute('hidden','')
+strip.removeAttribute('hidden')
 menu.setAttribute('aria-controls','sidebar')
 backdrop.tabIndex=-1
 backdrop.setAttribute('aria-hidden','true')
@@ -395,15 +424,14 @@ function syncNavLayout(){
  if(mode===navMode)return
  navMode=mode
  side.classList.remove('open')
+ strip.removeAttribute('hidden')
  if(mobileNav.matches){
   barRow.prepend(menu)
-  strip.removeAttribute('hidden')
   collapse.innerHTML=icon('M6 6l12 12M6 18 18 6')
   collapse.title='메뉴 닫기'
   collapse.setAttribute('aria-label','메뉴 닫기')
  }else{
   compact.firstElementChild.after(menu)
-  strip.setAttribute('hidden','')
   collapse.innerHTML=icon(icons.toggle)
   collapse.title=desktopNav.matches?'왼쪽 메뉴 접기':'메뉴 닫기'
   collapse.setAttribute('aria-label',collapse.title)

@@ -22,8 +22,8 @@ var ActivityNotificationUI170=(()=>{
  const permission=()=>typeof Notification==='undefined'?'unsupported':Notification.permission
  const unread=rows=>rows.filter(n=>n.readAt==null).length
  function mount(){
-  let target,placement='header'
-  if(document.body.classList.contains('hx-app')){
+  let target=document.querySelector('#hx-header-actions'),placement='header'
+  if(!target&&document.body.classList.contains('hx-app')){
    if(media.matches)target=document.querySelector('.topbar>.row')
    else if(innerWidth<=1080||document.body.classList.contains('hx-fold')){target=document.querySelector('.hx-compact');placement='compact'}
    else{target=document.querySelector('#sidebar');placement='sidebar'}
@@ -35,7 +35,7 @@ var ActivityNotificationUI170=(()=>{
    if(placement==='sidebar')target.insertBefore(host,target.querySelector('#nav'))
    else if(placement==='compact'){
     const menu=target.querySelector('#menubtn');menu?menu.after(host):target.prepend(host)
-   }else target.append(host)
+   }else target.insertBefore(host,target.querySelector('.hx-mode'))
   }
  }
  function lockPage(){
@@ -103,7 +103,7 @@ var ActivityNotificationUI170=(()=>{
   const saved=hub(),count=saved?unread(saved.notifications||[]):0
   if(count!==lastCount||!button.firstElementChild){
    lastCount=count
-   button.innerHTML=bell+'<span class="notification170-bell-label">알림</span>'+(count?'<b class="notification170-count" aria-hidden="true">'+(count>9?'9+':count)+'</b>':'')
+   button.innerHTML=bell+'<span class="notification170-bell-label">알림</span>'+(count?'<b class="notification170-count" aria-hidden="true">'+(count>99?'99+':count)+'</b>':'')
    button.setAttribute('aria-label','활동 알림'+(count?', 읽지 않은 알림 '+count+'개':''))
    button.title='활동 알림'+(count?' · '+count+'개':'')
   }
