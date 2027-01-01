@@ -1189,8 +1189,11 @@ async function store87(v){
   state.active=previous;v.busy=false
   return
  }
- drafts.delete(v.p)
- view=null
+ // Saving an independent comparison must not discard an unfinished builder draft.
+ if(!v.s.comparisonMode){
+  drafts.delete(v.p)
+  view=null
+ }
  year=yearOf(v.rows.length?Math.min(...v.rows.map(r=>r.term)):state.profile.current)
  navigate('road')
  try{

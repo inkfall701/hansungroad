@@ -76,6 +76,9 @@ export async function planDegree89({rows,settings,terms,engine,env,onTerm}){
  const evalPlan=list=>degreeGaps89(project(planOf(list,settings),list),rules,tracks)
  let expanded=!settings.autoCap
  const capacity=t=>Math.min(t%1?6:expanded?settings.cap:15,limit(t))
+ // Only the three-way comparison requests a strategy. The normal builder
+ // keeps its existing ranking, and all strategies share eligibility and repair.
+ const strategy=settings.comparisonMode
  const titles=new Set(Object.values(catalog).map(c=>c.name))
  // Order numbered sequences conservatively. This is a recommendation preference,
  // not an additional prerequisite in manual editing or the graduation ledger.
@@ -152,6 +155,20 @@ export async function planDegree89({rows,settings,terms,engine,env,onTerm}){
    // Fill scarce offerings first and avoid unusable one-credit holes.
    const scarce=level>=3?20/frequency.get(x.key):0
    const excess=level===1?Math.max(0,x.cr-current.total):0
+   if(strategy){
+    // Stay inside the same requirement tier. Choose between feasible
+    // allocations by term load, offering evidence and learned job relevance.
+    const career=Math.max(0,x.careerScore||0)
+    const evidence=(x.recency||0)+(x.confirmed?45:0)
+    const loadNow=capacity(x.term)-room.get(x.term)
+    const early=Math.max(0,x.term-terms[0])
+    const score=strategy==='degree'
+     ?evidence*3+scarce*4-early*32+career*.15
+     :strategy==='work'
+      ?career*4+evidence+(x.careerWhy?60:0)+(/실습|프로젝트|설계|캡스톤|실무/.test(x.name)?40:0)-early*2
+      :career*1.4+evidence*1.5-loadNow*(settings.relaxBalance?5:28)-early*3
+    return level*10000+benefit*220+scarce+score-excess*30-(remaining===1?12:0)-(x.term%1?20:0)
+   }
    return level*10000+benefit*220+scarce+(x.recency||0)+(x.careerScore||0)
     -excess*30-(remaining===1?12:0)-(x.term%1?20:0)-x.term*.06
   }
@@ -224,6 +241,12 @@ export async function planDegree89({rows,settings,terms,engine,env,onTerm}){
   await repair()
  }
  if(settings.seasons&&current.open)await fill(true)
+ // If distributing the workload costs credits, try a second, less rigid
+ // distribution. Never trade a specific requirement for additional credits.
+ if(strategy==='even'&&known&&current.open&&!settings.relaxBalance){
+  const retry=await planDegree89({rows,settings:{...settings,relaxBalance:true},terms,engine,env,onTerm})
+  if(improves(evalPlan(retry),current)&&(!env.valid||env.valid(planOf(retry,settings))))return retry
+ }
  // When the cohort is not covered, leave a small exploratory proposal only.
  const generated=chosen.slice(locked.length).sort((a,b)=>a.term-b.term)
  return locked.concat(known?generated:generated.slice(0,4))
