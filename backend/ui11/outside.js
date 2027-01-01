@@ -95,7 +95,7 @@ function recommendations17(p,records){
   const saved=planned17(p).find(a=>a.id===x.id)
   const left=Math.ceil((Date.parse(x.end.slice(0,10)+'T00:00:00+09:00')-now)/86400000)
   const deadline=x.end.replace('T',' ').replaceAll('-','.')
-  return `<article><div class="ext-meta17"><span>${esc(x.type)}</span><b>${left?'D−'+left:'오늘 마감'}</b></div>
+  return `<article><div class="ext-meta17"><span class="ext-chip17" data-type="${esc(x.type)}">${esc(x.type)}</span><b class="ext-deadline17${left<=3?' is-soon':''}">${left?'D−'+left:'오늘 마감'}</b></div>
    <h3>${esc(x.name)}</h3><p>${esc(x.org)}<br>${esc(deadline)} 마감</p>
    <div class="ext-cond17">${esc(x.eligibility)}</div>
    <small>${x.why?esc(x.why)+' 관련':'관심 분야를 설정하면 맞춤 추천을 볼 수 있어요.'}</small>
@@ -132,12 +132,12 @@ function outside17(){
  const completed=records.filter(x=>x.done).length
  const active=records.length-completed
  const links=EXTERNAL_CATEGORIES.map(category=>`<li><span>${esc(category)}</span>${recognition13(category)}</li>`).join('')
- return `<div class="out17-layout">
+ return `<div id="outside-page17" class="out17-layout">
  <section class="card out17 out17-records">
   <div class="out17-head"><h2>내 교외활동</h2>${existingActivityButton39()}</div>
-  <form id="add17"><input aria-label="교외활동 이름" placeholder="공모전, 프로젝트 등 활동명 입력" maxlength="80" required><button class="btn primary">활동 기록</button></form>
+  <form id="add17"><div class="out17-search"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input aria-label="교외활동 이름" placeholder="공모전, 프로젝트 등 활동명 입력" maxlength="80" required></div><button class="btn primary" type="submit">활동 기록</button></form>
   <div class="out17-group"><h3>참여 중 <span>${active}</span></h3>
-  ${rows(false)||'<div class="out17-empty"><b>참여 중인 활동이 없어요.</b><p>위에 활동명을 입력하거나 아래 공고에서 참여 기록을 눌러 보세요.</p></div>'}</div>
+  ${rows(false)||'<div class="out17-empty"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="14" rx="3"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18M10 12v3h4v-3"/></svg><b>참여 중인 활동이 없어요.</b><p>위에 활동명을 입력하거나 아래 공고에서 참여 기록을 눌러 보세요.</p></div>'}</div>
   <details class="out17-done"><summary>완료한 활동 <span>${completed}</span><small>자기소개서 소재 정리</small></summary>
   ${rows(true)||'<p>활동을 완료하면 맡은 역할과 성과를 기록할 수 있어요.</p>'}</details>
   <p class="out17-note">로드맵에 담은 활동은 참여 중 목록과 개인시간표에 표시돼요. 실제 신청은 공고 원문에서 진행하세요. 비교과 포인트는 자동 적립되지 않아요.</p>
@@ -272,3 +272,4 @@ document.addEventListener('click',e=>{
  records[i]={...records[i],done:!records[i].done}
  update17(records,records[i].done?i:-1)
 })
+

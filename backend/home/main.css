@@ -95,14 +95,17 @@ header .wrap{gap:clamp(18px,4vw,65px)}
 @media(max-width:800px){header .wrap{gap:12px}}
 @media(max-width:520px){header .wrap{gap:5px}nav{gap:9px;font-size:13px}.hx-theme-toggle{width:28px;height:28px}}
 @media screen and (forced-colors:none){
- html[data-hx-theme=dark]{color-scheme:dark;--nav:#e0e2e5;--ink:#e0e2e5;--blue:#b2c5ff;--muted:#b5bac1;--line:#545861;--bg:#383a40}
- html[data-hx-theme=dark] body{background:#313338}
- html[data-hx-theme=dark] nav a{color:#b5bac1}
+ html[data-hx-theme=dark]{color-scheme:dark;--nav:#f2f3f5;--ink:#f2f3f5;--blue:#8ab4ff;--muted:#a6a9b2;--line:#303238;--bg:#1a1b1e;background:#111214;color:var(--ink)}
+ html[data-hx-theme=dark] body{background:#111214}
+ html[data-hx-theme=dark] nav a{color:var(--muted)}
  html[data-hx-theme=dark] nav a:is(:hover,[aria-current]){color:var(--blue)}
- html[data-hx-theme=dark] .hx-theme-toggle{background:#404249;color:#f4cf83;border-color:#545861}
- html[data-hx-theme=dark] :is(.sample>div,.secondary,input,.skip){background:#2b2d31;color:#e0e2e5;border-color:#545861}
- html[data-hx-theme=dark] .primary{background:#4b5d9f;color:#f0f1f4}
- html[data-hx-theme=dark] .primary:hover{background:#5c70b4}
- html[data-hx-theme=dark] .secondary:hover{background:#404249}
- html[data-hx-theme=dark] input::placeholder{color:#b5bac1}
+ html[data-hx-theme=dark] .hx-theme-toggle{background:#222327;color:#f4cf83;border-color:var(--line)}
+ html[data-hx-theme=dark] :is(.sample>div,.secondary,input,.skip){background:#111214;color:var(--ink);border-color:var(--line)}
+ html[data-hx-theme=dark] :is(.sample,.sample>div,.trial){border-radius:12px;box-shadow:none}
+ html[data-hx-theme=dark] .primary{background:#3478f6;color:#fff}
+ html[data-hx-theme=dark] .primary:hover{background:#4384ff}
+ html[data-hx-theme=dark] .secondary:hover{background:#222327;border-color:#494c55}
+ html[data-hx-theme=dark] input::placeholder{color:var(--muted)}
+ html[data-hx-theme=dark] :focus-visible{outline-color:#8ab4ff}
 }
+

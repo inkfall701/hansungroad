@@ -19,7 +19,7 @@ export function mountHome(api,{html,careerModel,notices,external,safe,version=''
    .replace('</head>','<meta name="application-version" content="'+version+'"></head>')
  };
  for(const [path,type,file] of [
-  ['main.css','css'],['main.js','js'],['demo.js','js'],['logo.svg','svg'],
+  ['main.css','css'],['theme-init.js','js'],['main.js','js'],['demo.js','js'],['logo.svg','svg'],
   ['grounding.js','js','../career-grounding.mjs'],['campus-2539663.png','png']
  ]){
   const body=path==='demo.js'?`(()=>{
@@ -72,3 +72,4 @@ export function mountHome(api,{html,careerModel,notices,external,safe,version=''
  return (authenticated,view='intro')=>authenticated?
   pages[view].replaceAll('href="/login"','href="/"').replace('HEXA 시작하기','종합현황으로'):pages[view];
 }
+
